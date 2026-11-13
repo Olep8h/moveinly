@@ -43,6 +43,7 @@ export function createToolsSlice(set: SetState, get: GetState): ToolsSlice {
       set({
         ...selected(selection),
         notice: null,
+        highlightedEdge: null,
         // Picking something (from a list, say) while a drawing tool is active ends the drawing.
         ...(selection !== null && tool !== 'select'
           ? {

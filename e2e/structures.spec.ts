@@ -25,10 +25,9 @@ test('places a column, reshapes it, and furniture standing in it is flagged', as
 
   const panel = page.getByRole('region', { name: 'Column' })
   await expect(panel.getByLabel('Width, cm')).toHaveValue('30')
-  await expect(panel.getByRole('button', { name: 'Square' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(
+    panel.getByRole('button', { name: 'Rectangular' }),
+  ).toHaveAttribute('aria-pressed', 'true')
   await panel.getByRole('button', { name: 'Round' }).click()
   await panel.getByLabel('Width, cm').fill('40')
   await panel.getByLabel('Width, cm').press('Enter')

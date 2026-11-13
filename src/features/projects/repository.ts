@@ -45,9 +45,13 @@ export interface ProjectRepository {
   getRaw: (id: string) => Promise<{ name: string; plan: unknown } | null>
   /**
    * Deletes plan images that no project points at and that were added before `olderThan`
-   * (milliseconds since the epoch). Resolves to how many were deleted.
+   * (milliseconds since the epoch). Images listed in `keep` stay: those are the ones that unsaved work,
+   * put aside when a page was left, still points at. Resolves to how many were deleted.
    */
-  sweepImages: (olderThan: number) => Promise<number>
+  sweepImages: (
+    olderThan: number,
+    keep?: ReadonlyArray<string>,
+  ) => Promise<number>
 }
 
 export const MAX_PROJECT_NAME_LENGTH = 80

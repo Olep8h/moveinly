@@ -246,7 +246,6 @@
   "projects_action_failed": "Nepodařilo se: prohlížeč změnu odmítl uložit. V úložišti možná není místo.",
   "projects_export_without_image": "Bez obrázku půdorysu",
   "projects_open_elsewhere": "Tento projekt je otevřen i v jiné kartě. Změny provedené zde mohou přepsat změny provedené tam.",
-  "projects_leave_unsaved": "Poslední změny ještě nejsou uloženy.",
   "editor_underlay_error_not_shown": "Obrázek se nepodařilo zobrazit. Nahraďte jej, nebo odeberte.",
   "editor_tool_column": "Sloup",
   "editor_delete_structure": "Smazat sloup",
@@ -259,7 +258,7 @@
   "editor_shape_item_rect": "Obdélník",
   "editor_shape_item_ellipse": "Kulatý",
   "editor_shape_item_l": "Rohový",
-  "editor_field_cut_side": "Výřez",
+  "editor_field_cut_side": "Strana výřezu",
   "editor_cut_left": "Vlevo",
   "editor_cut_right": "Vpravo",
   "editor_field_cut_width": "Šířka výřezu, cm",
@@ -281,5 +280,7 @@
   "editor_notice_side_has_opening": "Na této straně jsou dveře nebo okno, proto musí zůstat stěnou.",
   "editor_hint_outdoor_selected": "V panelu určete, co je na každé straně: stěna, zábradlí, nebo nic.",
   "editor_area_indoor": "Místnosti",
-  "editor_area_outdoor": "Venkovní plochy"
+  "editor_area_outdoor": "Venkovní plochy",
+  "projects_repaired": "Některé objekty na tomto plánu nemohly být tam, kde byly (například dveře širší než stěna), a byly odstraněny: {count}.",
+  "projects_dismiss": "Zavřít"
 }

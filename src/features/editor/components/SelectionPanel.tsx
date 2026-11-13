@@ -593,6 +593,8 @@ function Choice<T extends string>(props: {
             key={value}
             type="button"
             aria-pressed={props.value === value}
+            // The label can be cut short in a narrow button.
+            title={label}
             className="aria-pressed:bg-card focus-visible:ring-ring text-muted-foreground aria-pressed:text-foreground truncate rounded-sm px-1 py-1 text-xs outline-none focus-visible:ring-2 aria-pressed:shadow-xs"
             onClick={() => props.onChange(value)}
           >

@@ -18,6 +18,7 @@ import {
   ContextMenuSubTrigger,
 } from '#/components/ui/context-menu'
 import { m } from '#/paraglide/messages'
+import { focusEditorCanvas } from '../canvas/focus'
 import { ITEM_COLORS } from '../items/palette'
 import { useEditor } from '../state/EditorStoreProvider'
 import { DELETE_LABEL, deletableKind } from './selectionKind'
@@ -44,7 +45,17 @@ export function SelectionMenu() {
   const { id } = selection
 
   return (
-    <ContextMenuContent aria-label={m.editor_menu_label()}>
+    <ContextMenuContent
+      aria-label={m.editor_menu_label()}
+      // When the menu closes, the focus goes back to the plan a moment later. If the menu has been
+      // opened again by then (a quick second right click), that late focus would land outside the
+      // new menu and close it at once: give the focus back only when no menu is open.
+      onCloseAutoFocus={(event) => {
+        event.preventDefault()
+        if (!document.querySelector('[data-slot="context-menu-content"]'))
+          focusEditorCanvas()
+      }}
+    >
       {kind === 'item' && (
         <>
           <ContextMenuItem onSelect={() => duplicateItem(id)}>

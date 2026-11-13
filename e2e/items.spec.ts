@@ -353,7 +353,7 @@ test('adds a corner sofa and changes the shape of an item', async ({
   await panel.getByLabel('Cut width, cm').fill('150')
   await panel.getByLabel('Cut width, cm').press('Enter')
   await panel
-    .getByRole('group', { name: 'Cut on the' })
+    .getByRole('group', { name: 'Cut side' })
     .getByRole('button', { name: 'Left' })
     .click()
 

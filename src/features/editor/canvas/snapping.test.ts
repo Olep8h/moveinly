@@ -48,6 +48,20 @@ describe('snapTargets', () => {
     expect(targets).toEqual({ xs: [0, 1000], ys: [0, 600] })
   })
 
+  it('offers a place one wall away from a railing or an open side too', () => {
+    const balcony = {
+      ...room,
+      points: room.points.map((point, index) => ({
+        ...point,
+        boundary: index === 0 ? ('none' as const) : ('railing' as const),
+      })),
+    }
+    const targets = snapTargets({ ...plan, rooms: [balcony] })
+    // Railings are 50 mm; the place for a neighbour's wall is 150 mm out, as beside a wall.
+    expect(targets.ys).toEqual([-150, 0, 3000, 3050, 3150])
+    expect(targets.xs).toEqual([-150, -50, 0, 4000, 4050, 4150])
+  })
+
   it('is empty for an empty plan', () => {
     expect(snapTargets(createEmptyPlan())).toEqual(NO_TARGETS)
   })

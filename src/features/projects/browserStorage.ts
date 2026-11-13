@@ -1,6 +1,7 @@
 import { createProjectDatabase } from './database'
 import { createDexieImageStore } from './dexieImageStore'
 import { createDexieRepository } from './dexieRepository'
+import { pendingImageIds } from './pendingSave'
 import type { UnderlayImageStore } from '#/features/editor/underlay/imageStore'
 import type { ProjectRepository } from './repository'
 
@@ -28,7 +29,10 @@ export function browserStorage(): ProjectStorage {
     // Plan images that were replaced or removed are let go of, not deleted on the spot (the stored plan
     // may still need them until it is saved again). Tidy up the ones nothing has pointed at for a while.
     void storage.repository
-      .sweepImages(Date.now() - IMAGE_GRACE_MS)
+      .sweepImages(
+        Date.now() - IMAGE_GRACE_MS,
+        pendingImageIds(window.localStorage),
+      )
       .catch(() => {})
   }
   return storage

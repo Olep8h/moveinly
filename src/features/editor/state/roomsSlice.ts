@@ -18,6 +18,7 @@ import {
 } from './constants'
 import {
   isFinitePoint,
+  isOnPlan,
   isRoomEdgeHost,
   keptSelection,
   selected,
@@ -114,7 +115,8 @@ export function createRoomsSlice(
     moveRoom: (roomId, delta) =>
       set((state) => ({
         plan: updateRoom(state.plan, roomId, (room) =>
-          isFinitePoint(delta)
+          isFinitePoint(delta) &&
+          translatePoints(room.points, delta).every(isOnPlan)
             ? { ...room, points: translatePoints(room.points, delta) }
             : room,
         ),
@@ -139,12 +141,13 @@ export function createRoomsSlice(
             state.plan.openings.some((opening) =>
               isRoomEdgeHost(opening.host, roomId, pointId),
             )
-          // What the sides become by default: a balcony or terrace is fenced, a room is walled,
-          // a loggia (a recess in the building) keeps what it has. Sides with a door stay walls.
+          // What the sides become: a room is walled all round. A room turned into a balcony or
+          // terrace is fenced (sides with a door stay walls); a loggia, a recess in the building,
+          // keeps its walls. Between outdoor kinds the sides stay as the user set them.
           const boundaryFor = (point: RoomPoint): EdgeBoundary | undefined => {
-            if (kind === 'loggia') return point.boundary
-            if (kind === 'room' || hasOpening(point.id)) return undefined
-            return 'railing'
+            if (kind === 'room') return undefined
+            if (room.kind !== 'room' || kind === 'loggia') return point.boundary
+            return hasOpening(point.id) ? undefined : 'railing'
           }
           return {
             ...room,
@@ -351,7 +354,11 @@ export function createRoomsSlice(
         )
         // A real corner cannot go while a wall that meets in it has a door or window:
         // the opening would be left without its wall.
-        if (!isStraight && meetsOpening)
+        // The same goes for a straight run of two different sides (a wall and a railing):
+        // joined, the door would end up in the railing.
+        const isSameKind =
+          (previous.boundary ?? 'wall') === (removed.boundary ?? 'wall')
+        if ((!isStraight || !isSameKind) && meetsOpening)
           return { notice: 'corner-has-opening' as const }
 
         const shift = Math.hypot(before.x, before.y)

@@ -15,6 +15,7 @@ import {
 } from './constants'
 import {
   isFinitePoint,
+  isOnPlan,
   keptSelection,
   selected,
   updateItem,
@@ -29,17 +30,21 @@ const MAX_ITEM_NAME_LENGTH = 80
 
 /**
  * An item after a change of size. The cut of an L-shaped item keeps its share of the item,
- * so a corner sofa made narrower stays a corner sofa, and the cut always fits.
+ * so a corner sofa made narrower stays a corner sofa, and the cut always fits. The share is taken
+ * from `before`: during a drag that is the item the drag began with, so going there and back
+ * gives the same cut again. Cuts come out in whole centimetres.
  */
 function withFittingCut(before: Item, after: Item): Item {
-  const { shape } = after
-  if (shape.kind !== 'l') return after
+  const { shape } = before
+  if (shape.kind !== 'l' || after.shape.kind !== 'l') return after
   const scaled = (cut: number, from: number, to: number) =>
-    Math.min(to - 1, Math.max(1, Math.round((cut * to) / from)))
+    to === from
+      ? cut
+      : Math.min(to - 1, Math.max(1, Math.round((cut * to) / from / 10) * 10))
   return {
     ...after,
     shape: {
-      ...shape,
+      ...after.shape,
       cutWidth: scaled(shape.cutWidth, before.width, after.width),
       cutDepth: scaled(shape.cutDepth, before.depth, after.depth),
     },
@@ -116,10 +121,10 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
     moveItem: (itemId, delta) => {
       if (!isFinitePoint(delta)) return
       set((state) => ({
-        plan: updateItem(state.plan, itemId, (item) => ({
-          ...item,
-          ...roundPoint({ x: item.x + delta.x, y: item.y + delta.y }),
-        })),
+        plan: updateItem(state.plan, itemId, (item) => {
+          const moved = roundPoint({ x: item.x + delta.x, y: item.y + delta.y })
+          return isOnPlan(moved) ? { ...item, ...moved } : item
+        }),
       }))
     },
 
@@ -169,7 +174,7 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       return true
     },
 
-    setItemFootprint: (itemId, footprint) => {
+    setItemFootprint: (itemId, footprint, reference) => {
       const { plan } = get()
       const { x, y, width, depth } = footprint
       const isValid =
@@ -190,7 +195,13 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
           item.width === width &&
           item.depth === depth
             ? item
-            : withFittingCut(item, { ...item, x, y, width, depth }),
+            : withFittingCut(reference ?? item, {
+                ...item,
+                x,
+                y,
+                width,
+                depth,
+              }),
         ),
       })
       return true

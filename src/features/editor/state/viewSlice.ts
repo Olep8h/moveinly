@@ -1,4 +1,10 @@
-import { fitViewport, planBounds, zoomAt } from '#/domain'
+import {
+  boundingBox,
+  fitViewport,
+  planBounds,
+  underlayBounds,
+  zoomAt,
+} from '#/domain'
 import {
   DEFAULT_SCALE,
   FIT_MARGIN,
@@ -6,7 +12,13 @@ import {
   PANEL_INSETS_PX,
   WIDE_CANVAS_PX,
 } from './constants'
-import type { PlanDocument, Point, ViewInsets, Viewport } from '#/domain'
+import type {
+  ImageSize,
+  PlanDocument,
+  Point,
+  ViewInsets,
+  Viewport,
+} from '#/domain'
 import type { CanvasSize, SetState, ViewSlice } from './types'
 
 /** The default view: plan origin in the middle of the canvas. */
@@ -30,8 +42,30 @@ export function panelInsets(size: CanvasSize): ViewInsets {
 }
 
 /** The view that shows everything drawn on the plan, clear of the panels; the default view for an empty plan. */
-function fittedViewport(plan: PlanDocument, size: CanvasSize | null): Viewport {
-  const box = planBounds(plan)
+export function fittedViewport(
+  plan: PlanDocument,
+  size: CanvasSize | null,
+  /** The plan image, when it is loaded: it is part of what the user wants to see. */
+  image: ImageSize | null = null,
+): Viewport {
+  const drawn = planBounds(plan)
+  const picture =
+    plan.underlay && image ? underlayBounds(plan.underlay, image) : null
+  const corners = [
+    ...(drawn
+      ? [
+          { x: drawn.minX, y: drawn.minY },
+          { x: drawn.maxX, y: drawn.maxY },
+        ]
+      : []),
+    ...(picture
+      ? [
+          { x: picture.x, y: picture.y },
+          { x: picture.x + picture.width, y: picture.y + picture.height },
+        ]
+      : []),
+  ]
+  const box = boundingBox(corners)
   if (!box || !size) return defaultViewport(size)
   const pad = Math.max(box.maxX - box.minX, box.maxY - box.minY) * FIT_MARGIN
   return fitViewport(
@@ -89,7 +123,11 @@ export function createViewSlice(set: SetState): ViewSlice {
 
     resetView: () =>
       set((state) => ({
-        viewport: fittedViewport(state.plan, state.canvasSize),
+        viewport: fittedViewport(
+          state.plan,
+          state.canvasSize,
+          state.underlayImage,
+        ),
       })),
   }
 }

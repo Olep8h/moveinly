@@ -246,7 +246,6 @@
   "projects_action_failed": "That did not work: this browser refused to store the change. There may be no room left in its storage.",
   "projects_export_without_image": "Without the plan image",
   "projects_open_elsewhere": "This project is also open in another tab. Changes made here can overwrite the ones made there.",
-  "projects_leave_unsaved": "The last changes are not saved yet.",
   "editor_underlay_error_not_shown": "The image could not be shown. Replace it, or remove it.",
   "editor_tool_column": "Column",
   "editor_delete_structure": "Delete column",
@@ -254,12 +253,12 @@
   "editor_hint_structure_selected": "Drag the column, or use the arrow keys. Its size and shape are in the panel.",
   "editor_structure_title": "Column",
   "editor_field_shape": "Shape",
-  "editor_shape_rect": "Square",
+  "editor_shape_rect": "Rectangular",
   "editor_shape_ellipse": "Round",
   "editor_shape_item_rect": "Rectangle",
   "editor_shape_item_ellipse": "Round",
   "editor_shape_item_l": "Corner",
-  "editor_field_cut_side": "Cut on the",
+  "editor_field_cut_side": "Cut side",
   "editor_cut_left": "Left",
   "editor_cut_right": "Right",
   "editor_field_cut_width": "Cut width, cm",
@@ -281,5 +280,7 @@
   "editor_notice_side_has_opening": "This side has a door or window, so it has to stay a wall.",
   "editor_hint_outdoor_selected": "In the panel, say what is on each side: a wall, a railing, or nothing.",
   "editor_area_indoor": "Rooms",
-  "editor_area_outdoor": "Outdoor"
+  "editor_area_outdoor": "Outdoor",
+  "projects_repaired": "Some things on this plan could not be where they were (a door wider than its wall, for example) and were removed: {count}.",
+  "projects_dismiss": "Dismiss"
 }

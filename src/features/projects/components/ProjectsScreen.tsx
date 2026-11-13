@@ -34,6 +34,7 @@ import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { browserStorage, requestPersistentStorage } from '../browserStorage'
 import { downloadProject, downloadRawProject } from '../download'
+import { createPendingSaves } from '../pendingSave'
 import { MAX_PROJECT_FILE_BYTES, parseProjectFile } from '../projectFile'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { PlanThumbnail } from './PlanThumbnail'
@@ -167,6 +168,7 @@ export function ProjectsScreen() {
             />
             <Button
               variant="secondary"
+              disabled={isBusy}
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload />
@@ -278,6 +280,8 @@ export function ProjectsScreen() {
                 const { id } = deleting
                 void run(async () => {
                   await repository.remove(id)
+                  // Unsaved work put aside for the project goes with it.
+                  createPendingSaves(window.localStorage).clear(id)
                   await refresh()
                 }).then(() => newButtonRef.current?.focus())
               }}

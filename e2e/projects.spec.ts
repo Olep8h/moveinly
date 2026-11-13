@@ -266,3 +266,75 @@ test('goes to a project that can be opened when the latest one is damaged', asyn
   await page.getByRole('menuitem', { name: 'Download the stored data' }).click()
   expect((await download).suggestedFilename()).toBe('broken-raw.moveinly.json')
 })
+
+test('says what was removed from a plan that held something impossible, and saves the repair', async ({
+  page,
+}) => {
+  await page.goto('/projects')
+  await expect(page.getByText('No projects yet')).toBeVisible()
+  // A project as another program might have written it: a door wider than the wall it is in.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('moveinly')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const transaction = open.result.transaction('projects', 'readwrite')
+          transaction.objectStore('projects').put({
+            id: 'odd',
+            name: 'Odd plan',
+            createdAt: 1,
+            updatedAt: 1,
+            plan: {
+              schemaVersion: 3,
+              units: 'mm',
+              ceilingHeight: 2600,
+              wallThickness: 150,
+              rooms: [
+                {
+                  id: 'room',
+                  name: 'Room',
+                  kind: 'room',
+                  points: [
+                    { id: 'a', x: 0, y: 0 },
+                    { id: 'b', x: 4000, y: 0 },
+                    { id: 'c', x: 4000, y: 3000 },
+                    { id: 'd', x: 0, y: 3000 },
+                  ],
+                },
+              ],
+              walls: [],
+              structures: [],
+              openings: [
+                {
+                  id: 'door',
+                  type: 'door',
+                  host: { kind: 'roomEdge', roomId: 'room', pointId: 'a' },
+                  offset: 0,
+                  width: 9000,
+                  height: 2000,
+                  sillHeight: 0,
+                  hinge: 'start',
+                  swing: 'right',
+                },
+              ],
+              items: [],
+            },
+          })
+          transaction.oncomplete = () => resolve()
+          transaction.onerror = () => reject(transaction.error)
+        }
+      }),
+  )
+
+  await page.goto('/projects/odd')
+  const notice = page.getByText(/could not be where they were.*removed: 1/)
+  await expect(notice).toBeVisible()
+  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(page.getByTestId('save-status')).toHaveText('Saved')
+
+  // The repaired plan is what is stored now: the next visit has nothing to say.
+  await page.reload()
+  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(notice).toBeHidden()
+})

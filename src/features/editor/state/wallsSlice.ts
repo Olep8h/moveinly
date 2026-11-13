@@ -11,7 +11,13 @@ import {
   MIN_WALL_LENGTH_MM,
   MIN_WALL_THICKNESS_MM,
 } from './constants'
-import { isFinitePoint, keptSelection, selected, updateWall } from './planEdits'
+import {
+  isFinitePoint,
+  isOnPlan,
+  keptSelection,
+  selected,
+  updateWall,
+} from './planEdits'
 import type { GetState, SetState, WallsSlice } from './types'
 
 export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
@@ -35,7 +41,9 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
     moveWall: (wallId, delta) =>
       set((state) => ({
         plan: updateWall(state.plan, wallId, (wall) =>
-          isFinitePoint(delta)
+          isFinitePoint(delta) &&
+          isOnPlan({ x: wall.a.x + delta.x, y: wall.a.y + delta.y }) &&
+          isOnPlan({ x: wall.b.x + delta.x, y: wall.b.y + delta.y })
             ? {
                 ...wall,
                 a: roundPoint({ x: wall.a.x + delta.x, y: wall.a.y + delta.y }),

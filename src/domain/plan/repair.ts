@@ -2,12 +2,26 @@
 // The editor never produces a plan that fails these checks, but a file from elsewhere can.
 import { distance } from '../geometry/vec'
 import { isSimplePolygon } from '../geometry/polygon'
-import {
-  clampOpeningOffset,
-  isOpeningSpanFree,
-  openingHostLine,
-} from './openings'
+import { clampOpeningOffset, openingHostLine, sameHost } from './openings'
 import type { Item, Opening, PlanDocument } from './schema'
+
+/**
+ * True when an opening already kept on the same host is in the way. Openings of two rooms that meet
+ * in a shared wall are not compared: the editor lets rooms be pushed together, and nothing
+ * the editor allows may be taken out by a repair.
+ */
+function overlapsOnItsHost(
+  plan: PlanDocument,
+  opening: Opening,
+  offset: number,
+): boolean {
+  return plan.openings.some(
+    (kept) =>
+      sameHost(kept.host, opening.host) &&
+      kept.offset < offset + opening.width &&
+      offset < kept.offset + kept.width,
+  )
+}
 
 /** A rectangular item cannot have a cut; a cut that does not fit makes the item a plain rectangle. */
 function withSoundShape(item: Item): Item {
@@ -53,11 +67,7 @@ export function repairPlan(plan: PlanDocument): {
       line && isOnWall
         ? clampOpeningOffset(line.length, opening.width, opening.offset)
         : null
-    if (
-      offset === null ||
-      !isOpeningSpanFree(sound, opening.host, offset, opening.width)
-    )
-      continue
+    if (offset === null || overlapsOnItsHost(sound, opening, offset)) continue
     const kept: Opening =
       offset === opening.offset ? opening : { ...opening, offset }
     sound = { ...sound, openings: [...sound.openings, kept] }

@@ -1,12 +1,14 @@
 import {
   calibrateUnderlay,
   placeUnderlay,
+  planBounds,
   pointsEqual,
   roundPoint,
   underlayBounds,
 } from '#/domain'
 import { EMPTY_CALIBRATION } from './constants'
 import type { Underlay } from '#/domain'
+import { fittedViewport } from './viewSlice'
 import type { AddImageResult, UnderlayImageStore } from '../underlay/imageStore'
 import type { GetState, SetState, UnderlaySlice } from './types'
 
@@ -211,7 +213,17 @@ export function createUnderlaySlice(
       set((state) => {
         // The plan may have changed while the image was being read.
         if (state.plan.underlay?.imageId !== underlay.imageId) return state
-        if (image) return { underlayImage: image }
+        if (image) {
+          return {
+            underlayImage: image,
+            // A plan that is only an image so far opened on empty space: show the image.
+            ...(planBounds(state.plan) === null
+              ? {
+                  viewport: fittedViewport(state.plan, state.canvasSize, image),
+                }
+              : {}),
+          }
+        }
         // The file is gone (site data cleared, or the plan came from elsewhere): no image to show.
         const { underlay: _missing, ...plan } = state.plan
         return { plan }
