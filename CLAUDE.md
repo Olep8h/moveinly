@@ -9,7 +9,8 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 ## Status
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
-Still open in Phase 0: GitHub remote, Vercel deploy, `docs/DESIGN.md`. Next: **Phase 1, M1 (domain)**.
+Still open in Phase 0: Vercel deploy, `docs/DESIGN.md`.
+Phase 1, M1 (domain) is done: `src/domain` has the plan schema v1, migrations entry point, units and geometry. Next: **Phase 1, M2 (canvas)**.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
@@ -77,6 +78,13 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - A plan is a versioned document (`schemaVersion`). Any change to its shape needs a migration function.
 - A 3D view is planned. The plan document is the single source of truth and must carry heights (ceiling, openings, items).
   Geometry code must not depend on the rendering library (Konva now, three.js later).
+- Every plan document enters the app through `parsePlan` (`src/domain/plan/migrations.ts`): it migrates, then validates. Do not call `planSchema.parse` on stored or imported data directly.
+- Coordinates: X grows right, Y grows **down**. Item position is the centre of its footprint; rotation is in degrees.
+- A room is its **inner contour**; its walls are derived from the edges (`roomWalls`), never stored. Free walls and partitions are stored in `walls`.
+  A room edge is identified by the id of its start point. Wall thickness is a plan-level default with an optional per-edge override.
+- Adjacent rooms sit one wall thickness apart. An opening has one host (a room edge or a free wall) and cuts through the whole wall band.
+- The schema checks shape and references. Geometric soundness (for example a self-intersecting room) is checked by separate functions, so the editor can hold intermediate states.
+- Code outside `src/domain` imports from `#/domain`. An ESLint rule keeps React, Konva, Zustand, Dexie and app code out of `src/domain`.
 - Plan building has two modes: rooms (rectangle, polygon by points) come first in M2; free walls and partitions follow in M4.
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),

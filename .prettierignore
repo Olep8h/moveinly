@@ -1,6 +1,7 @@
 package-lock.json
 pnpm-lock.yaml
-yarn.locksrc/routeTree.gen.ts
+yarn.lock
+src/routeTree.gen.ts
 src/paraglide
 .output
 .nitro
@@ -8,3 +9,4 @@ src/paraglide
 project.inlang/cache
 docs
 CLAUDE.md
+.superpowers
