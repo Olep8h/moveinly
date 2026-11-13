@@ -51,6 +51,23 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
         )
       : doc.openings,
   }),
+  // Version 3: furniture shapes, structures (columns), kinds of rooms and of their edges.
+  // Everything that existed was an ordinary room and a rectangular item.
+  2: (doc) => ({
+    ...doc,
+    schemaVersion: 3,
+    rooms: Array.isArray(doc.rooms)
+      ? doc.rooms.map((room: unknown) =>
+          isPlainObject(room) ? { kind: 'room', ...room } : room,
+        )
+      : doc.rooms,
+    items: Array.isArray(doc.items)
+      ? doc.items.map((item: unknown) =>
+          isPlainObject(item) ? { shape: { kind: 'rect' }, ...item } : item,
+        )
+      : doc.items,
+    structures: doc.structures ?? [],
+  }),
 }
 
 function isPlainObject(value: unknown): value is RawDocument {

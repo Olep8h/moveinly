@@ -263,11 +263,14 @@ export interface HostHit {
 function allHosts(plan: PlanDocument): OpeningHost[] {
   return [
     ...plan.rooms.flatMap((room) =>
-      room.points.map((point): OpeningHost => ({
-        kind: 'roomEdge',
-        roomId: room.id,
-        pointId: point.id,
-      })),
+      room.points
+        // A door or window needs a wall: not a railing, not an open edge.
+        .filter((point) => (point.boundary ?? 'wall') === 'wall')
+        .map((point): OpeningHost => ({
+          kind: 'roomEdge',
+          roomId: room.id,
+          pointId: point.id,
+        })),
     ),
     ...plan.walls.map((wall): OpeningHost => ({
       kind: 'wall',

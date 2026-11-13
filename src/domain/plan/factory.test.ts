@@ -5,6 +5,8 @@ import {
   createId,
   createPolygonRoom,
   createRectRoom,
+  createItem,
+  createStructure,
 } from './factory'
 import { planSchema } from './schema'
 
@@ -20,12 +22,13 @@ describe('createEmptyPlan', () => {
   it('returns a valid document with the defaults', () => {
     const plan = createEmptyPlan()
     expect(plan).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       units: 'mm',
       ceilingHeight: 2600,
       wallThickness: 150,
       rooms: [],
       walls: [],
+      structures: [],
       openings: [],
       items: [],
     })
@@ -108,5 +111,35 @@ describe('createPolygonRoom', () => {
     })
     expect(room.points[0].id).not.toBe('old')
     expect(Object.keys(room.points[0]).sort()).toEqual(['id', 'x', 'y'])
+  })
+})
+
+describe('version 3 defaults', () => {
+  it('makes an ordinary room, a rectangular item and a column', () => {
+    expect(createRectRoom({ x: 0, y: 0, width: 10, depth: 10 }).kind).toBe(
+      'room',
+    )
+    expect(
+      createItem({
+        kind: 'table',
+        name: 'Table',
+        x: 0,
+        y: 0,
+        width: 900,
+        depth: 900,
+        height: 750,
+        color: '#e0cdbf',
+        shape: { kind: 'ellipse' },
+      }).shape,
+    ).toEqual({ kind: 'ellipse' })
+    expect(
+      createStructure({ x: 10.4, y: 20, width: 300, depth: 300 }),
+    ).toMatchObject({
+      kind: 'column',
+      shape: { kind: 'rect' },
+      x: 10,
+      y: 20,
+      rotation: 0,
+    })
   })
 })

@@ -69,6 +69,7 @@
 | 2026-11-13 | Цвет предмета выбирается из палитры в восемь оттенков, а не произвольно. Контекстное меню сделано на Radix (пакет `radix-ui` уже был в проекте), новых зависимостей нет | План остаётся читаемым, цвета пригодятся в 3D. Radix даёт клавиатуру и скринридер из коробки |
 | 2026-11-13 | Добавлена dev-зависимость `eslint-plugin-react-hooks` (правила `rules-of-hooks` и `exhaustive-deps`) | Хук после раннего выхода из компонента уронил редактор, и ни типы, ни линт этого не поймали. Альтернатива: только e2e, но они ловят поздно |
 | 2026-11-13 | Пока что-то рисуется, Ctrl+Z относится к рисованию: убирает последний угол комнаты по точкам или отменяет черновик, историю плана не трогает | Иначе отмена во время рисования стирала и черновик, и предыдущее действие |
+| 2026-11-13 | Схема документа версии 3, **выбрана исполнителем, ждёт подтверждения владельца**: у предмета `shape` (прямоугольник, эллипс, Г-образная форма с вырезом спереди слева или справа); колонны в отдельном массиве `structures`; у комнаты `kind` (комната, балкон, лоджия, терраса), у ребра `boundary` (стена, ограждение, ничего). Лоджия считается наружной площадью. Миграция 2 → 3 ничего не теряет | Варианты и причины в `docs/superpowers/specs/2026-11-13-schema-v3-design.md`. Сделано до M6, пока у пользователей нет сохранённых документов |
 | 2026-11-13 | Зависимости исполнитель добавляет сам, с записью причины и альтернативы в этот журнал | Решение владельца на время автономной работы |
 
 ## 3. Технический стек
@@ -155,19 +156,22 @@ Paraglide: перед подключением проверить интегра
 | M6. Сохранение | Проекты в IndexedDB, автосохранение, экспорт и импорт JSON |
 | M7. Полировка | Локали, пустые состояния, e2e-тест основного сценария, деплой |
 
-**Документ плана, версия схемы 2** (источник истины: `src/domain/plan/schema.ts`)
+**Документ плана, версия схемы 3** (источник истины: `src/domain/plan/schema.ts`, обоснование: `docs/superpowers/specs/2026-11-13-schema-v3-design.md`)
 
 ```
 {
-  schemaVersion: 2, units: "mm",
+  schemaVersion: 3, units: "mm",
   ceilingHeight, wallThickness,
   underlay?: { imageId, x, y, mmPerPixel, opacity, locked },
-  rooms:    [{ id, name, points: [{ id, x, y, wallThickness? }], ceilingHeight? }],
-  walls:    [{ id, a: {x, y}, b: {x, y}, thickness, height? }],
-  openings: [{ id, host: { kind: "roomEdge", roomId, pointId } | { kind: "wall", wallId },
-               type: "door" | "window", offset, width, height, sillHeight,
-               hinge: "start" | "end", swing: "left" | "right" }],   // hinge и swing только у дверей
-  items:    [{ id, name, kind, x, y, rotation, width, depth, height, elevation, color, productId? }]
+  rooms:      [{ id, name, kind: "room" | "balcony" | "loggia" | "terrace",
+                 points: [{ id, x, y, wallThickness?, boundary?: "wall" | "railing" | "none" }], ceilingHeight? }],
+  walls:      [{ id, a: {x, y}, b: {x, y}, thickness, height? }],
+  structures: [{ id, kind: "column", shape: rect | ellipse, x, y, rotation, width, depth, height? }],
+  openings:   [{ id, host: { kind: "roomEdge", roomId, pointId } | { kind: "wall", wallId },
+                 type: "door" | "window", offset, width, height, sillHeight,
+                 hinge: "start" | "end", swing: "left" | "right" }],   // hinge и swing только у дверей
+  items:      [{ id, name, kind, x, y, rotation, width, depth, height, elevation, color, productId?,
+                 shape: { kind: "rect" } | { kind: "ellipse" } | { kind: "l", cutWidth, cutDepth, cutSide } }]
 }
 ```
 

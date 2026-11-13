@@ -10,10 +10,11 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
 Still open in Phase 0: Vercel deploy. The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
-Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 2), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
+Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 3), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
 Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. 
 Phase 1, M4 (walls, openings, items) is done: free walls and partitions; doors and windows placed in walls; furniture from a small preset list, with rotation, snapping and an overlap warning. 
-Phase 1, M5 (history and UX) is done: undo/redo, a furniture catalogue with search and drag onto the plan, resize handles, item colours, door swing control, a context menu. Next: **plan schema version 3 (`docs/superpowers/specs/2026-11-13-schema-v3-design.md`), then M6 (saving)**.
+Phase 1, M5 (history and UX) is done: undo/redo, a furniture catalogue with search and drag onto the plan, resize handles, item colours, door swing control, a context menu. 
+Plan schema version 3 is in place (shapes of furniture, columns, kinds of rooms and of their edges); the interface for these comes after M7. Next: **Phase 1, M6 (saving)**.
 Until M6 the editor keeps one plan in memory; nothing is saved.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
@@ -104,6 +105,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - Items (`src/domain/geometry/items.ts`): overlaps are a warning, not a rule. `collidingItemIds` flags items that overlap a wall or another item (heights are compared; items up to 50 mm tall, such as rugs, never collide with other items).
   The store keeps the result in `collidingItemIds`. The furniture catalogue (`src/features/editor/items/catalogue.ts`) and the colour palette (`palette.ts`) are plain data; search matches names in both locales.
 - Every action on the selection is offered three ways: the properties panel, a shortcut, and the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10).
+- Schema version 3 (`docs/superpowers/specs/2026-11-13-schema-v3-design.md`): an item has a `shape` (`rect`, `ellipse`, or `l` with a notch at its front); `width`/`depth` stay the bounding box.
+  Use `footprintOutline` to draw, `footprintContainsPoint` to hit-test and `footprintParts` (convex pieces) for overlaps; `itemPolygon` is only the box.
+  Columns live in `structures`, not in `items`. A room has a `kind` (`room`, `balcony`, `loggia`, `terrace`; everything but `room` is outdoor area, see `planAreas`),
+  and each edge a `boundary` on its start point (`wall` when absent, `railing`, `none`). Only `wall` edges host openings; an open edge has a zero-thickness wall polygon.
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`),
   in memory until M6 replaces it with browser storage. Image size in pixels comes from the stored image, not from the document.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).

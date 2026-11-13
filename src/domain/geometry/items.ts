@@ -4,7 +4,7 @@ import { polygonContainsPoint } from './polygon'
 import { roomWalls } from './walls'
 import { dot, sub } from './vec'
 import type { Point } from './vec'
-import type { Item, PlanDocument } from '../plan/schema'
+import type { Item, ItemShape, PlanDocument } from '../plan/schema'
 
 /** Shapes must overlap by more than this (millimetres) to collide: furniture standing flush does not. */
 const OVERLAP_TOLERANCE = 0.5
@@ -20,6 +20,14 @@ export interface Footprint {
   /** Degrees, clockwise on screen. */
   rotation: number
 }
+
+/** A footprint with an outline that need not be the whole box: a furniture item, or a column. */
+export interface ShapedFootprint extends Footprint {
+  shape: ItemShape
+}
+
+/** Number of straight sides an ellipse is drawn and tested with: within a few millimetres for furniture sizes. */
+const ELLIPSE_SIDES = 32
 
 /** Brings an angle in degrees into [0, 360). */
 export function normalizeRotation(degrees: number): number {
@@ -95,6 +103,119 @@ export function resizeFootprint(
   }
 }
 
+/** Turns points given in a footprint's own axes (x along the width, y from back to front) into plan points. */
+function toPlan(
+  footprint: Footprint,
+  local: ReadonlyArray<readonly [number, number]>,
+): Point[] {
+  const angle = (footprint.rotation * Math.PI) / 180
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  return local.map(([localX, localY]) => ({
+    x: footprint.x + localX * cos - localY * sin + 0,
+    y: footprint.y + localX * sin + localY * cos + 0,
+  }))
+}
+
+/**
+ * The convex pieces a footprint is made of: one for a rectangle or an ellipse,
+ * two rectangles for an L. Overlap tests work on these.
+ */
+export function footprintParts(footprint: ShapedFootprint): Point[][] {
+  const { shape } = footprint
+  const halfWidth = footprint.width / 2
+  const halfDepth = footprint.depth / 2
+
+  if (shape.kind === 'ellipse') {
+    return [
+      toPlan(
+        footprint,
+        Array.from({ length: ELLIPSE_SIDES }, (_, index) => {
+          // Starting at the back, so that the outline has a point exactly on each side of the box.
+          const angle = (index / ELLIPSE_SIDES) * 2 * Math.PI - Math.PI / 2
+          return [
+            halfWidth * Math.cos(angle),
+            halfDepth * Math.sin(angle),
+          ] as const
+        }),
+      ),
+    ]
+  }
+  if (shape.kind === 'l') {
+    // The back strip runs the whole width; the block in front of it is on the side that is not cut.
+    const notchTop = halfDepth - shape.cutDepth
+    const [blockLeft, blockRight] =
+      shape.cutSide === 'right'
+        ? [-halfWidth, halfWidth - shape.cutWidth]
+        : [-halfWidth + shape.cutWidth, halfWidth]
+    return [
+      toPlan(footprint, [
+        [-halfWidth, -halfDepth],
+        [halfWidth, -halfDepth],
+        [halfWidth, notchTop],
+        [-halfWidth, notchTop],
+      ]),
+      toPlan(footprint, [
+        [blockLeft, notchTop],
+        [blockRight, notchTop],
+        [blockRight, halfDepth],
+        [blockLeft, halfDepth],
+      ]),
+    ]
+  }
+  return [itemPolygon(footprint)]
+}
+
+/** The outline of a footprint as one closed point list, starting at its back left. For drawing. */
+export function footprintOutline(footprint: ShapedFootprint): Point[] {
+  const { shape } = footprint
+  if (shape.kind !== 'l') return footprintParts(footprint)[0]
+  const halfWidth = footprint.width / 2
+  const halfDepth = footprint.depth / 2
+  const notchTop = halfDepth - shape.cutDepth
+  return toPlan(
+    footprint,
+    shape.cutSide === 'right'
+      ? [
+          [-halfWidth, -halfDepth],
+          [halfWidth, -halfDepth],
+          [halfWidth, notchTop],
+          [halfWidth - shape.cutWidth, notchTop],
+          [halfWidth - shape.cutWidth, halfDepth],
+          [-halfWidth, halfDepth],
+        ]
+      : [
+          [-halfWidth, -halfDepth],
+          [halfWidth, -halfDepth],
+          [halfWidth, halfDepth],
+          [-halfWidth + shape.cutWidth, halfDepth],
+          [-halfWidth + shape.cutWidth, notchTop],
+          [-halfWidth, notchTop],
+        ],
+  )
+}
+
+/** True when a plan point is on the footprint itself, not merely inside its box. */
+export function footprintContainsPoint(
+  footprint: ShapedFootprint,
+  point: Point,
+): boolean {
+  return footprintParts(footprint).some((part) =>
+    polygonContainsPoint(part, point),
+  )
+}
+
+/** True when two footprints share an area, whatever their shapes. */
+export function footprintsOverlap(
+  a: ShapedFootprint,
+  b: ShapedFootprint,
+): boolean {
+  const partsB = footprintParts(b)
+  return footprintParts(a).some((partA) =>
+    partsB.some((partB) => convexPolygonsOverlap(partA, partB)),
+  )
+}
+
 /** The extent of a polygon along an axis. */
 function project(points: ReadonlyArray<Point>, axis: Point): [number, number] {
   let min = Infinity
@@ -133,13 +254,12 @@ export function convexPolygonsOverlap(
 }
 
 /** The item under a plan point; where items overlap, the one drawn last (on top) wins. */
-export function findItemAt<T extends Footprint>(
+export function findItemAt<T extends ShapedFootprint>(
   items: ReadonlyArray<T>,
   point: Point,
 ): T | null {
   for (let index = items.length - 1; index >= 0; index--) {
-    if (polygonContainsPoint(itemPolygon(items[index]), point))
-      return items[index]
+    if (footprintContainsPoint(items[index], point)) return items[index]
   }
   return null
 }
@@ -154,30 +274,35 @@ function itemsCollide(a: Item, b: Item): boolean {
   if (isFlat(a) || isFlat(b)) return false
   const sharesHeight =
     a.elevation < b.elevation + b.height && b.elevation < a.elevation + a.height
-  return sharesHeight && convexPolygonsOverlap(itemPolygon(a), itemPolygon(b))
+  return sharesHeight && footprintsOverlap(a, b)
 }
 
 /**
  * Ids of the items that cannot be where they are: they overlap another item
- * or stick into a wall (of a room, or a free one). In the order of `plan.items`.
+ * or stick into a wall (of a room, or a free one) or a column. In the order of `plan.items`.
  */
 export function collidingItemIds(plan: PlanDocument): Set<string> {
-  const walls = [
+  // Everything of the building an item can run into: walls of rooms (not open edges),
+  // free walls, and columns.
+  const obstacles = [
     ...plan.rooms.flatMap((room) =>
-      roomWalls(room, plan.wallThickness).map((wall) => wall.polygon),
+      roomWalls(room, plan.wallThickness)
+        .filter((wall) => wall.thickness > 0)
+        .map((wall) => wall.polygon),
     ),
     ...plan.walls.map(wallPolygon),
+    ...plan.structures.flatMap(footprintParts),
   ]
-  const polygons = plan.items.map(itemPolygon)
+  const parts = plan.items.map(footprintParts)
   const colliding = new Set<string>()
   plan.items.forEach((item, index) => {
-    const hitsWall = walls.some((wall) =>
-      convexPolygonsOverlap(polygons[index], wall),
+    const hitsBuilding = obstacles.some((obstacle) =>
+      parts[index].some((part) => convexPolygonsOverlap(part, obstacle)),
     )
     const hitsItem = plan.items.some(
       (other, otherIndex) => otherIndex !== index && itemsCollide(item, other),
     )
-    if (hitsWall || hitsItem) colliding.add(item.id)
+    if (hitsBuilding || hitsItem) colliding.add(item.id)
   })
   return colliding
 }

@@ -194,6 +194,8 @@ function RoomShape(props: {
           context.setAttr('lineWidth', 0.5)
           walls.forEach((wall, index) => {
             const previous = walls[(index + walls.length - 1) % walls.length]
+            // An open edge has nothing on it, and its corners belong to the neighbouring walls.
+            if (wall.thickness === 0) return
             fillPolygon(wall.polygon)
             fillPolygon([wall.polygon[0], previous.polygon[2], wall.polygon[3]])
           })
