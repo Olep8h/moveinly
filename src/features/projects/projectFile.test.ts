@@ -99,6 +99,35 @@ describe('project file', () => {
     expect(parseProjectFile(text)).toEqual({ ok: false, reason })
   })
 
+  it('takes out of an imported plan what cannot be', () => {
+    const [room] = plan.rooms
+    const text = JSON.stringify({
+      ...createEmptyPlan(),
+      rooms: [room],
+      openings: [
+        {
+          id: 'door',
+          type: 'door',
+          host: {
+            kind: 'roomEdge',
+            roomId: room.id,
+            pointId: room.points[0].id,
+          },
+          offset: 0,
+          // Wider than the 4 m wall it is in.
+          width: 9000,
+          height: 2000,
+          sillHeight: 0,
+          hinge: 'start',
+          swing: 'left',
+        },
+      ],
+    })
+    const parsed = parseProjectFile(text)
+    expect(parsed.ok && parsed.project.plan.openings).toEqual([])
+    expect(parsed.ok && parsed.project.plan.rooms).toEqual([room])
+  })
+
   it('refuses a file that is too large to be a plan', () => {
     expect(
       parseProjectFile('x'.repeat(10), MAX_PROJECT_FILE_BYTES + 1),
@@ -111,5 +140,7 @@ describe('project file', () => {
     )
     expect(projectFileName('Byt Žižkov')).toBe('byt-zizkov.moveinly.json')
     expect(projectFileName('  ')).toBe('project.moveinly.json')
+    // Names in other scripts stay readable instead of all becoming "project".
+    expect(projectFileName('Квартира 5')).toBe('квартира-5.moveinly.json')
   })
 })

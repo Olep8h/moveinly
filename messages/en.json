@@ -191,7 +191,6 @@
   "projects_rooms_count": "Rooms: {count}",
   "projects_items_count": "Furniture: {count}",
   "projects_updated": "Changed {when}",
-  "projects_unreadable": "This project was saved by a newer version of the app and cannot be opened here.",
   "projects_name_label": "Project name",
   "projects_import_error_format": "This is not a moveinly project file.",
   "projects_import_error_newer": "This file was made by a newer version of moveinly. Reload the page to update the app.",
@@ -239,5 +238,14 @@
   "home_step2_title": "Furnish in real sizes",
   "home_step2_text": "Put in doors and windows, then furniture from the catalogue. Change every piece to the exact size of the one you want to buy.",
   "home_step3_title": "See what fits",
-  "home_step3_text": "The plan warns you when something overlaps a wall or another piece, and shows which way each door opens."
+  "home_step3_text": "The plan warns you when something overlaps a wall or another piece, and shows which way each door opens.",
+  "editor_underlay_error_storage": "The image could not be saved in this browser. There may be no room left in its storage.",
+  "projects_problem_newer": "This project was saved by a newer version of the app. Reload the page to update, then open it again.",
+  "projects_problem_damaged": "The saved plan of this project is damaged and cannot be opened. You can download what is stored.",
+  "projects_download_raw": "Download the stored data",
+  "projects_action_failed": "That did not work: this browser refused to store the change. There may be no room left in its storage.",
+  "projects_export_without_image": "Without the plan image",
+  "projects_open_elsewhere": "This project is also open in another tab. Changes made here can overwrite the ones made there.",
+  "projects_leave_unsaved": "The last changes are not saved yet.",
+  "editor_underlay_error_not_shown": "The image could not be shown. Replace it, or remove it."
 }

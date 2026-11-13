@@ -11,7 +11,14 @@ export const MAX_UNDERLAY_IMAGE_BYTES = 25 * 1024 * 1024
 /** Decoded size limit: 100 megapixels is about 400 MB of memory. */
 export const MAX_UNDERLAY_IMAGE_PIXELS = 100_000_000
 
-export type ImageRejection = 'unsupported-type' | 'too-large' | 'unreadable'
+export type ImageRejection =
+  | 'unsupported-type'
+  | 'too-large'
+  | 'unreadable'
+  /** The storage refused it (no room left, storage blocked). */
+  | 'not-stored'
+  /** Stored, but the browser could not draw it. */
+  | 'not-shown'
 
 export interface StoredImage extends ImageSize {
   id: string

@@ -758,9 +758,7 @@ export default function EditorCanvas() {
                   underlay={plan.underlay}
                   image={underlayImage}
                   viewport={viewport}
-                  onUnreadable={() =>
-                    void store.getState().markUnderlayUnreadable()
-                  }
+                  onUnreadable={() => store.getState().markUnderlayUnreadable()}
                 />
               )}
               <GridLayer viewport={viewport} size={canvasSize} />

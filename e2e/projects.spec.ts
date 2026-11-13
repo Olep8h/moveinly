@@ -192,3 +192,77 @@ test('says so when a project does not exist', async ({ page }) => {
     page.getByRole('heading', { name: 'Your projects' }),
   ).toBeVisible()
 })
+
+test('does not lose a change made just before the page is reloaded', async ({
+  page,
+}) => {
+  await page.goto('/editor')
+  await expect(page.locator('canvas').first()).toBeVisible()
+  const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
+  await canvas.focus()
+  // The browser asks before leaving with unsaved changes: say yes, as a user in a hurry would.
+  page.on('dialog', (dialog) => void dialog.accept())
+  // A room and a rename, then a reload at once, without waiting for "Saved".
+  await page.keyboard.press('r')
+  await page.keyboard.press('Enter')
+  const name = page.getByRole('textbox', { name: 'Project name' })
+  await name.fill('Quick flat')
+  await name.press('Enter')
+  await page.reload()
+
+  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(name).toHaveValue('Quick flat')
+})
+
+test('warns when the same project is open in two tabs', async ({
+  page,
+  context,
+}) => {
+  await startProjectWithRoom(page)
+  const second = await context.newPage()
+  await second.goto(page.url())
+  await expect(
+    second.getByText('This project is also open in another tab.'),
+  ).toBeVisible()
+  await expect(
+    page.getByText('This project is also open in another tab.'),
+  ).toBeHidden()
+})
+
+test('goes to a project that can be opened when the latest one is damaged', async ({
+  page,
+}) => {
+  await startProjectWithRoom(page)
+  const good = page.url()
+  // Something outside the app wrote a newer, broken project into the browser database.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('moveinly')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const transaction = open.result.transaction('projects', 'readwrite')
+          transaction.objectStore('projects').put({
+            id: 'broken',
+            name: 'Broken',
+            createdAt: 1,
+            updatedAt: Date.now() + 60_000,
+            plan: { schemaVersion: 3, rooms: 'nonsense' },
+          })
+          transaction.oncomplete = () => resolve()
+          transaction.onerror = () => reject(transaction.error)
+        }
+      }),
+  )
+
+  await page.goto('/editor')
+  await expect(page).toHaveURL(good)
+
+  await page.goto('/projects')
+  const broken = page.getByRole('article').filter({ hasText: 'Broken' })
+  await expect(broken).toContainText('is damaged and cannot be opened')
+  await page.getByRole('button', { name: 'Actions for Broken' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'Download the stored data' }).click()
+  expect((await download).suggestedFilename()).toBe('broken-raw.moveinly.json')
+})

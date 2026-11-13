@@ -231,7 +231,9 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
   await page.keyboard.press('Shift+F10')
   await expect(menu).toBeVisible()
   await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('menuitem', { name: /Duplicate/ })).toBeFocused()
   await page.keyboard.press('Enter')
+  await expect(menu).toBeHidden()
   await expect(
     placedIn(page).getByRole('button', { name: /^Chair 45/ }),
   ).toHaveCount(2)
@@ -245,6 +247,7 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
       name: 'Yellow',
     }),
   ).toHaveAttribute('aria-pressed', 'true')
+  await expect(menu).toBeHidden()
 
   // Delete from the menu; a right click on empty space opens nothing.
   await page.mouse.click(editor.originX, editor.originY, { button: 'right' })

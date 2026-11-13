@@ -9,6 +9,9 @@ export interface ProjectStorage {
   images: UnderlayImageStore
 }
 
+/** An image nothing points at is kept this long: long enough for any open editor to have saved its plan. */
+const IMAGE_GRACE_MS = 60 * 60 * 1000
+
 let storage: ProjectStorage | null = null
 
 /**
@@ -22,6 +25,11 @@ export function browserStorage(): ProjectStorage {
       repository: createDexieRepository(database),
       images: createDexieImageStore(database),
     }
+    // Plan images that were replaced or removed are let go of, not deleted on the spot (the stored plan
+    // may still need them until it is saved again). Tidy up the ones nothing has pointed at for a while.
+    void storage.repository
+      .sweepImages(Date.now() - IMAGE_GRACE_MS)
+      .catch(() => {})
   }
   return storage
 }

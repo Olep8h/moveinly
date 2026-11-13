@@ -17,6 +17,7 @@ import {
   MIN_ROOM_SIDE_MM,
 } from './constants'
 import {
+  isFinitePoint,
   isRoomEdgeHost,
   keptSelection,
   selected,
@@ -112,10 +113,11 @@ export function createRoomsSlice(
 
     moveRoom: (roomId, delta) =>
       set((state) => ({
-        plan: updateRoom(state.plan, roomId, (room) => ({
-          ...room,
-          points: translatePoints(room.points, delta),
-        })),
+        plan: updateRoom(state.plan, roomId, (room) =>
+          isFinitePoint(delta)
+            ? { ...room, points: translatePoints(room.points, delta) }
+            : room,
+        ),
       })),
 
     renameRoom: (roomId, name) =>
@@ -172,6 +174,7 @@ export function createRoomsSlice(
 
     moveRoomPoint: (roomId, pointId, position) =>
       set((state) => {
+        if (!isFinitePoint(position)) return state
         const target = roundPoint(position)
         const plan = updateRoom(state.plan, roomId, (room) => {
           const point = room.points.find(
@@ -209,10 +212,11 @@ export function createRoomsSlice(
       const inserted = {
         id: createId(),
         ...middle,
-        // Both halves are the same wall.
+        // Both halves are the same wall: as thick, and of the same kind (a wall, a railing, nothing).
         ...(start.wallThickness === undefined
           ? {}
           : { wallThickness: start.wallThickness }),
+        ...(start.boundary === undefined ? {} : { boundary: start.boundary }),
       }
       // The edge is split in two: its openings stay where they are, on whichever half they are in.
       const firstHalf = Math.hypot(middle.x - start.x, middle.y - start.y)

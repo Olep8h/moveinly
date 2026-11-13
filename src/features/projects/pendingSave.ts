@@ -1,0 +1,65 @@
+// A safety net under autosave. Writing to IndexedDB is asynchronous, and a write started while
+// the page is being closed or reloaded may never finish. `localStorage` writes at once, so the
+// last unsaved state of a project is put there on the way out and picked up when the project
+// is opened again.
+import { PlanParseError, parsePlan } from '#/domain'
+import type { PlanDocument } from '#/domain'
+
+const KEY_PREFIX = 'moveinly:pending:'
+
+type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+export interface PendingSnapshot {
+  name: string
+  plan: PlanDocument
+}
+
+export function createPendingSaves(storage: KeyValueStorage) {
+  const clear = (projectId: string) => {
+    try {
+      storage.removeItem(KEY_PREFIX + projectId)
+    } catch {
+      // Storage is blocked: there is nothing to clear either.
+    }
+  }
+
+  return {
+    /** Puts the state of a project aside. `at` is when (milliseconds since the epoch). Never throws. */
+    put(projectId: string, snapshot: PendingSnapshot & { at: number }) {
+      try {
+        storage.setItem(KEY_PREFIX + projectId, JSON.stringify(snapshot))
+      } catch {
+        // No room, or storage is blocked: the asynchronous save is all there is.
+      }
+    },
+
+    /**
+     * What was put aside for a project, if it is newer than the copy stored at `storedAt`
+     * and still a valid plan. Whatever is there is removed.
+     */
+    take(projectId: string, storedAt: number): PendingSnapshot | null {
+      let text: string | null
+      try {
+        text = storage.getItem(KEY_PREFIX + projectId)
+      } catch {
+        return null
+      }
+      if (text === null) return null
+      clear(projectId)
+      try {
+        const value = JSON.parse(text) as Partial<
+          PendingSnapshot & { at: number }
+        >
+        if (typeof value.at !== 'number' || value.at <= storedAt) return null
+        if (typeof value.name !== 'string') return null
+        return { name: value.name, plan: parsePlan(value.plan) }
+      } catch (error) {
+        if (error instanceof PlanParseError || error instanceof SyntaxError)
+          return null
+        throw error
+      }
+    },
+
+    clear,
+  }
+}

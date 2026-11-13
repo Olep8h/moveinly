@@ -281,8 +281,8 @@ export interface UnderlaySlice {
   setUnderlayWidth: (widthMm: number) => boolean
   /** Reads the image of an opened plan from the image store; without the file the plan forgets its image. */
   loadUnderlayImage: () => Promise<void>
-  /** The browser could not draw the image: drop it and say so. */
-  markUnderlayUnreadable: () => Promise<void>
+  /** The browser could not draw the image: say so. The image and its placement are kept. */
+  markUnderlayUnreadable: () => void
 }
 
 export type EditorState = HistorySlice &

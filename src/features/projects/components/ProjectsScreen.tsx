@@ -11,7 +11,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { formatArea, planAreas } from '#/domain'
+import { formatArea, planAreas, planBounds } from '#/domain'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import {
   AlertDialog,
@@ -33,8 +33,8 @@ import {
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { browserStorage, requestPersistentStorage } from '../browserStorage'
-import { downloadProject } from '../download'
-import { parseProjectFile } from '../projectFile'
+import { downloadProject, downloadRawProject } from '../download'
+import { MAX_PROJECT_FILE_BYTES, parseProjectFile } from '../projectFile'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { PlanThumbnail } from './PlanThumbnail'
 import type { ProjectFileRejection } from '../projectFile'
@@ -61,6 +61,25 @@ export function ProjectsScreen() {
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [importError, setImportError] = useState<string | null>(null)
+  const newButtonRef = useRef<HTMLButtonElement>(null)
+  const [isBusy, setIsBusy] = useState(false)
+
+  /**
+   * Runs something that writes to storage: one at a time (a double click must not make two projects),
+   * and with a message instead of silence when the browser refuses the write.
+   */
+  const run = async (action: () => Promise<unknown>) => {
+    if (isBusy) return
+    setIsBusy(true)
+    setImportError(null)
+    try {
+      await action()
+    } catch {
+      setImportError(m.projects_action_failed())
+    } finally {
+      setIsBusy(false)
+    }
+  }
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<StoredProject | null>(null)
 
@@ -87,12 +106,15 @@ export function ProjectsScreen() {
   }
 
   const importFile = async (file: File) => {
-    const parsed = parseProjectFile(await file.text(), file.size)
+    // Checked before the file is read: something huge is not a plan.
+    const parsed =
+      file.size > MAX_PROJECT_FILE_BYTES
+        ? ({ ok: false, reason: 'too-large' } as const)
+        : parseProjectFile(await file.text(), file.size)
     if (!parsed.ok) {
       setImportError(IMPORT_ERROR[parsed.reason]())
       return
     }
-    setImportError(null)
     const project = await repository.create({
       // A file without a name (a bare plan) is called after the file.
       name:
@@ -140,7 +162,7 @@ export function ProjectsScreen() {
                 const file = event.currentTarget.files?.[0]
                 // Reset, so picking the same file again still fires a change.
                 event.currentTarget.value = ''
-                if (file) void importFile(file)
+                if (file) void run(() => importFile(file))
               }}
             />
             <Button
@@ -150,7 +172,7 @@ export function ProjectsScreen() {
               <Upload />
               {m.projects_import()}
             </Button>
-            <Button onClick={() => void createProject()}>
+            <Button ref={newButtonRef} onClick={() => void run(createProject)}>
               <Plus />
               {m.projects_new()}
             </Button>
@@ -183,7 +205,7 @@ export function ProjectsScreen() {
             <p className="text-muted-foreground max-w-md text-pretty">
               {m.projects_empty_text()}
             </p>
-            <Button className="mt-2" onClick={() => void createProject()}>
+            <Button className="mt-2" onClick={() => void run(createProject)}>
               <Plus />
               {m.projects_new()}
             </Button>
@@ -195,22 +217,39 @@ export function ProjectsScreen() {
                 <ProjectCard
                   project={project}
                   isRenaming={renamingId === project.id}
-                  onRename={async (name) => {
+                  onRename={(name) => {
                     setRenamingId(null)
-                    await repository.rename(project.id, name)
-                    await refresh()
+                    void run(async () => {
+                      await repository.rename(project.id, name)
+                      await refresh()
+                    }).then(() =>
+                      // The field is gone: put the focus back on the project it belonged to.
+                      document
+                        .querySelector<HTMLElement>(
+                          `[data-project="${CSS.escape(project.id)}"] a, [data-project="${CSS.escape(project.id)}"] button`,
+                        )
+                        ?.focus(),
+                    )
                   }}
                   onStartRename={() => setRenamingId(project.id)}
-                  onDuplicate={async () => {
-                    await repository.duplicate(
-                      project.id,
-                      m
-                        .projects_copy_name({ name: project.name })
-                        .slice(0, MAX_PROJECT_NAME_LENGTH),
-                    )
-                    await refresh()
-                  }}
+                  onDuplicate={() =>
+                    run(async () => {
+                      await repository.duplicate(
+                        project.id,
+                        m
+                          .projects_copy_name({ name: project.name })
+                          .slice(0, MAX_PROJECT_NAME_LENGTH),
+                      )
+                      await refresh()
+                    })
+                  }
                   onDelete={() => setDeleting(project)}
+                  onDownloadRaw={() =>
+                    run(async () => {
+                      const raw = await repository.getRaw(project.id)
+                      if (raw) downloadRawProject(raw.name, raw.plan)
+                    })
+                  }
                 />
               </li>
             ))}
@@ -236,7 +275,11 @@ export function ProjectsScreen() {
             <AlertDialogAction
               onClick={() => {
                 if (!deleting) return
-                void repository.remove(deleting.id).then(refresh)
+                const { id } = deleting
+                void run(async () => {
+                  await repository.remove(id)
+                  await refresh()
+                }).then(() => newButtonRef.current?.focus())
               }}
             >
               {m.projects_delete()}
@@ -255,6 +298,7 @@ function ProjectCard(props: {
   onRename: (name: string) => void
   onDuplicate: () => void
   onDelete: () => void
+  onDownloadRaw: () => void
 }) {
   const { project } = props
   const { plan } = project
@@ -265,9 +309,12 @@ function ProjectCard(props: {
   }).format(project.updatedAt)
 
   return (
-    <article className="bg-card hover:border-foreground/20 relative flex h-full flex-col overflow-hidden rounded-xl border transition-colors">
+    <article
+      data-project={project.id}
+      className="bg-card hover:border-foreground/20 relative flex h-full flex-col overflow-hidden rounded-xl border transition-colors"
+    >
       <div className="bg-background flex aspect-[4/3] items-center justify-center border-b p-4">
-        {plan && (plan.rooms.length > 0 || plan.walls.length > 0) ? (
+        {plan && planBounds(plan) ? (
           <PlanThumbnail plan={plan} className="size-full" />
         ) : (
           <span className="text-muted-foreground text-sm">
@@ -322,7 +369,23 @@ function ProjectCard(props: {
                     onSelect={() => downloadProject(project.name, plan)}
                   >
                     <Download />
-                    {m.projects_export()}
+                    <span className="flex flex-col">
+                      {m.projects_export()}
+                      {plan.underlay && (
+                        <span className="text-muted-foreground text-xs">
+                          {m.projects_export_without_image()}
+                        </span>
+                      )}
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              {project.problem === 'damaged' && (
+                <>
+                  <DropdownMenuItem onSelect={props.onDownloadRaw}>
+                    <Download />
+                    {m.projects_download_raw()}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                 </>
@@ -345,7 +408,9 @@ function ProjectCard(props: {
           </p>
         ) : (
           <p className="text-destructive text-sm text-pretty">
-            {m.projects_unreadable()}
+            {project.problem === 'damaged'
+              ? m.projects_problem_damaged()
+              : m.projects_problem_newer()}
           </p>
         )}
         <p className="text-muted-foreground mt-auto pt-2 text-xs">

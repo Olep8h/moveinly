@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planSchema } from './schema'
+import { MAX_COORDINATE, MAX_ENTITIES, MAX_LENGTH, planSchema } from './schema'
 import type { PlanDocument } from './schema'
 
 function fullPlan(): PlanDocument {
@@ -360,5 +360,31 @@ describe('schema version 3', () => {
     ).toBe(false)
     expect(ok((p) => p.structures.push({ ...p.structures[0] }))).toBe(false)
     expect(ok((p) => Object.assign(p, { structures: undefined }))).toBe(false)
+  })
+})
+
+describe('limits', () => {
+  const ok = (change: (plan: PlanDocument) => void) =>
+    planSchema.safeParse(changed(change)).success
+
+  it('keeps coordinates and sizes within what a building can be', () => {
+    expect(ok((p) => (p.rooms[0].points[0].x = MAX_COORDINATE))).toBe(true)
+    expect(ok((p) => (p.rooms[0].points[0].x = MAX_COORDINATE + 1))).toBe(false)
+    expect(ok((p) => (p.items[0].y = -MAX_COORDINATE - 1))).toBe(false)
+    expect(ok((p) => (p.items[0].width = MAX_LENGTH + 1))).toBe(false)
+    expect(ok((p) => (p.wallThickness = MAX_LENGTH + 1))).toBe(false)
+    expect(ok((p) => (p.walls[0].b.x = 9e15))).toBe(false)
+  })
+
+  it('limits how many things a plan can hold', () => {
+    expect(
+      ok((p) => {
+        const [item] = p.items
+        p.items = Array.from({ length: MAX_ENTITIES + 1 }, (_, index) => ({
+          ...item,
+          id: `item-${index}`,
+        }))
+      }),
+    ).toBe(false)
   })
 })

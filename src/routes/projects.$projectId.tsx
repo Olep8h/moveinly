@@ -1,5 +1,6 @@
 import { ClientOnly, createFileRoute } from '@tanstack/react-router'
 import { ProjectEditor } from '#/features/projects/components/ProjectEditor'
+import { PageLoading } from '#/features/projects/components/PageLoading'
 import { m } from '#/paraglide/messages'
 
 export const Route = createFileRoute('/projects/$projectId')({
@@ -10,7 +11,7 @@ export const Route = createFileRoute('/projects/$projectId')({
 function ProjectPage() {
   const { projectId } = Route.useParams()
   return (
-    <ClientOnly>
+    <ClientOnly fallback={<PageLoading />}>
       <ProjectEditor projectId={projectId} />
     </ClientOnly>
   )

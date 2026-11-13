@@ -1,19 +1,28 @@
 import { PlanParseError, createEmptyPlan, createId, parsePlan } from '#/domain'
 import { cleanProjectName } from './repository'
-import type { PlanDocument } from '#/domain'
 import type { ProjectDatabase, ProjectRecord } from './database'
 import type { Project, ProjectRepository, StoredProject } from './repository'
 
-/** Reads the stored plan with the current version of the app; null when it cannot be read. */
+/** Reads the stored plan with the current version of the app; without a plan when it cannot be read. */
 function toStoredProject(record: ProjectRecord): StoredProject {
-  let plan: PlanDocument | null
   try {
-    plan = parsePlan(record.plan)
+    return { ...record, plan: parsePlan(record.plan), problem: null }
   } catch (error) {
     if (!(error instanceof PlanParseError)) throw error
-    plan = null
+    return {
+      ...record,
+      plan: null,
+      problem:
+        error.code === 'unsupported-version' ? 'newer-version' : 'damaged',
+    }
   }
-  return { ...record, plan }
+}
+
+/** The id of the plan image a stored (possibly unreadable) plan points at. */
+function underlayImageId(plan: unknown): string | null {
+  const underlay = (plan as { underlay?: { imageId?: unknown } } | null)
+    ?.underlay
+  return typeof underlay?.imageId === 'string' ? underlay.imageId : null
 }
 
 /** Projects in the browser's IndexedDB. */
@@ -22,18 +31,16 @@ export function createDexieRepository(
   options: { now?: () => number } = {},
 ): ProjectRepository {
   const now = options.now ?? Date.now
+  const { projects, images } = database
 
   return {
     list: async () => {
-      const records = await database.projects
-        .orderBy('updatedAt')
-        .reverse()
-        .toArray()
+      const records = await projects.orderBy('updatedAt').reverse().toArray()
       return records.map(toStoredProject)
     },
 
     get: async (id) => {
-      const record = await database.projects.get(id)
+      const record = await projects.get(id)
       return record ? toStoredProject(record) : null
     },
 
@@ -46,74 +53,92 @@ export function createDexieRepository(
         updatedAt: time,
         plan: plan ?? createEmptyPlan(),
       }
-      await database.projects.add(project)
+      await projects.add(project)
       return project
     },
 
-    savePlan: async (id, plan) => {
-      const updated = await database.projects.update(id, {
-        plan,
+    save: async (project) => {
+      // Never store what could not be opened again: this throws for an invalid plan.
+      const plan = parsePlan(project.plan)
+      // One write, with nothing read first: it also goes through while the page is being left.
+      await projects.put({
+        id: project.id,
+        name: cleanProjectName(project.name) || project.name,
+        createdAt: project.createdAt,
         updatedAt: now(),
+        plan,
       })
-      if (updated === 0) throw new Error(`Project "${id}" does not exist`)
     },
 
     rename: async (id, name) => {
       const cleaned = cleanProjectName(name)
       if (cleaned === '') return
-      await database.projects.update(id, { name: cleaned, updatedAt: now() })
+      await projects
+        .where('id')
+        .equals(id)
+        .modify((record) => {
+          if (record.name === cleaned) return
+          record.name = cleaned
+          record.updatedAt = now()
+        })
     },
 
     duplicate: (id, name) =>
-      database.transaction(
-        'rw',
-        database.projects,
-        database.images,
-        async () => {
-          const record = await database.projects.get(id)
-          const original = record ? toStoredProject(record) : null
-          if (!original?.plan) return null
+      database.transaction('rw', projects, images, async () => {
+        const record = await projects.get(id)
+        const original = record ? toStoredProject(record) : null
+        if (!original?.plan) return null
 
-          let { plan } = original
-          const image = plan.underlay
-            ? await database.images.get(plan.underlay.imageId)
-            : undefined
-          if (plan.underlay && image) {
-            // The copy gets its own image, so that deleting either project leaves the other whole.
-            const imageId = createId()
-            await database.images.add({ ...image, id: imageId })
-            plan = { ...plan, underlay: { ...plan.underlay, imageId } }
-          }
+        let { plan } = original
+        const image = plan.underlay
+          ? await images.get(plan.underlay.imageId)
+          : undefined
+        if (plan.underlay && image) {
+          // The copy gets its own image, so that deleting either project leaves the other whole.
+          const imageId = createId()
+          await images.add({ ...image, id: imageId, addedAt: now() })
+          plan = { ...plan, underlay: { ...plan.underlay, imageId } }
+        }
 
-          const time = now()
-          const copy: Project = {
-            id: createId(),
-            name: cleanProjectName(name) || original.name,
-            createdAt: time,
-            updatedAt: time,
-            plan,
-          }
-          await database.projects.add(copy)
-          return copy
-        },
-      ),
+        const time = now()
+        const copy: Project = {
+          id: createId(),
+          name: cleanProjectName(name) || original.name,
+          createdAt: time,
+          updatedAt: time,
+          plan,
+        }
+        await projects.add(copy)
+        return copy
+      }),
 
     remove: (id) =>
-      database.transaction(
-        'rw',
-        database.projects,
-        database.images,
-        async () => {
-          const record = await database.projects.get(id)
-          if (!record) return
-          // Read the image id from the raw document: an unreadable project must still clean up after itself.
-          const underlay = (
-            record.plan as { underlay?: { imageId?: unknown } } | null
-          )?.underlay
-          if (typeof underlay?.imageId === 'string')
-            await database.images.delete(underlay.imageId)
-          await database.projects.delete(id)
-        },
-      ),
+      database.transaction('rw', projects, images, async () => {
+        const record = await projects.get(id)
+        if (!record) return
+        // Read the image id from the raw document: an unreadable project must still clean up after itself.
+        const imageId = underlayImageId(record.plan)
+        if (imageId !== null) await images.delete(imageId)
+        await projects.delete(id)
+      }),
+
+    getRaw: async (id) => {
+      const record = await projects.get(id)
+      return record ? { name: record.name, plan: record.plan } : null
+    },
+
+    sweepImages: (olderThan) =>
+      database.transaction('rw', projects, images, async () => {
+        const used = new Set<string>()
+        await projects.each((record) => {
+          const imageId = underlayImageId(record.plan)
+          if (imageId !== null) used.add(imageId)
+        })
+        return images
+          .filter(
+            (image) => !used.has(image.id) && (image.addedAt ?? 0) < olderThan,
+          )
+          .delete()
+      }),
   }
 }

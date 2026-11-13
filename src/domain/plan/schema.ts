@@ -6,9 +6,16 @@ export const DEFAULT_WALL_THICKNESS = 150
 
 // All real-world dimensions are integer millimetres.
 const id = z.string().min(1)
-const coordinate = z.int()
-const positiveLength = z.int().positive()
-const nonNegativeLength = z.int().nonnegative()
+/** Coordinates stay within 10 km of the origin, sizes within 1 km: far more than any building, */
+/** and small enough that arithmetic on them stays exact. */
+export const MAX_COORDINATE = 10_000_000
+export const MAX_LENGTH = 1_000_000
+/** How many rooms, walls, openings, items or structures one plan can hold. */
+export const MAX_ENTITIES = 5000
+
+const coordinate = z.int().min(-MAX_COORDINATE).max(MAX_COORDINATE)
+const positiveLength = z.int().positive().max(MAX_LENGTH)
+const nonNegativeLength = z.int().nonnegative().max(MAX_LENGTH)
 
 const pointSchema = z.strictObject({ x: coordinate, y: coordinate })
 
@@ -47,7 +54,7 @@ export const roomSchema = z.strictObject({
    * Inner contour, closed implicitly. The edge identified by a point id runs from that point
    * to the next one (the last point connects back to the first). Point order is not constrained.
    */
-  points: z.array(roomPointSchema).min(3),
+  points: z.array(roomPointSchema).min(3).max(MAX_ENTITIES),
   /** Overrides the plan value. */
   ceilingHeight: positiveLength.optional(),
 })
@@ -190,11 +197,11 @@ export const planSchema = z
     /** Default thickness of the walls derived from room edges. */
     wallThickness: positiveLength,
     underlay: underlaySchema.optional(),
-    rooms: z.array(roomSchema),
-    walls: z.array(wallSchema),
-    structures: z.array(structureSchema),
-    openings: z.array(openingSchema),
-    items: z.array(itemSchema),
+    rooms: z.array(roomSchema).max(MAX_ENTITIES),
+    walls: z.array(wallSchema).max(MAX_ENTITIES),
+    structures: z.array(structureSchema).max(MAX_ENTITIES),
+    openings: z.array(openingSchema).max(MAX_ENTITIES),
+    items: z.array(itemSchema).max(MAX_ENTITIES),
   })
   .superRefine((plan, ctx) => {
     checkUniqueIds(plan.rooms, ['rooms'], ctx)

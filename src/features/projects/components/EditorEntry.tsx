@@ -10,7 +10,10 @@ let entry: Promise<string> | null = null
 function findEntryProject(): Promise<string> {
   entry ??= (async () => {
     const { repository } = browserStorage()
-    const latest = (await repository.list()).at(0)
+    // The latest project that can be opened: one whose plan cannot be read is a dead end.
+    const latest = (await repository.list()).find(
+      (project) => project.plan !== null,
+    )
     if (latest) return latest.id
     const created = await repository.create({ name: m.projects_default_name() })
     requestPersistentStorage()
