@@ -9,7 +9,7 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 ## Status
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
-Still open in Phase 0: Vercel deploy, `docs/DESIGN.md`.
+Still open in Phase 0: Vercel deploy. The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
 Phase 1, M1 (domain) is done: `src/domain` has the plan schema v1, migrations entry point, units and geometry. Next: **Phase 1, M2 (canvas)**.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
@@ -105,7 +105,7 @@ src/
   components/ui/     # shadcn/ui components
 docs/
   PLAN.md            # phases, decisions, open questions
-  DESIGN.md          # chosen visual system (from Refero Styles), once selected
+  DESIGN.md          # chosen visual system (Notion style from Refero Styles)
 ```
 
 Geometry and unit conversion code must be pure functions with unit tests.
@@ -124,7 +124,8 @@ Update this section in the same commit that adds or changes a script.
 ## Design and UI resources
 
 - **21st.dev**: source of shadcn-style React + Tailwind components. Take a component prompt from there and adapt it to the project theme. Prefer it over writing generic UI from scratch.
-- **Refero Styles** (https://styles.refero.design): pick one design system and save its DESIGN.md as `docs/DESIGN.md`. Once it exists, all UI must follow it.
+- **`docs/DESIGN.md`**: the chosen visual system (Notion style from Refero Styles, https://styles.refero.design). All UI must follow it; its "How moveinly applies it" section wins over the reference part.
+  Font: Inter, self-hosted via `@fontsource-variable/inter`.
 - **deck.gallery**: reference for presentation and storytelling quality (pitch deck, landing page narrative), not for app UI.
 - Use the `frontend-design` skill for new screens. Avoid default-looking templates.
 
