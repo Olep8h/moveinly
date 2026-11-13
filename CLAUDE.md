@@ -8,7 +8,8 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 
 ## Status
 
-Pre-code. Repository is being bootstrapped. Current focus: **Phase 0 (foundation) and Phase 1 (floor plan editor)**.
+Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
+Still open in Phase 0: GitHub remote, Vercel deploy, `docs/DESIGN.md`. Next: **Phase 1, M1 (domain)**.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
@@ -62,6 +63,12 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   (removed APIs, Vite 7). Always check the current official docs at https://tanstack.com/start before writing Start-specific code.
 - Server logic lives in server functions and server routes. No separate backend service for now.
   Keep domain logic in plain TypeScript modules so it can be extracted later.
+- Import alias: `#/*` maps to `src/*` (scaffold default, also used by shadcn in `components.json`).
+- i18n: messages in `messages/{en,cs}.json`, compiled by the Paraglide Vite plugin into `src/paraglide` (git-ignored).
+  Locale comes from the URL: `en` has no prefix, `cs` lives under `/cs`. Routes are declared without a prefix;
+  `src/router.tsx` (rewrite) and `src/server.ts` (middleware) handle localization. Every new message key must exist in both files (a unit test checks it).
+- Deployment goes through Nitro (`nitro/vite`), so the build is not tied to Vercel.
+- Scaffolded with `@tanstack/cli` (`.cta.json` records the add-ons). Pinned for now: TypeScript 6, ESLint 9, Paraglide 2.x, as shipped by the CLI.
 
 ## Domain rules
 
@@ -97,7 +104,13 @@ Geometry and unit conversion code must be pure functions with unit tests.
 
 ## Commands
 
-To be filled in after scaffolding (dev, build, test, lint, db:generate, db:migrate).
+- `pnpm dev`: dev server on http://localhost:3000
+- `pnpm build`: production build (Nitro output in `.output`); `pnpm start` runs it
+- `pnpm typecheck`: `tsc --noEmit` (run `pnpm build` or `pnpm dev` once first, it generates `src/paraglide` and `src/routeTree.gen.ts`)
+- `pnpm lint`: ESLint. `pnpm format` / `pnpm format:check`: Prettier
+- `pnpm test`: Vitest unit tests (`src/**/*.test.ts(x)`). `pnpm test:watch` for watch mode
+- `pnpm test:e2e`: Playwright (`e2e/`), starts the dev server itself; with `CI=1` it runs against `pnpm start`
+
 Update this section in the same commit that adds or changes a script.
 
 ## Design and UI resources
@@ -126,4 +139,6 @@ Update this section in the same commit that adds or changes a script.
 - No `any`. Validate every external input with Zod at the boundary.
 - Accessibility and keyboard support are part of "done" for editor tools.
 - Conventional Commits. Never commit secrets. `.env.example` stays in sync.
+- Git flow: every change gets its own branch from `dev` (`feat/...`, `fix/...`, `chore/...`, `docs/...`).
+  Merge the branch into `dev`, then merge `dev` into `main`. Never commit directly to `dev` or `main`.
 - Do not add a dependency without stating why and what the alternative was.
