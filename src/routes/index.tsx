@@ -1,5 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 
+import { Button } from '#/components/ui/button'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
 
@@ -21,7 +22,11 @@ function Home() {
         <p className="text-muted-foreground text-lg text-pretty">
           {m.home_subtitle()}
         </p>
-        <p className="text-muted-foreground text-sm">{m.home_status()}</p>
+        <div>
+          <Button asChild>
+            <Link to="/editor">{m.home_open_editor()}</Link>
+          </Button>
+        </div>
       </main>
     </div>
   )

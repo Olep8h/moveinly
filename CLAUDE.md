@@ -10,7 +10,8 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
 Still open in Phase 0: Vercel deploy. The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
-Phase 1, M1 (domain) is done: `src/domain` has the plan schema v1, migrations entry point, units and geometry. Next: **Phase 1, M2 (canvas)**.
+Phase 1, M1 (domain) is done: `src/domain` has the plan schema v1, migrations entry point, units and geometry. Phase 1, M2 (canvas) is in progress, in three slices: canvas shell (done: `/editor` with grid, zoom, pan, scale bar), rectangular rooms (next), polygon rooms and vertex editing.
+Until M6 the editor keeps one plan in memory; nothing is saved.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
@@ -45,7 +46,7 @@ Decided:
 - Units: metric only in Phase 1
 - Locales: `en` (default), `cs`
 - UI: Tailwind CSS v4 + shadcn/ui
-- 2D editor canvas: react-konva
+- 2D editor canvas: react-konva (loaded with `lazy` inside `ClientOnly`: Konva cannot render on the server)
 - Validation: Zod (plan document schema, forms, later server functions)
 - Browser storage: Dexie (IndexedDB), including underlay images as blobs
 - i18n: Paraglide JS (verify the TanStack Start 1.0 integration in current docs before wiring it; if it does not fit, stop and propose alternatives)
@@ -96,7 +97,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 src/
   routes/            # TanStack Router file routes
   features/
-    editor/          # plan editor: canvas, tools, state, geometry
+    editor/          # plan editor: canvas/ (Konva, client-only), components/ (HTML UI over the canvas), state/ (Zustand store, one per editor), theme.ts
     projects/        # project list, CRUD, ProjectRepository (IndexedDB in Phase 1)
   domain/            # plan document schema, geometry, units: pure TS, no React, no canvas library
   lib/               # shared utils (i18n, storage helpers)

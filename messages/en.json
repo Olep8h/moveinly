@@ -3,8 +3,15 @@
   "app_name": "moveinly",
   "home_title": "Plan your new home before you move in",
   "home_subtitle": "Draw the floor plan with real dimensions, place furniture and see what fits.",
-  "home_status": "The plan editor is under construction.",
   "language_label": "Language",
   "locale_en": "English",
-  "locale_cs": "Čeština"
+  "locale_cs": "Čeština",
+  "home_open_editor": "Open the plan editor",
+  "editor_title": "Plan editor",
+  "editor_canvas_label": "Floor plan canvas",
+  "editor_canvas_help": "Drag to move around the plan. Scroll or pinch to zoom. With the keyboard: arrow keys move the view, plus and minus zoom, zero resets the view.",
+  "editor_zoom_in": "Zoom in",
+  "editor_zoom_out": "Zoom out",
+  "editor_reset_view": "Reset view",
+  "editor_scale_bar_label": "Scale: this bar is {length} long"
 }
