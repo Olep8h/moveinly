@@ -207,5 +207,7 @@
   "save_status_saving": "Saving…",
   "save_status_error": "Not saved",
   "save_retry": "Try again",
-  "home_my_projects": "My projects"
+  "home_my_projects": "My projects",
+  "editor_room_title": "Room",
+  "editor_field_area": "Area"
 }

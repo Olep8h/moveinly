@@ -137,3 +137,16 @@ test('adds, moves and deletes a room with the keyboard only', async ({
   await page.keyboard.press('Delete')
   await expect(page.getByRole('region', { name: 'Rooms' })).toHaveCount(0)
 })
+
+test('renames a room in its panel', async ({ page }) => {
+  const editor = await openEditor(page)
+  await drawRoom(page, editor, [-200, -150], [200, 150])
+  const panel = page.getByRole('region', { name: 'Room', exact: true })
+  await expect(panel.getByLabel('Name')).toHaveValue('Room 1')
+  await expect(panel).toContainText('12.00 m²')
+  await panel.getByLabel('Name').fill('Bedroom')
+  await panel.getByLabel('Name').press('Enter')
+  await expect(page.getByRole('region', { name: 'Rooms' })).toContainText(
+    'Bedroom',
+  )
+})

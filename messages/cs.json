@@ -207,5 +207,7 @@
   "save_status_saving": "Ukládání…",
   "save_status_error": "Neuloženo",
   "save_retry": "Zkusit znovu",
-  "home_my_projects": "Moje projekty"
+  "home_my_projects": "Moje projekty",
+  "editor_room_title": "Místnost",
+  "editor_field_area": "Plocha"
 }

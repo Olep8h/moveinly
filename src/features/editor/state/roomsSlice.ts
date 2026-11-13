@@ -26,6 +26,8 @@ import {
 import type { Opening } from '#/domain'
 import type { GetState, RoomsSlice, SetState } from './types'
 
+const MAX_ROOM_NAME_LENGTH = 80
+
 export function createRoomsSlice(
   set: SetState,
   get: GetState,
@@ -113,6 +115,14 @@ export function createRoomsSlice(
         plan: updateRoom(state.plan, roomId, (room) => ({
           ...room,
           points: translatePoints(room.points, delta),
+        })),
+      })),
+
+    renameRoom: (roomId, name) =>
+      set((state) => ({
+        plan: updateRoom(state.plan, roomId, (room) => ({
+          ...room,
+          name: name.trim().slice(0, MAX_ROOM_NAME_LENGTH),
         })),
       })),
 

@@ -156,6 +156,7 @@ export interface RoomsSlice {
   /** Adds a room from two opposite corners. Returns its id, or null when it is too small. */
   addRectRoom: (a: Point, b: Point, name: string) => string | null
   moveRoom: (roomId: string, delta: Point) => void
+  renameRoom: (roomId: string, name: string) => void
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
   setRoomEdgeLength: (

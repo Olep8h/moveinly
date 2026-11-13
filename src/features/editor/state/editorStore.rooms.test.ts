@@ -265,3 +265,19 @@ describe('setRoomEdgeLength', () => {
     expect(store.getState().setRoomEdgeLength(id, topLeft.id, 150)).toBe(true)
   })
 })
+
+describe('renameRoom', () => {
+  it('renames a room, trimming the name, as one undoable step', () => {
+    const store = createEditorStore()
+    const id = store
+      .getState()
+      .addRectRoom({ x: 0, y: 0 }, { x: 4000, y: 3000 }, 'Room 1')
+    if (id === null) throw new Error('room was not added')
+    store.getState().renameRoom(id, '  Bedroom  ')
+    expect(store.getState().plan.rooms[0].name).toBe('Bedroom')
+    // The same name again is not a step.
+    store.getState().renameRoom(id, 'Bedroom')
+    store.getState().undo()
+    expect(store.getState().plan.rooms[0].name).toBe('Room 1')
+  })
+})
