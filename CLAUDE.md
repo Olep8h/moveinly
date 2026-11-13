@@ -10,7 +10,7 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
 Still open in Phase 0: Vercel deploy. The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
-Phase 1, M1 (domain) is done: `src/domain` has the plan schema v1, migrations entry point, units and geometry. Phase 1, M2 (canvas) is in progress, in three slices: canvas shell (done: `/editor` with grid, zoom, pan, scale bar), rectangular rooms (next), polygon rooms and vertex editing.
+Phase 1, M1 (domain) is done: `src/domain` has the plan schema v1, migrations entry point, units and geometry. Phase 1, M2 (canvas) is in progress, in three slices: canvas shell (done: `/editor` with grid, zoom, pan, scale bar), rectangular rooms (done: draw, select, move, delete, exact wall length by typing), polygon rooms and vertex editing (next).
 Until M6 the editor keeps one plan in memory; nothing is saved.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.

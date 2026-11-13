@@ -18,3 +18,11 @@ export function useEditor<T>(selector: (state: EditorState) => T): T {
     throw new Error('useEditor must be used inside EditorStoreProvider')
   return useStore(store, selector)
 }
+
+/** The store itself, for event handlers that need the latest state without re-rendering. */
+export function useEditorStore(): EditorStore {
+  const store = useContext(EditorStoreContext)
+  if (!store)
+    throw new Error('useEditorStore must be used inside EditorStoreProvider')
+  return store
+}
