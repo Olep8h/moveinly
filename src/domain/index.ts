@@ -1,0 +1,18 @@
+// Public surface of the domain layer. Code outside `src/domain` imports from `#/domain`.
+
+export * from './units'
+
+export * from './plan/schema'
+export * from './plan/migrations'
+export * from './plan/factory'
+
+// Vector helpers have generic names (add, scale, length...), so they live under a namespace.
+export * as vec from './geometry/vec'
+export { EPSILON, pointsEqual, roundPoint } from './geometry/vec'
+export type { Point } from './geometry/vec'
+
+export * from './geometry/segment'
+export * from './geometry/polygon'
+export * from './geometry/walls'
+export * from './geometry/snap'
+export * from './geometry/viewport'
