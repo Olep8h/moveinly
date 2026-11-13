@@ -111,5 +111,8 @@
   "editor_hint_item_colliding": "This item overlaps a wall or another item.",
   "editor_notice_opening_in_the_way": "A corner cannot go in the middle of a door or window. Move the opening first.",
   "editor_notice_corner_has_opening": "This corner cannot be removed while a wall next to it has a door or window.",
-  "editor_notice_no_room_for_opening": "The nearest wall has no room for it. Move the view to another wall, or make room."
+  "editor_notice_no_room_for_opening": "The nearest wall has no room for it. Move the view to another wall, or make room.",
+  "editor_undo": "Undo",
+  "editor_redo": "Redo",
+  "editor_history_label": "History"
 }

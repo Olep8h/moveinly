@@ -96,6 +96,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   A door also stores `hinge` (`start`/`end` of the opening along the host) and `swing` (`left`/`right` of the host direction as seen on screen); this is schema version 2.
   After any edit to rooms or walls the store runs `reconcileOpenings`: openings keep their place on the plan when the start of their host moves, are pulled back inside the host, and an edit that leaves no room for one is refused.
   Openings never overlap, also across hosts (two rooms sharing a wall). A real corner cannot be removed while a wall meeting in it has an opening.
+- Undo/redo (`src/features/editor/state/history.ts`): the store records the plan before every change to rooms, walls, openings or items (a subscription, so new actions need no extra code).
+  A drag or a held key is one step (`beginHistoryGroup` / `endHistoryGroup`, called from document-level listeners in `EditorScreen`). The plan image is not part of the history.
 - When an edit is refused for a reason the plan does not show, the store sets `notice`; `Hint` shows it until the plan, selection or tool changes.
 - Everything on the plan must be reachable without a pointer: `N` / `Shift+N` walk the selection (`selectNext`), rooms and items also have lists.
 - Items (`src/domain/geometry/items.ts`): overlaps are a warning, not a rule. `collidingItemIds` flags items that overlap a wall or another item (heights are compared; items up to 50 mm tall, such as rugs, never collide with other items).
