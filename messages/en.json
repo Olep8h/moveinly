@@ -255,5 +255,17 @@
   "editor_structure_title": "Column",
   "editor_field_shape": "Shape",
   "editor_shape_rect": "Square",
-  "editor_shape_ellipse": "Round"
+  "editor_shape_ellipse": "Round",
+  "editor_shape_item_rect": "Rectangle",
+  "editor_shape_item_ellipse": "Round",
+  "editor_shape_item_l": "Corner",
+  "editor_field_cut_side": "Cut on the",
+  "editor_cut_left": "Left",
+  "editor_cut_right": "Right",
+  "editor_field_cut_width": "Cut width, cm",
+  "editor_field_cut_depth": "Cut depth, cm",
+  "editor_item_cut_invalid": "The cut must be smaller than the item.",
+  "editor_item_sofa_corner": "Corner sofa",
+  "editor_item_table_round": "Round table",
+  "editor_item_desk_corner": "Corner desk"
 }

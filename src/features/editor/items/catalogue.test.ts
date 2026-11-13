@@ -29,6 +29,17 @@ describe('catalogue', () => {
     }
   })
 
+  it('gives shaped entries a cut that fits them', () => {
+    for (const entry of CATALOGUE) {
+      if (entry.shape?.kind !== 'l') continue
+      expect(entry.shape.cutWidth).toBeLessThan(entry.width)
+      expect(entry.shape.cutDepth).toBeLessThan(entry.depth)
+    }
+    expect(
+      templateOf(CATALOGUE.find((e) => e.kind === 'table_round')!).shape,
+    ).toEqual({ kind: 'ellipse' })
+  })
+
   it('has something in every category', () => {
     for (const category of ITEM_CATEGORIES)
       expect(CATALOGUE.some((entry) => entry.category === category.id)).toBe(
@@ -56,7 +67,7 @@ describe('searchCatalogue', () => {
   })
 
   it('finds by a part of the name, whatever the case', () => {
-    expect(kinds('SOFA')).toEqual(['sofa', 'sofa_small'])
+    expect(kinds('SOFA')).toEqual(['sofa', 'sofa_corner', 'sofa_small'])
     expect(kinds('double')).toEqual(['bed'])
   })
 
@@ -67,8 +78,8 @@ describe('searchCatalogue', () => {
   })
 
   it('finds by synonyms and by the general word for a thing', () => {
-    expect(kinds('couch')).toEqual(['sofa', 'sofa_small'])
-    expect(kinds('gauc')).toEqual(['sofa', 'sofa_small'])
+    expect(kinds('couch')).toEqual(['sofa', 'sofa_corner', 'sofa_small'])
+    expect(kinds('gauc')).toEqual(['sofa', 'sofa_corner', 'sofa_small'])
     expect(kinds('postel')).toEqual(['bed', 'bed_single', 'crib'])
   })
 

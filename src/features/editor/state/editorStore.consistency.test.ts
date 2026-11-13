@@ -279,15 +279,19 @@ describe('whatever the editor does, the plan stays a valid document', () => {
   const withSofa = () =>
     createEditorStore({ plan: { ...createEmptyPlan(), items: [L_SOFA] } })
 
-  it('does not let an L-shaped item shrink to its cut', () => {
+  it('shrinks the cut of an L-shaped item together with the item', () => {
     const store = withSofa()
     const { setItemSize, setItemFootprint } = store.getState()
-    expect(setItemSize(L_SOFA.id, { width: 1000 })).toBe(false)
-    expect(setItemSize(L_SOFA.id, { depth: 800 })).toBe(false)
+    const shapeOf = () => store.getState().plan.items[0].shape
+    // 2400 x 1600 with a 1500 x 800 cut: half the width keeps the same proportions.
+    expect(setItemSize(L_SOFA.id, { width: 1200 })).toBe(true)
+    expect(shapeOf()).toMatchObject({ cutWidth: 750, cutDepth: 800 })
     expect(
-      setItemFootprint(L_SOFA.id, { x: 0, y: 0, width: 2400, depth: 600 }),
-    ).toBe(false)
-    expect(setItemSize(L_SOFA.id, { width: 1600, depth: 900 })).toBe(true)
+      setItemFootprint(L_SOFA.id, { x: 0, y: 0, width: 1200, depth: 400 }),
+    ).toBe(true)
+    expect(shapeOf()).toMatchObject({ cutWidth: 750, cutDepth: 200 })
+    // Down to the smallest size there is still something left on both sides of the cut.
+    expect(setItemSize(L_SOFA.id, { width: 10, depth: 10 })).toBe(true)
     expect(() => parsePlan(store.getState().plan)).not.toThrow()
   })
 

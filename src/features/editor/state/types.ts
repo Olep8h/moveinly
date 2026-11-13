@@ -1,5 +1,6 @@
 import type { StoreApi } from 'zustand/vanilla'
 import type {
+  ItemShape,
   Opening,
   OpeningHost,
   PlanDocument,
@@ -16,6 +17,8 @@ export interface ItemTemplate {
   depth: number
   height: number
   color: string
+  /** A rectangle when absent. */
+  shape?: ItemShape
 }
 
 export type Tool =
@@ -257,6 +260,13 @@ export interface ItemsSlice {
   setItemFootprint: (
     itemId: string,
     footprint: { x: number; y: number; width: number; depth: number },
+  ) => boolean
+  /** Makes the item a rectangle, an ellipse, or a corner piece (an L with a cut of a default size). */
+  setItemShape: (itemId: string, kind: ItemShape['kind']) => void
+  /** Sets the size or the side of the cut of an L-shaped item. False for another shape, or a cut that does not fit. */
+  setItemCut: (
+    itemId: string,
+    cut: { cutWidth?: number; cutDepth?: number; cutSide?: 'left' | 'right' },
   ) => boolean
   /** Sets the colour, given as #rrggbb. */
   setItemColor: (itemId: string, color: string) => boolean

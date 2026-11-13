@@ -152,6 +152,56 @@ describe('items', () => {
     expect(itemOf(store, id).color).toBe('#cfe6fa')
   })
 
+  it('changes the shape: round, or a corner piece with a cut at its front', () => {
+    const { store, id } = storeWithItem()
+    const { setItemShape } = store.getState()
+    setItemShape(id, 'ellipse')
+    expect(itemOf(store, id).shape).toEqual({ kind: 'ellipse' })
+
+    // The sofa is 2200 x 950: the cut takes about half of each, in whole centimetres.
+    setItemShape(id, 'l')
+    expect(itemOf(store, id).shape).toEqual({
+      kind: 'l',
+      cutWidth: 1100,
+      cutDepth: 480,
+      cutSide: 'right',
+    })
+    setItemShape(id, 'rect')
+    expect(itemOf(store, id).shape).toEqual({ kind: 'rect' })
+    expect(() => parsePlan(store.getState().plan)).not.toThrow()
+  })
+
+  it('sets the cut of a corner piece, within the item', () => {
+    const { store, id } = storeWithItem()
+    const { setItemShape, setItemCut } = store.getState()
+    expect(setItemCut(id, { cutWidth: 500 })).toBe(false)
+    setItemShape(id, 'l')
+    expect(setItemCut(id, { cutWidth: 1400, cutSide: 'left' })).toBe(true)
+    expect(setItemCut(id, { cutDepth: 300 })).toBe(true)
+    expect(itemOf(store, id).shape).toEqual({
+      kind: 'l',
+      cutWidth: 1400,
+      cutDepth: 300,
+      cutSide: 'left',
+    })
+    expect(setItemCut(id, { cutWidth: 2200 })).toBe(false)
+    expect(setItemCut(id, { cutDepth: 0 })).toBe(false)
+    expect(setItemCut(id, { cutDepth: 300.5 })).toBe(false)
+    expect(itemOf(store, id).shape).toMatchObject({ cutWidth: 1400 })
+  })
+
+  it('adds an item in the shape its template gives', () => {
+    const { store } = storeWithItem()
+    const id = store.getState().addItem({
+      ...SOFA,
+      shape: { kind: 'l', cutWidth: 1300, cutDepth: 400, cutSide: 'left' },
+    })
+    expect(itemOf(store, id).shape).toMatchObject({
+      kind: 'l',
+      cutSide: 'left',
+    })
+  })
+
   it('renames an item', () => {
     const { store, id } = storeWithItem()
     store.getState().renameItem(id, '  Corner sofa  ')
