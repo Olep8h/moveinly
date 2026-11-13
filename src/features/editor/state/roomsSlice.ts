@@ -26,9 +26,14 @@ import {
 import type { Opening } from '#/domain'
 import type { GetState, RoomsSlice, SetState } from './types'
 
-export function createRoomsSlice(set: SetState, get: GetState): RoomsSlice {
+export function createRoomsSlice(
+  set: SetState,
+  get: GetState,
+  /** Rooms already on the plan that is being opened: new ones are numbered after them. */
+  existingRooms = 0,
+): RoomsSlice {
   return {
-    roomsCreated: 0,
+    roomsCreated: existingRooms,
     draftRect: null,
     draftPolygon: null,
 

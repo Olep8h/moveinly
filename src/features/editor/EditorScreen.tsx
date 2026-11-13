@@ -27,22 +27,35 @@ import {
   useEditorStore,
 } from './state/EditorStoreProvider'
 import type { ReactNode } from 'react'
+import type { EditorStore } from './state/editorStore'
 
 // Konva needs a real <canvas>, so the canvas is loaded and rendered in the browser only.
 const EditorCanvas = lazy(() => import('./canvas/EditorCanvas'))
 
-export function EditorScreen() {
+/**
+ * The plan editor: a header and the workspace under it.
+ * With a `store` it edits that store's plan (an opened project); without one it starts
+ * from an empty plan that lives as long as the page. `header` replaces the default header content.
+ */
+export function EditorScreen(props: {
+  store?: EditorStore
+  header?: ReactNode
+}) {
   return (
-    <EditorStoreProvider>
+    <EditorStoreProvider store={props.store}>
       <div className="flex h-dvh flex-col">
-        <header className="bg-card flex h-12 shrink-0 items-center justify-between border-b px-4">
-          <Link
-            to="/"
-            className="focus-visible:ring-ring rounded-sm text-sm font-semibold tracking-tight outline-none focus-visible:ring-2"
-          >
-            {m.app_name()}
-          </Link>
-          <LocaleSwitcher />
+        <header className="bg-card flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
+          {props.header ?? (
+            <>
+              <Link
+                to="/"
+                className="focus-visible:ring-ring rounded-sm text-sm font-semibold tracking-tight outline-none focus-visible:ring-2"
+              >
+                {m.app_name()}
+              </Link>
+              <LocaleSwitcher />
+            </>
+          )}
         </header>
         <Workspace>
           <h1 className="sr-only">{m.editor_title()}</h1>
