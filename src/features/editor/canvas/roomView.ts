@@ -4,6 +4,7 @@ import {
   polygonContainsPoint,
   roomOuterOutline,
   roomWalls,
+  signedArea,
   vec,
 } from '#/domain'
 import type { PlanDocument, Point, Room, Viewport } from '#/domain'
@@ -62,6 +63,8 @@ export function roomEdgeLabels(
   wallThickness: number,
   viewport: Viewport,
 ): EdgeLabel[] {
+  // With Y growing down, a positive shoelace area means the outside is to the left of travel.
+  const outside = signedArea(room.points) > 0 ? 1 : -1
   return roomWalls(room, wallThickness).map((wall) => {
     const [start, end, outerEnd, outerStart] = wall.polygon
     const innerMiddle = vec.scale(vec.add(start, end), 0.5)
@@ -70,8 +73,13 @@ export function roomEdgeLabels(
     // to pick the side: its middle is shifted along the wall when the two corners differ.
     const direction = vec.normalize(vec.sub(end, start))
     const normal = { x: direction.y, y: -direction.x }
+    // An open edge has no outer face to tell the side by: there, the way the room is drawn decides.
     const side =
-      vec.dot(normal, vec.sub(outerMiddle, innerMiddle)) >= 0 ? 1 : -1
+      wall.thickness === 0
+        ? outside
+        : vec.dot(normal, vec.sub(outerMiddle, innerMiddle)) >= 0
+          ? 1
+          : -1
     const outward = vec.scale(normal, side)
     const anchor = mmToPx(
       vec.add(innerMiddle, vec.scale(outward, wall.thickness)),

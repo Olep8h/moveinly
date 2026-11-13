@@ -14,16 +14,27 @@ import {
   MIN_ITEM_SIZE_MM,
 } from './constants'
 import {
+  isFinitePoint,
   keptSelection,
   selected,
   updateItem,
   withPlacedItem,
 } from './planEdits'
 import { centreOf, panelInsets } from './viewSlice'
+import type { Item } from '#/domain'
 import type { PlanArea } from './planEdits'
 import type { EditorState, GetState, ItemsSlice, SetState } from './types'
 
 const MAX_ITEM_NAME_LENGTH = 80
+
+/** An L-shaped item must stay larger than the notch cut from it, or it is not a shape any more. */
+function cutFits(item: Pick<Item, 'shape' | 'width' | 'depth'>): boolean {
+  const { shape } = item
+  return (
+    shape.kind !== 'l' ||
+    (shape.cutWidth < item.width && shape.cutDepth < item.depth)
+  )
+}
 
 /**
  * The part of the view that no panel covers, in plan millimetres: where a new item should land
@@ -92,21 +103,25 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       return copy.id
     },
 
-    moveItem: (itemId, delta) =>
+    moveItem: (itemId, delta) => {
+      if (!isFinitePoint(delta)) return
       set((state) => ({
         plan: updateItem(state.plan, itemId, (item) => ({
           ...item,
           ...roundPoint({ x: item.x + delta.x, y: item.y + delta.y }),
         })),
-      })),
+      }))
+    },
 
-    rotateItem: (itemId, deltaDegrees) =>
+    rotateItem: (itemId, deltaDegrees) => {
+      if (!Number.isFinite(deltaDegrees)) return
       set((state) => ({
         plan: updateItem(state.plan, itemId, (item) => ({
           ...item,
           rotation: normalizeRotation(item.rotation + deltaDegrees),
         })),
-      })),
+      }))
+    },
 
     setItemRotation: (itemId, degrees) => {
       if (!Number.isFinite(degrees)) return false
@@ -136,7 +151,8 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         Number.isInteger(next.elevation) &&
         next.elevation >= 0 &&
         // Nothing reaches above the ceiling.
-        next.elevation + next.height <= plan.ceilingHeight
+        next.elevation + next.height <= plan.ceilingHeight &&
+        cutFits(next)
       if (!isValid) return false
       set({ plan: updateItem(plan, itemId, () => next) })
       return true
@@ -154,6 +170,9 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
             Number.isInteger(value) &&
             value >= MIN_ITEM_SIZE_MM &&
             value <= MAX_ITEM_SIZE_MM,
+        ) &&
+        plan.items.every(
+          (item) => item.id !== itemId || cutFits({ ...item, width, depth }),
         )
       if (!isValid) return false
       set({

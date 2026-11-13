@@ -5,6 +5,7 @@ import {
   formatArea,
   formatLength,
   inwardSwing,
+  footprintOutline,
   itemPolygon,
   mmToPx,
   openingHostLine,
@@ -281,10 +282,11 @@ function ItemShape(props: {
   isColliding: boolean
 }) {
   const { item, viewport, isSelected, isColliding } = props
-  const polygon = itemPolygon(item)
-  const box = boundingBox(polygon)
+  // The outline is the item's real shape; the box around it is what names and sizes go by.
+  const outline = footprintOutline(item)
+  const box = boundingBox(itemPolygon(item))
   const centre = mmToPx(item, viewport)
-  const outline = isColliding
+  const stroke = isColliding
     ? canvasTheme.invalid
     : isSelected
       ? canvasTheme.accent
@@ -298,19 +300,21 @@ function ItemShape(props: {
   return (
     <Group>
       <Line
-        points={toFlatPx(polygon, viewport)}
+        points={toFlatPx(outline, viewport)}
         closed
         fill={item.color}
-        stroke={outline}
+        stroke={stroke}
         strokeWidth={isSelected || isColliding ? 2 : 1}
         dash={isColliding ? [5, 3] : undefined}
       />
       {/* The back of the item (a headboard, a sofa back): shows which way it faces. */}
-      <Line
-        points={toFlatPx(polygon.slice(0, 2), viewport)}
-        stroke={outline}
-        strokeWidth={3}
-      />
+      {item.shape.kind !== 'ellipse' && (
+        <Line
+          points={toFlatPx(outline.slice(0, 2), viewport)}
+          stroke={stroke}
+          strokeWidth={3}
+        />
+      )}
       {hasLabel && (
         <CenteredText
           x={centre.x}
@@ -586,6 +590,15 @@ export function RoomsLayer({
           wall={wall}
           viewport={viewport}
           isSelected={wall.id === selectedWallId}
+        />
+      ))}
+      {/* Columns: part of the building, drawn like walls. */}
+      {plan.structures.map((structure) => (
+        <Line
+          key={structure.id}
+          points={toFlatPx(footprintOutline(structure), viewport)}
+          closed
+          fill={canvasTheme.wall}
         />
       ))}
       {plan.openings.map((opening) => (

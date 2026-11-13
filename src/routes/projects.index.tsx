@@ -1,5 +1,6 @@
 import { ClientOnly, createFileRoute } from '@tanstack/react-router'
 import { ProjectsScreen } from '#/features/projects/components/ProjectsScreen'
+import { PageLoading } from '#/features/projects/components/PageLoading'
 import { m } from '#/paraglide/messages'
 
 export const Route = createFileRoute('/projects/')({
@@ -8,7 +9,7 @@ export const Route = createFileRoute('/projects/')({
   }),
   // Projects live in the browser (IndexedDB): there is nothing to render on the server.
   component: () => (
-    <ClientOnly>
+    <ClientOnly fallback={<PageLoading />}>
       <ProjectsScreen />
     </ClientOnly>
   ),

@@ -191,7 +191,6 @@
   "projects_rooms_count": "Místnosti: {count}",
   "projects_items_count": "Nábytek: {count}",
   "projects_updated": "Změněno {when}",
-  "projects_unreadable": "Tento projekt byl uložen novější verzí aplikace a zde jej nelze otevřít.",
   "projects_name_label": "Název projektu",
   "projects_import_error_format": "Toto není soubor projektu moveinly.",
   "projects_import_error_newer": "Tento soubor vytvořila novější verze moveinly. Aktualizujte aplikaci obnovením stránky.",
@@ -239,5 +238,14 @@
   "home_step2_title": "Zařiďte ve skutečných rozměrech",
   "home_step2_text": "Vložte dveře a okna, potom nábytek z katalogu. Každý kus upravte na přesné rozměry toho, který chcete koupit.",
   "home_step3_title": "Uvidíte, co se vejde",
-  "home_step3_text": "Plán vás upozorní, když něco zasahuje do stěny nebo jiného kusu, a ukáže, kam se otevírají dveře."
+  "home_step3_text": "Plán vás upozorní, když něco zasahuje do stěny nebo jiného kusu, a ukáže, kam se otevírají dveře.",
+  "editor_underlay_error_storage": "Obrázek se v tomto prohlížeči nepodařilo uložit. V úložišti možná není místo.",
+  "projects_problem_newer": "Tento projekt byl uložen novější verzí aplikace. Obnovte stránku, aby se aplikace aktualizovala, a otevřete jej znovu.",
+  "projects_problem_damaged": "Uložený plán tohoto projektu je poškozený a nelze jej otevřít. Uložená data si můžete stáhnout.",
+  "projects_download_raw": "Stáhnout uložená data",
+  "projects_action_failed": "Nepodařilo se: prohlížeč změnu odmítl uložit. V úložišti možná není místo.",
+  "projects_export_without_image": "Bez obrázku půdorysu",
+  "projects_open_elsewhere": "Tento projekt je otevřen i v jiné kartě. Změny provedené zde mohou přepsat změny provedené tam.",
+  "projects_leave_unsaved": "Poslední změny ještě nejsou uloženy.",
+  "editor_underlay_error_not_shown": "Obrázek se nepodařilo zobrazit. Nahraďte jej, nebo odeberte."
 }

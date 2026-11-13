@@ -114,6 +114,9 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - Projects (`src/features/projects`): the editor store knows nothing about storage. `ProjectEditor` creates the store from a stored plan, subscribes to it and saves through `createAutosave`.
   Everything that reads IndexedDB is rendered inside `ClientOnly`. Routes: `/editor` (opens the latest project or creates the first), `/projects`, `/projects/$projectId`.
   Stored plans always pass through `parsePlan` on the way out; undo history and the selection are not stored.
+  Saving rules: `repository.save` is one write and refuses a plan that fails `parsePlan`; `createAutosave` retries a failed save; on leaving the page the unsaved state
+  also goes to `localStorage` (`pendingSave.ts`) because an IndexedDB write may not finish; image files are never deleted on the spot (`sweepImages` removes unreferenced ones later).
+  A plan from storage or from a file goes through `repairPlan` (`src/domain/plan/repair.ts`) before the editor opens it.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),

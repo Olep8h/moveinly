@@ -3,19 +3,33 @@ import type { ImageSize } from '#/domain'
 import type { UnderlayImageStore } from '#/features/editor/underlay/imageStore'
 import type { ProjectDatabase } from './database'
 
-/** Plan images kept in the browser database, so that they are still there after a reload. */
+/**
+ * Plan images kept in the browser database, so that they are still there after a reload.
+ * Removing an image does not delete its file: the plan in storage may still point at it until
+ * the next save, and a tab that dies in between must find it again. Files nothing points at
+ * are deleted later by `ProjectRepository.sweepImages`.
+ */
 export function createDexieImageStore(
   database: ProjectDatabase,
-  readSize?: (blob: Blob) => Promise<ImageSize>,
+  options: {
+    readSize?: (blob: Blob) => Promise<ImageSize>
+    now?: () => number
+  } = {},
 ): UnderlayImageStore {
+  const now = options.now ?? Date.now
   return createImageStore(
     {
       put: async (image) => {
-        await database.images.put(image)
+        await database.images.put({ ...image, addedAt: now() })
       },
-      get: async (id) => (await database.images.get(id)) ?? null,
-      remove: (id) => database.images.delete(id),
+      get: async (id) => {
+        const record = await database.images.get(id)
+        if (!record) return null
+        const { addedAt: _addedAt, ...image } = record
+        return image
+      },
+      remove: async () => {},
     },
-    readSize,
+    options.readSize,
   )
 }

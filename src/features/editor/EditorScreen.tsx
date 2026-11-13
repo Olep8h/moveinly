@@ -40,6 +40,8 @@ const EditorCanvas = lazy(() => import('./canvas/EditorCanvas'))
 export function EditorScreen(props: {
   store?: EditorStore
   header?: ReactNode
+  /** A notice shown across the top, under the header. */
+  banner?: ReactNode
 }) {
   return (
     <EditorStoreProvider store={props.store}>
@@ -57,6 +59,7 @@ export function EditorScreen(props: {
             </>
           )}
         </header>
+        {props.banner}
         <Workspace>
           <h1 className="sr-only">{m.editor_title()}</h1>
           <ClientOnly>

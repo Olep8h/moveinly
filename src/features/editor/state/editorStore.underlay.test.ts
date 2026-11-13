@@ -307,13 +307,32 @@ describe('calibration limits', () => {
 })
 
 describe('markUnderlayUnreadable', () => {
-  it('drops an image the browser could not draw and says why', async () => {
+  it('says the image could not be shown, and keeps it: the failure may pass', async () => {
     const { store, images } = await storeWithUnderlay()
     const id = store.getState().underlayImage?.id ?? ''
-    await store.getState().markUnderlayUnreadable()
+    const { underlay } = store.getState().plan
+    store.getState().markUnderlayUnreadable()
+    expect(store.getState().underlayError).toBe('not-shown')
+    // Position and scale are work the user did; only they decide to throw them away.
+    expect(store.getState().plan.underlay).toEqual(underlay)
+    expect(await images.get(id)).not.toBeNull()
+  })
+})
+
+describe('an image store that fails', () => {
+  it('reports that the image could not be stored instead of failing silently', async () => {
+    const store = createEditorStore({
+      images: {
+        add: async () => {
+          throw new Error('QuotaExceededError')
+        },
+        get: async () => null,
+        remove: async () => {},
+      },
+    })
+    expect(await store.getState().addUnderlayFile(png())).toBe(false)
+    expect(store.getState().underlayError).toBe('not-stored')
     expect(store.getState().plan.underlay).toBeUndefined()
-    expect(store.getState().underlayError).toBe('unreadable')
-    expect(await images.get(id)).toBeNull()
   })
 })
 

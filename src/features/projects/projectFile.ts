@@ -1,6 +1,6 @@
 // A project as a file: for backup, and for moving a plan to another browser or device.
 import { z } from 'zod'
-import { PlanParseError, parsePlan } from '#/domain'
+import { PlanParseError, parsePlan, repairPlan } from '#/domain'
 import { cleanProjectName } from './repository'
 import type { PlanDocument } from '#/domain'
 
@@ -53,7 +53,9 @@ export function serializeProject(
 function readPlan(input: unknown): PlanDocument | ProjectFileRejection {
   try {
     const { underlay: _underlay, ...plan } = parsePlan(input)
-    return plan
+    // A file can describe things that cannot be (a door wider than its wall, walls that cross):
+    // take those out rather than open a plan that does not work.
+    return repairPlan(plan).plan
   } catch (error) {
     if (!(error instanceof PlanParseError)) throw error
     return error.code === 'unsupported-version'
@@ -100,13 +102,16 @@ export function parseProjectFile(
   }
 }
 
-/** A file name for a project: its name in plain lower-case letters, digits and dashes. */
+/**
+ * A file name for a project: its name in lower case, with letters and digits kept (of any script)
+ * and everything else turned into dashes. Accents of Latin letters are dropped.
+ */
 export function projectFileName(name: string): string {
   const slug = name
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
   return `${slug || 'project'}.moveinly.json`
 }

@@ -41,7 +41,10 @@ describe('project repository in IndexedDB', () => {
       plan: createEmptyPlan(),
     })
     expect(created.createdAt).toBe(created.updatedAt)
-    expect(await context.repository.get(created.id)).toEqual(created)
+    expect(await context.repository.get(created.id)).toEqual({
+      ...created,
+      problem: null,
+    })
   })
 
   it('creates a project from a given plan', async () => {
@@ -60,7 +63,7 @@ describe('project repository in IndexedDB', () => {
     ])
 
     const plan = planWithRoom()
-    await repository.savePlan(first.id, plan)
+    await repository.save({ ...first, plan })
     const listed = await repository.list()
     expect(listed.map((p) => p.name)).toEqual(['First', 'Second'])
     expect(listed[0].plan).toEqual(plan)
@@ -68,10 +71,37 @@ describe('project repository in IndexedDB', () => {
     expect(listed[0].createdAt).toBe(first.createdAt)
   })
 
-  it('rejects saving to a project that is gone', async () => {
+  it('saves the name together with the plan', async () => {
+    const { repository } = context
+    const project = await repository.create({ name: 'Flat' })
+    const plan = planWithRoom()
+    await repository.save({ ...project, name: 'Flat 12', plan })
+    expect(await repository.get(project.id)).toMatchObject({
+      name: 'Flat 12',
+      plan,
+      problem: null,
+    })
+  })
+
+  it('refuses to store a plan that could not be opened again, and keeps the last good one', async () => {
+    const { repository } = context
+    const project = await repository.create({
+      name: 'Flat',
+      plan: planWithRoom(),
+    })
+    const broken = { ...planWithRoom(), ceilingHeight: Number.NaN }
     await expect(
-      context.repository.savePlan('missing', createEmptyPlan()),
+      repository.save({ ...project, plan: broken }),
     ).rejects.toThrow()
+    expect((await repository.get(project.id))?.plan).toEqual(project.plan)
+  })
+
+  it('brings back a project that was deleted elsewhere while it was open', async () => {
+    const { repository } = context
+    const project = await repository.create({ name: 'Flat' })
+    await repository.remove(project.id)
+    await repository.save({ ...project, plan: planWithRoom() })
+    expect((await repository.list()).map((p) => p.name)).toEqual(['Flat'])
   })
 
   it('renames, and keeps the old name when the new one is blank', async () => {
@@ -81,6 +111,11 @@ describe('project repository in IndexedDB', () => {
     expect((await repository.get(project.id))?.name).toBe('Our new home')
     await repository.rename(project.id, '   ')
     expect((await repository.get(project.id))?.name).toBe('Our new home')
+
+    // Renaming to the name it already has is not a change: the project keeps its place in the list.
+    const before = (await repository.get(project.id))?.updatedAt
+    await repository.rename(project.id, 'Our new home')
+    expect((await repository.get(project.id))?.updatedAt).toBe(before)
   })
 
   it('removes a project together with its plan image', async () => {
@@ -167,7 +202,71 @@ describe('project repository in IndexedDB', () => {
       plan: { schemaVersion: 999 },
     })
     expect(await repository.list()).toEqual([
-      { id: 'broken', name: 'Broken', createdAt: 1, updatedAt: 1, plan: null },
+      {
+        id: 'broken',
+        name: 'Broken',
+        createdAt: 1,
+        updatedAt: 1,
+        plan: null,
+        problem: 'newer-version',
+      },
+    ])
+  })
+
+  it('tells a damaged plan from one made by a newer app, and hands out the raw data', async () => {
+    const { repository, database } = context
+    const raw = { ...createEmptyPlan(), ceilingHeight: -1 }
+    await database.projects.put({
+      id: 'damaged',
+      name: 'Damaged',
+      createdAt: 1,
+      updatedAt: 1,
+      plan: raw,
+    })
+    expect(await repository.get('damaged')).toMatchObject({
+      plan: null,
+      problem: 'damaged',
+    })
+    expect(await repository.getRaw('damaged')).toEqual({
+      name: 'Damaged',
+      plan: raw,
+    })
+    expect(await repository.getRaw('missing')).toBeNull()
+  })
+
+  it('removes plan images nothing points at any more, but not fresh ones', async () => {
+    const { repository, database } = context
+    const image = (id: string, addedAt: number) =>
+      database.images.put({
+        id,
+        blob: new Blob(['x']),
+        name: 'plan.png',
+        width: 10,
+        height: 10,
+        addedAt,
+      })
+    await image('used', 0)
+    await image('orphan', 0)
+    // Just added: the plan that will point at it may not be saved yet.
+    await image('fresh', 9_000_000)
+    await repository.create({
+      name: 'Flat',
+      plan: {
+        ...createEmptyPlan(),
+        underlay: {
+          imageId: 'used',
+          x: 0,
+          y: 0,
+          mmPerPixel: 10,
+          opacity: 0.5,
+          locked: true,
+        },
+      },
+    })
+    expect(await repository.sweepImages(5_000_000)).toBe(1)
+    expect((await database.images.toArray()).map((i) => i.id).sort()).toEqual([
+      'fresh',
+      'used',
     ])
   })
 })

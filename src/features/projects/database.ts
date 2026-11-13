@@ -18,6 +18,8 @@ export interface ImageRecord {
   name: string
   width: number
   height: number
+  /** When the image was stored, in milliseconds since the epoch. Absent on the oldest records. */
+  addedAt?: number
 }
 
 export type ProjectDatabase = Dexie & {
