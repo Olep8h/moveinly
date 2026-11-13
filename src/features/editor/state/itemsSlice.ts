@@ -19,16 +19,11 @@ import {
   updateItem,
   withPlacedItem,
 } from './planEdits'
-import { centreOf } from './viewSlice'
+import { centreOf, panelInsets } from './viewSlice'
 import type { PlanArea } from './planEdits'
 import type { EditorState, GetState, ItemsSlice, SetState } from './types'
 
 const MAX_ITEM_NAME_LENGTH = 80
-
-/** On a canvas at least this wide the catalogue is open on the left (see `CataloguePanel`). */
-const WIDE_CANVAS_PX = 1024
-/** Room the panels over the canvas take, in pixels: the catalogue, the side panels, the toolbar and the hint. */
-const PANEL_INSETS_PX = { left: 272, right: 288, top: 72, bottom: 72 }
 
 /**
  * The part of the view that no panel covers, in plan millimetres: where a new item should land
@@ -37,14 +32,14 @@ const PANEL_INSETS_PX = { left: 272, right: 288, top: 72, bottom: 72 }
 function openViewArea(state: EditorState): PlanArea | undefined {
   const { canvasSize, viewport } = state
   if (!canvasSize) return undefined
-  const isWide = canvasSize.width >= WIDE_CANVAS_PX
+  const insets = panelInsets(canvasSize)
   const toPlanX = (px: number) => (px - viewport.offsetX) / viewport.scale
   const toPlanY = (px: number) => (px - viewport.offsetY) / viewport.scale
   return {
-    minX: toPlanX(isWide ? PANEL_INSETS_PX.left : 0),
-    maxX: toPlanX(canvasSize.width - (isWide ? PANEL_INSETS_PX.right : 0)),
-    minY: toPlanY(PANEL_INSETS_PX.top),
-    maxY: toPlanY(canvasSize.height - PANEL_INSETS_PX.bottom),
+    minX: toPlanX(insets.left),
+    maxX: toPlanX(canvasSize.width - insets.right),
+    minY: toPlanY(insets.top),
+    maxY: toPlanY(canvasSize.height - insets.bottom),
   }
 }
 

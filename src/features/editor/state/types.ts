@@ -117,6 +117,7 @@ export interface ViewSlice {
   panBy: (dx: number, dy: number) => void
   /** Zooms around a screen point (the canvas centre by default). */
   zoomBy: (factor: number, anchor?: Point) => void
+  /** Shows the whole plan, clear of the panels; for an empty plan, the origin at the default scale. */
   resetView: () => void
 }
 

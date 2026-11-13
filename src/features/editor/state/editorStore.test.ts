@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_SCALE, MIN_SCALE, pxToMm } from '#/domain'
+import {
+  MAX_SCALE,
+  MIN_SCALE,
+  createEmptyPlan,
+  createRectRoom,
+  mmToPx,
+  pxToMm,
+} from '#/domain'
 import { DEFAULT_SCALE, createEditorStore } from './editorStore'
 
 function readyStore() {
@@ -94,5 +101,46 @@ describe('editor store', () => {
     const b = readyStore()
     a.getState().panBy(10, 10)
     expect(b.getState().viewport.offsetX).toBe(400)
+  })
+
+  it('shows the whole plan when a stored one is opened, clear of the panels', () => {
+    const room = createRectRoom({
+      x: 20_000,
+      y: 30_000,
+      width: 8000,
+      depth: 3000,
+    })
+    const store = createEditorStore({
+      plan: { ...createEmptyPlan(), rooms: [room] },
+    })
+    store.getState().setCanvasSize({ width: 1400, height: 800 })
+    const { viewport } = store.getState()
+    // The catalogue takes 272 px on the left, the side panels 288 px on the right.
+    const left = mmToPx({ x: 20_000 - 150, y: 30_000 }, viewport).x
+    const right = mmToPx({ x: 28_000 + 150, y: 30_000 }, viewport).x
+    expect(left).toBeGreaterThanOrEqual(272)
+    expect(right).toBeLessThanOrEqual(1400 - 288)
+    expect((left + right) / 2).toBeCloseTo((272 + 1400 - 288) / 2)
+  })
+
+  it('goes back to the whole plan on reset, and to the origin when the plan is empty', () => {
+    const store = readyStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 4000, y: 3000 }, 'Room')
+    store.getState().panBy(5000, 5000)
+    store.getState().zoomBy(4)
+    store.getState().resetView()
+    const { viewport } = store.getState()
+    // The middle of the room is in the middle of the 800 x 600 canvas (too narrow for side insets).
+    expect(mmToPx({ x: 2000, y: 1500 }, viewport)).toEqual({ x: 400, y: 300 })
+    // A small plan is not blown up beyond a comfortable scale.
+    expect(viewport.scale).toBeLessThanOrEqual(0.15)
+
+    store.getState().deleteSelection()
+    store.getState().resetView()
+    expect(store.getState().viewport).toEqual({
+      scale: DEFAULT_SCALE,
+      offsetX: 400,
+      offsetY: 300,
+    })
   })
 })
