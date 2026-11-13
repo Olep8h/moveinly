@@ -1,0 +1,121 @@
+import { CURRENT_SCHEMA_VERSION, planSchema } from './schema'
+import type { PlanDocument } from './schema'
+
+export type PlanParseErrorCode =
+  | 'not-an-object'
+  | 'invalid-version'
+  | 'unsupported-version'
+  | 'invalid-document'
+
+export interface PlanParseIssue {
+  /** Dot-separated path to the offending value, e.g. "rooms.0.points.1.x". */
+  path: string
+  message: string
+}
+
+export class PlanParseError extends Error {
+  readonly code: PlanParseErrorCode
+  readonly issues?: ReadonlyArray<PlanParseIssue>
+
+  constructor(
+    code: PlanParseErrorCode,
+    message: string,
+    issues?: ReadonlyArray<PlanParseIssue>,
+  ) {
+    super(message)
+    this.name = 'PlanParseError'
+    this.code = code
+    this.issues = issues
+  }
+}
+
+type RawDocument = Record<string, unknown>
+
+/** Upgrades a document from version N to N + 1. Must set the new `schemaVersion`. */
+export type Migration = (doc: RawDocument) => RawDocument
+
+/**
+ * Migrations keyed by the version they upgrade from.
+ * Any change to the shape of the plan document adds one entry here and bumps CURRENT_SCHEMA_VERSION.
+ */
+const MIGRATIONS: Readonly<Record<number, Migration>> = {}
+
+function isPlainObject(value: unknown): value is RawDocument {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function readVersion(doc: RawDocument): number {
+  const version = doc.schemaVersion
+  if (
+    typeof version !== 'number' ||
+    !Number.isInteger(version) ||
+    version < 1
+  ) {
+    throw new PlanParseError(
+      'invalid-version',
+      'The plan has no valid schema version',
+    )
+  }
+  return version
+}
+
+/** Runs the migration chain from the document's version up to `target`. */
+export function migrateToVersion(
+  doc: RawDocument,
+  migrations: Readonly<Record<number, Migration>>,
+  target: number,
+): RawDocument {
+  let current = doc
+  let version = readVersion(current)
+
+  while (version < target) {
+    const migration = migrations[version] as Migration | undefined
+    if (!migration) {
+      throw new PlanParseError(
+        'unsupported-version',
+        `No migration from plan schema version ${version}`,
+      )
+    }
+    current = migration(current)
+    if (current.schemaVersion !== version + 1) {
+      throw new PlanParseError(
+        'invalid-document',
+        `Migration from plan schema version ${version} did not produce version ${version + 1}`,
+      )
+    }
+    version += 1
+  }
+  return current
+}
+
+/**
+ * The only way a plan document enters the app (browser storage, JSON import).
+ * Migrates older versions to the current one, then validates.
+ * Throws PlanParseError.
+ */
+export function parsePlan(input: unknown): PlanDocument {
+  if (!isPlainObject(input)) {
+    throw new PlanParseError('not-an-object', 'The plan must be an object')
+  }
+  if (readVersion(input) > CURRENT_SCHEMA_VERSION) {
+    throw new PlanParseError(
+      'unsupported-version',
+      `Plan schema version ${String(input.schemaVersion)} is newer than this app supports (${CURRENT_SCHEMA_VERSION})`,
+    )
+  }
+
+  const result = planSchema.safeParse(
+    migrateToVersion(input, MIGRATIONS, CURRENT_SCHEMA_VERSION),
+  )
+  if (!result.success) {
+    throw new PlanParseError(
+      'invalid-document',
+      'The plan document is not valid',
+      result.error.issues.map((issue) => ({
+        path: issue.path.map(String).join('.'),
+        message: issue.message,
+      })),
+    )
+  }
+  return result.data
+}
