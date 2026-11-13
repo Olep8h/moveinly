@@ -7,6 +7,7 @@ export * from './plan/migrations'
 export * from './plan/factory'
 export * from './plan/underlay'
 export * from './plan/openings'
+export * from './plan/areas'
 
 // Vector helpers have generic names (add, scale, length...), so they live under a namespace.
 export * as vec from './geometry/vec'

@@ -4,7 +4,7 @@ import type { PlanDocument } from './schema'
 
 function fullPlan(): PlanDocument {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     units: 'mm',
     ceilingHeight: 2600,
     wallThickness: 150,
@@ -20,6 +20,7 @@ function fullPlan(): PlanDocument {
       {
         id: 'room-1',
         name: 'Living room',
+        kind: 'room',
         ceilingHeight: 2800,
         points: [
           { id: 'p1', x: 0, y: 0, wallThickness: 300 },
@@ -72,6 +73,19 @@ function fullPlan(): PlanDocument {
         height: 800,
         elevation: 0,
         color: '#a1B2c3',
+        shape: { kind: 'rect' },
+      },
+    ],
+    structures: [
+      {
+        id: 'column-1',
+        kind: 'column',
+        shape: { kind: 'ellipse' },
+        x: 3000,
+        y: 2000,
+        rotation: 0,
+        width: 400,
+        depth: 400,
       },
     ],
   }
@@ -98,12 +112,13 @@ describe('planSchema', () => {
 
   it('accepts a minimal document', () => {
     const minimal = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       units: 'mm',
       ceilingHeight: 2600,
       wallThickness: 150,
       rooms: [],
       walls: [],
+      structures: [],
       openings: [],
       items: [],
     }
@@ -178,7 +193,7 @@ describe('planSchema', () => {
 
   it.each<[string, Record<string, unknown>]>([
     ['other units', { units: 'cm' }],
-    ['another schema version', { schemaVersion: 1 }],
+    ['another schema version', { schemaVersion: 2 }],
     ['an unknown top-level key', { notes: 'hello' }],
   ])('rejects %s', (_label, override) => {
     expect(planSchema.safeParse({ ...fullPlan(), ...override }).success).toBe(
@@ -271,5 +286,79 @@ describe('door and window openings', () => {
   it('does not allow a hinge on a window', () => {
     expect(withOpening(window())).toBe(true)
     expect(withOpening({ ...window(), hinge: 'start' })).toBe(false)
+  })
+})
+
+describe('schema version 3', () => {
+  const ok = (change: (plan: PlanDocument) => void) =>
+    planSchema.safeParse(changed(change)).success
+
+  it('knows the kinds of rooms', () => {
+    expect(ok((p) => (p.rooms[0].kind = 'terrace'))).toBe(true)
+    expect(ok((p) => (p.rooms[0].kind = 'loggia'))).toBe(true)
+    expect(ok((p) => Object.assign(p.rooms[0], { kind: 'garden' }))).toBe(false)
+    expect(ok((p) => Object.assign(p.rooms[0], { kind: undefined }))).toBe(
+      false,
+    )
+  })
+
+  it('lets an edge be a wall, a railing or nothing', () => {
+    expect(ok((p) => (p.rooms[0].points[0].boundary = 'railing'))).toBe(true)
+    expect(ok((p) => (p.rooms[0].points[1].boundary = 'none'))).toBe(true)
+    expect(
+      ok((p) => Object.assign(p.rooms[0].points[0], { boundary: 'glass' })),
+    ).toBe(false)
+  })
+
+  it('accepts rectangular, round and L-shaped furniture', () => {
+    expect(ok((p) => (p.items[0].shape = { kind: 'ellipse' }))).toBe(true)
+    expect(
+      ok(
+        (p) =>
+          (p.items[0].shape = {
+            kind: 'l',
+            cutWidth: 1200,
+            cutDepth: 400,
+            cutSide: 'left',
+          }),
+      ),
+    ).toBe(true)
+    expect(ok((p) => Object.assign(p.items[0], { shape: undefined }))).toBe(
+      false,
+    )
+    expect(
+      ok((p) => Object.assign(p.items[0], { shape: { kind: 'star' } })),
+    ).toBe(false)
+  })
+
+  it('needs the cut of an L to be smaller than the item', () => {
+    const cut = (cutWidth: number, cutDepth: number) =>
+      issuePaths(
+        changed(
+          (p) =>
+            (p.items[0].shape = {
+              kind: 'l',
+              cutWidth,
+              cutDepth,
+              cutSide: 'right',
+            }),
+        ),
+      )
+    // The fixture item is 2200 wide and 950 deep.
+    expect(cut(2200, 400)).toContain('items.0.shape.cutWidth')
+    expect(cut(1000, 950)).toContain('items.0.shape.cutDepth')
+    expect(cut(2199, 949)).toEqual([])
+  })
+
+  it('validates structures', () => {
+    expect(ok((p) => (p.structures[0].height = 2400))).toBe(true)
+    expect(ok((p) => (p.structures[0].shape = { kind: 'rect' }))).toBe(true)
+    expect(ok((p) => (p.structures[0].width = 0))).toBe(false)
+    expect(ok((p) => (p.structures[0].rotation = 360))).toBe(false)
+    expect(
+      ok((p) => Object.assign(p.structures[0], { shape: { kind: 'l' } })),
+    ).toBe(false)
+    expect(ok((p) => p.structures.push({ ...p.structures[0] }))).toBe(false)
+    expect(ok((p) => Object.assign(p, { structures: undefined }))).toBe(false)
   })
 })

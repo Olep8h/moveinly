@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createRectRoom, createWall } from '../plan/factory'
+import {
+  createEmptyPlan,
+  createRectRoom,
+  createStructure,
+  createWall,
+} from '../plan/factory'
 import {
   collidingItemIds,
   convexPolygonsOverlap,
   findItemAt,
+  footprintContainsPoint,
+  footprintOutline,
+  footprintParts,
   itemPolygon,
   normalizeRotation,
   resizeFootprint,
@@ -23,6 +31,7 @@ function item(overrides: Partial<Item> = {}): Item {
     height: 800,
     elevation: 0,
     color: '#cccccc',
+    shape: { kind: 'rect' },
     ...overrides,
   }
 }
@@ -258,5 +267,122 @@ describe('resizeFootprint', () => {
     expect(resized.depth).toBe(1000)
     expect(resized.x).toBe(1000)
     expect(resized.y).toBe(1200)
+  })
+})
+
+describe('shapes', () => {
+  // The 2000 x 1000 box around (1000, 1000): x 0..2000, y 500..1500. The back is the top edge.
+  const ellipse = item({ shape: { kind: 'ellipse' } })
+  const corner = item({
+    shape: { kind: 'l', cutWidth: 1200, cutDepth: 600, cutSide: 'right' },
+  })
+
+  it('outlines a rectangle by its corners', () => {
+    expect(footprintOutline(item())).toEqual(itemPolygon(item()))
+  })
+
+  it('outlines an ellipse inside the box', () => {
+    const outline = footprintOutline(ellipse)
+    expect(outline.length).toBeGreaterThanOrEqual(24)
+    for (const point of outline) {
+      const nx = (point.x - 1000) / 1000
+      const ny = (point.y - 1000) / 500
+      expect(nx * nx + ny * ny).toBeCloseTo(1)
+    }
+  })
+
+  it('outlines an L with the notch at the front, on the given side', () => {
+    expect(rounded(footprintOutline(corner))).toEqual([
+      { x: 0, y: 500 },
+      { x: 2000, y: 500 },
+      // The right arm is 400 deep: the notch takes the front 600 of the right 1200.
+      { x: 2000, y: 900 },
+      { x: 800, y: 900 },
+      { x: 800, y: 1500 },
+      { x: 0, y: 1500 },
+    ])
+    const left = item({
+      shape: { kind: 'l', cutWidth: 1200, cutDepth: 600, cutSide: 'left' },
+    })
+    expect(rounded(footprintOutline(left))).toEqual([
+      { x: 0, y: 500 },
+      { x: 2000, y: 500 },
+      { x: 2000, y: 1500 },
+      { x: 1200, y: 1500 },
+      { x: 1200, y: 900 },
+      { x: 0, y: 900 },
+    ])
+  })
+
+  it('turns the shape with the item', () => {
+    const turned = footprintOutline({ ...corner, rotation: 180 })
+    // Half a turn around the centre maps (x, y) to (2000 - x, 2000 - y).
+    expect(rounded(turned)[3]).toEqual({ x: 1200, y: 1100 })
+  })
+
+  it('splits an L into two rectangles that cover it without overlapping', () => {
+    const parts = footprintParts(corner)
+    expect(parts).toHaveLength(2)
+    expect(convexPolygonsOverlap(parts[0], parts[1])).toBe(false)
+  })
+
+  it('knows whether a point is on the shape, not just in its box', () => {
+    // The corner of the box is outside the ellipse; the notch is outside the L.
+    expect(footprintContainsPoint(ellipse, { x: 60, y: 540 })).toBe(false)
+    expect(footprintContainsPoint(ellipse, { x: 1000, y: 540 })).toBe(true)
+    expect(footprintContainsPoint(corner, { x: 1500, y: 1300 })).toBe(false)
+    expect(footprintContainsPoint(corner, { x: 400, y: 1300 })).toBe(true)
+    expect(findItemAt([corner], { x: 1500, y: 1300 })).toBeNull()
+  })
+
+  it('lets a chair stand in the notch of a corner sofa', () => {
+    const plan = { ...createEmptyPlan(), items: [] as Item[] }
+    const chair = item({
+      id: 'chair',
+      x: 1500,
+      y: 1250,
+      width: 400,
+      depth: 400,
+    })
+    expect([
+      ...collidingItemIds({
+        ...plan,
+        items: [{ ...corner, id: 'sofa' }, chair],
+      }),
+    ]).toEqual([])
+    expect([
+      ...collidingItemIds({
+        ...plan,
+        items: [
+          { ...corner, id: 'sofa' },
+          { ...chair, x: 600 },
+        ],
+      }),
+    ]).toEqual(['sofa', 'chair'])
+  })
+
+  it('lets a box stand beside a round table, in the corner of its box', () => {
+    const table = item({ id: 'table', width: 1000, shape: { kind: 'ellipse' } })
+    // The table is a circle of radius 500 around (1000, 1000).
+    const box = item({ id: 'box', x: 1480, y: 1480, width: 200, depth: 200 })
+    const plan = { ...createEmptyPlan(), items: [table, box] }
+    expect([...collidingItemIds(plan)]).toEqual([])
+    expect([
+      ...collidingItemIds({
+        ...plan,
+        items: [table, { ...box, x: 1300, y: 1300 }],
+      }),
+    ]).toEqual(['table', 'box'])
+  })
+
+  it('reports furniture that overlaps a column', () => {
+    const column = createStructure({ x: 1900, y: 1000, width: 400, depth: 400 })
+    const plan = { ...createEmptyPlan(), structures: [column] }
+    expect([...collidingItemIds({ ...plan, items: [item()] })]).toEqual([
+      'item',
+    ])
+    expect([
+      ...collidingItemIds({ ...plan, items: [item({ x: 600, width: 1000 })] }),
+    ]).toEqual([])
   })
 })

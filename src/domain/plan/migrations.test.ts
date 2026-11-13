@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createRectRoom } from './factory'
+import { createEmptyPlan, createItem, createRectRoom } from './factory'
 import { PlanParseError, migrateToVersion, parsePlan } from './migrations'
 import type { Migration, PlanParseErrorCode } from './migrations'
 
@@ -63,10 +63,13 @@ describe('parsePlan', () => {
       height: 2000,
       sillHeight: 0,
     }
+    // A version 1 room has no kind, and a version 1 document no structures.
+    const { kind: _kind, ...oldRoom } = room
+    const { structures: _structures, ...oldPlan } = createEmptyPlan()
     const v1 = {
-      ...createEmptyPlan(),
+      ...oldPlan,
       schemaVersion: 1,
-      rooms: [room],
+      rooms: [oldRoom],
       openings: [
         { id: 'door', type: 'door', ...opening },
         { id: 'window', type: 'window', ...opening, offset: 2000 },
@@ -74,13 +77,42 @@ describe('parsePlan', () => {
     }
 
     const plan = parsePlan(v1)
-    expect(plan.schemaVersion).toBe(2)
+    expect(plan.schemaVersion).toBe(3)
     expect(plan.openings).toEqual([
       { id: 'door', type: 'door', ...opening, hinge: 'start', swing: 'left' },
       { id: 'window', type: 'window', ...opening, offset: 2000 },
     ])
     // The input is not modified.
     expect(v1.openings[0]).not.toHaveProperty('hinge')
+  })
+
+  it('upgrades a version 2 document: rooms get a kind, items a shape, the plan a list of structures', () => {
+    const { kind: _kind, ...room } = createRectRoom({
+      x: 0,
+      y: 0,
+      width: 4000,
+      depth: 3000,
+    })
+    const { shape: _shape, ...item } = createItem({
+      kind: 'sofa',
+      name: 'Sofa',
+      x: 1000,
+      y: 1000,
+      width: 2200,
+      depth: 950,
+      height: 850,
+      color: '#fbc1b8',
+    })
+    const { structures: _structures, ...empty } = createEmptyPlan()
+    const v2 = { ...empty, schemaVersion: 2, rooms: [room], items: [item] }
+
+    const plan = parsePlan(v2)
+    expect(plan.schemaVersion).toBe(3)
+    expect(plan.rooms[0]).toEqual({ ...room, kind: 'room' })
+    expect(plan.items[0]).toEqual({ ...item, shape: { kind: 'rect' } })
+    expect(plan.structures).toEqual([])
+    // The input is not modified.
+    expect(v2.rooms[0]).not.toHaveProperty('kind')
   })
 
   it('reports a version 1 document whose openings are not a list', () => {

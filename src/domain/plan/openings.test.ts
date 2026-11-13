@@ -241,6 +241,25 @@ describe('findOpeningHostAt', () => {
   })
 })
 
+describe('edges that are not walls', () => {
+  it('are not offered as a place for a door or window', () => {
+    const open = {
+      ...room,
+      points: room.points.map((point, index) =>
+        index === 0 ? { ...point, boundary: 'railing' as const } : point,
+      ),
+    }
+    // Right on the railing of the top edge: the nearest wall is one of the side walls.
+    const hit = findOpeningHostAt(
+      { ...base, rooms: [open], walls: [] },
+      { x: 2000, y: -20 },
+      5000,
+    )
+    expect(hit).not.toBeNull()
+    expect(hit?.host).not.toEqual(topEdge)
+  })
+})
+
 describe('findOpeningAt', () => {
   const door = createOpening('door', topEdge, 500, lineOf(topEdge))
   const plan = { ...base, openings: [door] }
