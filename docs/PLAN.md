@@ -102,7 +102,7 @@ Paraglide: перед подключением проверить интегра
 - [x] Каркас TanStack Start 1.x по актуальной документации, TypeScript strict
 - [x] Tailwind v4, shadcn/ui, тема по `docs/DESIGN.md`
 - [x] Выбрать визуальную систему на Refero Styles, сохранить как `docs/DESIGN.md` (Notion)
-- [x] ESLint, Prettier, Vitest, Playwright, CI (lint, typecheck, test). CI-файл есть, но ни разу не запускался: нет remote
+- [x] ESLint, Prettier, Vitest, Playwright, CI (format, lint, typecheck, unit и e2e на production-сборке) на push в `main`, `dev` и на pull request
 - [x] i18n-каркас: `en`, `cs` (Paraglide, интеграция со Start проверена по актуальной документации)
 - [ ] Деплой каркаса на Vercel
 

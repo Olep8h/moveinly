@@ -121,7 +121,9 @@ Geometry and unit conversion code must be pure functions with unit tests.
 - `pnpm typecheck`: `tsc --noEmit` (run `pnpm build` or `pnpm dev` once first, it generates `src/paraglide` and `src/routeTree.gen.ts`)
 - `pnpm lint`: ESLint. `pnpm format` / `pnpm format:check`: Prettier
 - `pnpm test`: Vitest unit tests (`src/**/*.test.ts(x)`). `pnpm test:watch` for watch mode
-- `pnpm test:e2e`: Playwright (`e2e/`), starts the dev server itself; with `CI=1` it runs against `pnpm start`
+- `pnpm test:e2e`: Playwright (`e2e/`), starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
+  `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
+- CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, one for e2e against the production build
 
 Update this section in the same commit that adds or changes a script.
 

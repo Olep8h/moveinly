@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const port = 3000
+// E2E_PORT lets a second run happen while something else holds port 3000.
+const port = Number(process.env.E2E_PORT ?? 3000)
 const isCI = Boolean(process.env.CI)
 
 export default defineConfig({
@@ -8,7 +9,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  reporter: isCI ? 'github' : 'list',
+  // In CI: annotations on the commit, plus an HTML report uploaded when a test fails.
+  reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
