@@ -20,7 +20,7 @@ import {
   MIN_WALL_THICKNESS_MM,
 } from '../state/editorStore'
 import { LengthField } from './LengthField'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Item, Opening, Wall } from '#/domain'
 
@@ -48,9 +48,10 @@ export function SelectionPanel() {
       : null,
   )
 
-  if (wall) return <WallProperties wall={wall} />
-  if (opening) return <OpeningProperties opening={opening} />
-  if (item) return <ItemProperties item={item} />
+  // Keyed by id: a field must never carry a half-typed value over to another object.
+  if (wall) return <WallProperties key={wall.id} wall={wall} />
+  if (opening) return <OpeningProperties key={opening.id} opening={opening} />
+  if (item) return <ItemProperties key={item.id} item={item} />
   return null
 }
 
@@ -269,6 +270,14 @@ function NameField({ itemId, name }: { itemId: string; name: string }) {
   const inputId = useId()
   const renameItem = useEditor((state) => state.renameItem)
   const [text, setText] = useState(name)
+  // A name still being typed when the panel goes away (another thing was clicked) is kept.
+  const pendingRef = useRef(() => {})
+  useEffect(() => {
+    pendingRef.current = () => {
+      if (text !== name) renameItem(itemId, text)
+    }
+  })
+  useEffect(() => () => pendingRef.current(), [])
   return (
     <div className="flex items-center justify-between gap-2">
       <Label htmlFor={inputId} className="text-xs font-normal">

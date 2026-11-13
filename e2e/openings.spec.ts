@@ -117,3 +117,62 @@ test('tells the user to draw walls first', async ({ page }) => {
     ),
   ).toBeVisible()
 })
+
+test('a value typed in the panel goes to the door it was typed for', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  const doorAt = async (x: number) => {
+    await page.getByRole('button', { name: 'Door', exact: true }).click()
+    await page.mouse.click(editor.originX + x, editor.originY - 157)
+  }
+  await doorAt(-150)
+  await doorAt(100)
+  const panel = page.getByRole('region', { name: 'Door' })
+
+  // Select the first door, type a width and, without pressing Enter, click the second door.
+  await page.mouse.click(editor.originX - 150, editor.originY - 157)
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('60')
+  await panel.getByLabel('Width, cm').fill('90')
+  await page.mouse.click(editor.originX + 100, editor.originY - 157)
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('310')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('80')
+
+  await page.mouse.click(editor.originX - 150, editor.originY - 157)
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('60')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('90')
+})
+
+test('reaches a door from the keyboard, and explains a refused corner', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  await editor.canvas.focus()
+  await page.keyboard.press('o')
+  await page.keyboard.press('Enter')
+  const windowPanel = page.getByRole('region', { name: 'Window' })
+  await expect(windowPanel).toBeVisible()
+
+  // A second window from the same view goes beside the first one instead of failing.
+  await page.keyboard.press('o')
+  await page.keyboard.press('Enter')
+  await expect(windowPanel.getByLabel('From wall start, cm')).not.toHaveValue(
+    '190',
+  )
+
+  // N walks through the plan: the room, then the two windows.
+  await page.keyboard.press('Escape')
+  await expect(windowPanel).toBeHidden()
+  await page.keyboard.press('n')
+  await expect(page.getByTestId('corner-handle')).toHaveCount(4)
+  await page.keyboard.press('n')
+  await expect(windowPanel.getByLabel('From wall start, cm')).toHaveValue('190')
+
+  // The first window sits in the middle of the top wall, where a new corner would go.
+  await page.keyboard.press('Shift+N')
+  await page.getByTestId('add-corner').first().click()
+  await expect(
+    page.getByText('A corner cannot go in the middle of a door or window.'),
+  ).toBeVisible()
+  await expect(page.getByTestId('corner-handle')).toHaveCount(4)
+})

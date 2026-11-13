@@ -16,6 +16,8 @@ export function Hint() {
       state.collidingItemIds.has(state.selection.id),
   )
 
+  const notice = useEditor((state) => state.notice)
+
   const isDraftInvalid = useEditor(
     (state) => state.draftPolygon?.isInvalid === true,
   )
@@ -28,6 +30,13 @@ export function Hint() {
   const text = pickHint()
 
   function pickHint(): string | null {
+    // Why the last action did nothing comes before everything else.
+    if (notice === 'opening-in-the-way')
+      return m.editor_notice_opening_in_the_way()
+    if (notice === 'corner-has-opening')
+      return m.editor_notice_corner_has_opening()
+    if (notice === 'no-room-for-opening')
+      return m.editor_notice_no_room_for_opening()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {
       return calibration.b

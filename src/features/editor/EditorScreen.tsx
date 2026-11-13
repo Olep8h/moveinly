@@ -129,6 +129,12 @@ function Workspace({ children }: { children: ReactNode }) {
         case 'O':
           state.setTool('window')
           break
+        case 'n':
+        case 'N':
+          // Walks the selection through everything on the plan: the way to reach a wall,
+          // door or window without the pointer.
+          state.selectNext(event.shiftKey ? -1 : 1)
+          break
         case 'q':
         case 'Q':
         case 'e':

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { formatLength, parseLengthToMm } from '#/domain'
 import { Label } from '#/components/ui/label'
 import { getLocale } from '#/paraglide/runtime'
@@ -43,13 +43,29 @@ export function LengthField(props: {
     setIsInvalid(false)
   }
 
-  const commit = () => {
-    if (text === currentText) return
+  /** Applies the typed value. Returns false when it was refused. */
+  const apply = (): boolean => {
+    if (text === currentText) return true
     const valueMm = isAngle
       ? parseAngle(text)
       : parseLengthToMm(text, 'cm', { min: props.minMm ?? 1 })
-    setIsInvalid(valueMm === null || !props.onCommit(valueMm))
+    return valueMm !== null && props.onCommit(valueMm)
   }
+
+  const commit = () => {
+    const isApplied = apply()
+    setIsInvalid(!isApplied)
+    // Show the value as stored (360 degrees is stored as 0), also when the number did not change.
+    if (isApplied) setShownMm(Number.NaN)
+  }
+
+  // The field can disappear with a value still being typed (the user clicked something else
+  // on the plan): that value belongs to the thing this field was showing, so apply it on the way out.
+  const applyRef = useRef(apply)
+  useEffect(() => {
+    applyRef.current = apply
+  })
+  useEffect(() => () => void applyRef.current(), [])
 
   return (
     <div className="flex flex-col gap-1">

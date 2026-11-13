@@ -94,7 +94,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - Selection is one thing at a time: `selection` in the editor store (`room`, `wall`, `opening` or `item`). Exact sizes of the selection are edited in `SelectionPanel`.
 - Openings (`src/domain/plan/openings.ts`): an opening is measured along its host line (`openingHostLine`: a room's inner edge or a free wall's centre line).
   A door also stores `hinge` (`start`/`end` of the opening along the host) and `swing` (`left`/`right` of the host direction as seen on screen); this is schema version 2.
-  After any edit to rooms or walls the store runs `reconcileOpenings`: openings are pulled back inside their host, and an edit that leaves no room for one is refused.
+  After any edit to rooms or walls the store runs `reconcileOpenings`: openings keep their place on the plan when the start of their host moves, are pulled back inside the host, and an edit that leaves no room for one is refused.
+  Openings never overlap, also across hosts (two rooms sharing a wall). A real corner cannot be removed while a wall meeting in it has an opening.
+- When an edit is refused for a reason the plan does not show, the store sets `notice`; `Hint` shows it until the plan, selection or tool changes.
+- Everything on the plan must be reachable without a pointer: `N` / `Shift+N` walk the selection (`selectNext`), rooms and items also have lists.
 - Items (`src/domain/geometry/items.ts`): overlaps are a warning, not a rule. `collidingItemIds` flags items that overlap a wall or another item (heights are compared; items up to 50 mm tall, such as rugs, never collide with other items).
   The store keeps the result in `collidingItemIds`. Furniture presets live in `src/features/editor/items/presets.ts`; a real catalogue is M5.
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`),

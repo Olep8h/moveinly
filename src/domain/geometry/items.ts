@@ -8,7 +8,7 @@ import type { Item, PlanDocument } from '../plan/schema'
 
 /** Shapes must overlap by more than this (millimetres) to collide: furniture standing flush does not. */
 const OVERLAP_TOLERANCE = 0.5
-/** Items no taller than this lie on the floor (a rug, a mat): other things may stand on them. */
+/** Items on the floor no taller than this (a rug, a mat) do not get in the way: other things may stand on them. */
 export const FLAT_ITEM_MAX_HEIGHT = 50
 
 /** The placement of an item on the plan, structurally compatible with `Item` from the plan schema. */
@@ -97,8 +97,9 @@ export function findItemAt<T extends Footprint>(
   return null
 }
 
+/** Lying on the floor and thin: a rug, a mat. A thin shelf up on the wall is not flat in this sense. */
 function isFlat(item: Item): boolean {
-  return item.height <= FLAT_ITEM_MAX_HEIGHT
+  return item.elevation === 0 && item.height <= FLAT_ITEM_MAX_HEIGHT
 }
 
 /** True when two items take up the same space: their footprints overlap and so do their heights. */

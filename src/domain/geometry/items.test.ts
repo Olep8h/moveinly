@@ -160,6 +160,12 @@ describe('collidingItemIds', () => {
     expect(ids([rug, item({ id: 'table', width: 800 })])).toEqual([])
   })
 
+  it('treats a thin shelf up on the wall as a thing, not as a rug', () => {
+    const sofa = item({ id: 'sofa', height: 800 })
+    const shelf = item({ id: 'shelf', elevation: 500, height: 30 })
+    expect(ids([sofa, shelf])).toEqual(['sofa', 'shelf'])
+  })
+
   it('reports an item that sticks into a wall of a room', () => {
     expect(ids([item({ id: 'a', x: 950, y: 500 })])).toEqual(['a'])
   })

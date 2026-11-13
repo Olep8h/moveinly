@@ -413,7 +413,11 @@ export default function EditorCanvas() {
         break
       case 'move': {
         const movable = movableOf(state, gesture.target)
-        if (!movable) break
+        // Escape or a tool shortcut during the drag let go of what was being moved.
+        if (!movable || state.selection?.id !== gesture.target.id) {
+          gestureRef.current = { kind: 'cancelled' }
+          break
+        }
         // Where the pointer wants it, then nudged so a corner meets a neighbour or the grid.
         const wanted = vec.sub(
           vec.add(planPoint, gesture.grabOffset),
@@ -429,6 +433,10 @@ export default function EditorCanvas() {
         break
       }
       case 'moveOpening':
+        if (state.selection?.id !== gesture.openingId) {
+          gestureRef.current = { kind: 'cancelled' }
+          break
+        }
         state.dragOpening(
           gesture.openingId,
           planPoint,
@@ -615,7 +623,7 @@ export default function EditorCanvas() {
         )
         if (state.tool === 'door' || state.tool === 'window') {
           // No pointer: the wall nearest to the middle of the view gets the opening.
-          state.placeOpening(centre, Infinity)
+          state.placeOpening(centre, Infinity, true)
           break
         }
         if (state.tool === 'wall') {

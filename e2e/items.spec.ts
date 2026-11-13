@@ -41,7 +41,7 @@ test('adds a furniture item and edits it in the panel', async ({ page }) => {
   await panel.getByLabel('Height, cm').fill('300')
   await panel.getByLabel('Height, cm').press('Enter')
   await expect(panel.getByRole('alert')).toHaveText(
-    'The item must fit under the ceiling (260 cm).',
+    'Enter at least 1 cm. The item must fit under the ceiling (260 cm).',
   )
 
   await panel.getByRole('button', { name: 'Rotate 90°' }).click()

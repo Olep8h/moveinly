@@ -29,6 +29,7 @@ import {
   resizeWall,
   roundPoint,
   setEdgeLength,
+  signedArea,
   translatePoints,
   wallCentreLength,
   zoomAt,
@@ -104,6 +105,21 @@ export interface DraftOpening {
   /** False when another opening is in the way: clicking will not place it. */
   isFree: boolean
 }
+
+/**
+ * Why the last edit was refused, when the reason is not obvious from the plan.
+ * Shown as a hint; cleared by the next change to the plan, the selection or the tool.
+ */
+export type Notice =
+  /** A corner cannot be added in the middle of a door or window. */
+  | 'opening-in-the-way'
+  /** A corner cannot be removed while a wall that meets in it has a door or window. */
+  | 'corner-has-opening'
+  /** The wall chosen for a door or window is too short, or full. */
+  | 'no-room-for-opening'
+
+/** Step of the search for a free place for an opening placed from the keyboard. */
+const FREE_SPOT_STEP_MM = 50
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
@@ -196,6 +212,7 @@ export interface EditorState {
   setPanKeyHeld: (held: boolean) => void
   tool: Tool
   selection: Selection | null
+  notice: Notice | null
   /** The id of the selected room; null when nothing or something else is selected. */
   selectedRoomId: string | null
   draftWall: DraftWall | null
@@ -217,6 +234,8 @@ export interface EditorState {
   /** Selects one thing on the plan, or nothing. A selection that does not exist is ignored. */
   select: (selection: Selection | null) => void
   selectRoom: (roomId: string | null) => void
+  /** Selects the next (1) or previous (-1) thing on the plan: rooms, walls, openings, then items. */
+  selectNext: (direction: 1 | -1) => void
   /** Deletes whatever is selected. */
   deleteSelection: () => void
   setDraftWall: (draft: DraftWall | null) => void
@@ -232,7 +251,12 @@ export interface EditorState {
   /** Shows where the active door or window tool would put an opening for a pointer position; null hides it. */
   hoverOpening: (point: Point | null, toleranceMm: number) => void
   /** Places a door or window (by the active tool) in the wall at a plan point. Returns its id, or null. */
-  placeOpening: (point: Point, toleranceMm: number) => string | null
+  /** With `findFreeSpot` a taken place is not a refusal: the nearest free place on the same wall is used. */
+  placeOpening: (
+    point: Point,
+    toleranceMm: number,
+    findFreeSpot?: boolean,
+  ) => string | null
   /**
    * Moves an opening to follow the pointer: along its wall, or onto another wall the pointer is over.
    * `grabAlong` is how far from the opening's near side it was grabbed.
@@ -667,6 +691,7 @@ export function createEditorStore(
       setPanKeyHeld: (isPanKeyHeld) => set({ isPanKeyHeld }),
       tool: 'select',
       selection: null,
+      notice: null,
       selectedRoomId: null,
       draftWall: null,
       draftOpening: null,
@@ -685,6 +710,7 @@ export function createEditorStore(
             draftPolygon: null,
             draftWall: null,
             draftOpening: null,
+            notice: null,
             calibration: tool === 'calibrate' ? EMPTY_CALIBRATION : null,
             // A drawing tool starts from a clean canvas: no handles of a selection in the way.
             ...selected(tool === 'select' ? state.selection : null),
@@ -773,9 +799,44 @@ export function createEditorStore(
       },
 
       select: (selection) => {
-        if (selection !== null && !selectionExists(get().plan, selection))
-          return
-        set(selected(selection))
+        const { plan, tool } = get()
+        if (selection !== null && !selectionExists(plan, selection)) return
+        set({
+          ...selected(selection),
+          notice: null,
+          // Picking something (from a list, say) while a drawing tool is active ends the drawing.
+          ...(selection !== null && tool !== 'select'
+            ? {
+                tool: 'select' as const,
+                draftRect: null,
+                draftPolygon: null,
+                draftWall: null,
+                draftOpening: null,
+                calibration: null,
+              }
+            : {}),
+        })
+      },
+
+      selectNext: (direction) => {
+        const { plan, selection, select } = get()
+        const all: Selection[] = [
+          ...plan.rooms.map((room) => ({ kind: 'room' as const, id: room.id })),
+          ...plan.walls.map((wall) => ({ kind: 'wall' as const, id: wall.id })),
+          ...plan.openings.map((opening) => ({
+            kind: 'opening' as const,
+            id: opening.id,
+          })),
+          ...plan.items.map((item) => ({ kind: 'item' as const, id: item.id })),
+        ]
+        if (all.length === 0) return
+        const current = all.findIndex(
+          (entry) =>
+            entry.kind === selection?.kind && entry.id === selection.id,
+        )
+        // From nothing, forward starts at the first thing and backward at the last.
+        const start = current === -1 && direction === -1 ? 0 : current
+        select(all[(start + direction + all.length) % all.length])
       },
 
       selectRoom: (roomId) =>
@@ -820,7 +881,7 @@ export function createEditorStore(
             return wallCentreLength(moved) < MIN_WALL_LENGTH_MM ? wall : moved
           })
           // The wall must stay long enough for its doors and windows.
-          const fitted = reconcileOpenings(plan)
+          const fitted = reconcileOpenings(plan, state.plan)
           return fitted ? { plan: fitted } : state
         }),
 
@@ -883,12 +944,34 @@ export function createEditorStore(
             : { draftOpening }
         }),
 
-      placeOpening: (point, toleranceMm) => {
+      placeOpening: (point, toleranceMm, findFreeSpot = false) => {
         const { tool, plan } = get()
         if (tool !== 'door' && tool !== 'window') return null
-        const placement = openingPlacement(plan, tool, point, toleranceMm)
+        let placement = openingPlacement(plan, tool, point, toleranceMm)
         const line = placement && openingHostLine(plan, placement.host)
-        if (!placement?.isFree || !line) return null
+        if (placement && line && !placement.isFree && findFreeSpot) {
+          // Look to both sides of the wanted place, nearest first.
+          const { host, width, offset: wanted } = placement
+          const last = Math.floor(line.length - width)
+          for (
+            let reach = FREE_SPOT_STEP_MM;
+            !placement.isFree && reach <= last + FREE_SPOT_STEP_MM;
+            reach += FREE_SPOT_STEP_MM
+          ) {
+            for (const candidate of [wanted - reach, wanted + reach]) {
+              const offset = Math.min(last, Math.max(0, candidate))
+              if (isOpeningSpanFree(plan, host, offset, width)) {
+                placement = { ...placement, offset, isFree: true }
+                break
+              }
+            }
+          }
+        }
+        if (!placement?.isFree || !line) {
+          // From the keyboard there is no preview to show that the wall has no room.
+          if (findFreeSpot) set({ notice: 'no-room-for-opening' })
+          return null
+        }
 
         const opening = createOpening(
           tool,
@@ -1198,6 +1281,7 @@ export function createEditorStore(
         // The walls must stay long enough for their doors and windows.
         const fitted = reconcileOpenings(
           updateRoom(plan, roomId, (current) => ({ ...current, points })),
+          plan,
         )
         if (!fitted) return false
 
@@ -1213,16 +1297,19 @@ export function createEditorStore(
               (candidate) => candidate.id === pointId,
             )
             if (!point || pointsEqual(point, target)) return room
-            return withPoints(
-              room,
-              room.points.map((candidate) =>
-                candidate === point ? { ...candidate, ...target } : candidate,
-              ),
+            const points = room.points.map((candidate) =>
+              candidate === point ? { ...candidate, ...target } : candidate,
             )
+            // A corner dragged across the opposite wall turns the room inside out:
+            // its walls, and the doors in them, would end up facing the wrong way.
+            const isFlipped =
+              Math.sign(signedArea(points)) !==
+              Math.sign(signedArea(room.points))
+            return isFlipped ? room : withPoints(room, points)
           })
           if (plan === state.plan) return state
           // A corner cannot be dragged so far that a wall is shorter than its door or window.
-          const fitted = reconcileOpenings(plan)
+          const fitted = reconcileOpenings(plan, state.plan)
           return fitted ? { plan: fitted } : state
         }),
 
@@ -1239,7 +1326,14 @@ export function createEditorStore(
           x: (start.x + end.x) / 2,
           y: (start.y + end.y) / 2,
         })
-        const inserted = { id: createId(), ...middle }
+        const inserted = {
+          id: createId(),
+          ...middle,
+          // Both halves are the same wall.
+          ...(start.wallThickness === undefined
+            ? {}
+            : { wallThickness: start.wallThickness }),
+        }
         // The edge is split in two: its openings stay where they are, on whichever half they are in.
         const firstHalf = Math.hypot(middle.x - start.x, middle.y - start.y)
         const openings: Opening[] = []
@@ -1256,6 +1350,7 @@ export function createEditorStore(
             })
           } else {
             // A corner cannot go in the middle of a door or window.
+            set({ notice: 'opening-in-the-way' })
             return null
           }
         }
@@ -1295,28 +1390,39 @@ export function createEditorStore(
           )
           if (reshaped === room) return state
 
-          // On a straight wall the two edges become one and keep their openings;
-          // otherwise the openings on the removed corner's edge have lost their wall.
+          // On a straight wall the two edges become one and keep their openings.
+          // "Straight" allows the millimetre by which a rounded midpoint misses a diagonal.
           const before = {
             x: removed.x - previous.x,
             y: removed.y - previous.y,
           }
-          const after = { x: next.x - removed.x, y: next.y - removed.y }
+          const span = { x: next.x - previous.x, y: next.y - previous.y }
+          const spanLength = Math.hypot(span.x, span.y)
           const isStraight =
-            before.x * after.y - before.y * after.x === 0 &&
-            before.x * after.x + before.y * after.y > 0
+            spanLength > 0 &&
+            Math.abs(before.x * span.y - before.y * span.x) / spanLength <= 1 &&
+            before.x * span.x + before.y * span.y > 0 &&
+            Math.hypot(before.x, before.y) < spanLength
+          const meetsOpening = state.plan.openings.some(
+            (opening) =>
+              isRoomEdgeHost(opening.host, roomId, pointId) ||
+              isRoomEdgeHost(opening.host, roomId, previous.id),
+          )
+          // A real corner cannot go while a wall that meets in it has a door or window:
+          // the opening would be left without its wall.
+          if (!isStraight && meetsOpening)
+            return { notice: 'corner-has-opening' as const }
+
           const shift = Math.hypot(before.x, before.y)
-          const openings = state.plan.openings.flatMap((opening): Opening[] => {
-            if (!isRoomEdgeHost(opening.host, roomId, pointId)) return [opening]
-            if (!isStraight) return []
-            return [
-              {
-                ...opening,
-                host: { kind: 'roomEdge', roomId, pointId: previous.id },
-                offset: Math.round(opening.offset + shift),
-              },
-            ]
-          })
+          const openings = state.plan.openings.map((opening): Opening =>
+            isRoomEdgeHost(opening.host, roomId, pointId)
+              ? {
+                  ...opening,
+                  host: { kind: 'roomEdge', roomId, pointId: previous.id },
+                  offset: Math.round(opening.offset + shift),
+                }
+              : opening,
+          )
 
           const plan = reconcileOpenings({
             ...updateRoom(state.plan, roomId, () => reshaped),
@@ -1365,6 +1471,9 @@ export function createEditorStore(
     const colliding = collidingItemIds(state.plan)
     if (!sameIds(colliding, state.collidingItemIds))
       store.setState({ collidingItemIds: colliding })
+    // A notice explains a refusal; once the plan has changed it is out of date.
+    if (state.notice !== null && state.notice === previous.notice)
+      store.setState({ notice: null })
   })
   return store
 }
