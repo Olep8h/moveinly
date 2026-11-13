@@ -290,7 +290,7 @@ test('searches the catalogue in both languages and drops an item on the plan', a
   await search.fill('spaceship')
   await expect(furniture.getByRole('status')).toContainText('Nothing found')
   await search.fill('couch')
-  await expect(furniture.getByRole('status')).toHaveText('2 found')
+  await expect(furniture.getByRole('status')).toHaveText('3 found')
   await search.fill('wardrobe')
 
   // Drag the wardrobe onto the plan, two metres right of and one metre above the origin.
@@ -328,4 +328,45 @@ test('searches the catalogue in both languages and drops an item on the plan', a
   await expect(show).toBeFocused()
   await show.click()
   await expect(search).toBeFocused()
+})
+
+test('adds a corner sofa and changes the shape of an item', async ({
+  page,
+}) => {
+  await openEditor(page)
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  await furniture.getByRole('button', { name: 'Add: Corner sofa' }).click()
+  const panel = page.getByRole('region', { name: 'Item' })
+  const shape = panel.getByRole('group', { name: 'Shape' })
+  await expect(shape.getByRole('button', { name: 'Corner' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(panel.getByLabel('Cut width, cm')).toHaveValue('165')
+
+  // The cut cannot be as wide as the sofa.
+  await panel.getByLabel('Cut width, cm').fill('260')
+  await panel.getByLabel('Cut width, cm').press('Enter')
+  await expect(panel.getByRole('alert')).toHaveText(
+    'The cut must be smaller than the item.',
+  )
+  await panel.getByLabel('Cut width, cm').fill('150')
+  await panel.getByLabel('Cut width, cm').press('Enter')
+  await panel
+    .getByRole('group', { name: 'Cut on the' })
+    .getByRole('button', { name: 'Left' })
+    .click()
+
+  // Narrower sofa, narrower cut: it stays a corner sofa.
+  const width = panel.getByLabel('Width, cm', { exact: true })
+  await width.fill('130')
+  await width.press('Enter')
+  await expect(panel.getByLabel('Cut width, cm')).toHaveValue('75')
+
+  await shape.getByRole('button', { name: 'Round' }).click()
+  await expect(panel.getByLabel('Cut width, cm')).toBeHidden()
+  await expect(shape.getByRole('button', { name: 'Round' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
 })

@@ -255,5 +255,17 @@
   "editor_structure_title": "Sloup",
   "editor_field_shape": "Tvar",
   "editor_shape_rect": "Hranatý",
-  "editor_shape_ellipse": "Kulatý"
+  "editor_shape_ellipse": "Kulatý",
+  "editor_shape_item_rect": "Obdélník",
+  "editor_shape_item_ellipse": "Kulatý",
+  "editor_shape_item_l": "Rohový",
+  "editor_field_cut_side": "Výřez",
+  "editor_cut_left": "Vlevo",
+  "editor_cut_right": "Vpravo",
+  "editor_field_cut_width": "Šířka výřezu, cm",
+  "editor_field_cut_depth": "Hloubka výřezu, cm",
+  "editor_item_cut_invalid": "Výřez musí být menší než předmět.",
+  "editor_item_sofa_corner": "Rohová pohovka",
+  "editor_item_table_round": "Kulatý stůl",
+  "editor_item_desk_corner": "Rohový psací stůl"
 }
