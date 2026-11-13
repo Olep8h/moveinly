@@ -2,10 +2,12 @@ import { ClientOnly, Link } from '@tanstack/react-router'
 import { Suspense, lazy, useEffect } from 'react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
+import { CalibrationPrompt } from './components/CalibrationPrompt'
 import { DimensionOverlay } from './components/DimensionOverlay'
 import { Hint } from './components/Hint'
 import { RoomsPanel } from './components/RoomsPanel'
 import { Toolbar } from './components/Toolbar'
+import { UnderlayPanel } from './components/UnderlayPanel'
 import { VertexOverlay } from './components/VertexOverlay'
 import { ViewControls } from './components/ViewControls'
 import {
@@ -40,7 +42,11 @@ export function EditorScreen() {
           <DimensionOverlay />
           <VertexOverlay />
           <Toolbar />
-          <RoomsPanel />
+          <CalibrationPrompt />
+          <aside className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-56 flex-col gap-2">
+            <RoomsPanel />
+            <UnderlayPanel />
+          </aside>
           <ViewControls />
           <Hint />
         </Workspace>
@@ -106,7 +112,8 @@ function Workspace({ children }: { children: ReactNode }) {
           break
         case 'Escape':
           // Step back once: drop the draft, then leave the tool, then clear the selection.
-          if (state.draftRect || state.draftPolygon) state.clearDraft()
+          if (state.draftRect || state.draftPolygon || state.calibration?.a)
+            state.clearDraft()
           else if (state.tool !== 'select') state.setTool('select')
           else state.selectRoom(null)
           break
@@ -141,5 +148,21 @@ function Workspace({ children }: { children: ReactNode }) {
     }
   }, [store])
 
-  return <main className="relative min-h-0 flex-1">{children}</main>
+  return (
+    <main
+      className="relative min-h-0 flex-1"
+      // A plan image can be dropped anywhere on the workspace.
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+      }}
+      onDrop={(event) => {
+        const file = event.dataTransfer.files.item(0)
+        if (!file) return
+        event.preventDefault()
+        void store.getState().addUnderlayFile(file)
+      }}
+    >
+      {children}
+    </main>
+  )
 }

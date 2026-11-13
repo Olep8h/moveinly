@@ -1,4 +1,4 @@
-import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva'
+import { Circle, Group, Layer, Line, Rect, Shape, Text } from 'react-konva'
 import {
   boundingBox,
   formatArea,
@@ -13,7 +13,7 @@ import {
 import { canvasTheme } from '../theme'
 import { rectFromCorners, roomEdgeLabels } from './roomView'
 import type { PlanDocument, Point, Room, Viewport } from '#/domain'
-import type { DraftPolygon, DraftRect } from '../state/editorStore'
+import type { Calibration, DraftPolygon, DraftRect } from '../state/editorStore'
 
 /** An edge shorter than this on screen gets no dimension label. */
 export const MIN_LABELLED_EDGE_PX = 48
@@ -29,6 +29,9 @@ interface RoomsLayerProps {
   selectedRoomId: string | null
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
+  calibration: Calibration | null
+  /** A plan image is shown under the rooms, so their fills must let it through. */
+  hasUnderlay: boolean
   locale: string
 }
 
@@ -64,11 +67,67 @@ function CenteredText(props: {
   )
 }
 
+function roomFillColor(isSelected: boolean, isTranslucent: boolean): string {
+  if (isTranslucent) {
+    return isSelected
+      ? canvasTheme.selectedRoomFillOverImage
+      : canvasTheme.roomFillOverImage
+  }
+  return isSelected ? canvasTheme.selectedRoomFill : canvasTheme.roomFill
+}
+
+/** The distance being measured on the plan image: a line with a mark at each end. */
+function CalibrationShape(props: {
+  calibration: Calibration
+  viewport: Viewport
+  locale: string
+}) {
+  const { calibration, viewport, locale } = props
+  const end = calibration.b ?? calibration.cursor
+  if (!calibration.a) return null
+  const a = mmToPx(calibration.a, viewport)
+  const b = end ? mmToPx(end, viewport) : a
+  const lengthMm = end ? vec.distance(calibration.a, end) : 0
+
+  return (
+    <Group>
+      <Line
+        points={[a.x, a.y, b.x, b.y]}
+        stroke={canvasTheme.accent}
+        strokeWidth={2}
+        dash={calibration.b ? undefined : [6, 4]}
+      />
+      {[a, b].map((point, index) => (
+        <Circle
+          key={index}
+          x={point.x}
+          y={point.y}
+          radius={4}
+          fill={canvasTheme.roomFill}
+          stroke={canvasTheme.accent}
+          strokeWidth={2}
+        />
+      ))}
+      {/* Once both ends are set, the length is asked for in an HTML prompt at this spot. */}
+      {!calibration.b && lengthMm > 0 && (
+        <CenteredText
+          x={b.x}
+          y={b.y - 18}
+          text={formatLength(lengthMm, { unit: 'cm', locale, withUnit: true })}
+          color={canvasTheme.accent}
+          bold
+        />
+      )}
+    </Group>
+  )
+}
+
 function RoomShape(props: {
   room: Room
   plan: PlanDocument
   viewport: Viewport
   isSelected: boolean
+  isTranslucent: boolean
   locale: string
 }) {
   const { room, plan, viewport, isSelected, locale } = props
@@ -82,16 +141,27 @@ function RoomShape(props: {
 
   return (
     <Group>
-      {/* The outline filled with the wall colour, then the room on top: what stays visible is the walls. */}
-      <Line
-        points={toFlatPx(outline, viewport)}
-        closed
-        fill={canvasTheme.wall}
+      {/* Walls: the band between the outer outline and the room contour. The room itself is left
+          unpainted here, so a see-through room fill shows the plan image, not the wall colour. */}
+      <Shape
+        sceneFunc={(context) => {
+          context.beginPath()
+          for (const contour of [outline, room.points]) {
+            contour.forEach((point, index) => {
+              const px = mmToPx(point, viewport)
+              if (index === 0) context.moveTo(px.x, px.y)
+              else context.lineTo(px.x, px.y)
+            })
+            context.closePath()
+          }
+          context.setAttr('fillStyle', canvasTheme.wall)
+          context.fill('evenodd')
+        }}
       />
       <Line
         points={toFlatPx(room.points, viewport)}
         closed
-        fill={isSelected ? canvasTheme.selectedRoomFill : canvasTheme.roomFill}
+        fill={roomFillColor(isSelected, props.isTranslucent)}
         stroke={isSelected ? canvasTheme.accent : undefined}
         strokeWidth={2}
       />
@@ -246,6 +316,8 @@ export function RoomsLayer({
   selectedRoomId,
   draftRect,
   draftPolygon,
+  calibration,
+  hasUnderlay,
   locale,
 }: RoomsLayerProps) {
   return (
@@ -257,6 +329,7 @@ export function RoomsLayer({
           plan={plan}
           viewport={viewport}
           isSelected={room.id === selectedRoomId}
+          isTranslucent={hasUnderlay}
           locale={locale}
         />
       ))}
@@ -266,6 +339,13 @@ export function RoomsLayer({
       {draftPolygon && (
         <DraftPolygonShape
           draft={draftPolygon}
+          viewport={viewport}
+          locale={locale}
+        />
+      )}
+      {calibration && (
+        <CalibrationShape
+          calibration={calibration}
           viewport={viewport}
           locale={locale}
         />
