@@ -121,7 +121,7 @@ src/domain/
     vec.ts            Point type; add, sub, scale, dot, cross, length, distance, round to integer mm
     segment.ts        length, closest point on a segment, distance from a point, segment-segment intersection
     polygon.ts        signed area, area, perimeter, bounding box, centroid, contains point, isSimplePolygon, edges
-    offset.ts         roomWalls: one wall polygon per room edge, with mitre joins; roomOuterOutline
+    walls.ts          roomWalls: one wall polygon per room edge, with mitre joins; roomOuterOutline
     snap.ts           snap to grid; snap to nearest candidate point within a tolerance
     viewport.ts       Viewport { scale (px per mm), offsetX, offsetY }; mmToPx, pxToMm, zoomAt
   index.ts            public surface

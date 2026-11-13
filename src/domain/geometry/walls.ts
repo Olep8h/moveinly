@@ -4,6 +4,7 @@ import {
   EPSILON,
   add,
   distance,
+  dot,
   normalize,
   pointsEqual,
   scale,
@@ -58,6 +59,41 @@ function moveTowards(from: Point, to: Point, maxDistance: number): Point {
   return add(from, scale(sub(to, from), maxDistance / gap))
 }
 
+/**
+ * Resolves the outer corner where two consecutive edges meet.
+ * Returns the outer end of the previous edge and the outer start of the current one.
+ */
+function resolveJoin(
+  previous: OffsetEdge,
+  current: OffsetEdge,
+): [Point, Point] {
+  const step: [Point, Point] = [previous.offsetEnd, current.offsetStart]
+
+  const corner = lineIntersection(
+    previous.offsetStart,
+    previous.direction,
+    current.offsetStart,
+    current.direction,
+  )
+  // Straight-through vertex: each side keeps its own offset.
+  if (!corner) return step
+
+  const reach = distance(current.start, corner)
+  if (reach <= MITRE_LIMIT * Math.max(previous.thickness, current.thickness)) {
+    return [corner, corner]
+  }
+
+  // The mitre is too long. On a shallow turn that only happens when the thickness changes
+  // at a nearly straight vertex, which is a step, not a spike.
+  if (dot(previous.direction, current.direction) >= 0) return step
+
+  // A sharp corner: bevel it.
+  return [
+    moveTowards(previous.offsetEnd, corner, MITRE_LIMIT * previous.thickness),
+    moveTowards(current.offsetStart, corner, MITRE_LIMIT * current.thickness),
+  ]
+}
+
 function offsetEdges(
   points: ReadonlyArray<WallSourcePoint>,
   defaultThickness: number,
@@ -102,44 +138,31 @@ export function roomWalls(
   const outerStarts: Point[] = []
   const outerEnds: Point[] = []
 
-  // Resolve the outer corner at every vertex: it joins the previous edge's end to this edge's start.
-  for (let index = 0; index < count; index++) {
-    const previousIndex = (index + count - 1) % count
-    const previous = edges[previousIndex]
-    const current = edges[index]
-    const vertex = current.start
+  // Zero-length edges (a repeated point) have no direction, so corners are resolved
+  // between the edges that do.
+  const solid = edges.flatMap((edge, index) =>
+    distance(edge.start, edge.end) > EPSILON ? [index] : [],
+  )
 
-    const corner = lineIntersection(
-      previous.offsetStart,
-      previous.direction,
-      current.offsetStart,
-      current.direction,
+  solid.forEach((index, position) => {
+    const previousIndex = solid[(position + solid.length - 1) % solid.length]
+    const [previousEnd, currentStart] = resolveJoin(
+      edges[previousIndex],
+      edges[index],
     )
+    outerEnds[previousIndex] = previousEnd
+    outerStarts[index] = currentStart
 
-    if (!corner) {
-      // Straight-through vertex (or a zero-length edge): each side keeps its own offset.
-      outerEnds[previousIndex] = previous.offsetEnd
-      outerStarts[index] = current.offsetStart
-    } else if (
-      distance(vertex, corner) <=
-      MITRE_LIMIT * Math.max(previous.thickness, current.thickness)
+    // Zero-length edges in between collapse onto the join.
+    for (
+      let skipped = (previousIndex + 1) % count;
+      skipped !== index;
+      skipped = (skipped + 1) % count
     ) {
-      outerEnds[previousIndex] = corner
-      outerStarts[index] = corner
-    } else {
-      // Too sharp: bevel.
-      outerEnds[previousIndex] = moveTowards(
-        previous.offsetEnd,
-        corner,
-        MITRE_LIMIT * previous.thickness,
-      )
-      outerStarts[index] = moveTowards(
-        current.offsetStart,
-        corner,
-        MITRE_LIMIT * current.thickness,
-      )
+      outerStarts[skipped] = previousEnd
+      outerEnds[skipped] = currentStart
     }
-  }
+  })
 
   return edges.map((edge, index) => ({
     pointId: points[index].id,

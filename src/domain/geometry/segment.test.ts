@@ -92,6 +92,10 @@ describe('segmentIntersection', () => {
     expect(segmentIntersection(seg(0, 0, 4, 0), seg(5, -1, 5, 1))).toBeNull()
   })
 
+  it('returns null when the crossing point lies beyond the second segment', () => {
+    expect(segmentIntersection(seg(0, 0, 10, 0), seg(5, 1, 5, 10))).toBeNull()
+  })
+
   it('returns null for parallel and collinear segments', () => {
     expect(segmentIntersection(seg(0, 0, 10, 0), seg(0, 1, 10, 1))).toBeNull()
     expect(segmentIntersection(seg(0, 0, 10, 0), seg(5, 0, 15, 0))).toBeNull()

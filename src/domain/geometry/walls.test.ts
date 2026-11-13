@@ -180,11 +180,70 @@ describe('roomOuterOutline', () => {
     }
   })
 
-  it('does not produce NaN for a repeated point', () => {
+  it('puts the thicker side first at a step, in the room point order', () => {
     const outline = roomOuterOutline(
-      room([0, 0], [0, 0], [4000, 0], [4000, 3000], [0, 3000]),
+      room([0, 0, 300], [2000, 0], [4000, 0], [4000, 3000], [0, 3000]),
       T,
     )
-    expect(allFinite(outline)).toBe(true)
+    const stepStart = outline.findIndex((p) => p.x === 2000 && p.y === -300)
+    expect(stepStart).toBeGreaterThanOrEqual(0)
+    expect(outline[(stepStart + 1) % outline.length]).toEqual({
+      x: 2000,
+      y: -150,
+    })
+  })
+
+  it('keeps the outer corner when a point is repeated', () => {
+    const source = room([0, 0], [0, 0], [4000, 0], [4000, 3000], [0, 3000])
+    for (const candidate of [source, reversed(source)]) {
+      const outline = roomOuterOutline(candidate, T)
+      expect(allFinite(outline)).toBe(true)
+      expect(sorted(outline)).toEqual(RECT_OUTLINE)
+      expect(polygonArea(outline)).toBeCloseTo(4300 * 3300, 3)
+    }
+    // The zero-length edge still gets a wall, so every point id stays addressable.
+    const walls = roomWalls(source, T)
+    expect(walls.map((wall) => wall.pointId)).toEqual([
+      'p1',
+      'p2',
+      'p3',
+      'p4',
+      'p5',
+    ])
+    expect(polygonArea(walls[0].polygon)).toBe(0)
+  })
+})
+
+describe('nearly straight vertex with a thickness change', () => {
+  it('steps instead of bevelling when the vertex is 1 mm off the line', () => {
+    const vertex = { x: 2000, y: 1 }
+    const walls = roomWalls(
+      room([0, 0, 300], [2000, 1], [4000, 0], [4000, 3000], [0, 3000]),
+      T,
+    )
+    // Each wall ends square at the vertex, at its own thickness.
+    expect(distance(walls[0].polygon[2], vertex)).toBeCloseTo(300, 0)
+    expect(distance(walls[1].polygon[3], vertex)).toBeCloseTo(150, 0)
+    expect(walls[0].polygon[2].x).toBeCloseTo(2000, 0)
+    expect(walls[1].polygon[3].x).toBeCloseTo(2000, 0)
+  })
+
+  it('does not taper a thick wall into a thin one at a shallow corner', () => {
+    // A 170 degree corner between a 450 mm exterior wall and a 100 mm partition.
+    const walls = roomWalls(
+      room([0, 0, 450], [4000, 0, 100], [6000, 350], [6000, 4000], [0, 4000]),
+      T,
+    )
+    expect(walls[0].polygon[2].x).toBeCloseTo(4000, 0)
+    expect(walls[0].polygon[2].y).toBeCloseTo(-450, 0)
+    expect(distance(walls[1].polygon[3], { x: 4000, y: 0 })).toBeCloseTo(100, 0)
+  })
+
+  it('still mitres a shallow corner between walls of equal thickness', () => {
+    const walls = roomWalls(
+      room([0, 0], [4000, 0], [6000, 350], [6000, 4000], [0, 4000]),
+      T,
+    )
+    expect(walls[0].polygon[2]).toEqual(walls[1].polygon[3])
   })
 })

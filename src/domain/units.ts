@@ -41,8 +41,24 @@ export function parseLengthToMm(
   if (!PLAIN_DECIMAL.test(trimmed)) return null
 
   const mm = toIntegerMm(Number(trimmed.replace(',', '.')) * MM_PER_UNIT[unit])
-  if (!Number.isFinite(mm) || mm < min) return null
+  // Beyond the safe integer range the value is no longer exact and the plan schema rejects it.
+  if (!Number.isSafeInteger(mm) || mm < min) return null
   return mm
+}
+
+function formatNumber(
+  value: number,
+  locale: string,
+  fractionDigits: { min: number; max: number },
+): string {
+  // Round first, so a small negative value becomes 0 rather than "-0".
+  const factor = 10 ** fractionDigits.max
+  const rounded = Math.round(value * factor) / factor + 0
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: fractionDigits.min,
+    maximumFractionDigits: fractionDigits.max,
+    useGrouping: false,
+  }).format(rounded)
 }
 
 export function formatLength(
@@ -50,19 +66,14 @@ export function formatLength(
   options: { unit: LengthUnit; locale: string; withUnit?: boolean },
 ): string {
   const { unit, locale, withUnit = false } = options
-  const text = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: MAX_FRACTION_DIGITS[unit],
-    useGrouping: false,
-  }).format(mm / MM_PER_UNIT[unit])
+  const text = formatNumber(mm / MM_PER_UNIT[unit], locale, {
+    min: 0,
+    max: MAX_FRACTION_DIGITS[unit],
+  })
   return withUnit ? `${text} ${unit}` : text
 }
 
 /** Formats an area given in square millimetres as square metres, e.g. "12.35 m²". */
 export function formatArea(mm2: number, locale: string): string {
-  const text = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-    useGrouping: false,
-  }).format(mm2 / MM2_PER_M2)
-  return `${text} m²`
+  return `${formatNumber(mm2 / MM2_PER_M2, locale, { min: 2, max: 2 })} m²`
 }

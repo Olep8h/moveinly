@@ -56,6 +56,15 @@ describe('parseLengthToMm', () => {
     expect(parseLengthToMm('-5', 'cm', { min: 0 })).toBeNull()
   })
 
+  it('rounds half a millimetre up', () => {
+    expect(parseLengthToMm('12.36', 'cm')).toBe(124)
+  })
+
+  it('rejects a number too large to be an exact integer', () => {
+    expect(parseLengthToMm('99999999999999999999999', 'mm')).toBeNull()
+    expect(parseLengthToMm('9007199254740993', 'm')).toBeNull()
+  })
+
   it('never returns negative zero', () => {
     expect(Object.is(parseLengthToMm('-0', 'cm', { min: 0 }), 0)).toBe(true)
   })
@@ -72,6 +81,11 @@ describe('formatLength', () => {
     expect(formatLength(3506, { unit: 'm', locale: 'cs' })).toBe('3,51')
   })
 
+  it('does not show a minus sign on a value that rounds to zero', () => {
+    expect(formatLength(-4, { unit: 'm', locale: 'en' })).toBe('0')
+    expect(formatLength(-3500, { unit: 'm', locale: 'en' })).toBe('-3.5')
+  })
+
   it('appends the unit on request', () => {
     expect(
       formatLength(3500, { unit: 'm', locale: 'en', withUnit: true }),
@@ -83,5 +97,6 @@ describe('formatArea', () => {
   it('formats square metres with two decimals', () => {
     expect(formatArea(12_345_678, 'en')).toBe('12.35 m²')
     expect(formatArea(12_000_000, 'cs')).toBe('12,00 m²')
+    expect(formatArea(-1, 'en')).toBe('0.00 m²')
   })
 })
