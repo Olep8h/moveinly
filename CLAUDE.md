@@ -115,7 +115,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 src/
   routes/            # TanStack Router file routes
   features/
-    editor/          # plan editor: canvas/ (Konva, client-only), components/ (HTML UI over the canvas), state/ (Zustand store, one per editor), theme.ts
+    editor/          # plan editor: canvas/ (Konva, client-only), components/ (HTML UI over the canvas), theme.ts,
+                     # state/ (Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types.ts, constants.ts, planEdits.ts)
     projects/        # project list, CRUD, ProjectRepository (IndexedDB in Phase 1)
   domain/            # plan document schema, geometry, units: pure TS, no React, no canvas library
   lib/               # shared utils (i18n, storage helpers)

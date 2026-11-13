@@ -1,0 +1,285 @@
+import type { StoreApi } from 'zustand/vanilla'
+import type {
+  Opening,
+  OpeningHost,
+  PlanDocument,
+  Point,
+  Viewport,
+} from '#/domain'
+import type { ImageRejection, StoredImage } from '../underlay/imageStore'
+
+/** What a new furniture item starts as (see `items/presets.ts`). */
+export interface ItemTemplate {
+  kind: string
+  name: string
+  width: number
+  depth: number
+  height: number
+  color: string
+}
+
+export type Tool =
+  'select' | 'rect' | 'polygon' | 'wall' | 'door' | 'window' | 'calibrate'
+
+/** Where the door or window being placed would go, for the wall under the pointer. */
+export interface DraftOpening {
+  type: Opening['type']
+  host: OpeningHost
+  offset: number
+  width: number
+  /** False when another opening is in the way: clicking will not place it. */
+  isFree: boolean
+}
+
+/**
+ * Why the last edit was refused, when the reason is not obvious from the plan.
+ * Shown as a hint; cleared by the next change to the plan, the selection or the tool.
+ */
+export type Notice =
+  /** A corner cannot be added in the middle of a door or window. */
+  | 'opening-in-the-way'
+  /** A corner cannot be removed while a wall that meets in it has a door or window. */
+  | 'corner-has-opening'
+  /** The wall chosen for a door or window is too short, or full. */
+  | 'no-room-for-opening'
+
+/** What is selected on the plan: one thing at a time. */
+export interface Selection {
+  kind: 'room' | 'wall' | 'opening' | 'item'
+  id: string
+}
+
+/** A free wall being drawn, as the two ends of its centre line in plan millimetres. */
+export interface DraftWall {
+  a: Point
+  b: Point
+}
+
+/**
+ * Measuring a known distance on the plan image: two marked points (plan millimetres),
+ * and where the pointer is while the second one is being placed.
+ */
+export interface Calibration {
+  a: Point | null
+  b: Point | null
+  cursor: Point | null
+}
+
+/** A rectangle being drawn, as two opposite corners in plan millimetres. */
+export interface DraftRect {
+  a: Point
+  b: Point
+}
+
+/** A room being drawn corner by corner, in plan millimetres. */
+export interface DraftPolygon {
+  points: Point[]
+  /** Where the next corner would go; null until the pointer moves. */
+  cursor: Point | null
+  /** Set when finishing was refused because the walls would cross. */
+  isInvalid: boolean
+}
+
+export interface CanvasSize {
+  width: number
+  height: number
+}
+
+/** The plan document and its undo history. */
+export interface HistorySlice {
+  plan: PlanDocument
+
+  /** True when there is a change to take back, or one to bring back. */
+  canUndo: boolean
+  canRedo: boolean
+  /**
+   * Takes back the last change to rooms, walls, openings and furniture.
+   * The plan image is not part of the history: it is set up once, and its file is not kept after removal.
+   */
+  undo: () => void
+  redo: () => void
+  /** Everything changed until `endHistoryGroup` is one undo step: a drag, a held arrow key. */
+  beginHistoryGroup: () => void
+  endHistoryGroup: () => void
+}
+
+/** Pan, zoom and the size of the canvas. */
+export interface ViewSlice {
+  viewport: Viewport
+  /** Size of the canvas element in pixels; null until it has been laid out. */
+  canvasSize: CanvasSize | null
+  /** Space is held: dragging pans whatever the tool. */
+  isPanKeyHeld: boolean
+
+  setPanKeyHeld: (held: boolean) => void
+  setCanvasSize: (size: CanvasSize) => void
+  /** Moves the view by a distance in screen pixels. */
+  panBy: (dx: number, dy: number) => void
+  /** Zooms around a screen point (the canvas centre by default). */
+  zoomBy: (factor: number, anchor?: Point) => void
+  resetView: () => void
+}
+
+/** The active tool, the selection and the notice. */
+export interface ToolsSlice {
+  tool: Tool
+  selection: Selection | null
+  notice: Notice | null
+  /** The id of the selected room; null when nothing or something else is selected. */
+  selectedRoomId: string | null
+
+  setTool: (tool: Tool) => void
+  /** Drops whatever is being drawn. */
+  clearDraft: () => void
+  /** Selects one thing on the plan, or nothing. A selection that does not exist is ignored. */
+  select: (selection: Selection | null) => void
+  selectRoom: (roomId: string | null) => void
+  /** Selects the next (1) or previous (-1) thing on the plan: rooms, walls, openings, then items. */
+  selectNext: (direction: 1 | -1) => void
+  /** Deletes whatever is selected. */
+  deleteSelection: () => void
+}
+
+/** Rooms, and the room being drawn. */
+export interface RoomsSlice {
+  /** How many rooms have been created so far; used to number new ones without repeats. */
+  roomsCreated: number
+  draftRect: DraftRect | null
+  draftPolygon: DraftPolygon | null
+
+  setDraftRect: (draft: DraftRect | null) => void
+  addDraftPolygonPoint: (point: Point) => void
+  setDraftPolygonCursor: (point: Point) => void
+  removeLastDraftPolygonPoint: () => void
+  /** Turns the polygon draft into a room. Returns its id, or null when the draft is not a valid room yet. */
+  finishDraftPolygon: (name: string) => string | null
+  /** Adds a room from two opposite corners. Returns its id, or null when it is too small. */
+  addRectRoom: (a: Point, b: Point, name: string) => string | null
+  moveRoom: (roomId: string, delta: Point) => void
+  deleteRoom: (roomId: string) => void
+  /** Sets the length of the room edge that starts at `pointId`. */
+  setRoomEdgeLength: (
+    roomId: string,
+    pointId: string,
+    lengthMm: number,
+  ) => boolean
+  moveRoomPoint: (roomId: string, pointId: string, position: Point) => void
+  /** Adds a corner in the middle of the edge that starts at `pointId`. Returns the new point id. */
+  insertRoomPoint: (roomId: string, pointId: string) => string | null
+  removeRoomPoint: (roomId: string, pointId: string) => void
+}
+
+/** Free walls, and the wall being drawn. */
+export interface WallsSlice {
+  draftWall: DraftWall | null
+
+  setDraftWall: (draft: DraftWall | null) => void
+  /** Adds a free wall between two points. Returns its id, or null when it is too short. */
+  addWall: (a: Point, b: Point) => string | null
+  moveWall: (wallId: string, delta: Point) => void
+  moveWallEnd: (wallId: string, end: 'a' | 'b', position: Point) => void
+  /** Sets the length of a wall by moving its end `b`. */
+  setWallLength: (wallId: string, lengthMm: number) => boolean
+  setWallThickness: (wallId: string, thicknessMm: number) => boolean
+  deleteWall: (wallId: string) => void
+}
+
+/** Doors and windows, and the one being placed. */
+export interface OpeningsSlice {
+  draftOpening: DraftOpening | null
+
+  /** Shows where the active door or window tool would put an opening for a pointer position; null hides it. */
+  hoverOpening: (point: Point | null, toleranceMm: number) => void
+  /** Places a door or window (by the active tool) in the wall at a plan point. Returns its id, or null. */
+  /** With `findFreeSpot` a taken place is not a refusal: the nearest free place on the same wall is used. */
+  placeOpening: (
+    point: Point,
+    toleranceMm: number,
+    findFreeSpot?: boolean,
+  ) => string | null
+  /**
+   * Moves an opening to follow the pointer: along its wall, or onto another wall the pointer is over.
+   * `grabAlong` is how far from the opening's near side it was grabbed.
+   */
+  dragOpening: (
+    openingId: string,
+    point: Point,
+    grabAlong: number,
+    toleranceMm: number,
+  ) => void
+  /** Moves an opening along its wall by a distance, stopping at the ends. */
+  nudgeOpening: (openingId: string, deltaMm: number) => void
+  setOpeningOffset: (openingId: string, offsetMm: number) => boolean
+  /** Changes the size of an opening; `offsetMm`, when given, also sets its exact position. */
+  setOpeningSize: (
+    openingId: string,
+    size: { width?: number; height?: number; sillHeight?: number },
+    offsetMm?: number,
+  ) => boolean
+  flipDoor: (openingId: string, what: 'hinge' | 'swing') => void
+  deleteOpening: (openingId: string) => void
+}
+
+/** Furniture items. */
+export interface ItemsSlice {
+  /** Items that overlap a wall or another item, kept up to date with the plan. */
+  collidingItemIds: ReadonlySet<string>
+  /** Adds a furniture item in the middle of the view, or beside what already stands there. Returns its id. */
+  addItem: (template: ItemTemplate) => string
+  /** Adds a copy of an item next to it. Returns the id of the copy. */
+  duplicateItem: (itemId: string) => string | null
+  moveItem: (itemId: string, delta: Point) => void
+  /** Turns an item by an angle in degrees, clockwise on screen. */
+  rotateItem: (itemId: string, deltaDegrees: number) => void
+  setItemRotation: (itemId: string, degrees: number) => boolean
+  setItemSize: (
+    itemId: string,
+    size: {
+      width?: number
+      depth?: number
+      height?: number
+      elevation?: number
+    },
+  ) => boolean
+  renameItem: (itemId: string, name: string) => void
+  deleteItem: (itemId: string) => void
+}
+
+/** The plan image and its calibration. */
+export interface UnderlaySlice {
+  /** The image behind the plan document's `underlay`, once it has been added. */
+  underlayImage: StoredImage | null
+  /** Why the last image the user tried to add was refused. */
+  underlayError: ImageRejection | null
+  /** Present while the calibrate tool is active. */
+  calibration: Calibration | null
+
+  /** Adds or replaces the plan image. Resolves to false when the file was refused (see `underlayError`). */
+  addUnderlayFile: (file: File) => Promise<boolean>
+  removeUnderlay: () => Promise<void>
+  setUnderlayOpacity: (opacity: number) => void
+  setUnderlayLocked: (locked: boolean) => void
+  /** Moves the plan image; ignored while it is locked. */
+  moveUnderlay: (delta: Point) => void
+  addCalibrationPoint: (point: Point) => void
+  setCalibrationCursor: (point: Point) => void
+  /** Rescales the plan image so the two marked points are `realLengthMm` apart. */
+  applyCalibration: (realLengthMm: number) => boolean
+  /** Sets the scale from the real width of the whole image. A keyboard alternative to marking two points. */
+  setUnderlayWidth: (widthMm: number) => boolean
+  /** The browser could not draw the image: drop it and say so. */
+  markUnderlayUnreadable: () => Promise<void>
+}
+
+export type EditorState = HistorySlice &
+  ViewSlice &
+  ToolsSlice &
+  RoomsSlice &
+  WallsSlice &
+  OpeningsSlice &
+  ItemsSlice &
+  UnderlaySlice
+
+/** What every slice gets to read and change the whole editor state. */
+export type SetState = StoreApi<EditorState>['setState']
+export type GetState = StoreApi<EditorState>['getState']
