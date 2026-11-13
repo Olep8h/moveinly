@@ -1,5 +1,6 @@
 // Doors and windows: where they sit in their host wall, what they look like on the plan,
 // and what happens to them when the host changes.
+import { convexPolygonsOverlap } from '../geometry/items'
 import { roomWalls } from '../geometry/walls'
 import { add, distance, dot, scale, sub } from '../geometry/vec'
 import { createId } from './factory'
@@ -194,7 +195,21 @@ export function clampOpeningOffset(
   return Math.min(max, Math.max(0, Math.round(offset))) + 0
 }
 
-/** True when no other opening on the host overlaps the span. Openings may touch. */
+/** The cut an opening span makes through the wall band of its host. */
+function spanPolygon(line: HostLine, offset: number, width: number): Point[] {
+  return [
+    pointOnHost(line, offset, line.bandFrom),
+    pointOnHost(line, offset + width, line.bandFrom),
+    pointOnHost(line, offset + width, line.bandTo),
+    pointOnHost(line, offset, line.bandTo),
+  ]
+}
+
+/**
+ * True when no other opening is in the way of the span. Openings may touch.
+ * Openings on other hosts count too: two rooms that share a wall each have an edge in it,
+ * and a cut hosted on one must not land on a cut hosted on the other.
+ */
 export function isOpeningSpanFree(
   plan: PlanDocument,
   host: OpeningHost,
@@ -202,13 +217,23 @@ export function isOpeningSpanFree(
   width: number,
   ignoreOpeningId?: string,
 ): boolean {
-  return plan.openings.every(
-    (other) =>
-      other.id === ignoreOpeningId ||
-      !sameHost(other.host, host) ||
-      other.offset >= offset + width ||
-      other.offset + other.width <= offset,
-  )
+  const line = openingHostLine(plan, host)
+  const cut = line ? spanPolygon(line, offset, width) : []
+  return plan.openings.every((other) => {
+    if (other.id === ignoreOpeningId) return true
+    if (sameHost(other.host, host))
+      return (
+        other.offset >= offset + width || other.offset + other.width <= offset
+      )
+    const otherLine = openingHostLine(plan, other.host)
+    return (
+      !otherLine ||
+      !convexPolygonsOverlap(
+        cut,
+        spanPolygon(otherLine, other.offset, other.width),
+      )
+    )
+  })
 }
 
 /** Where a plan point is relative to a host: along it, across it, and how far outside its band. */
@@ -306,20 +331,30 @@ export function findOpeningAt(
 }
 
 /**
- * Fits the openings to their hosts after rooms or walls changed: each one is pulled back
- * inside its host. Returns the same plan when nothing had to move, and null when an opening
- * no longer fits (its host is too short, or two openings would overlap).
+ * Fits the openings to their hosts after rooms or walls changed.
+ * With `previous` (the plan before the change), an opening first keeps its place on the plan
+ * when the start of its host moved along the wall: offsets are measured from that start.
+ * Then each opening is pulled back inside its host.
+ * Returns the same plan when nothing had to move, and null when an opening no longer fits
+ * (its host is too short, or two openings would overlap).
  */
-export function reconcileOpenings(plan: PlanDocument): PlanDocument | null {
+export function reconcileOpenings(
+  plan: PlanDocument,
+  previous?: PlanDocument,
+): PlanDocument | null {
   let changed = false
   const openings: Opening[] = []
   for (const opening of plan.openings) {
     const line = openingHostLine(plan, opening.host)
     if (!line) return null
+    const before = previous && openingHostLine(previous, opening.host)
+    const startShift = before
+      ? dot(sub(before.start, line.start), line.direction)
+      : 0
     const offset = clampOpeningOffset(
       line.length,
       opening.width,
-      opening.offset,
+      opening.offset + startShift,
     )
     if (offset === null) return null
     if (offset !== opening.offset) changed = true

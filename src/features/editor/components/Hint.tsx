@@ -10,6 +10,14 @@ export function Hint() {
   )
   const selectionKind = useEditor((state) => state.selection?.kind ?? null)
 
+  const isSelectedItemColliding = useEditor(
+    (state) =>
+      state.selection?.kind === 'item' &&
+      state.collidingItemIds.has(state.selection.id),
+  )
+
+  const notice = useEditor((state) => state.notice)
+
   const isDraftInvalid = useEditor(
     (state) => state.draftPolygon?.isInvalid === true,
   )
@@ -22,6 +30,13 @@ export function Hint() {
   const text = pickHint()
 
   function pickHint(): string | null {
+    // Why the last action did nothing comes before everything else.
+    if (notice === 'opening-in-the-way')
+      return m.editor_notice_opening_in_the_way()
+    if (notice === 'corner-has-opening')
+      return m.editor_notice_corner_has_opening()
+    if (notice === 'no-room-for-opening')
+      return m.editor_notice_no_room_for_opening()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {
       return calibration.b
@@ -38,6 +53,11 @@ export function Hint() {
     if (selectionKind === 'room') return m.editor_hint_selected()
     if (selectionKind === 'wall') return m.editor_hint_wall_selected()
     if (selectionKind === 'opening') return m.editor_hint_opening_selected()
+    if (selectionKind === 'item') {
+      return isSelectedItemColliding
+        ? m.editor_hint_item_colliding()
+        : m.editor_hint_item_selected()
+    }
     // An image that has just been added is unlocked; calibrating locks it.
     if (hasUncalibratedImage && !hasRooms) return m.editor_hint_underlay_new()
     if (!hasRooms) return m.editor_hint_empty()
@@ -49,7 +69,7 @@ export function Hint() {
     <p
       role="status"
       hidden={text === null}
-      className="bg-card text-muted-foreground pointer-events-none absolute bottom-4 left-1/2 max-w-[min(36rem,calc(100%-34rem))] -translate-x-1/2 rounded-full border px-4 py-1.5 text-center text-sm shadow-sm"
+      className="bg-card text-muted-foreground pointer-events-none absolute bottom-4 left-1/2 max-w-[min(36rem,calc(100%-38rem))] -translate-x-1/2 rounded-full border px-4 py-1.5 text-center text-sm shadow-sm"
     >
       {text}
     </p>

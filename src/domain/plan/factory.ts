@@ -1,4 +1,5 @@
 import { DEFAULT_PARTITION_THICKNESS } from '../geometry/freeWall'
+import { normalizeRotation } from '../geometry/items'
 import { roundPoint } from '../geometry/vec'
 import {
   CURRENT_SCHEMA_VERSION,
@@ -6,7 +7,7 @@ import {
   DEFAULT_WALL_THICKNESS,
 } from './schema'
 import type { Point } from '../geometry/vec'
-import type { PlanDocument, Room, Wall } from './schema'
+import type { Item, PlanDocument, Room, Wall } from './schema'
 
 export function createId(): string {
   return crypto.randomUUID()
@@ -71,5 +72,32 @@ export function createWall(input: {
     a: roundPoint(input.a),
     b: roundPoint(input.b),
     thickness: input.thickness ?? DEFAULT_PARTITION_THICKNESS,
+  }
+}
+
+/** A furniture item standing on the floor, from the centre of its footprint and its sizes in millimetres. */
+export function createItem(input: {
+  kind: string
+  name: string
+  x: number
+  y: number
+  width: number
+  depth: number
+  height: number
+  color: string
+  rotation?: number
+  elevation?: number
+}): Item {
+  return {
+    id: createId(),
+    name: input.name,
+    kind: input.kind,
+    ...roundPoint(input),
+    rotation: normalizeRotation(input.rotation ?? 0),
+    width: input.width,
+    depth: input.depth,
+    height: input.height,
+    elevation: input.elevation ?? 0,
+    color: input.color,
   }
 }

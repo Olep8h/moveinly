@@ -1,5 +1,12 @@
 // Snapping for drawing and editing: first to the corners of other rooms, then to the grid.
-import { roomOuterOutline, roundPoint, snapToGrid, vec } from '#/domain'
+import {
+  itemPolygon,
+  roomOuterOutline,
+  roundPoint,
+  snapToGrid,
+  vec,
+  wallPolygon,
+} from '#/domain'
 import { pickGridSteps } from './grid'
 import type { PlanDocument, Point, Viewport } from '#/domain'
 
@@ -26,27 +33,39 @@ function sortedUnique(values: ReadonlyArray<number>): number[] {
   return [...new Set(values)].sort((a, b) => a - b)
 }
 
+/** What is being edited, and so must not be snapped to itself. */
+export interface SnapExclusions {
+  excludeRoomId?: string
+  excludeWallId?: string
+  excludeItemId?: string
+}
+
 /**
- * Inner corners and outer wall corners of the rooms, and the ends of free walls.
+ * Inner corners and outer wall corners of the rooms, the ends and corners of free walls,
+ * and the corners of furniture.
  * Aligning a corner with a neighbour's outer wall corner puts the two rooms one wall apart,
  * which is how adjacent rooms are meant to sit.
  */
 export function snapTargets(
   plan: PlanDocument,
-  excludeRoomId?: string,
-  excludeWallId?: string,
+  exclude: SnapExclusions = {},
 ): SnapTargets {
   const corners = [
     ...plan.rooms
-      .filter((room) => room.id !== excludeRoomId)
+      .filter((room) => room.id !== exclude.excludeRoomId)
       .flatMap((room) => [
         ...room.points,
         ...roomOuterOutline(room, plan.wallThickness),
       ]),
-    // The ends of free walls: a new wall can start where another one ends, or in line with it.
+    // Free walls: their ends (a new wall can start where another one ends) and the corners
+    // of their outline (furniture can stand flush against either face).
     ...plan.walls
-      .filter((wall) => wall.id !== excludeWallId)
-      .flatMap((wall) => [wall.a, wall.b]),
+      .filter((wall) => wall.id !== exclude.excludeWallId)
+      .flatMap((wall) => [wall.a, wall.b, ...wallPolygon(wall)]),
+    // Furniture lines up with other furniture.
+    ...plan.items
+      .filter((item) => item.id !== exclude.excludeItemId)
+      .flatMap(itemPolygon),
   ].map(roundPoint)
   return {
     xs: sortedUnique(corners.map((corner) => corner.x)),
@@ -116,18 +135,12 @@ export function snapInPlan(
   plan: PlanDocument,
   viewport: Viewport,
   points: ReadonlyArray<Point>,
-  options: {
+  options: SnapExclusions & {
     disabled?: boolean
-    excludeRoomId?: string
-    excludeWallId?: string
     ownPoints?: ReadonlyArray<Point>
   } = {},
 ): Point {
-  const targets = snapTargets(
-    plan,
-    options.excludeRoomId,
-    options.excludeWallId,
-  )
+  const targets = snapTargets(plan, options)
   const own = options.ownPoints ?? []
   return snapOffset(points, {
     gridStep: pickGridSteps(viewport.scale).minor,

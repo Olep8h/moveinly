@@ -4,6 +4,12 @@ import {
   DEFAULT_WINDOW,
   calibrateUnderlay,
   clampOpeningOffset,
+  collidingItemIds,
+  createItem,
+  boundingBox,
+  itemPolygon,
+  normalizeRotation,
+  snapToGrid,
   createOpening,
   findOpeningHostAt,
   inwardSwing,
@@ -23,13 +29,16 @@ import {
   resizeWall,
   roundPoint,
   setEdgeLength,
+  signedArea,
   translatePoints,
   wallCentreLength,
   zoomAt,
 } from '#/domain'
+import { pickGridSteps } from '../canvas/grid'
 import { rectFromCorners } from '../canvas/roomView'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import type {
+  Item,
   Opening,
   OpeningHost,
   PlanDocument,
@@ -60,6 +69,25 @@ export const MIN_WALL_LENGTH_MM = 100
 export const MIN_WALL_THICKNESS_MM = 20
 export const MAX_WALL_THICKNESS_MM = 1000
 
+/** Range for the width, depth and height of a furniture item. */
+export const MIN_ITEM_SIZE_MM = 10
+export const MAX_ITEM_SIZE_MM = 10_000
+const MAX_ITEM_NAME_LENGTH = 80
+/** Degrees an item turns per key press, and the notch its rotate handle snaps to. */
+export const ITEM_ROTATION_STEP_DEG = 15
+/** Gap left between a new item and the one it would otherwise land on. */
+const ITEM_PLACEMENT_GAP_MM = 100
+
+/** What a new furniture item starts as (see `items/presets.ts`). */
+export interface ItemTemplate {
+  kind: string
+  name: string
+  width: number
+  depth: number
+  height: number
+  color: string
+}
+
 /** Range for the size of a door or window. */
 export const MIN_OPENING_WIDTH_MM = 300
 export const MAX_OPENING_WIDTH_MM = 5000
@@ -78,9 +106,24 @@ export interface DraftOpening {
   isFree: boolean
 }
 
+/**
+ * Why the last edit was refused, when the reason is not obvious from the plan.
+ * Shown as a hint; cleared by the next change to the plan, the selection or the tool.
+ */
+export type Notice =
+  /** A corner cannot be added in the middle of a door or window. */
+  | 'opening-in-the-way'
+  /** A corner cannot be removed while a wall that meets in it has a door or window. */
+  | 'corner-has-opening'
+  /** The wall chosen for a door or window is too short, or full. */
+  | 'no-room-for-opening'
+
+/** Step of the search for a free place for an opening placed from the keyboard. */
+const FREE_SPOT_STEP_MM = 50
+
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
-  kind: 'room' | 'wall' | 'opening'
+  kind: 'room' | 'wall' | 'opening' | 'item'
   id: string
 }
 
@@ -169,6 +212,7 @@ export interface EditorState {
   setPanKeyHeld: (held: boolean) => void
   tool: Tool
   selection: Selection | null
+  notice: Notice | null
   /** The id of the selected room; null when nothing or something else is selected. */
   selectedRoomId: string | null
   draftWall: DraftWall | null
@@ -190,6 +234,8 @@ export interface EditorState {
   /** Selects one thing on the plan, or nothing. A selection that does not exist is ignored. */
   select: (selection: Selection | null) => void
   selectRoom: (roomId: string | null) => void
+  /** Selects the next (1) or previous (-1) thing on the plan: rooms, walls, openings, then items. */
+  selectNext: (direction: 1 | -1) => void
   /** Deletes whatever is selected. */
   deleteSelection: () => void
   setDraftWall: (draft: DraftWall | null) => void
@@ -205,7 +251,12 @@ export interface EditorState {
   /** Shows where the active door or window tool would put an opening for a pointer position; null hides it. */
   hoverOpening: (point: Point | null, toleranceMm: number) => void
   /** Places a door or window (by the active tool) in the wall at a plan point. Returns its id, or null. */
-  placeOpening: (point: Point, toleranceMm: number) => string | null
+  /** With `findFreeSpot` a taken place is not a refusal: the nearest free place on the same wall is used. */
+  placeOpening: (
+    point: Point,
+    toleranceMm: number,
+    findFreeSpot?: boolean,
+  ) => string | null
   /**
    * Moves an opening to follow the pointer: along its wall, or onto another wall the pointer is over.
    * `grabAlong` is how far from the opening's near side it was grabbed.
@@ -227,6 +278,28 @@ export interface EditorState {
   ) => boolean
   flipDoor: (openingId: string, what: 'hinge' | 'swing') => void
   deleteOpening: (openingId: string) => void
+
+  /** Items that overlap a wall or another item, kept up to date with the plan. */
+  collidingItemIds: ReadonlySet<string>
+  /** Adds a furniture item in the middle of the view, or beside what already stands there. Returns its id. */
+  addItem: (template: ItemTemplate) => string
+  /** Adds a copy of an item next to it. Returns the id of the copy. */
+  duplicateItem: (itemId: string) => string | null
+  moveItem: (itemId: string, delta: Point) => void
+  /** Turns an item by an angle in degrees, clockwise on screen. */
+  rotateItem: (itemId: string, deltaDegrees: number) => void
+  setItemRotation: (itemId: string, degrees: number) => boolean
+  setItemSize: (
+    itemId: string,
+    size: {
+      width?: number
+      depth?: number
+      height?: number
+      elevation?: number
+    },
+  ) => boolean
+  renameItem: (itemId: string, name: string) => void
+  deleteItem: (itemId: string) => void
   moveRoom: (roomId: string, delta: Point) => void
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
@@ -310,6 +383,7 @@ function selectionExists(plan: PlanDocument, selection: Selection): boolean {
     room: plan.rooms,
     wall: plan.walls,
     opening: plan.openings,
+    item: plan.items,
   }
   return collections[selection.kind].some((entry) => entry.id === selection.id)
 }
@@ -337,6 +411,43 @@ function updateOpening(
       candidate === opening ? updated : candidate,
     ),
   }
+}
+
+/** Returns a plan with one item replaced, or the same plan when it does not exist or did not change. */
+function updateItem(
+  plan: PlanDocument,
+  itemId: string,
+  update: (item: Item) => Item,
+): PlanDocument {
+  const item = plan.items.find((candidate) => candidate.id === itemId)
+  if (!item) return plan
+  const updated = update(item)
+  if (updated === item) return plan
+  return {
+    ...plan,
+    items: plan.items.map((candidate) =>
+      candidate === item ? updated : candidate,
+    ),
+  }
+}
+
+/**
+ * Adds an item to the plan. If it would land on a wall or another item, it is moved to the right,
+ * one item width at a time, until it stands free (or a few tries have failed).
+ */
+function withPlacedItem(plan: PlanDocument, item: Item): PlanDocument {
+  const box = boundingBox(itemPolygon(item))
+  const step = (box ? box.maxX - box.minX : item.width) + ITEM_PLACEMENT_GAP_MM
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const candidate = { ...item, x: Math.round(item.x + attempt * step) }
+    const placed = { ...plan, items: [...plan.items, candidate] }
+    if (!collidingItemIds(placed).has(item.id)) return placed
+  }
+  return { ...plan, items: [...plan.items, item] }
+}
+
+function sameIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  return a.size === b.size && [...a].every((id) => b.has(id))
 }
 
 /** Where a new opening of this type would go for a pointer position; null away from walls or on a wall too short. */
@@ -393,7 +504,7 @@ export function createEditorStore(
   /** Bumped by every add and remove, so a slow add can tell it has been overtaken. */
   let underlayRequest = 0
 
-  return createStore<EditorState>()((set, get) => {
+  const store = createStore<EditorState>()((set, get) => {
     /** Applies a change to the plan image, if there is one. */
     const updateUnderlay = (update: (underlay: Underlay) => Underlay) =>
       set((state) => {
@@ -580,6 +691,7 @@ export function createEditorStore(
       setPanKeyHeld: (isPanKeyHeld) => set({ isPanKeyHeld }),
       tool: 'select',
       selection: null,
+      notice: null,
       selectedRoomId: null,
       draftWall: null,
       draftOpening: null,
@@ -598,6 +710,7 @@ export function createEditorStore(
             draftPolygon: null,
             draftWall: null,
             draftOpening: null,
+            notice: null,
             calibration: tool === 'calibrate' ? EMPTY_CALIBRATION : null,
             // A drawing tool starts from a clean canvas: no handles of a selection in the way.
             ...selected(tool === 'select' ? state.selection : null),
@@ -686,9 +799,44 @@ export function createEditorStore(
       },
 
       select: (selection) => {
-        if (selection !== null && !selectionExists(get().plan, selection))
-          return
-        set(selected(selection))
+        const { plan, tool } = get()
+        if (selection !== null && !selectionExists(plan, selection)) return
+        set({
+          ...selected(selection),
+          notice: null,
+          // Picking something (from a list, say) while a drawing tool is active ends the drawing.
+          ...(selection !== null && tool !== 'select'
+            ? {
+                tool: 'select' as const,
+                draftRect: null,
+                draftPolygon: null,
+                draftWall: null,
+                draftOpening: null,
+                calibration: null,
+              }
+            : {}),
+        })
+      },
+
+      selectNext: (direction) => {
+        const { plan, selection, select } = get()
+        const all: Selection[] = [
+          ...plan.rooms.map((room) => ({ kind: 'room' as const, id: room.id })),
+          ...plan.walls.map((wall) => ({ kind: 'wall' as const, id: wall.id })),
+          ...plan.openings.map((opening) => ({
+            kind: 'opening' as const,
+            id: opening.id,
+          })),
+          ...plan.items.map((item) => ({ kind: 'item' as const, id: item.id })),
+        ]
+        if (all.length === 0) return
+        const current = all.findIndex(
+          (entry) =>
+            entry.kind === selection?.kind && entry.id === selection.id,
+        )
+        // From nothing, forward starts at the first thing and backward at the last.
+        const start = current === -1 && direction === -1 ? 0 : current
+        select(all[(start + direction + all.length) % all.length])
       },
 
       selectRoom: (roomId) =>
@@ -699,6 +847,7 @@ export function createEditorStore(
         if (selection?.kind === 'room') deleteRoom(selection.id)
         else if (selection?.kind === 'wall') deleteWall(selection.id)
         else if (selection?.kind === 'opening') deleteOpening(selection.id)
+        else if (selection?.kind === 'item') get().deleteItem(selection.id)
       },
 
       setDraftWall: (draftWall) => set({ draftWall }),
@@ -732,7 +881,7 @@ export function createEditorStore(
             return wallCentreLength(moved) < MIN_WALL_LENGTH_MM ? wall : moved
           })
           // The wall must stay long enough for its doors and windows.
-          const fitted = reconcileOpenings(plan)
+          const fitted = reconcileOpenings(plan, state.plan)
           return fitted ? { plan: fitted } : state
         }),
 
@@ -795,12 +944,34 @@ export function createEditorStore(
             : { draftOpening }
         }),
 
-      placeOpening: (point, toleranceMm) => {
+      placeOpening: (point, toleranceMm, findFreeSpot = false) => {
         const { tool, plan } = get()
         if (tool !== 'door' && tool !== 'window') return null
-        const placement = openingPlacement(plan, tool, point, toleranceMm)
+        let placement = openingPlacement(plan, tool, point, toleranceMm)
         const line = placement && openingHostLine(plan, placement.host)
-        if (!placement?.isFree || !line) return null
+        if (placement && line && !placement.isFree && findFreeSpot) {
+          // Look to both sides of the wanted place, nearest first.
+          const { host, width, offset: wanted } = placement
+          const last = Math.floor(line.length - width)
+          for (
+            let reach = FREE_SPOT_STEP_MM;
+            !placement.isFree && reach <= last + FREE_SPOT_STEP_MM;
+            reach += FREE_SPOT_STEP_MM
+          ) {
+            for (const candidate of [wanted - reach, wanted + reach]) {
+              const offset = Math.min(last, Math.max(0, candidate))
+              if (isOpeningSpanFree(plan, host, offset, width)) {
+                placement = { ...placement, offset, isFree: true }
+                break
+              }
+            }
+          }
+        }
+        if (!placement?.isFree || !line) {
+          // From the keyboard there is no preview to show that the wall has no room.
+          if (findFreeSpot) set({ notice: 'no-room-for-opening' })
+          return null
+        }
 
         const opening = createOpening(
           tool,
@@ -963,6 +1134,117 @@ export function createEditorStore(
           })),
         })),
 
+      collidingItemIds: new Set<string>(),
+
+      addItem: (template) => {
+        const { canvasSize, viewport } = get()
+        const centrePx = centreOf(canvasSize)
+        const centre = snapToGrid(
+          {
+            x: (centrePx.x - viewport.offsetX) / viewport.scale,
+            y: (centrePx.y - viewport.offsetY) / viewport.scale,
+          },
+          pickGridSteps(viewport.scale).minor,
+        )
+        const item = createItem({ ...template, ...centre })
+        set((state) => ({
+          plan: withPlacedItem(state.plan, item),
+          ...selected({ kind: 'item', id: item.id }),
+          tool: 'select',
+          draftRect: null,
+          draftPolygon: null,
+          draftWall: null,
+          draftOpening: null,
+          calibration: null,
+        }))
+        return item.id
+      },
+
+      duplicateItem: (itemId) => {
+        const original = get().plan.items.find((item) => item.id === itemId)
+        if (!original) return null
+        const box = boundingBox(itemPolygon(original))
+        const shift =
+          (box ? box.maxX - box.minX : original.width) + ITEM_PLACEMENT_GAP_MM
+        const copy = {
+          ...original,
+          id: createId(),
+          x: Math.round(original.x + shift),
+        }
+        set((state) => ({
+          plan: withPlacedItem(state.plan, copy),
+          ...selected({ kind: 'item', id: copy.id }),
+        }))
+        return copy.id
+      },
+
+      moveItem: (itemId, delta) =>
+        set((state) => ({
+          plan: updateItem(state.plan, itemId, (item) => ({
+            ...item,
+            ...roundPoint({ x: item.x + delta.x, y: item.y + delta.y }),
+          })),
+        })),
+
+      rotateItem: (itemId, deltaDegrees) =>
+        set((state) => ({
+          plan: updateItem(state.plan, itemId, (item) => ({
+            ...item,
+            rotation: normalizeRotation(item.rotation + deltaDegrees),
+          })),
+        })),
+
+      setItemRotation: (itemId, degrees) => {
+        if (!Number.isFinite(degrees)) return false
+        const { plan } = get()
+        if (!plan.items.some((item) => item.id === itemId)) return false
+        set({
+          plan: updateItem(plan, itemId, (item) => ({
+            ...item,
+            rotation: normalizeRotation(degrees),
+          })),
+        })
+        return true
+      },
+
+      setItemSize: (itemId, size) => {
+        const { plan } = get()
+        const item = plan.items.find((candidate) => candidate.id === itemId)
+        if (!item) return false
+        const next = { ...item, ...size }
+        const isValid =
+          [next.width, next.depth, next.height].every(
+            (value) =>
+              Number.isInteger(value) &&
+              value >= MIN_ITEM_SIZE_MM &&
+              value <= MAX_ITEM_SIZE_MM,
+          ) &&
+          Number.isInteger(next.elevation) &&
+          next.elevation >= 0 &&
+          // Nothing reaches above the ceiling.
+          next.elevation + next.height <= plan.ceilingHeight
+        if (!isValid) return false
+        set({ plan: updateItem(plan, itemId, () => next) })
+        return true
+      },
+
+      renameItem: (itemId, name) =>
+        set((state) => ({
+          plan: updateItem(state.plan, itemId, (item) => ({
+            ...item,
+            name: name.trim().slice(0, MAX_ITEM_NAME_LENGTH),
+          })),
+        })),
+
+      deleteItem: (itemId) =>
+        set((state) => {
+          const plan = {
+            ...state.plan,
+            items: state.plan.items.filter((item) => item.id !== itemId),
+          }
+          return { plan, ...keptSelection(plan, state.selection) }
+        }),
+
       deleteRoom: (roomId) =>
         set((state) => {
           const plan = {
@@ -999,6 +1281,7 @@ export function createEditorStore(
         // The walls must stay long enough for their doors and windows.
         const fitted = reconcileOpenings(
           updateRoom(plan, roomId, (current) => ({ ...current, points })),
+          plan,
         )
         if (!fitted) return false
 
@@ -1014,16 +1297,19 @@ export function createEditorStore(
               (candidate) => candidate.id === pointId,
             )
             if (!point || pointsEqual(point, target)) return room
-            return withPoints(
-              room,
-              room.points.map((candidate) =>
-                candidate === point ? { ...candidate, ...target } : candidate,
-              ),
+            const points = room.points.map((candidate) =>
+              candidate === point ? { ...candidate, ...target } : candidate,
             )
+            // A corner dragged across the opposite wall turns the room inside out:
+            // its walls, and the doors in them, would end up facing the wrong way.
+            const isFlipped =
+              Math.sign(signedArea(points)) !==
+              Math.sign(signedArea(room.points))
+            return isFlipped ? room : withPoints(room, points)
           })
           if (plan === state.plan) return state
           // A corner cannot be dragged so far that a wall is shorter than its door or window.
-          const fitted = reconcileOpenings(plan)
+          const fitted = reconcileOpenings(plan, state.plan)
           return fitted ? { plan: fitted } : state
         }),
 
@@ -1040,7 +1326,14 @@ export function createEditorStore(
           x: (start.x + end.x) / 2,
           y: (start.y + end.y) / 2,
         })
-        const inserted = { id: createId(), ...middle }
+        const inserted = {
+          id: createId(),
+          ...middle,
+          // Both halves are the same wall.
+          ...(start.wallThickness === undefined
+            ? {}
+            : { wallThickness: start.wallThickness }),
+        }
         // The edge is split in two: its openings stay where they are, on whichever half they are in.
         const firstHalf = Math.hypot(middle.x - start.x, middle.y - start.y)
         const openings: Opening[] = []
@@ -1057,6 +1350,7 @@ export function createEditorStore(
             })
           } else {
             // A corner cannot go in the middle of a door or window.
+            set({ notice: 'opening-in-the-way' })
             return null
           }
         }
@@ -1096,28 +1390,39 @@ export function createEditorStore(
           )
           if (reshaped === room) return state
 
-          // On a straight wall the two edges become one and keep their openings;
-          // otherwise the openings on the removed corner's edge have lost their wall.
+          // On a straight wall the two edges become one and keep their openings.
+          // "Straight" allows the millimetre by which a rounded midpoint misses a diagonal.
           const before = {
             x: removed.x - previous.x,
             y: removed.y - previous.y,
           }
-          const after = { x: next.x - removed.x, y: next.y - removed.y }
+          const span = { x: next.x - previous.x, y: next.y - previous.y }
+          const spanLength = Math.hypot(span.x, span.y)
           const isStraight =
-            before.x * after.y - before.y * after.x === 0 &&
-            before.x * after.x + before.y * after.y > 0
+            spanLength > 0 &&
+            Math.abs(before.x * span.y - before.y * span.x) / spanLength <= 1 &&
+            before.x * span.x + before.y * span.y > 0 &&
+            Math.hypot(before.x, before.y) < spanLength
+          const meetsOpening = state.plan.openings.some(
+            (opening) =>
+              isRoomEdgeHost(opening.host, roomId, pointId) ||
+              isRoomEdgeHost(opening.host, roomId, previous.id),
+          )
+          // A real corner cannot go while a wall that meets in it has a door or window:
+          // the opening would be left without its wall.
+          if (!isStraight && meetsOpening)
+            return { notice: 'corner-has-opening' as const }
+
           const shift = Math.hypot(before.x, before.y)
-          const openings = state.plan.openings.flatMap((opening): Opening[] => {
-            if (!isRoomEdgeHost(opening.host, roomId, pointId)) return [opening]
-            if (!isStraight) return []
-            return [
-              {
-                ...opening,
-                host: { kind: 'roomEdge', roomId, pointId: previous.id },
-                offset: Math.round(opening.offset + shift),
-              },
-            ]
-          })
+          const openings = state.plan.openings.map((opening): Opening =>
+            isRoomEdgeHost(opening.host, roomId, pointId)
+              ? {
+                  ...opening,
+                  host: { kind: 'roomEdge', roomId, pointId: previous.id },
+                  offset: Math.round(opening.offset + shift),
+                }
+              : opening,
+          )
 
           const plan = reconcileOpenings({
             ...updateRoom(state.plan, roomId, () => reshaped),
@@ -1159,6 +1464,18 @@ export function createEditorStore(
         set((state) => ({ viewport: defaultViewport(state.canvasSize) })),
     }
   })
+
+  // Whatever changed the plan, the list of items that are in the way follows it.
+  store.subscribe((state, previous) => {
+    if (state.plan === previous.plan) return
+    const colliding = collidingItemIds(state.plan)
+    if (!sameIds(colliding, state.collidingItemIds))
+      store.setState({ collidingItemIds: colliding })
+    // A notice explains a refusal; once the plan has changed it is out of date.
+    if (state.notice !== null && state.notice === previous.notice)
+      store.setState({ notice: null })
+  })
+  return store
 }
 
 export type EditorStore = ReturnType<typeof createEditorStore>

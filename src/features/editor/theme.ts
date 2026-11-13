@@ -20,6 +20,9 @@ export const canvasTheme = {
   /** A draft that cannot become a room yet (its walls cross). */
   invalid: '#e32d14',
 
+  /** Outline of a furniture item: enough to separate it from a white room. */
+  itemOutline: 'rgba(0, 0, 0, 0.35)',
+
   labelStrong: 'rgba(0, 0, 0, 0.95)',
   label: 'rgba(0, 0, 0, 0.6)',
   fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif",

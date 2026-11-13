@@ -250,12 +250,6 @@ describe('openings follow their walls', () => {
     })
   })
 
-  it('is removed with a corner that is not on a straight wall', () => {
-    const { store, roomId } = storeWithDoor()
-    store.getState().removeRoomPoint(roomId, pointIds(store)[0])
-    expect(store.getState().plan.openings).toEqual([])
-  })
-
   it('stops the end of a free wall from cutting into an opening', () => {
     const store = createEditorStore()
     const wallId = store.getState().addWall({ x: 0, y: 0 }, { x: 2000, y: 0 })
