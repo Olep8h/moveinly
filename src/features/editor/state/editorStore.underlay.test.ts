@@ -207,3 +207,112 @@ describe('calibration', () => {
     expect(store.getState().calibration).toBeNull()
   })
 })
+
+describe('overlapping image requests', () => {
+  /** An image store whose `add` resolves only when the test says so. */
+  function slowImages() {
+    const inner = createMemoryImageStore(async () => ({
+      width: 2000,
+      height: 1000,
+    }))
+    const gates: Array<() => void> = []
+    return {
+      images: {
+        ...inner,
+        add: async (file: File) => {
+          await new Promise<void>((resolve) => gates.push(resolve))
+          return inner.add(file)
+        },
+      },
+      /** Lets the n-th pending add finish. */
+      release: (index: number) => gates[index](),
+      inner,
+    }
+  }
+
+  it('keeps the image picked last, whichever finishes loading first', async () => {
+    const { images, release } = slowImages()
+    const store = createEditorStore({ images })
+    const first = store.getState().addUnderlayFile(png('first.png'))
+    const second = store.getState().addUnderlayFile(png('second.png'))
+    release(1)
+    expect(await second).toBe(true)
+    release(0)
+    expect(await first).toBe(false)
+    expect(store.getState().underlayImage?.name).toBe('second.png')
+  })
+
+  it('does not bring back an image removed while it was loading', async () => {
+    const { images, release, inner } = slowImages()
+    const store = createEditorStore({ images })
+    const adding = store.getState().addUnderlayFile(png())
+    await store.getState().removeUnderlay()
+    release(0)
+    expect(await adding).toBe(false)
+    expect(store.getState().plan.underlay).toBeUndefined()
+    expect(store.getState().underlayImage).toBeNull()
+    // The discarded image is not left behind in storage.
+    const result = await inner.add(png('probe.png'))
+    expect(result.ok).toBe(true)
+  })
+})
+
+describe('replacing the image', () => {
+  it('keeps the opacity the user chose', async () => {
+    const { store } = await storeWithUnderlay()
+    store.getState().setUnderlayOpacity(0.3)
+    await store.getState().addUnderlayFile(png('cleaner-scan.png'))
+    expect(store.getState().plan.underlay).toMatchObject({
+      opacity: 0.3,
+      locked: false,
+    })
+  })
+})
+
+describe('setUnderlayWidth', () => {
+  it('scales the image to a real width around its centre and locks it', async () => {
+    const { store } = await storeWithUnderlay()
+    // 8 m wide and 4 m tall around the origin; make it 12 m wide.
+    expect(store.getState().setUnderlayWidth(12000)).toBe(true)
+    expect(store.getState().plan.underlay).toMatchObject({
+      mmPerPixel: 6,
+      x: -6000,
+      y: -3000,
+      locked: true,
+    })
+  })
+
+  it('refuses a width outside half a metre to 500 metres', async () => {
+    const { store } = await storeWithUnderlay()
+    const before = store.getState().plan
+    expect(store.getState().setUnderlayWidth(499)).toBe(false)
+    expect(store.getState().setUnderlayWidth(500_001)).toBe(false)
+    expect(store.getState().setUnderlayWidth(NaN)).toBe(false)
+    expect(store.getState().plan).toBe(before)
+  })
+})
+
+describe('calibration limits', () => {
+  it('refuses a result that would make the image absurdly large or small', async () => {
+    const { store } = await storeWithUnderlay()
+    const before = store.getState().plan
+    store.getState().setTool('calibrate')
+    store.getState().addCalibrationPoint({ x: 0, y: 0 })
+    store.getState().addCalibrationPoint({ x: 10, y: 0 })
+    // 10 mm on the plan is "really" 100 m: the 8 m image would become 80 km wide.
+    expect(store.getState().applyCalibration(100_000)).toBe(false)
+    expect(store.getState().plan).toBe(before)
+    expect(store.getState().tool).toBe('calibrate')
+  })
+})
+
+describe('markUnderlayUnreadable', () => {
+  it('drops an image the browser could not draw and says why', async () => {
+    const { store, images } = await storeWithUnderlay()
+    const id = store.getState().underlayImage?.id ?? ''
+    await store.getState().markUnderlayUnreadable()
+    expect(store.getState().plan.underlay).toBeUndefined()
+    expect(store.getState().underlayError).toBe('unreadable')
+    expect(await images.get(id)).toBeNull()
+  })
+})

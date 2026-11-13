@@ -138,10 +138,19 @@ function Workspace({ children }: { children: ReactNode }) {
       if (event.key === ' ') releasePanKey()
     }
 
+    // Anywhere on the page, a dropped file must not make the browser open it: the plan would be lost.
+    const blockFileNavigation = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+    }
+    window.addEventListener('dragover', blockFileNavigation)
+    window.addEventListener('drop', blockFileNavigation)
+
     document.addEventListener('keydown', onKeyDown)
     document.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', releasePanKey)
     return () => {
+      window.removeEventListener('dragover', blockFileNavigation)
+      window.removeEventListener('drop', blockFileNavigation)
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', releasePanKey)
@@ -150,7 +159,7 @@ function Workspace({ children }: { children: ReactNode }) {
 
   return (
     <main
-      className="relative min-h-0 flex-1"
+      className="relative min-h-0 flex-1 overflow-hidden"
       // A plan image can be dropped anywhere on the workspace.
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes('Files')) event.preventDefault()

@@ -34,7 +34,6 @@
   "editor_underlay_title": "Obrázek půdorysu",
   "editor_underlay_add": "Přidat obrázek půdorysu",
   "editor_underlay_add_help": "PNG, JPG nebo WebP. Vyberte soubor nebo jej přetáhněte na plátno a pak jej obkreslete.",
-  "editor_underlay_width": "Šířka na půdorysu: {width}",
   "editor_underlay_calibrate": "Nastavit měřítko",
   "editor_underlay_opacity": "Krytí",
   "editor_underlay_locked": "Zamknout polohu",
@@ -49,5 +48,8 @@
   "editor_calibrate_length_label": "Skutečná délka v centimetrech",
   "editor_calibrate_apply": "Použít",
   "editor_cancel": "Zrušit",
-  "editor_calibrate_invalid": "Zadejte délku od 1 cm do 100 m."
+  "editor_calibrate_invalid": "Zadejte délku od 1 cm do 100 m.",
+  "editor_underlay_width_label": "Šířka na půdorysu, m",
+  "editor_underlay_width_invalid": "Zadejte šířku od 0,5 m do 500 m.",
+  "editor_calibrate_title": "Nastavit měřítko"
 }

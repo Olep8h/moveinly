@@ -40,7 +40,7 @@ test('adds a plan image and fits it into the view', async ({ page }) => {
 
   await expect(panel(page)).toContainText('plan.png')
   // The view is 12.8 m wide at the default zoom; the image takes 80% of it.
-  await expect(width(page)).toHaveText('Width on plan: 10.24 m')
+  await expect(width(page)).toHaveValue('10.24')
   await expect(page.getByText('Next: choose Set scale')).toBeVisible()
   await expect(
     page.getByRole('switch', { name: 'Lock position' }),
@@ -70,7 +70,7 @@ test('sets the scale from a known length', async ({ page }) => {
   // It is really 4 m, so the image doubles in size.
   await input.fill('400')
   await input.press('Enter')
-  await expect(width(page)).toHaveText('Width on plan: 20.48 m')
+  await expect(width(page)).toHaveValue('20.48')
   await expect(input).toHaveCount(0)
   // Calibrating locks the image, ready for tracing.
   await expect(
@@ -101,7 +101,7 @@ test('Escape in the length prompt restarts the measurement', async ({
     'aria-pressed',
     'true',
   )
-  await expect(width(page)).toHaveText('Width on plan: 10.24 m')
+  await expect(width(page)).toHaveValue('10.24')
 })
 
 test('changes opacity, replaces and removes the image', async ({ page }) => {
@@ -157,4 +157,91 @@ test('rooms can be traced over the image', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Rooms' })).toContainText(
     '8.00 m²',
   )
+})
+
+test('sets the scale by typing the real width of the image', async ({
+  page,
+}) => {
+  await openEditor(page)
+  await addImage(page)
+
+  await width(page).fill('0,1')
+  await width(page).press('Enter')
+  await expect(panel(page).getByRole('alert')).toHaveText(
+    'Enter a width from 0.5 m to 500 m.',
+  )
+
+  await width(page).fill('12,5')
+  await width(page).press('Enter')
+  await expect(width(page)).toHaveValue('12.5')
+  await expect(width(page)).toBeFocused()
+  await expect(
+    page.getByRole('switch', { name: 'Lock position' }),
+  ).toBeChecked()
+})
+
+test('ignores a second mark right next to the first', async ({ page }) => {
+  const origin = await openEditor(page)
+  await addImage(page)
+  await page.getByRole('button', { name: 'Set scale' }).click()
+
+  await page.mouse.click(origin.x - 100, origin.y)
+  await page.mouse.click(origin.x - 95, origin.y + 3)
+  await expect(page.getByRole('form', { name: 'Set scale' })).toHaveCount(0)
+
+  await page.mouse.click(origin.x + 100, origin.y)
+  await expect(page.getByRole('form', { name: 'Set scale' })).toBeVisible()
+})
+
+test('keeps the length prompt on screen for a line near the bottom edge', async ({
+  page,
+}) => {
+  const origin = await openEditor(page)
+  await addImage(page)
+  await page.getByRole('button', { name: 'Set scale' }).click()
+  const bottom = page.viewportSize()?.height ?? 0
+
+  await page.mouse.click(origin.x - 100, bottom - 30)
+  await page.mouse.click(origin.x + 100, bottom - 30)
+
+  const prompt = await page
+    .getByRole('form', { name: 'Set scale' })
+    .boundingBox()
+  expect((prompt?.y ?? 0) + (prompt?.height ?? 0)).toBeLessThanOrEqual(bottom)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('a fresh measurement starts with an empty prompt', async ({ page }) => {
+  const origin = await openEditor(page)
+  await addImage(page)
+  await page.getByRole('button', { name: 'Set scale' }).click()
+  await page.mouse.click(origin.x - 100, origin.y)
+  await page.mouse.click(origin.x + 100, origin.y)
+  const input = page.getByRole('textbox', {
+    name: 'Real length in centimetres',
+  })
+  await input.fill('abc')
+  await input.press('Enter')
+  await expect(page.getByRole('alert')).toBeVisible()
+
+  // Start over by marking a new line.
+  await page.mouse.click(origin.x - 200, origin.y - 100)
+  await page.mouse.click(origin.x + 200, origin.y - 100)
+  await expect(input).toHaveValue('')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('clicking the plan image clears the room selection', async ({ page }) => {
+  const origin = await openEditor(page)
+  await addImage(page)
+  await page.getByRole('button', { name: 'Room', exact: true }).click()
+  await page.mouse.move(origin.x - 200, origin.y - 100)
+  await page.mouse.down()
+  await page.mouse.move(origin.x, origin.y + 100, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByTestId('corner-handle')).toHaveCount(4)
+
+  // On the image, outside the room.
+  await page.mouse.click(origin.x + 300, origin.y)
+  await expect(page.getByTestId('corner-handle')).toHaveCount(0)
 })

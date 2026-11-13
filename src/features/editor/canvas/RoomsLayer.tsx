@@ -7,7 +7,7 @@ import {
   polygonArea,
   pointsEqual,
   polygonCentroid,
-  roomOuterOutline,
+  roomWalls,
   vec,
 } from '#/domain'
 import { canvasTheme } from '../theme'
@@ -131,7 +131,7 @@ function RoomShape(props: {
   locale: string
 }) {
   const { room, plan, viewport, isSelected, locale } = props
-  const outline = roomOuterOutline(room, plan.wallThickness)
+  const walls = roomWalls(room, plan.wallThickness)
   const box = boundingBox(room.points)
   const centre = mmToPx(polygonCentroid(room.points), viewport)
   const hasCaption =
@@ -141,21 +141,31 @@ function RoomShape(props: {
 
   return (
     <Group>
-      {/* Walls: the band between the outer outline and the room contour. The room itself is left
-          unpainted here, so a see-through room fill shows the plan image, not the wall colour. */}
+      {/* Walls: one polygon per edge, plus a filler at each corner (a bevel or a thickness step
+          leaves a gap between neighbours). The room itself is not painted here, so a see-through
+          room fill shows the plan image rather than the wall colour. */}
       <Shape
         sceneFunc={(context) => {
-          context.beginPath()
-          for (const contour of [outline, room.points]) {
-            contour.forEach((point, index) => {
+          const fillPolygon = (points: ReadonlyArray<Point>) => {
+            context.beginPath()
+            points.forEach((point, index) => {
               const px = mmToPx(point, viewport)
               if (index === 0) context.moveTo(px.x, px.y)
               else context.lineTo(px.x, px.y)
             })
             context.closePath()
+            context.fill()
+            // A hairline in the same colour hides the seams between neighbouring polygons.
+            context.stroke()
           }
           context.setAttr('fillStyle', canvasTheme.wall)
-          context.fill('evenodd')
+          context.setAttr('strokeStyle', canvasTheme.wall)
+          context.setAttr('lineWidth', 0.5)
+          walls.forEach((wall, index) => {
+            const previous = walls[(index + walls.length - 1) % walls.length]
+            fillPolygon(wall.polygon)
+            fillPolygon([wall.polygon[0], previous.polygon[2], wall.polygon[3]])
+          })
         }}
       />
       <Line

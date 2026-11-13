@@ -28,6 +28,8 @@ const CLOSE_POLYGON_DISTANCE_PX = 10
 /** Two presses this close in time and space are a double click. */
 const DOUBLE_CLICK_MS = 500
 const DOUBLE_CLICK_DISTANCE_PX = 6
+/** The two marks of a scale measurement must be at least this far apart on screen. */
+const MIN_CALIBRATION_LINE_PX = 20
 /** Size of the room added from the keyboard, in millimetres. */
 const DEFAULT_ROOM = { width: 4000, depth: 3000 }
 
@@ -41,7 +43,7 @@ type Gesture =
   /** The gesture was called off (Escape during a drag); the rest of the press does nothing. */
   | { kind: 'cancelled' }
   /** Dragging the plan image: where it and the pointer were when the drag began (plan millimetres). */
-  | { kind: 'moveUnderlay'; origin: Point; start: Point }
+  | { kind: 'moveUnderlay'; origin: Point; start: Point; travelledPx: number }
 
 function midpointOf(a: Point, b: Point): Point {
   return vec.scale(vec.add(a, b), 0.5)
@@ -212,6 +214,7 @@ export default function EditorCanvas() {
           kind: 'moveUnderlay',
           origin: { x, y },
           start: planPoint,
+          travelledPx: 0,
         }
       } else if (room) {
         state.selectRoom(room.id)
@@ -312,6 +315,7 @@ export default function EditorCanvas() {
         const { underlay } = state.plan
         if (!underlay) break
         // Measured from where the drag began, so rounding does not add up along the way.
+        gesture.travelledPx += vec.distance(previous, current)
         const target = vec.add(
           gesture.origin,
           vec.sub(planPoint, gesture.start),
@@ -343,6 +347,15 @@ export default function EditorCanvas() {
     } else if (gesture.kind === 'place') {
       if (gesture.travelledPx >= CLICK_TOLERANCE_PX) return
       if (state.tool === 'calibrate') {
+        // The second mark must be clearly apart from the first: a measurement a few pixels long
+        // (a slightly moved double click) would give a wildly wrong scale.
+        const { a, b } = state.calibration ?? { a: null, b: null }
+        const isTooClose =
+          a !== null &&
+          b === null &&
+          vec.distance(mmToPx(a, state.viewport), canvasPoint) <
+            MIN_CALIBRATION_LINE_PX
+        if (isTooClose) return
         // Marks on the image are free: snapping to the grid would spoil the measurement.
         state.addCalibrationPoint(pxToMm(canvasPoint, state.viewport))
         return
@@ -361,8 +374,9 @@ export default function EditorCanvas() {
       else state.addDraftPolygonPoint(target.point)
       lastPlacementRef.current = { time: event.timeStamp, at: canvasPoint }
     } else if (
-      gesture.kind === 'pan' &&
-      gesture.deselectOnClick &&
+      // A click on empty space, or on the plan image, clears the selection.
+      ((gesture.kind === 'pan' && gesture.deselectOnClick) ||
+        gesture.kind === 'moveUnderlay') &&
       gesture.travelledPx < CLICK_TOLERANCE_PX
     ) {
       state.selectRoom(null)
@@ -390,12 +404,17 @@ export default function EditorCanvas() {
     const state = store.getState()
     const panStep = event.shiftKey ? KEY_PAN_FAST_STEP_PX : KEY_PAN_STEP_PX
 
-    /** Arrows move the selected room by one grid step (ten with Shift), otherwise they pan. */
+    /** Arrows move the selected room, else an unlocked plan image, by one grid step (ten with Shift); otherwise they pan. */
     const arrow = (dx: number, dy: number) => {
       if (state.selectedRoomId) {
         const step =
           pickGridSteps(state.viewport.scale).minor * (event.shiftKey ? 10 : 1)
         state.moveRoom(state.selectedRoomId, { x: dx * step, y: dy * step })
+      } else if (state.plan.underlay && !state.plan.underlay.locked) {
+        // An unlocked plan image is being positioned: arrows nudge it.
+        const step =
+          pickGridSteps(state.viewport.scale).minor * (event.shiftKey ? 10 : 1)
+        state.moveUnderlay({ x: dx * step, y: dy * step })
       } else {
         state.panBy(-dx * panStep, -dy * panStep)
       }
@@ -493,6 +512,9 @@ export default function EditorCanvas() {
               underlay={plan.underlay}
               image={underlayImage}
               viewport={viewport}
+              onUnreadable={() =>
+                void store.getState().markUnderlayUnreadable()
+              }
             />
           )}
           <GridLayer viewport={viewport} size={canvasSize} />

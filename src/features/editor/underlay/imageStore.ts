@@ -8,6 +8,8 @@ export const UNDERLAY_IMAGE_TYPES = [
   'image/webp',
 ] as const
 export const MAX_UNDERLAY_IMAGE_BYTES = 25 * 1024 * 1024
+/** Decoded size limit: 100 megapixels is about 400 MB of memory. */
+export const MAX_UNDERLAY_IMAGE_PIXELS = 100_000_000
 
 export type ImageRejection = 'unsupported-type' | 'too-large' | 'unreadable'
 
@@ -61,6 +63,10 @@ export function createMemoryImageStore(
       }
       if (!(size.width > 0) || !(size.height > 0))
         return { ok: false, reason: 'unreadable' }
+
+      if (size.width * size.height > MAX_UNDERLAY_IMAGE_PIXELS) {
+        return { ok: false, reason: 'too-large' }
+      }
 
       const image: StoredImage = {
         id: createId(),

@@ -7,6 +7,7 @@ import {
   createRectRoom,
   isSimplePolygon,
   placeUnderlay,
+  underlayBounds,
   pointsEqual,
   roundPoint,
   setEdgeLength,
@@ -38,6 +39,13 @@ const UNDERLAY_VIEW_SHARE = 0.8
 /** Size given to a plan image added before the canvas has been laid out, in millimetres. */
 const UNDERLAY_FALLBACK_SIZE_MM = 10_000
 const MIN_UNDERLAY_OPACITY = 0.1
+/** A plan image narrower than half a metre or wider than 500 m is a mistake, not a floor plan. */
+const MIN_UNDERLAY_WIDTH_MM = 500
+const MAX_UNDERLAY_WIDTH_MM = 500_000
+
+function isUsableWidth(widthMm: number): boolean {
+  return widthMm >= MIN_UNDERLAY_WIDTH_MM && widthMm <= MAX_UNDERLAY_WIDTH_MM
+}
 
 /**
  * Measuring a known distance on the plan image: two marked points (plan millimetres),
@@ -98,6 +106,10 @@ export interface EditorState {
   setCalibrationCursor: (point: Point) => void
   /** Rescales the plan image so the two marked points are `realLengthMm` apart. */
   applyCalibration: (realLengthMm: number) => boolean
+  /** Sets the scale from the real width of the whole image. A keyboard alternative to marking two points. */
+  setUnderlayWidth: (widthMm: number) => boolean
+  /** The browser could not draw the image: drop it and say so. */
+  markUnderlayUnreadable: () => Promise<void>
   setPanKeyHeld: (held: boolean) => void
   tool: Tool
   selectedRoomId: string | null
@@ -181,6 +193,8 @@ export function createEditorStore(
   options: { images?: UnderlayImageStore } = {},
 ) {
   const images = options.images ?? createMemoryImageStore()
+  /** Bumped by every add and remove, so a slow add can tell it has been overtaken. */
+  let underlayRequest = 0
 
   return createStore<EditorState>()((set, get) => {
     /** Applies a change to the plan image, if there is one. */
@@ -198,7 +212,13 @@ export function createEditorStore(
       calibration: null,
 
       addUnderlayFile: async (file) => {
+        const request = ++underlayRequest
         const result = await images.add(file)
+        // A newer add or a remove happened while this file was loading: this one lost.
+        if (request !== underlayRequest) {
+          if (result.ok) await images.remove(result.image.id)
+          return false
+        }
         if (!result.ok) {
           set({ underlayError: result.reason })
           return false
@@ -214,7 +234,7 @@ export function createEditorStore(
                 y: (size.height / 2 - state.viewport.offsetY) / scale,
               }
             : { x: 0, y: 0 }
-          const underlay = placeUnderlay({
+          const placed = placeUnderlay({
             imageId: result.image.id,
             image: result.image,
             centre,
@@ -225,8 +245,10 @@ export function createEditorStore(
               ? (size.height / scale) * UNDERLAY_VIEW_SHARE
               : UNDERLAY_FALLBACK_SIZE_MM,
           })
+          // A replacement keeps how the user likes to see the image.
+          const opacity = state.plan.underlay?.opacity ?? placed.opacity
           return {
-            plan: { ...state.plan, underlay },
+            plan: { ...state.plan, underlay: { ...placed, opacity } },
             underlayImage: result.image,
             underlayError: null,
             calibration: state.tool === 'calibrate' ? EMPTY_CALIBRATION : null,
@@ -237,6 +259,8 @@ export function createEditorStore(
       },
 
       removeUnderlay: async () => {
+        // Also cancels an add that is still loading.
+        underlayRequest += 1
         const image = get().underlayImage
         set((state) => {
           const { underlay: _removed, ...plan } = state.plan
@@ -292,17 +316,62 @@ export function createEditorStore(
         ),
 
       applyCalibration: (realLengthMm) => {
-        const { calibration, plan } = get()
-        if (!plan.underlay || !calibration?.a || !calibration.b) return false
+        const { calibration, plan, underlayImage } = get()
+        if (
+          !plan.underlay ||
+          !underlayImage ||
+          !calibration?.a ||
+          !calibration.b
+        )
+          return false
         const underlay = calibrateUnderlay(
           plan.underlay,
           calibration.a,
           calibration.b,
           realLengthMm,
         )
-        if (!underlay) return false
+        // A slip (two marks almost on top of each other) must not blow the image up beyond use.
+        if (
+          !underlay ||
+          !isUsableWidth(underlayImage.width * underlay.mmPerPixel)
+        )
+          return false
         set({ plan: { ...plan, underlay }, calibration: null, tool: 'select' })
         return true
+      },
+
+      setUnderlayWidth: (widthMm) => {
+        const { plan, underlayImage } = get()
+        if (!plan.underlay || !underlayImage || !isUsableWidth(widthMm))
+          return false
+        const bounds = underlayBounds(plan.underlay, underlayImage)
+        const mmPerPixel = widthMm / underlayImage.width
+        // Scale around the centre, so the image stays where the user is looking.
+        const centre = {
+          x: bounds.x + bounds.width / 2,
+          y: bounds.y + bounds.height / 2,
+        }
+        const topLeft = roundPoint({
+          x: centre.x - widthMm / 2,
+          y: centre.y - (underlayImage.height * mmPerPixel) / 2,
+        })
+        set({
+          plan: {
+            ...plan,
+            underlay: {
+              ...plan.underlay,
+              ...topLeft,
+              mmPerPixel,
+              locked: true,
+            },
+          },
+        })
+        return true
+      },
+
+      markUnderlayUnreadable: async () => {
+        await get().removeUnderlay()
+        set({ underlayError: 'unreadable' })
       },
 
       plan: createEmptyPlan(),

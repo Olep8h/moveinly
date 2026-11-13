@@ -1,9 +1,9 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { ImagePlus, Ruler } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Switch } from '#/components/ui/switch'
-import { formatLength } from '#/domain'
+import { formatLength, mToMm } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { focusEditorCanvas } from '../canvas/focus'
@@ -60,7 +60,8 @@ export function UnderlayPanel() {
           const file = event.currentTarget.files?.[0]
           // Reset, so picking the same file again still fires a change.
           event.currentTarget.value = ''
-          if (file) void addUnderlayFile(file)
+          // The button that opened the picker may be replaced by the image controls: keep the focus in the editor.
+          if (file) void addUnderlayFile(file).then(focusEditorCanvas)
         }}
       />
 
@@ -70,18 +71,10 @@ export function UnderlayPanel() {
             <p className="truncate text-sm font-medium" title={image.name}>
               {image.name}
             </p>
-            <p
-              className="text-muted-foreground text-xs tabular-nums"
-              data-testid="underlay-width"
-            >
-              {m.editor_underlay_width({
-                width: formatLength(image.width * underlay.mmPerPixel, {
-                  unit: 'm',
-                  locale: getLocale(),
-                  withUnit: true,
-                }),
-              })}
-            </p>
+            <WidthField
+              key={image.id}
+              widthMm={image.width * underlay.mmPerPixel}
+            />
           </div>
 
           <Button
@@ -109,6 +102,7 @@ export function UnderlayPanel() {
             <input
               id={opacityId}
               type="range"
+              aria-valuetext={`${Math.round(underlay.opacity * 100)}%`}
               min={10}
               max={100}
               step={5}
@@ -144,7 +138,7 @@ export function UnderlayPanel() {
               variant="ghost"
               size="sm"
               className="flex-1"
-              onClick={() => void removeUnderlay()}
+              onClick={() => void removeUnderlay().then(focusEditorCanvas)}
             >
               {m.editor_underlay_remove()}
             </Button>
@@ -168,5 +162,65 @@ export function UnderlayPanel() {
         </p>
       )}
     </section>
+  )
+}
+
+/**
+ * The real width of the whole image, editable. Typing it sets the scale:
+ * a way to calibrate without marking points, and the only one that works from the keyboard.
+ */
+function WidthField({ widthMm }: { widthMm: number }) {
+  const inputId = useId()
+  const errorId = useId()
+  const setUnderlayWidth = useEditor((state) => state.setUnderlayWidth)
+  const currentText = formatLength(widthMm, { unit: 'm', locale: getLocale() })
+  const [text, setText] = useState(currentText)
+  const [isInvalid, setIsInvalid] = useState(false)
+  // When the scale changes (here or by marking a line), show the new width.
+  const [shownWidthMm, setShownWidthMm] = useState(widthMm)
+  if (shownWidthMm !== widthMm) {
+    setShownWidthMm(widthMm)
+    setText(currentText)
+    setIsInvalid(false)
+  }
+
+  const commit = () => {
+    if (text === currentText) return
+    const metres = Number(text.trim().replace(',', '.'))
+    const isNumber = /^\d+(?:[.,]\d+)?$/.test(text.trim())
+    setIsInvalid(!isNumber || !setUnderlayWidth(mToMm(metres)))
+  }
+
+  return (
+    <div className="mt-1.5 flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={inputId} className="text-xs font-normal">
+          {m.editor_underlay_width_label()}
+        </Label>
+        <input
+          id={inputId}
+          type="text"
+          inputMode="decimal"
+          data-testid="underlay-width"
+          value={text}
+          aria-invalid={isInvalid}
+          aria-describedby={isInvalid ? errorId : undefined}
+          className="border-input focus-visible:ring-ring aria-invalid:border-destructive h-7 w-16 rounded-md border px-1.5 text-right text-xs tabular-nums outline-none focus-visible:ring-2"
+          onChange={(event) => {
+            setText(event.currentTarget.value)
+            setIsInvalid(false)
+          }}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commit()
+          }}
+        />
+      </div>
+      {isInvalid && (
+        <p id={errorId} role="alert" className="text-destructive text-xs">
+          {m.editor_underlay_width_invalid()}
+        </p>
+      )}
+    </div>
   )
 }

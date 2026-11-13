@@ -34,7 +34,6 @@
   "editor_underlay_title": "Plan image",
   "editor_underlay_add": "Add plan image",
   "editor_underlay_add_help": "PNG, JPG or WebP. Pick a file or drop it on the plan, then trace over it.",
-  "editor_underlay_width": "Width on plan: {width}",
   "editor_underlay_calibrate": "Set scale",
   "editor_underlay_opacity": "Opacity",
   "editor_underlay_locked": "Lock position",
@@ -49,5 +48,8 @@
   "editor_calibrate_length_label": "Real length in centimetres",
   "editor_calibrate_apply": "Apply",
   "editor_cancel": "Cancel",
-  "editor_calibrate_invalid": "Enter a length from 1 cm to 100 m."
+  "editor_calibrate_invalid": "Enter a length from 1 cm to 100 m.",
+  "editor_underlay_width_label": "Width on plan, m",
+  "editor_underlay_width_invalid": "Enter a width from 0.5 m to 500 m.",
+  "editor_calibrate_title": "Set scale"
 }

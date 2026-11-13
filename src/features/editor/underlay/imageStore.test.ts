@@ -48,6 +48,14 @@ describe('memory image store', () => {
     expect(await store.add(big)).toEqual({ ok: false, reason: 'too-large' })
   })
 
+  it('refuses an image with too many pixels', async () => {
+    const store = createMemoryImageStore(async () => ({
+      width: 20000,
+      height: 10000,
+    }))
+    expect(await store.add(png())).toEqual({ ok: false, reason: 'too-large' })
+  })
+
   it('refuses a file that cannot be decoded or has no size', async () => {
     const broken = createMemoryImageStore(async () => {
       throw new Error('bad image')
