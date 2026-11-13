@@ -2,7 +2,7 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app_name": "moveinly",
   "home_title": "Naplánujte si nový domov ještě před nastěhováním",
-  "home_subtitle": "Nakreslete půdorys se skutečnými rozměry, rozmístěte nábytek a uvidíte, co se vejde.",
+  "home_subtitle": "Obkreslete půdorys bytu, zařiďte jej ve skutečných centimetrech a zjistěte, co se kam vejde, dřív než cokoli koupíte.",
   "language_label": "Jazyk",
   "locale_en": "English",
   "locale_cs": "Čeština",
@@ -231,5 +231,13 @@
   "shortcuts_zoom": "Přiblížit / oddálit",
   "shortcuts_fit": "Zobrazit celý plán",
   "shortcuts_pan": "Držte a táhněte pro posun po půdorysu",
-  "shortcuts_this": "Zobrazit tento seznam"
+  "shortcuts_this": "Zobrazit tento seznam",
+  "home_note": "Zdarma. Bez účtu: plány se ukládají v tomto prohlížeči.",
+  "home_steps_title": "Jak to funguje",
+  "home_step1_title": "Začněte plánem od developera",
+  "home_step1_text": "Přidejte obrázek půdorysu, nastavte měřítko podle jedné známé stěny a obkreslete místnosti. Nebo místnosti nakreslete zadáním rozměrů.",
+  "home_step2_title": "Zařiďte ve skutečných rozměrech",
+  "home_step2_text": "Vložte dveře a okna, potom nábytek z katalogu. Každý kus upravte na přesné rozměry toho, který chcete koupit.",
+  "home_step3_title": "Uvidíte, co se vejde",
+  "home_step3_text": "Plán vás upozorní, když něco zasahuje do stěny nebo jiného kusu, a ukáže, kam se otevírají dveře."
 }

@@ -2,7 +2,7 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app_name": "moveinly",
   "home_title": "Plan your new home before you move in",
-  "home_subtitle": "Draw the floor plan with real dimensions, place furniture and see what fits.",
+  "home_subtitle": "Trace the floor plan of your flat, furnish it in real centimetres and see what fits, before you buy anything.",
   "language_label": "Language",
   "locale_en": "English",
   "locale_cs": "Čeština",
@@ -231,5 +231,13 @@
   "shortcuts_zoom": "Zoom in / out",
   "shortcuts_fit": "Show the whole plan",
   "shortcuts_pan": "Hold and drag to move around the plan",
-  "shortcuts_this": "Show this list"
+  "shortcuts_this": "Show this list",
+  "home_note": "Free to use. No account: your plans are saved in this browser.",
+  "home_steps_title": "How it works",
+  "home_step1_title": "Start from the developer's plan",
+  "home_step1_text": "Add the picture of your floor plan, set its scale from one known wall and trace the rooms over it. Or draw the rooms by typing their sizes.",
+  "home_step2_title": "Furnish in real sizes",
+  "home_step2_text": "Put in doors and windows, then furniture from the catalogue. Change every piece to the exact size of the one you want to buy.",
+  "home_step3_title": "See what fits",
+  "home_step3_text": "The plan warns you when something overlaps a wall or another piece, and shows which way each door opens."
 }
