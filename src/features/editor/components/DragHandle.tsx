@@ -33,6 +33,8 @@ export function DragHandle(props: {
   testId: string
   /** The overlay (same box as the canvas) the handle is positioned in. */
   overlayRef: RefObject<HTMLElement | null>
+  /** The press that may become a drag has begun. */
+  onDragStart?: () => void
   onDrag: (overlayPoint: Point, snapOff: boolean) => void
   /** An arrow key was pressed: a unit step, ten times bigger with Shift. */
   onNudge: (dx: number, dy: number, isBig: boolean) => void
@@ -69,6 +71,7 @@ export function DragHandle(props: {
       onPointerDown={(event) => {
         if (event.button !== 0) return
         event.currentTarget.setPointerCapture(event.pointerId)
+        props.onDragStart?.()
         const box = event.currentTarget.getBoundingClientRect()
         dragRef.current = {
           start: { x: event.clientX, y: event.clientY },

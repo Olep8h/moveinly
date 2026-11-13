@@ -57,13 +57,19 @@ describe('searchCatalogue', () => {
 
   it('finds by a part of the name, whatever the case', () => {
     expect(kinds('SOFA')).toEqual(['sofa', 'sofa_small'])
-    expect(kinds('bed')).toEqual(['bed', 'bed_single'])
+    expect(kinds('double')).toEqual(['bed'])
   })
 
   it('finds Czech names, with or without diacritics', () => {
     expect(kinds('židle')).toEqual(['chair', 'office_chair'])
     expect(kinds('zidle')).toEqual(['chair', 'office_chair'])
-    expect(kinds('skrin')).toEqual(['wardrobe'])
+    expect(kinds('Šatní')).toEqual(['wardrobe'])
+  })
+
+  it('finds by synonyms and by the general word for a thing', () => {
+    expect(kinds('couch')).toEqual(['sofa', 'sofa_small'])
+    expect(kinds('gauc')).toEqual(['sofa', 'sofa_small'])
+    expect(kinds('postel')).toEqual(['bed', 'bed_single', 'crib'])
   })
 
   it('needs every word of the query', () => {

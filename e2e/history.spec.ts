@@ -85,3 +85,66 @@ test('a whole drag is one step to undo', async ({ page }) => {
   await expect(panel).toBeHidden()
   await expect(placedIn(page)).toBeHidden()
 })
+
+test('two arrow keys held together are one step, and Alt does not split a drag', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  await furniture.getByRole('button', { name: 'Add: Chair' }).click()
+  await expect(editor.canvas).toBeFocused()
+
+  // Right is held, Down joins and keeps repeating after Right is released.
+  await page.keyboard.down('ArrowRight')
+  await page.keyboard.down('ArrowDown')
+  await page.keyboard.up('ArrowRight')
+  for (let repeat = 0; repeat < 5; repeat++)
+    await page.keyboard.down('ArrowDown')
+  await page.keyboard.up('ArrowDown')
+
+  // Then a drag during which Alt (snapping off) is pressed and released.
+  await page.mouse.move(editor.originX + 10, editor.originY + 60)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 60, editor.originY + 90, { steps: 4 })
+  await page.keyboard.down('Alt')
+  await page.mouse.move(editor.originX + 113, editor.originY + 127, {
+    steps: 4,
+  })
+  await page.keyboard.up('Alt')
+  await page.mouse.up()
+
+  // Two steps back and the chair is where it was added: a click at the origin finds it.
+  await page.keyboard.press('ControlOrMeta+z')
+  await page.keyboard.press('ControlOrMeta+z')
+  await page.keyboard.press('Escape')
+  const panel = page.getByRole('region', { name: 'Item' })
+  await expect(panel).toBeHidden()
+  await page.mouse.click(editor.originX, editor.originY)
+  await expect(panel).toBeVisible()
+  // A third step removes the chair.
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(placedIn(page)).toBeHidden()
+})
+
+test('an undone rename stays undone', async ({ page }) => {
+  const editor = await openEditorWithRoom(page)
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Sofa' })
+    .click()
+  const panel = page.getByRole('region', { name: 'Item' })
+  await panel.getByLabel('Name').fill('Couch')
+  await panel.getByLabel('Name').press('Enter')
+  await expect(placedIn(page).getByRole('button')).toHaveText(/Couch/)
+
+  await editor.canvas.focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(panel.getByLabel('Name')).toHaveValue('Sofa')
+  // Deselecting must not bring the old text back.
+  await page.keyboard.press('Escape')
+  await expect(placedIn(page).getByRole('button')).toHaveText(/Sofa/)
+  await expect(page.getByRole('button', { name: 'Redo' })).toHaveAttribute(
+    'aria-disabled',
+    'false',
+  )
+})

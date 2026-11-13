@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { PanelLeftClose, Search, Sofa } from 'lucide-react'
 import { formatLength } from '#/domain'
 import { Button } from '#/components/ui/button'
@@ -28,6 +28,19 @@ export function CataloguePanel() {
   // the browser render the same thing.
   const [choice, setChoice] = useState<boolean | null>(null)
   const [query, setQuery] = useState('')
+  const showButtonRef = useRef<HTMLButtonElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  // The button that was pressed disappears: move the focus to what replaced it.
+  const [focusAfterToggle, setFocusAfterToggle] = useState(false)
+  useEffect(() => {
+    if (!focusAfterToggle) return
+    ;(choice ? searchRef : showButtonRef).current?.focus()
+    setFocusAfterToggle(false)
+  }, [focusAfterToggle, choice])
+  const toggle = (isOpen: boolean) => {
+    setChoice(isOpen)
+    setFocusAfterToggle(true)
+  }
   const addItem = useEditor((state) => state.addItem)
   const locale = getLocale()
   const size = (mm: number) => formatLength(mm, { unit: 'cm', locale })
@@ -44,7 +57,9 @@ export function CataloguePanel() {
         variant="outline"
         size="sm"
         className={`bg-card absolute top-18 left-4 shadow-sm ${showButtonClass}`}
-        onClick={() => setChoice(true)}
+        ref={showButtonRef}
+        aria-expanded={false}
+        onClick={() => toggle(true)}
       >
         <Sofa />
         {m.editor_catalogue_show()}
@@ -65,7 +80,8 @@ export function CataloguePanel() {
             size="icon-xs"
             aria-label={m.editor_catalogue_hide()}
             title={m.editor_catalogue_hide()}
-            onClick={() => setChoice(false)}
+            aria-expanded
+            onClick={() => toggle(false)}
           >
             <PanelLeftClose />
           </Button>
@@ -80,6 +96,7 @@ export function CataloguePanel() {
             {m.editor_catalogue_search()}
           </label>
           <input
+            ref={searchRef}
             id={searchId}
             type="search"
             value={query}
@@ -96,14 +113,21 @@ export function CataloguePanel() {
           data-wheel-scroll
           className="mt-1 flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
-          {found.length === 0 && (
-            <p
-              role="status"
-              className="text-muted-foreground px-2 py-3 text-sm"
-            >
-              {m.editor_catalogue_empty()}
-            </p>
-          )}
+          {/* Always mounted, so that a screen reader announces what a search found. */}
+          <p
+            role="status"
+            className={
+              found.length === 0
+                ? 'text-muted-foreground px-2 py-3 text-sm'
+                : 'sr-only'
+            }
+          >
+            {found.length === 0
+              ? m.editor_catalogue_empty()
+              : query.trim() === ''
+                ? ''
+                : m.editor_catalogue_found({ count: found.length })}
+          </p>
           {ITEM_CATEGORIES.map((category) => {
             const entries = found.filter(
               (entry) => entry.category === category.id,
@@ -128,8 +152,6 @@ export function CataloguePanel() {
                         type="button"
                         draggable
                         aria-label={m.editor_item_add({ name: entry.label() })}
-                        // Long names are cut short in the row: the full one is a hover away.
-                        title={`${entry.label()}, ${size(entry.width)} × ${size(entry.depth)} cm`}
                         className="hover:bg-accent focus-visible:ring-ring flex w-full cursor-grab items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none focus-visible:ring-2 active:cursor-grabbing"
                         onClick={() => {
                           addItem(templateOf(entry))
@@ -149,7 +171,9 @@ export function CataloguePanel() {
                           style={{ backgroundColor: entry.color }}
                           aria-hidden="true"
                         />
-                        <span className="truncate">{entry.label()}</span>
+                        <span className="min-w-0 leading-tight text-pretty">
+                          {entry.label()}
+                        </span>
                         <span className="text-muted-foreground ml-auto shrink-0 text-xs tabular-nums">
                           {size(entry.width)} × {size(entry.depth)}
                         </span>

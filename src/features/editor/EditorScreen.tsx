@@ -86,6 +86,12 @@ function isTyping(target: EventTarget | null): boolean {
   )
 }
 
+/** True when a drag is over the plan itself, not over a panel that floats above it. */
+function isOnCanvas(target: EventTarget | null): boolean {
+  const canvas = document.getElementById(EDITOR_CANVAS_ID)
+  return canvas !== null && target instanceof Node && canvas.contains(target)
+}
+
 /** True when Space on this element already means "activate it". */
 function isActivatedBySpace(target: EventTarget | null): boolean {
   return (
@@ -106,28 +112,69 @@ function Workspace({ children }: { children: ReactNode }) {
     // A drag, or a key held down, is one step to undo however many changes it makes.
     // The group opens on the first movement of a press, after any field has applied its value on blur.
     let isDragGroupOpen = false
+    /** Keys that are down now and can change the plan (so not Shift, Alt and the like). */
+    const heldKeys = new Set<string>()
+    const isModifier = (event: KeyboardEvent) =>
+      ['Shift', 'Alt', 'Control', 'Meta', 'CapsLock'].includes(event.key)
+
     const onPointerMove = (event: PointerEvent) => {
-      if (event.buttons === 0 || isDragGroupOpen) return
+      if (event.buttons === 0) {
+        // The button was released where no pointerup reached us (outside the window, say).
+        if (isDragGroupOpen) endDragGroup()
+        return
+      }
+      if (isDragGroupOpen) return
       isDragGroupOpen = true
       store.getState().beginHistoryGroup()
     }
-    const endHistoryGroup = () => {
+    const endDragGroup = () => {
+      if (!isDragGroupOpen) return
       isDragGroupOpen = false
       store.getState().endHistoryGroup()
+      // Keys still held after the drag start a group of their own.
+      if (heldKeys.size > 0) store.getState().beginHistoryGroup()
     }
     const onKeyDownCapture = (event: KeyboardEvent) => {
-      if (event.repeat) return
+      // Alt switches snapping off in the middle of a drag: modifiers never start or end a step.
+      if (isModifier(event) || event.repeat) return
+      // A key that is "pressed again" without having been released: its keyup was lost.
+      const isFresh = heldKeys.size === 0 || heldKeys.has(event.code)
+      if (isFresh) heldKeys.clear()
+      heldKeys.add(event.code)
+      if (isFresh && !isDragGroupOpen) {
+        store.getState().endHistoryGroup()
+        store.getState().beginHistoryGroup()
+      }
+    }
+    const onKeyUpCapture = (event: KeyboardEvent) => {
+      if (isModifier(event)) return
+      heldKeys.delete(event.code)
+      // The step ends when the last held key is released: two arrows held together are one move.
+      if (heldKeys.size === 0 && !isDragGroupOpen)
+        store.getState().endHistoryGroup()
+    }
+    const endAllGroups = () => {
+      heldKeys.clear()
+      isDragGroupOpen = false
       store.getState().endHistoryGroup()
-      store.getState().beginHistoryGroup()
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
       if ((event.ctrlKey || event.metaKey) && !event.altKey) {
-        // In a text field these keys undo typing, as everywhere.
-        if (isTyping(event.target)) return
+        // In a text field these keys undo typing, as everywhere (checked below).
         const key = event.key.toLowerCase()
         const state = store.getState()
+        if (
+          key === 'd' &&
+          event.target instanceof HTMLElement &&
+          event.target.closest('[role="menu"]')
+        ) {
+          // With the context menu open, Ctrl+D must still not open the bookmark dialog.
+          event.preventDefault()
+          return
+        }
+        if (isTyping(event.target)) return
         if (key === 'd') {
           // Also when nothing can be duplicated: the browser's bookmark dialog must not open over the plan.
           if (state.selection?.kind === 'item')
@@ -244,11 +291,11 @@ function Workspace({ children }: { children: ReactNode }) {
     window.addEventListener('drop', blockFileNavigation)
 
     document.addEventListener('pointermove', onPointerMove, true)
-    document.addEventListener('pointerup', endHistoryGroup, true)
-    document.addEventListener('pointercancel', endHistoryGroup, true)
+    document.addEventListener('pointerup', endDragGroup, true)
+    document.addEventListener('pointercancel', endDragGroup, true)
     document.addEventListener('keydown', onKeyDownCapture, true)
-    document.addEventListener('keyup', endHistoryGroup, true)
-    window.addEventListener('blur', endHistoryGroup)
+    document.addEventListener('keyup', onKeyUpCapture, true)
+    window.addEventListener('blur', endAllGroups)
     document.addEventListener('keydown', onKeyDown)
     document.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', releasePanKey)
@@ -256,11 +303,11 @@ function Workspace({ children }: { children: ReactNode }) {
       window.removeEventListener('dragover', blockFileNavigation)
       window.removeEventListener('drop', blockFileNavigation)
       document.removeEventListener('pointermove', onPointerMove, true)
-      document.removeEventListener('pointerup', endHistoryGroup, true)
-      document.removeEventListener('pointercancel', endHistoryGroup, true)
+      document.removeEventListener('pointerup', endDragGroup, true)
+      document.removeEventListener('pointercancel', endDragGroup, true)
       document.removeEventListener('keydown', onKeyDownCapture, true)
-      document.removeEventListener('keyup', endHistoryGroup, true)
-      window.removeEventListener('blur', endHistoryGroup)
+      document.removeEventListener('keyup', onKeyUpCapture, true)
+      window.removeEventListener('blur', endAllGroups)
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', releasePanKey)
@@ -273,13 +320,22 @@ function Workspace({ children }: { children: ReactNode }) {
       // A plan image can be dropped anywhere on the workspace.
       onDragOver={(event) => {
         const { types } = event.dataTransfer
-        if (types.includes('Files') || types.includes(CATALOGUE_DRAG_TYPE))
+        // A plan image can be dropped anywhere; furniture only on the plan itself.
+        if (
+          types.includes('Files') ||
+          (types.includes(CATALOGUE_DRAG_TYPE) && isOnCanvas(event.target))
+        )
           event.preventDefault()
       }}
       onDrop={(event) => {
         const kind = event.dataTransfer.getData(CATALOGUE_DRAG_TYPE)
         const entry = CATALOGUE.find((candidate) => candidate.kind === kind)
         const canvas = document.getElementById(EDITOR_CANVAS_ID)
+        if (kind !== '' && !isOnCanvas(event.target)) {
+          // Let go over a panel: the user changed their mind.
+          event.preventDefault()
+          return
+        }
         if (entry && canvas) {
           // Furniture dragged from the catalogue lands where it is dropped.
           event.preventDefault()

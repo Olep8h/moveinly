@@ -17,6 +17,8 @@ export type ItemCategory =
 export interface CatalogueEntry extends Omit<ItemTemplate, 'name'> {
   category: ItemCategory
   label: Label
+  /** Other words people search by, in either language: synonyms, and the general word for a specific thing. */
+  keywords?: string
 }
 
 export const ITEM_CATEGORIES: ReadonlyArray<{
@@ -34,6 +36,7 @@ export const ITEM_CATEGORIES: ReadonlyArray<{
 export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   {
     kind: 'sofa',
+    keywords: 'couch settee gauč sedačka',
     category: 'living',
     label: m.editor_item_sofa,
     width: 2200,
@@ -43,6 +46,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'sofa_small',
+    keywords: 'couch loveseat gauč sedačka',
     category: 'living',
     label: m.editor_item_sofa_small,
     width: 1600,
@@ -52,6 +56,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'armchair',
+    keywords: 'chair fotel',
     category: 'living',
     label: m.editor_item_armchair,
     width: 850,
@@ -61,6 +66,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'coffee_table',
+    keywords: 'stolek',
     category: 'living',
     label: m.editor_item_coffee_table,
     width: 1100,
@@ -70,6 +76,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'tv_stand',
+    keywords: 'television televize',
     category: 'living',
     label: m.editor_item_tv_stand,
     width: 1600,
@@ -79,6 +86,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'bookshelf',
+    keywords: 'shelf police regál',
     category: 'living',
     label: m.editor_item_bookshelf,
     width: 800,
@@ -88,6 +96,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'rug',
+    keywords: 'carpet',
     category: 'living',
     label: m.editor_item_rug,
     width: 2000,
@@ -97,6 +106,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'bed',
+    keywords: 'postel',
     category: 'bedroom',
     label: m.editor_item_bed,
     width: 1600,
@@ -106,6 +116,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'bed_single',
+    keywords: 'postel bed',
     category: 'bedroom',
     label: m.editor_item_bed_single,
     width: 900,
@@ -115,6 +126,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'crib',
+    keywords: 'postel bed baby crib',
     category: 'bedroom',
     label: m.editor_item_crib,
     width: 700,
@@ -124,6 +136,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'nightstand',
+    keywords: 'bedside table',
     category: 'bedroom',
     label: m.editor_item_nightstand,
     width: 450,
@@ -133,6 +146,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'wardrobe',
+    keywords: 'closet skříň',
     category: 'bedroom',
     label: m.editor_item_wardrobe,
     width: 1500,
@@ -142,6 +156,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'dresser',
+    keywords: 'chest drawers skříňka',
     category: 'bedroom',
     label: m.editor_item_dresser,
     width: 1000,
@@ -169,6 +184,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'counter',
+    keywords: 'kitchen cabinet',
     category: 'dining',
     label: m.editor_item_counter,
     width: 1200,
@@ -178,6 +194,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'fridge',
+    keywords: 'refrigerator lednička chladnička',
     category: 'dining',
     label: m.editor_item_fridge,
     width: 600,
@@ -187,6 +204,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'cooker',
+    keywords: 'stove oven trouba',
     category: 'dining',
     label: m.editor_item_cooker,
     width: 600,
@@ -205,6 +223,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'desk',
+    keywords: 'table stůl',
     category: 'work',
     label: m.editor_item_desk,
     width: 1400,
@@ -223,6 +242,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'shelf',
+    keywords: 'police bookcase',
     category: 'work',
     label: m.editor_item_shelf,
     width: 800,
@@ -232,6 +252,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'bathtub',
+    keywords: 'bath',
     category: 'bathroom',
     label: m.editor_item_bathtub,
     width: 1700,
@@ -250,6 +271,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'toilet',
+    keywords: 'wc záchod',
     category: 'bathroom',
     label: m.editor_item_toilet,
     width: 400,
@@ -259,6 +281,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'washbasin',
+    keywords: 'sink basin',
     category: 'bathroom',
     label: m.editor_item_washbasin,
     width: 600,
@@ -277,6 +300,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'plant',
+    keywords: 'květina flower',
     category: 'other',
     label: m.editor_item_plant,
     width: 400,
@@ -286,6 +310,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   },
   {
     kind: 'generic',
+    keywords: 'box other',
     category: 'other',
     label: m.editor_item_generic,
     width: 1000,
@@ -306,7 +331,8 @@ function normalise(text: string): string {
 
 /**
  * Entries whose name contains every word of the query, in the order of the catalogue.
- * Names are matched in both languages of the app, so "sofa" works in the Czech interface too.
+ * Names are matched in both languages of the app, so "sofa" works in the Czech interface too,
+ * and so are the entry's keywords ("couch", "postel" for every kind of bed).
  * An empty query returns everything.
  */
 export function searchCatalogue(
@@ -317,7 +343,7 @@ export function searchCatalogue(
   if (words.length === 0) return [...entries]
   return entries.filter((entry) => {
     const names = normalise(
-      `${entry.label({}, { locale: 'en' })} ${entry.label({}, { locale: 'cs' })}`,
+      `${entry.label({}, { locale: 'en' })} ${entry.label({}, { locale: 'cs' })} ${entry.keywords ?? ''}`,
     )
     return words.every((word) => names.includes(word))
   })
@@ -325,6 +351,6 @@ export function searchCatalogue(
 
 /** What `addItem` needs for an entry: the name is its label in the current language. */
 export function templateOf(entry: CatalogueEntry): ItemTemplate {
-  const { category: _category, label, ...sizes } = entry
+  const { category: _category, keywords: _keywords, label, ...sizes } = entry
   return { ...sizes, name: label() }
 }

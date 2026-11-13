@@ -256,6 +256,10 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
     button: 'right',
   })
   await expect(menu).toBeHidden()
+  // And it does not pop up later, when something is selected.
+  await placedIn(page).getByRole('button').click()
+  await expect(page.getByRole('region', { name: 'Item' })).toBeVisible()
+  await expect(menu).toBeHidden()
 })
 
 test('duplicates with Ctrl+D', async ({ page }) => {
@@ -283,6 +287,8 @@ test('searches the catalogue in both languages and drops an item on the plan', a
   ])
   await search.fill('spaceship')
   await expect(furniture.getByRole('status')).toContainText('Nothing found')
+  await search.fill('couch')
+  await expect(furniture.getByRole('status')).toHaveText('2 found')
   await search.fill('wardrobe')
 
   // Drag the wardrobe onto the plan, two metres right of and one metre above the origin.
@@ -307,9 +313,17 @@ test('searches the catalogue in both languages and drops an item on the plan', a
   await page.mouse.click(editor.originX, editor.originY)
   await expect(page.getByRole('region', { name: 'Item' })).toBeHidden()
 
+  // Let go over a panel instead of the plan: nothing is added.
+  await furniture
+    .getByRole('button', { name: 'Add: Wardrobe' })
+    .dragTo(page.getByRole('region', { name: 'Rooms' }).or(placedIn(page)))
+  await expect(placedIn(page).getByRole('button')).toHaveCount(1)
+
   // The panel folds away and comes back.
   await furniture.getByRole('button', { name: 'Hide furniture' }).click()
   await expect(furniture).toBeHidden()
-  await page.getByRole('button', { name: 'Show furniture' }).click()
-  await expect(furniture).toBeVisible()
+  const show = page.getByRole('button', { name: 'Show furniture' })
+  await expect(show).toBeFocused()
+  await show.click()
+  await expect(search).toBeFocused()
 })

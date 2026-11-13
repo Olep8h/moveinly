@@ -9,7 +9,7 @@
   "home_open_editor": "Otevřít editor půdorysu",
   "editor_title": "Editor půdorysu",
   "editor_canvas_label": "Plátno s půdorysem",
-  "editor_canvas_help": "Tažením prázdného místa se po půdorysu posouváte, kolečkem nebo roztažením prstů měníte přiblížení. Místnost, stěnu, dveře, okno nebo nábytek přesunete tažením. S nástrojem Místnost nakreslíte místnost tažením, nebo ji klávesou Enter přidáte doprostřed pohledu. S nástrojem Místnost po bodech umístíte rohy klikáním a dokončíte klávesou Enter. S nástrojem Stěna nakreslíte stěnu tažením, nebo ji přidáte klávesou Enter. S nástroji Dveře a Okno klikněte na stěnu, nebo klávesou Enter použijte stěnu nejblíže středu pohledu. Nábytek se přidává z panelu Nábytek. Klávesnice: N vybere další objekt na půdorysu a Shift+N předchozí, šipky posouvají výběr nebo pohled, klávesy Q a E otáčejí vybraným předmětem, plus a minus mění přiblížení, nula pohled obnoví, Delete smaže výběr, Escape ruší akci.",
+  "editor_canvas_help": "Tažením prázdného místa se po půdorysu posouváte, kolečkem nebo roztažením prstů měníte přiblížení. Místnost, stěnu, dveře, okno nebo nábytek přesunete tažením. S nástrojem Místnost nakreslíte místnost tažením, nebo ji klávesou Enter přidáte doprostřed pohledu. S nástrojem Místnost po bodech umístíte rohy klikáním a dokončíte klávesou Enter. S nástrojem Stěna nakreslíte stěnu tažením, nebo ji přidáte klávesou Enter. S nástroji Dveře a Okno klikněte na stěnu, nebo klávesou Enter použijte stěnu nejblíže středu pohledu. Nábytek se přidává z panelu Nábytek kliknutím na položku nebo přetažením na půdorys; vybraný předmět má kulatý úchyt pro otáčení a čtvercové úchyty pro změnu velikosti. Klávesnice: Control+Z vrátí změnu a Control+Shift+Z ji zopakuje, Control+D duplikuje vybraný předmět, H a F přehodí panty a stranu otevírání vybraných dveří, Shift+F10 otevře nabídku akcí pro výběr, N vybere další objekt na půdorysu a Shift+N předchozí, šipky posouvají výběr nebo pohled, klávesy Q a E otáčejí vybraným předmětem, plus a minus mění přiblížení, nula pohled obnoví, Delete smaže výběr, Escape ruší akci.",
   "editor_zoom_in": "Přiblížit",
   "editor_zoom_out": "Oddálit",
   "editor_reset_view": "Obnovit pohled",
@@ -166,8 +166,9 @@
   "editor_category_bathroom": "Koupelna",
   "editor_category_other": "Ostatní",
   "editor_catalogue_search": "Hledat nábytek",
-  "editor_catalogue_empty": "Nic nenalezeno. Přidejte „Jiný předmět“ a nastavte jeho rozměry.",
+  "editor_catalogue_empty": "Nic nenalezeno. Zkuste jiné slovo, nebo hledání vymažte.",
   "editor_catalogue_help": "Kliknutím přidáte doprostřed pohledu, nebo přetáhněte na půdorys.",
   "editor_catalogue_show": "Zobrazit nábytek",
-  "editor_catalogue_hide": "Skrýt nábytek"
+  "editor_catalogue_hide": "Skrýt nábytek",
+  "editor_catalogue_found": "Nalezeno: {count}"
 }
