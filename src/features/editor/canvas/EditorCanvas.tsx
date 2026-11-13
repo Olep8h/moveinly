@@ -8,12 +8,16 @@ import {
   locateOnHost,
   mmToPx,
   openingHostLine,
+  pointOnHost,
+  polygonCentroid,
   pxToMm,
   underlayBounds,
   vec,
 } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
+import { ContextMenu, ContextMenuTrigger } from '#/components/ui/context-menu'
+import { SelectionMenu } from '../components/SelectionMenu'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { EDITOR_CANVAS_ID } from './focus'
 import { GridLayer } from './GridLayer'
@@ -22,7 +26,7 @@ import { UnderlayLayer } from './UnderlayLayer'
 import { pickGridSteps } from './grid'
 import { findRoomAt } from './roomView'
 import { snapInPlan } from './snapping'
-import type { KeyboardEvent, PointerEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import type { Point } from '#/domain'
 import type { EditorState, Selection } from '../state/editorStore'
 
@@ -122,6 +126,44 @@ function movableOf(state: EditorState, target: Selection) {
     : null
 }
 
+/**
+ * What a press at a plan point picks. Furniture lies on top of everything,
+ * doors and windows on top of walls, free walls on top of rooms.
+ */
+function pickAt(state: EditorState, point: Point): Selection | null {
+  const { plan } = state
+  const reach = PICK_TOLERANCE_PX / state.viewport.scale
+  const item = findItemAt(plan.items, point)
+  if (item) return { kind: 'item', id: item.id }
+  const opening = findOpeningAt(plan, point, reach)
+  if (opening) return { kind: 'opening', id: opening.id }
+  const wall = findWallAt(plan.walls, point, reach)
+  if (wall) return { kind: 'wall', id: wall.id }
+  const room = findRoomAt(plan, point)
+  return room ? { kind: 'room', id: room.id } : null
+}
+
+/** A plan point on the selected thing, where its context menu opens when asked for from the keyboard. */
+function selectionAnchor(state: EditorState): Point | null {
+  const { selection, plan } = state
+  if (!selection) return null
+  if (selection.kind === 'item')
+    return plan.items.find((entry) => entry.id === selection.id) ?? null
+  if (selection.kind === 'wall') {
+    const wall = plan.walls.find((entry) => entry.id === selection.id)
+    return wall ? midpointOf(wall.a, wall.b) : null
+  }
+  if (selection.kind === 'opening') {
+    const opening = plan.openings.find((entry) => entry.id === selection.id)
+    const line = opening && openingHostLine(plan, opening.host)
+    return opening && line
+      ? pointOnHost(line, opening.offset + opening.width / 2, 0)
+      : null
+  }
+  const room = plan.rooms.find((entry) => entry.id === selection.id)
+  return room ? polygonCentroid(room.points) : null
+}
+
 function nextRoomName(state: EditorState): string {
   return m.editor_room_default_name({ number: state.roomsCreated + 1 })
 }
@@ -201,7 +243,9 @@ export default function EditorCanvas() {
     }
   }, [store])
 
-  const toCanvasPoint = (event: PointerEvent<HTMLDivElement>): Point => {
+  const toCanvasPoint = (
+    event: PointerEvent<HTMLDivElement> | MouseEvent<HTMLDivElement>,
+  ): Point => {
     const rect = event.currentTarget.getBoundingClientRect()
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
@@ -277,60 +321,35 @@ export default function EditorCanvas() {
       // Points, scale marks, doors and windows are placed with a click.
       gestureRef.current = { kind: 'place', travelledPx: 0 }
     } else {
-      // Furniture lies on top of everything; doors and windows on top of walls, free walls on top of rooms.
-      const item = findItemAt(state.plan.items, planPoint)
-      if (item) {
-        const target: Selection = { kind: 'item', id: item.id }
-        state.select(target)
-        gestureRef.current = {
-          kind: 'move',
-          target,
-          grabOffset: vec.sub(itemPolygon(item)[0], planPoint),
-        }
-        return
-      }
-      const pickReach = PICK_TOLERANCE_PX / state.viewport.scale
-      const opening = findOpeningAt(state.plan, planPoint, pickReach)
+      const picked = pickAt(state, planPoint)
+      const opening =
+        picked?.kind === 'opening'
+          ? state.plan.openings.find((entry) => entry.id === picked.id)
+          : undefined
       const grabbed =
         opening && locateOnHost(state.plan, opening.host, planPoint)
+      const movable = picked && movableOf(state, picked)
       if (opening && grabbed) {
-        state.select({ kind: 'opening', id: opening.id })
+        state.select(picked)
         gestureRef.current = {
           kind: 'moveOpening',
           openingId: opening.id,
           grabAlong: grabbed.along - opening.offset,
         }
-        return
-      }
-      const wall = findWallAt(
-        state.plan.walls,
-        planPoint,
-        PICK_TOLERANCE_PX / state.viewport.scale,
-      )
-      const room = wall ? null : findRoomAt(state.plan, planPoint)
-      if (wall) {
-        const target: Selection = { kind: 'wall', id: wall.id }
-        state.select(target)
+      } else if (picked && movable) {
+        state.select(picked)
         gestureRef.current = {
           kind: 'move',
-          target,
-          grabOffset: vec.sub(wall.a, planPoint),
+          target: picked,
+          grabOffset: vec.sub(movable.points[0], planPoint),
         }
-      } else if (!room && isOnMovableUnderlay(state, planPoint)) {
+      } else if (isOnMovableUnderlay(state, planPoint)) {
         const { x, y } = state.plan.underlay ?? { x: 0, y: 0 }
         gestureRef.current = {
           kind: 'moveUnderlay',
           origin: { x, y },
           start: planPoint,
           travelledPx: 0,
-        }
-      } else if (room) {
-        const target: Selection = { kind: 'room', id: room.id }
-        state.select(target)
-        gestureRef.current = {
-          kind: 'move',
-          target,
-          grabOffset: vec.sub(room.points[0], planPoint),
         }
       } else {
         gestureRef.current = {
@@ -340,6 +359,25 @@ export default function EditorCanvas() {
         }
       }
     }
+  }
+
+  /**
+   * A right click (or a long press) acts on what is under the pointer, so select it first.
+   * On empty space there is nothing to offer: no menu. From the keyboard (Shift+F10, the menu key)
+   * the menu is for the current selection.
+   */
+  const onContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+    const state = store.getState()
+    const isFromPointer = event.button === 2
+    if (isFromPointer) {
+      const picked =
+        state.tool === 'select'
+          ? pickAt(state, pxToMm(toCanvasPoint(event), state.viewport))
+          : null
+      state.select(picked)
+    }
+    // Without a selection the menu would be empty; this also keeps the browser's own menu away.
+    if (!store.getState().selection) event.preventDefault()
   }
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -588,6 +626,25 @@ export default function EditorCanvas() {
     }
 
     switch (event.key) {
+      case 'ContextMenu':
+      case 'F10': {
+        // The menu key, or Shift+F10: the browser's own shortcut is not there on every system,
+        // so open the menu for the selection ourselves, at the selected thing.
+        if (event.key === 'F10' && !event.shiftKey) return
+        const anchor = selectionAnchor(state)
+        if (!anchor) return
+        const at = mmToPx(anchor, state.viewport)
+        const rect = event.currentTarget.getBoundingClientRect()
+        event.currentTarget.dispatchEvent(
+          new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + at.x,
+            clientY: rect.top + at.y,
+          }),
+        )
+        break
+      }
       case 'ArrowLeft':
         arrow(-1, 0)
         break
@@ -665,61 +722,75 @@ export default function EditorCanvas() {
       : 'cursor-crosshair'
 
   return (
-    <div
-      ref={containerRef}
-      role="application"
-      aria-label={m.editor_canvas_label()}
-      aria-describedby="editor-canvas-help"
-      tabIndex={0}
-      id={EDITOR_CANVAS_ID}
-      data-testid="editor-canvas"
-      className={`focus-visible:ring-ring absolute inset-0 touch-none overflow-hidden outline-none select-none focus-visible:ring-2 focus-visible:ring-inset ${cursorClass}`}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      // Capture can be lost without a pointerup (a system dialog, a context menu): end the gesture.
-      onLostPointerCapture={onPointerCancel}
-      onPointerLeave={() => store.getState().hoverOpening(null, 0)}
-      onDoubleClick={onDoubleClick}
-      onKeyDown={onKeyDown}
-    >
-      <p id="editor-canvas-help" className="sr-only">
-        {m.editor_canvas_help()}
-      </p>
-      {canvasSize && (
-        <Stage width={canvasSize.width} height={canvasSize.height}>
-          {plan.underlay && underlayImage && (
-            <UnderlayLayer
-              underlay={plan.underlay}
-              image={underlayImage}
-              viewport={viewport}
-              onUnreadable={() =>
-                void store.getState().markUnderlayUnreadable()
-              }
-            />
+    // Not modal: the plan and the panels stay reachable (and readable by a screen reader) under the menu,
+    // and a click elsewhere both closes it and does what it was meant to do.
+    <ContextMenu modal={false}>
+      <ContextMenuTrigger asChild>
+        <div
+          ref={containerRef}
+          role="application"
+          aria-label={m.editor_canvas_label()}
+          aria-describedby="editor-canvas-help"
+          tabIndex={0}
+          id={EDITOR_CANVAS_ID}
+          data-testid="editor-canvas"
+          className={`focus-visible:ring-ring absolute inset-0 touch-none overflow-hidden outline-none select-none focus-visible:ring-2 focus-visible:ring-inset ${cursorClass}`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          // Capture can be lost without a pointerup (a system dialog, a context menu): end the gesture.
+          onLostPointerCapture={onPointerCancel}
+          onPointerLeave={() => store.getState().hoverOpening(null, 0)}
+          onContextMenu={onContextMenu}
+          onDoubleClick={onDoubleClick}
+          onKeyDown={onKeyDown}
+        >
+          <p id="editor-canvas-help" className="sr-only">
+            {m.editor_canvas_help()}
+          </p>
+          {canvasSize && (
+            <Stage width={canvasSize.width} height={canvasSize.height}>
+              {plan.underlay && underlayImage && (
+                <UnderlayLayer
+                  underlay={plan.underlay}
+                  image={underlayImage}
+                  viewport={viewport}
+                  onUnreadable={() =>
+                    void store.getState().markUnderlayUnreadable()
+                  }
+                />
+              )}
+              <GridLayer viewport={viewport} size={canvasSize} />
+              <RoomsLayer
+                plan={plan}
+                viewport={viewport}
+                selectedRoomId={selectedRoomId}
+                selectedWallId={
+                  selection?.kind === 'wall' ? selection.id : null
+                }
+                draftWall={draftWall}
+                selectedOpeningId={
+                  selection?.kind === 'opening' ? selection.id : null
+                }
+                draftOpening={draftOpening}
+                selectedItemId={
+                  selection?.kind === 'item' ? selection.id : null
+                }
+                collidingItemIds={collidingItemIds}
+                draftRect={draftRect}
+                draftPolygon={draftPolygon}
+                calibration={calibration}
+                hasUnderlay={
+                  plan.underlay !== undefined && underlayImage !== null
+                }
+                locale={getLocale()}
+              />
+            </Stage>
           )}
-          <GridLayer viewport={viewport} size={canvasSize} />
-          <RoomsLayer
-            plan={plan}
-            viewport={viewport}
-            selectedRoomId={selectedRoomId}
-            selectedWallId={selection?.kind === 'wall' ? selection.id : null}
-            draftWall={draftWall}
-            selectedOpeningId={
-              selection?.kind === 'opening' ? selection.id : null
-            }
-            draftOpening={draftOpening}
-            selectedItemId={selection?.kind === 'item' ? selection.id : null}
-            collidingItemIds={collidingItemIds}
-            draftRect={draftRect}
-            draftPolygon={draftPolygon}
-            calibration={calibration}
-            hasUnderlay={plan.underlay !== undefined && underlayImage !== null}
-            locale={getLocale()}
-          />
-        </Stage>
-      )}
-    </div>
+        </div>
+      </ContextMenuTrigger>
+      <SelectionMenu />
+    </ContextMenu>
   )
 }

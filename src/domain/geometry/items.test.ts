@@ -6,6 +6,7 @@ import {
   findItemAt,
   itemPolygon,
   normalizeRotation,
+  resizeFootprint,
 } from './items'
 import type { Item } from '../plan/schema'
 
@@ -181,5 +182,65 @@ describe('collidingItemIds', () => {
         { walls: [wall] },
       ),
     ).toEqual(['b'])
+  })
+})
+
+describe('resizeFootprint', () => {
+  // Centre (1000, 1000), 2000 wide and 1000 deep: x 0..2000, y 500..1500.
+  const box = item()
+  const options = { min: 10, max: 10_000, step: 10 }
+
+  it('drags one side and keeps the opposite one where it is', () => {
+    expect(
+      resizeFootprint(box, { x: 1, y: 0 }, { x: 2600, y: 9999 }, options),
+    ).toEqual({ x: 1300, y: 1000, width: 2600, depth: 1000 })
+    expect(
+      resizeFootprint(box, { x: 0, y: -1 }, { x: 0, y: 300 }, options),
+    ).toEqual({ x: 1000, y: 900, width: 2000, depth: 1200 })
+  })
+
+  it('drags a corner and keeps the opposite corner where it is', () => {
+    expect(
+      resizeFootprint(box, { x: -1, y: 1 }, { x: -400, y: 2000 }, options),
+    ).toEqual({ x: 800, y: 1250, width: 2400, depth: 1500 })
+  })
+
+  it('rounds the size to the step', () => {
+    expect(
+      resizeFootprint(box, { x: 1, y: 0 }, { x: 2604, y: 1000 }, options).width,
+    ).toBe(2600)
+    expect(
+      resizeFootprint(
+        box,
+        { x: 1, y: 0 },
+        { x: 2604, y: 1000 },
+        { ...options, step: 1 },
+      ).width,
+    ).toBe(2604)
+  })
+
+  it('stops at the smallest and the largest size instead of flipping over', () => {
+    expect(
+      resizeFootprint(box, { x: 1, y: 0 }, { x: -500, y: 1000 }, options),
+    ).toMatchObject({ width: 10, x: 5 })
+    expect(
+      resizeFootprint(box, { x: 1, y: 0 }, { x: 99_000, y: 1000 }, options)
+        .width,
+    ).toBe(10_000)
+  })
+
+  it('works along the turned sides of a rotated item', () => {
+    // A quarter turn: the item now spans x 500..1500 and y 0..2000, and its right side is at the bottom.
+    const turned = item({ rotation: 90 })
+    const resized = resizeFootprint(
+      turned,
+      { x: 1, y: 0 },
+      { x: 1000, y: 2400 },
+      options,
+    )
+    expect(resized.width).toBe(2400)
+    expect(resized.depth).toBe(1000)
+    expect(resized.x).toBe(1000)
+    expect(resized.y).toBe(1200)
   })
 })

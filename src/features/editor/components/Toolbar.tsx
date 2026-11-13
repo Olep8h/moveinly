@@ -14,26 +14,8 @@ import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../canvas/focus'
 import { useEditor } from '../state/EditorStoreProvider'
 import type { LucideIcon } from 'lucide-react'
-import type { EditorState, Tool } from '../state/editorStore'
-
-const DELETE_LABEL = {
-  room: m.editor_delete_room,
-  wall: m.editor_delete_wall,
-  item: m.editor_delete_item,
-  door: m.editor_delete_opening_door,
-  window: m.editor_delete_opening_window,
-}
-
-/** What the Delete button would remove; null when nothing is selected. */
-function deletableKind(state: EditorState): keyof typeof DELETE_LABEL | null {
-  const { selection } = state
-  if (!selection) return null
-  if (selection.kind !== 'opening') return selection.kind
-  return (
-    state.plan.openings.find((opening) => opening.id === selection.id)?.type ??
-    null
-  )
-}
+import { DELETE_LABEL, deletableKind } from './selectionKind'
+import type { Tool } from '../state/editorStore'
 
 const TOOLS: ReadonlyArray<{
   tool: Tool

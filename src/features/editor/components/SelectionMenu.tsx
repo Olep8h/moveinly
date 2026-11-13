@@ -1,0 +1,108 @@
+import {
+  Copy,
+  FlipHorizontal2,
+  FlipVertical2,
+  Palette,
+  RotateCw,
+  Trash2,
+} from 'lucide-react'
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from '#/components/ui/context-menu'
+import { m } from '#/paraglide/messages'
+import { ITEM_COLORS } from '../items/palette'
+import { useEditor } from '../state/EditorStoreProvider'
+import { DELETE_LABEL, deletableKind } from './selectionKind'
+
+/**
+ * What the context menu of the canvas offers for the selection: the same actions as the
+ * properties panel and the shortcuts, one right click (or Shift+F10) away.
+ */
+export function SelectionMenu() {
+  const selection = useEditor((state) => state.selection)
+  const kind = useEditor(deletableKind)
+  const itemColor = useEditor((state) =>
+    state.selection?.kind === 'item'
+      ? state.plan.items.find((item) => item.id === state.selection?.id)?.color
+      : undefined,
+  )
+  const duplicateItem = useEditor((state) => state.duplicateItem)
+  const rotateItem = useEditor((state) => state.rotateItem)
+  const setItemColor = useEditor((state) => state.setItemColor)
+  const flipDoor = useEditor((state) => state.flipDoor)
+  const deleteSelection = useEditor((state) => state.deleteSelection)
+
+  if (!selection || !kind) return null
+  const { id } = selection
+
+  return (
+    <ContextMenuContent aria-label={m.editor_menu_label()}>
+      {kind === 'item' && (
+        <>
+          <ContextMenuItem onSelect={() => duplicateItem(id)}>
+            <Copy />
+            {m.editor_item_duplicate()}
+            <ContextMenuShortcut>Ctrl+D</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => rotateItem(id, 90)}>
+            <RotateCw />
+            {m.editor_item_rotate_90()}
+            <ContextMenuShortcut>Shift+E</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>
+              <Palette />
+              {m.editor_item_color()}
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              <ContextMenuRadioGroup
+                value={itemColor}
+                onValueChange={(color) => setItemColor(id, color)}
+              >
+                {ITEM_COLORS.map((color) => (
+                  <ContextMenuRadioItem key={color.value} value={color.value}>
+                    <span
+                      className="size-4 rounded-full border"
+                      style={{ backgroundColor: color.value }}
+                      aria-hidden="true"
+                    />
+                    {color.label()}
+                  </ContextMenuRadioItem>
+                ))}
+              </ContextMenuRadioGroup>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+          <ContextMenuSeparator />
+        </>
+      )}
+      {kind === 'door' && (
+        <>
+          <ContextMenuItem onSelect={() => flipDoor(id, 'hinge')}>
+            <FlipHorizontal2 />
+            {m.editor_door_flip_hinge()}
+            <ContextMenuShortcut>H</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => flipDoor(id, 'swing')}>
+            <FlipVertical2 />
+            {m.editor_door_flip_swing()}
+            <ContextMenuShortcut>F</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+        </>
+      )}
+      <ContextMenuItem variant="destructive" onSelect={deleteSelection}>
+        <Trash2 />
+        {DELETE_LABEL[kind]()}
+        <ContextMenuShortcut>Del</ContextMenuShortcut>
+      </ContextMenuItem>
+    </ContextMenuContent>
+  )
+}

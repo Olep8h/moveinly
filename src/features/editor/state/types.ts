@@ -241,6 +241,13 @@ export interface ItemsSlice {
       elevation?: number
     },
   ) => boolean
+  /** Sets position and size together: what dragging a side or corner of an item does. */
+  setItemFootprint: (
+    itemId: string,
+    footprint: { x: number; y: number; width: number; depth: number },
+  ) => boolean
+  /** Sets the colour, given as #rrggbb. */
+  setItemColor: (itemId: string, color: string) => boolean
   renameItem: (itemId: string, name: string) => void
   deleteItem: (itemId: string) => void
 }
