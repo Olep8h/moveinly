@@ -1,0 +1,10 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app_name": "moveinly",
+  "home_title": "Plan your new home before you move in",
+  "home_subtitle": "Draw the floor plan with real dimensions, place furniture and see what fits.",
+  "home_status": "The plan editor is under construction.",
+  "language_label": "Language",
+  "locale_en": "English",
+  "locale_cs": "Čeština"
+}

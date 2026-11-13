@@ -1,0 +1,28 @@
+import { createFileRoute } from '@tanstack/react-router'
+
+import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { m } from '#/paraglide/messages'
+
+export const Route = createFileRoute('/')({ component: Home })
+
+function Home() {
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-6">
+      <header className="flex items-center justify-between py-5">
+        <span className="text-lg font-semibold tracking-tight">
+          {m.app_name()}
+        </span>
+        <LocaleSwitcher />
+      </header>
+      <main className="flex flex-1 flex-col justify-center gap-4 pb-24">
+        <h1 className="text-4xl font-semibold tracking-tight text-balance">
+          {m.home_title()}
+        </h1>
+        <p className="text-muted-foreground text-lg text-pretty">
+          {m.home_subtitle()}
+        </p>
+        <p className="text-muted-foreground text-sm">{m.home_status()}</p>
+      </main>
+    </div>
+  )
+}
