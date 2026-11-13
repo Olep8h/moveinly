@@ -15,6 +15,33 @@ export default [
     },
   },
   {
+    // The domain layer is pure TypeScript: no UI, state or storage libraries, no app code.
+    files: ['src/domain/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            'react',
+            'react-dom',
+            'konva',
+            'react-konva',
+            'zustand',
+            'dexie',
+          ],
+          patterns: [
+            '#/features/*',
+            '#/routes/*',
+            '#/components/*',
+            'react/*',
+            'react-dom/*',
+            'zustand/*',
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       'eslint.config.js',
       'prettier.config.js',
