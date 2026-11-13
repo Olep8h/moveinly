@@ -1,5 +1,6 @@
 import {
   BrickWall,
+  Cuboid,
   DoorOpen,
   Grid2x2,
   MousePointer2,
@@ -32,6 +33,7 @@ const TOOLS: ReadonlyArray<{
   { tool: 'rect', icon: Square, label: m.editor_tool_rect, key: 'R' },
   { tool: 'polygon', icon: Pentagon, label: m.editor_tool_polygon, key: 'P' },
   { tool: 'wall', icon: BrickWall, label: m.editor_tool_wall, key: 'W' },
+  { tool: 'column', icon: Cuboid, label: m.editor_tool_column, key: 'C' },
   { tool: 'door', icon: DoorOpen, label: m.editor_tool_door, key: 'D' },
   { tool: 'window', icon: Grid2x2, label: m.editor_tool_window, key: 'O' },
 ]

@@ -100,6 +100,7 @@ export function selectionExists(
   const collections = {
     room: plan.rooms,
     wall: plan.walls,
+    structure: plan.structures,
     opening: plan.openings,
     item: plan.items,
   }
@@ -214,6 +215,7 @@ export function differOnlyInUnderlay(
   return (
     sameEntries(a.rooms, b.rooms) &&
     sameEntries(a.walls, b.walls) &&
+    sameEntries(a.structures, b.structures) &&
     sameEntries(a.openings, b.openings) &&
     sameEntries(a.items, b.items) &&
     a.ceilingHeight === b.ceilingHeight &&

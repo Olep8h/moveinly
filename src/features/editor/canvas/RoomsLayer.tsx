@@ -53,6 +53,7 @@ interface RoomsLayerProps {
   selectedOpeningId: string | null
   draftOpening: DraftOpening | null
   selectedItemId: string | null
+  selectedStructureId: string | null
   collidingItemIds: ReadonlySet<string>
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
@@ -564,6 +565,7 @@ export function RoomsLayer({
   selectedOpeningId,
   draftOpening,
   selectedItemId,
+  selectedStructureId,
   collidingItemIds,
   draftRect,
   draftPolygon,
@@ -599,6 +601,12 @@ export function RoomsLayer({
           points={toFlatPx(footprintOutline(structure), viewport)}
           closed
           fill={canvasTheme.wall}
+          stroke={
+            structure.id === selectedStructureId
+              ? canvasTheme.accent
+              : undefined
+          }
+          strokeWidth={2}
         />
       ))}
       {plan.openings.map((opening) => (

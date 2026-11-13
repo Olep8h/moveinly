@@ -46,12 +46,14 @@ export function Hint() {
     if (tool === 'rect') return m.editor_hint_rect()
     if (tool === 'polygon') return m.editor_hint_polygon()
     if (tool === 'wall') return m.editor_hint_wall()
+    if (tool === 'column') return m.editor_hint_column()
     if (tool === 'door' || tool === 'window') {
       if (!hasWalls) return m.editor_hint_opening_no_walls()
       return tool === 'door' ? m.editor_hint_door() : m.editor_hint_window()
     }
     if (selectionKind === 'room') return m.editor_hint_selected()
     if (selectionKind === 'wall') return m.editor_hint_wall_selected()
+    if (selectionKind === 'structure') return m.editor_hint_structure_selected()
     if (selectionKind === 'opening') return m.editor_hint_opening_selected()
     if (selectionKind === 'item') {
       return isSelectedItemColliding

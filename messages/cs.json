@@ -247,5 +247,13 @@
   "projects_export_without_image": "Bez obrázku půdorysu",
   "projects_open_elsewhere": "Tento projekt je otevřen i v jiné kartě. Změny provedené zde mohou přepsat změny provedené tam.",
   "projects_leave_unsaved": "Poslední změny ještě nejsou uloženy.",
-  "editor_underlay_error_not_shown": "Obrázek se nepodařilo zobrazit. Nahraďte jej, nebo odeberte."
+  "editor_underlay_error_not_shown": "Obrázek se nepodařilo zobrazit. Nahraďte jej, nebo odeberte.",
+  "editor_tool_column": "Sloup",
+  "editor_delete_structure": "Smazat sloup",
+  "editor_hint_column": "Klikněte tam, kde sloup stojí. Enter jej přidá doprostřed pohledu.",
+  "editor_hint_structure_selected": "Sloup přesunete tažením nebo šipkami. Rozměry a tvar jsou v panelu.",
+  "editor_structure_title": "Sloup",
+  "editor_field_shape": "Tvar",
+  "editor_shape_rect": "Hranatý",
+  "editor_shape_ellipse": "Kulatý"
 }

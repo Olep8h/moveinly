@@ -5,6 +5,7 @@ import type { EditorState } from '../state/editorStore'
 export const DELETE_LABEL = {
   room: m.editor_delete_room,
   wall: m.editor_delete_wall,
+  structure: m.editor_delete_structure,
   item: m.editor_delete_item,
   door: m.editor_delete_opening_door,
   window: m.editor_delete_opening_window,

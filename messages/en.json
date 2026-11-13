@@ -247,5 +247,13 @@
   "projects_export_without_image": "Without the plan image",
   "projects_open_elsewhere": "This project is also open in another tab. Changes made here can overwrite the ones made there.",
   "projects_leave_unsaved": "The last changes are not saved yet.",
-  "editor_underlay_error_not_shown": "The image could not be shown. Replace it, or remove it."
+  "editor_underlay_error_not_shown": "The image could not be shown. Replace it, or remove it.",
+  "editor_tool_column": "Column",
+  "editor_delete_structure": "Delete column",
+  "editor_hint_column": "Click where the column stands. Enter adds one in the middle of the view.",
+  "editor_hint_structure_selected": "Drag the column, or use the arrow keys. Its size and shape are in the panel.",
+  "editor_structure_title": "Column",
+  "editor_field_shape": "Shape",
+  "editor_shape_rect": "Square",
+  "editor_shape_ellipse": "Round"
 }

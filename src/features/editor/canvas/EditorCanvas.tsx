@@ -104,6 +104,18 @@ function movableOf(state: EditorState, target: Selection) {
         }
       : null
   }
+  if (target.kind === 'structure') {
+    const structure = state.plan.structures.find(
+      (entry) => entry.id === target.id,
+    )
+    return structure
+      ? {
+          points: itemPolygon(structure) as ReadonlyArray<Point>,
+          exclude: { excludeStructureId: structure.id },
+          move: (delta: Point) => state.moveStructure(structure.id, delta),
+        }
+      : null
+  }
   if (target.kind === 'room') {
     const room = state.plan.rooms.find((entry) => entry.id === target.id)
     return room
@@ -135,6 +147,8 @@ function pickAt(state: EditorState, point: Point): Selection | null {
   const reach = PICK_TOLERANCE_PX / state.viewport.scale
   const item = findItemAt(plan.items, point)
   if (item) return { kind: 'item', id: item.id }
+  const structure = findItemAt(plan.structures, point)
+  if (structure) return { kind: 'structure', id: structure.id }
   const opening = findOpeningAt(plan, point, reach)
   if (opening) return { kind: 'opening', id: opening.id }
   const wall = findWallAt(plan.walls, point, reach)
@@ -149,6 +163,8 @@ function selectionAnchor(state: EditorState): Point | null {
   if (!selection) return null
   if (selection.kind === 'item')
     return plan.items.find((entry) => entry.id === selection.id) ?? null
+  if (selection.kind === 'structure')
+    return plan.structures.find((entry) => entry.id === selection.id) ?? null
   if (selection.kind === 'wall') {
     const wall = plan.walls.find((entry) => entry.id === selection.id)
     return wall ? midpointOf(wall.a, wall.b) : null
@@ -542,6 +558,12 @@ export default function EditorCanvas() {
         state.addCalibrationPoint(pxToMm(canvasPoint, state.viewport))
         return
       }
+      if (state.tool === 'column') {
+        state.addStructure(
+          snap(pxToMm(canvasPoint, state.viewport), event.altKey),
+        )
+        return
+      }
       if (state.tool === 'door' || state.tool === 'window') {
         state.placeOpening(
           pxToMm(canvasPoint, state.viewport),
@@ -679,6 +701,10 @@ export default function EditorCanvas() {
           { x: state.canvasSize.width / 2, y: state.canvasSize.height / 2 },
           state.viewport,
         )
+        if (state.tool === 'column') {
+          state.addStructure(snap(centre, false))
+          break
+        }
         if (state.tool === 'door' || state.tool === 'window') {
           // No pointer: the wall nearest to the middle of the view gets the opening.
           state.placeOpening(centre, Infinity, true)
@@ -776,6 +802,9 @@ export default function EditorCanvas() {
                 draftOpening={draftOpening}
                 selectedItemId={
                   selection?.kind === 'item' ? selection.id : null
+                }
+                selectedStructureId={
+                  selection?.kind === 'structure' ? selection.id : null
                 }
                 collidingItemIds={collidingItemIds}
                 draftRect={draftRect}
