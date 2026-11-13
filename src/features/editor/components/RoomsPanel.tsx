@@ -15,7 +15,7 @@ export function RoomsPanel() {
   return (
     <section
       aria-labelledby="rooms-panel-title"
-      className="bg-card absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-56 flex-col rounded-xl border p-2 shadow-sm"
+      className="bg-card flex min-h-0 flex-col rounded-xl border p-2 shadow-sm"
     >
       <h2
         id="rooms-panel-title"

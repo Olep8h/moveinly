@@ -10,6 +10,9 @@ export const canvasTheme = {
 
   wall: '#111111',
   roomFill: '#ffffff',
+  /** Room fills while a plan image is shown: see-through, so the image can be traced. */
+  roomFillOverImage: 'rgba(255, 255, 255, 0.5)',
+  selectedRoomFillOverImage: 'rgba(230, 243, 254, 0.6)',
   /** Blue means "selected or being edited". */
   accent: '#0075de',
   selectedRoomFill: '#e6f3fe',

@@ -11,17 +11,29 @@ export function Hint() {
     (state) => state.draftPolygon?.isInvalid === true,
   )
 
-  const text = isDraftInvalid
-    ? m.editor_hint_polygon_invalid()
-    : tool === 'rect'
-      ? m.editor_hint_rect()
-      : tool === 'polygon'
-        ? m.editor_hint_polygon()
-        : !hasRooms
-          ? m.editor_hint_empty()
-          : hasSelection
-            ? m.editor_hint_selected()
-            : null
+  const calibration = useEditor((state) => state.calibration)
+  const hasUncalibratedImage = useEditor(
+    (state) => state.plan.underlay !== undefined && !state.plan.underlay.locked,
+  )
+
+  const text = pickHint()
+
+  function pickHint(): string | null {
+    if (isDraftInvalid) return m.editor_hint_polygon_invalid()
+    if (calibration) {
+      return calibration.b
+        ? m.editor_hint_calibrate_length()
+        : m.editor_hint_calibrate()
+    }
+    if (tool === 'rect') return m.editor_hint_rect()
+    if (tool === 'polygon') return m.editor_hint_polygon()
+    if (hasSelection) return m.editor_hint_selected()
+    // An image that has just been added is unlocked; calibrating locks it.
+    if (hasUncalibratedImage && !hasRooms) return m.editor_hint_underlay_new()
+    if (!hasRooms) return m.editor_hint_empty()
+    return null
+  }
+
   return (
     // Always mounted: a live region that appears together with its text is often not announced.
     <p
