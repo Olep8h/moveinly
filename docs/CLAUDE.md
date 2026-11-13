@@ -1,0 +1,129 @@
+# moveinly
+
+Web app for planning and visualizing how a new, still empty apartment will be furnished.
+The user builds a floor plan, places furniture with real dimensions, adds real products by store link,
+uploads photos of the empty rooms, and gets AI renders of the rooms with those exact products.
+
+Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it before any non-trivial task.
+
+## Status
+
+Pre-code. Repository is being bootstrapped. Current focus: **Phase 0 (foundation) and Phase 1 (floor plan editor)**.
+Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
+Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
+
+## Owner and collaboration rules
+
+- Solo developer: Oleh, frontend engineer (React, TypeScript, TanStack). Strong on FE, wants guidance on BE, DB and architecture.
+- For any decision about business logic, architecture or tech stack: **propose 2-3 options with trade-offs and a recommendation, then wait for the answer**. Do not pick silently.
+- Every accepted decision goes into the decision log in `docs/PLAN.md` (date, decision, reason).
+- Keep answers short. No filler.
+- Chat language: Russian. Code, comments, commits, docs in `CLAUDE.md`: English. UI copy: English and Czech.
+
+## Product context
+
+- Goal: a paid product, not a portfolio piece.
+- The product must be valuable **without AI rendering**. The planner itself (plan, real dimensions, real products, budget) is the core. AI render is one feature on top, added later.
+- Primary user for Phase 1: a person who bought or rents a new apartment (often a new-build, empty) and plans furniture before or right after moving in.
+- Later audiences (B2B): realtors, architects/interior designers, property developers. Keep the data model and UI neutral enough to serve them, but do not build B2B features yet.
+- Markets: global (EN) plus Czechia/Slovakia. Czech locale is required from the start.
+- Niche vs competitors: the whole move-in workflow in one place. Existing tools cover only parts
+  (floor planners without real products, AI staging without a plan, retailer tools locked to one catalog).
+- Core loop (final product): plan -> place items -> add products by link -> shopping list and budget -> upload room photos -> AI render.
+
+## Tech stack
+
+Decided:
+- **TanStack Start 1.x** (full-stack React, Vite 8), TanStack Router, TanStack Query, TanStack Form
+- TypeScript strict
+- Editor state: Zustand (with undo/redo history)
+- Phase 1 persistence: IndexedDB in the browser, behind a `ProjectRepository` interface so a server implementation can replace it in Phase 2
+- ESLint + Prettier
+- Hosting: Vercel (may change later, avoid Vercel-only APIs)
+- Units: metric only in Phase 1
+- Locales: `en` (default), `cs`
+- UI: Tailwind CSS v4 + shadcn/ui
+- 2D editor canvas: react-konva
+- Validation: Zod (plan document schema, forms, later server functions)
+- Browser storage: Dexie (IndexedDB), including underlay images as blobs
+- i18n: Paraglide JS (verify the TanStack Start 1.0 integration in current docs before wiring it; if it does not fit, stop and propose alternatives)
+- Tooling: pnpm, Vitest, Playwright
+- Phase 2+: PostgreSQL + Drizzle ORM
+
+Proposed for later phases, not yet confirmed (ask before installing):
+- 3D view: react-three-fiber, rendering the same plan document
+- Auth: Better Auth. Files: Cloudflare R2. Postgres hosting: Neon
+
+Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image models, Stripe.
+
+### Stack notes
+
+- TanStack Start 1.0 became stable in October 2026. Many tutorials describe the RC and are outdated
+  (removed APIs, Vite 7). Always check the current official docs at https://tanstack.com/start before writing Start-specific code.
+- Server logic lives in server functions and server routes. No separate backend service for now.
+  Keep domain logic in plain TypeScript modules so it can be extracted later.
+
+## Domain rules
+
+- All real-world dimensions are stored as **integer millimeters**. Convert to cm/m only in the UI.
+- Canvas coordinates are derived from mm through a single scale function. Never store pixels.
+- A plan is a versioned document (`schemaVersion`). Any change to its shape needs a migration function.
+- A 3D view is planned. The plan document is the single source of truth and must carry heights (ceiling, openings, items).
+  Geometry code must not depend on the rendering library (Konva now, three.js later).
+- Plan building has two modes: rooms (rectangle, polygon by points) come first in M2; free walls and partitions follow in M4.
+- The editor is desktop and tablet first. No mobile editor in Phase 1.
+- Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
+  `Item` (a furniture piece placed on the plan, with width/depth/height in mm), `Product` (real store product linked to an Item, Phase 2).
+
+## Planned structure
+
+```
+src/
+  routes/            # TanStack Router file routes
+  features/
+    editor/          # plan editor: canvas, tools, state, geometry
+    projects/        # project list, CRUD, ProjectRepository (IndexedDB in Phase 1)
+  domain/            # plan document schema, geometry, units: pure TS, no React, no canvas library
+  lib/               # shared utils (i18n, storage helpers)
+  server/            # Phase 2+: server functions, db access
+  db/                # Phase 2+: Drizzle schema and migrations
+  components/ui/     # shadcn/ui components
+docs/
+  PLAN.md            # phases, decisions, open questions
+  DESIGN.md          # chosen visual system (from Refero Styles), once selected
+```
+
+Geometry and unit conversion code must be pure functions with unit tests.
+
+## Commands
+
+To be filled in after scaffolding (dev, build, test, lint, db:generate, db:migrate).
+Update this section in the same commit that adds or changes a script.
+
+## Design and UI resources
+
+- **21st.dev**: source of shadcn-style React + Tailwind components. Take a component prompt from there and adapt it to the project theme. Prefer it over writing generic UI from scratch.
+- **Refero Styles** (https://styles.refero.design): pick one design system and save its DESIGN.md as `docs/DESIGN.md`. Once it exists, all UI must follow it.
+- **deck.gallery**: reference for presentation and storytelling quality (pitch deck, landing page narrative), not for app UI.
+- Use the `frontend-design` skill for new screens. Avoid default-looking templates.
+
+## Claude Code plugins expected in this project
+
+```
+/plugin marketplace add GoogleChrome/modern-web-guidance
+/plugin install modern-web-guidance@googlechrome
+/plugin install superpowers@claude-plugins-official
+/reload-plugins
+```
+
+- modern-web-guidance: use current web platform features (Baseline) instead of legacy patterns.
+- superpowers: brainstorm -> plan -> TDD -> review workflow. Use it for every feature larger than a small fix.
+
+## Engineering conventions
+
+- Small vertical slices. Each slice ends with working UI, tests for pure logic, and updated docs.
+- Tests first for geometry, units, plan document migrations and server functions.
+- No `any`. Validate every external input with Zod at the boundary.
+- Accessibility and keyboard support are part of "done" for editor tools.
+- Conventional Commits. Never commit secrets. `.env.example` stays in sync.
+- Do not add a dependency without stating why and what the alternative was.
