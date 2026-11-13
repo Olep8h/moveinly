@@ -1,0 +1,278 @@
+import { describe, expect, it } from 'vitest'
+import { parsePlan } from '#/domain'
+import { createEditorStore } from './editorStore'
+
+type Store = ReturnType<typeof createEditorStore>
+
+/** A 4 x 3 m room with its corner at the origin. Its top wall occupies y from -150 to 0. */
+function storeWithRoom() {
+  const store = createEditorStore()
+  const roomId = store
+    .getState()
+    .addRectRoom({ x: 0, y: 0 }, { x: 4000, y: 3000 }, 'Room')
+  if (roomId === null) throw new Error('room was not added')
+  return { store, roomId }
+}
+
+/** Places a door with its centre 1 m along the top wall: it spans 600 to 1400. */
+function storeWithDoor() {
+  const { store, roomId } = storeWithRoom()
+  store.getState().setTool('door')
+  const id = store.getState().placeOpening({ x: 1000, y: -75 }, 0)
+  if (id === null) throw new Error('door was not placed')
+  return { store, roomId, id }
+}
+
+function openingOf(store: Store, id: string) {
+  const opening = store.getState().plan.openings.find((o) => o.id === id)
+  if (!opening) throw new Error('opening not found')
+  return opening
+}
+
+function pointIds(store: Store) {
+  return store.getState().plan.rooms[0].points.map((point) => point.id)
+}
+
+describe('placing openings', () => {
+  it('places a door centred on the pointer, selects it and returns to Select', () => {
+    const { store, roomId, id } = storeWithDoor()
+    const state = store.getState()
+    expect(openingOf(store, id)).toMatchObject({
+      type: 'door',
+      host: { kind: 'roomEdge', roomId, pointId: pointIds(store)[0] },
+      offset: 600,
+      width: 800,
+      swing: 'right',
+    })
+    expect(state.selection).toEqual({ kind: 'opening', id })
+    expect(state.tool).toBe('select')
+    expect(() => parsePlan(state.plan)).not.toThrow()
+  })
+
+  it('places a window with the Window tool', () => {
+    const { store } = storeWithRoom()
+    store.getState().setTool('window')
+    const id = store.getState().placeOpening({ x: 2000, y: 3075 }, 0)
+    expect(id).not.toBeNull()
+    expect(store.getState().plan.openings[0]).toMatchObject({
+      type: 'window',
+      width: 1200,
+      sillHeight: 900,
+    })
+  })
+
+  it('keeps a door inside the wall when placed near a corner', () => {
+    const { store } = storeWithRoom()
+    store.getState().setTool('door')
+    const id = store.getState().placeOpening({ x: 100, y: -75 }, 0)
+    expect(id && openingOf(store, id).offset).toBe(0)
+  })
+
+  it('places nothing away from walls, on a wall that is too short, or over another opening', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().setTool('door')
+    expect(store.getState().placeOpening({ x: 2000, y: 1500 }, 50)).toBeNull()
+    expect(store.getState().placeOpening({ x: 1200, y: -75 }, 0)).toBeNull()
+    expect(store.getState().plan.openings.map((o) => o.id)).toEqual([id])
+
+    const short = store
+      .getState()
+      .addWall({ x: 0, y: 5000 }, { x: 500, y: 5000 })
+    expect(short).not.toBeNull()
+    store.getState().setTool('door')
+    expect(store.getState().placeOpening({ x: 250, y: 5000 }, 0)).toBeNull()
+  })
+
+  it('previews where the opening would go while the pointer hovers', () => {
+    const { store } = storeWithDoor()
+    store.getState().setTool('window')
+    store.getState().hoverOpening({ x: 3000, y: -75 }, 0)
+    expect(store.getState().draftOpening).toMatchObject({
+      type: 'window',
+      offset: 2400,
+      width: 1200,
+      isFree: true,
+    })
+
+    // Over the door that is already there.
+    store.getState().hoverOpening({ x: 1500, y: -75 }, 0)
+    expect(store.getState().draftOpening?.isFree).toBe(false)
+
+    store.getState().hoverOpening({ x: 2000, y: 1500 }, 0)
+    expect(store.getState().draftOpening).toBeNull()
+  })
+
+  it('drops the preview when the tool changes', () => {
+    const { store } = storeWithRoom()
+    store.getState().setTool('door')
+    store.getState().hoverOpening({ x: 3000, y: -75 }, 0)
+    store.getState().setTool('select')
+    expect(store.getState().draftOpening).toBeNull()
+  })
+})
+
+describe('editing openings', () => {
+  it('drags an opening along its wall', () => {
+    const { store, id } = storeWithDoor()
+    // Grabbed 300 mm from its near side and dragged to x = 2300.
+    store.getState().dragOpening(id, { x: 2300, y: 400 }, 300, 100)
+    expect(openingOf(store, id).offset).toBe(2000)
+  })
+
+  it('drags an opening onto another wall', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().dragOpening(id, { x: 4075, y: 1500 }, 400, 100)
+    expect(openingOf(store, id)).toMatchObject({
+      host: { pointId: pointIds(store)[1] },
+      offset: 1100,
+      // Still opening into the room.
+      swing: 'right',
+    })
+  })
+
+  it('does not drag an opening over another one', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().setTool('window')
+    store.getState().placeOpening({ x: 3000, y: -75 }, 0)
+    store.getState().dragOpening(id, { x: 2500, y: -75 }, 400, 100)
+    expect(openingOf(store, id).offset).toBe(600)
+  })
+
+  it('nudges an opening along its wall, stopping at the corner', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().nudgeOpening(id, 100)
+    expect(openingOf(store, id).offset).toBe(700)
+    store.getState().nudgeOpening(id, -5000)
+    expect(openingOf(store, id).offset).toBe(0)
+  })
+
+  it('sets the offset typed by the user when it fits', () => {
+    const { store, id } = storeWithDoor()
+    expect(store.getState().setOpeningOffset(id, 3200)).toBe(true)
+    expect(store.getState().setOpeningOffset(id, 3201)).toBe(false)
+    expect(store.getState().setOpeningOffset(id, -1)).toBe(false)
+    expect(openingOf(store, id).offset).toBe(3200)
+  })
+
+  it('changes the width, moving the opening back when it would stick out', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().setOpeningOffset(id, 3200)
+    expect(store.getState().setOpeningSize(id, { width: 900 })).toBe(true)
+    expect(openingOf(store, id)).toMatchObject({ offset: 3100, width: 900 })
+  })
+
+  it('refuses sizes that do not fit the wall or the room height', () => {
+    const { store, id } = storeWithDoor()
+    const { setOpeningSize } = store.getState()
+    expect(setOpeningSize(id, { width: 4500 })).toBe(false)
+    expect(setOpeningSize(id, { width: 100 })).toBe(false)
+    expect(setOpeningSize(id, { height: 2700 })).toBe(false)
+    expect(setOpeningSize(id, { sillHeight: 700 })).toBe(false)
+    expect(setOpeningSize(id, { width: 900.5 })).toBe(false)
+    expect(openingOf(store, id)).toMatchObject({
+      width: 800,
+      height: 2000,
+      sillHeight: 0,
+    })
+    expect(setOpeningSize(id, { height: 2100, sillHeight: 100 })).toBe(true)
+  })
+
+  it('flips the hinge and the swing side of a door', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().flipDoor(id, 'hinge')
+    store.getState().flipDoor(id, 'swing')
+    expect(openingOf(store, id)).toMatchObject({ hinge: 'end', swing: 'left' })
+  })
+
+  it('deletes the selected opening', () => {
+    const { store } = storeWithDoor()
+    store.getState().deleteSelection()
+    expect(store.getState().plan.openings).toEqual([])
+    expect(store.getState().selection).toBeNull()
+  })
+})
+
+describe('openings follow their walls', () => {
+  it('moves with the room', () => {
+    const { store, roomId, id } = storeWithDoor()
+    store.getState().moveRoom(roomId, { x: 500, y: 0 })
+    expect(openingOf(store, id).offset).toBe(600)
+  })
+
+  it('is pulled back when its wall gets shorter', () => {
+    const { store, roomId, id } = storeWithDoor()
+    store.getState().setOpeningOffset(id, 3200)
+    expect(
+      store.getState().setRoomEdgeLength(roomId, pointIds(store)[0], 3000),
+    ).toBe(true)
+    expect(openingOf(store, id).offset).toBe(2200)
+  })
+
+  it('stops a wall from getting shorter than its opening', () => {
+    const { store, roomId, id } = storeWithDoor()
+    const [first] = pointIds(store)
+    expect(store.getState().setRoomEdgeLength(roomId, first, 500)).toBe(false)
+    store.getState().moveRoomPoint(roomId, pointIds(store)[1], { x: 600, y: 0 })
+    expect(store.getState().plan.rooms[0].points[1]).toMatchObject({ x: 4000 })
+    expect(openingOf(store, id).offset).toBe(600)
+  })
+
+  it('stays on its half when a corner is added to the wall', () => {
+    const { store, roomId, id } = storeWithDoor()
+    store.getState().setOpeningOffset(id, 2500)
+    const added = store.getState().insertRoomPoint(roomId, pointIds(store)[0])
+    expect(added).not.toBeNull()
+    // The new corner is at 2000: the door is now 500 from it, on the new edge.
+    expect(openingOf(store, id)).toMatchObject({
+      host: { pointId: added },
+      offset: 500,
+    })
+  })
+
+  it('does not add a corner in the middle of an opening', () => {
+    const { store, roomId, id } = storeWithDoor()
+    store.getState().setOpeningOffset(id, 1800)
+    expect(
+      store.getState().insertRoomPoint(roomId, pointIds(store)[0]),
+    ).toBeNull()
+    expect(pointIds(store)).toHaveLength(4)
+  })
+
+  it('goes back to the joined wall when a corner on a straight wall is removed', () => {
+    const { store, roomId, id } = storeWithDoor()
+    store.getState().setOpeningOffset(id, 2500)
+    const added = store.getState().insertRoomPoint(roomId, pointIds(store)[0])
+    if (added === null) throw new Error('corner was not added')
+    store.getState().removeRoomPoint(roomId, added)
+    expect(openingOf(store, id)).toMatchObject({
+      host: { pointId: pointIds(store)[0] },
+      offset: 2500,
+    })
+  })
+
+  it('is removed with a corner that is not on a straight wall', () => {
+    const { store, roomId } = storeWithDoor()
+    store.getState().removeRoomPoint(roomId, pointIds(store)[0])
+    expect(store.getState().plan.openings).toEqual([])
+  })
+
+  it('stops the end of a free wall from cutting into an opening', () => {
+    const store = createEditorStore()
+    const wallId = store.getState().addWall({ x: 0, y: 0 }, { x: 2000, y: 0 })
+    if (wallId === null) throw new Error('wall was not added')
+    store.getState().setTool('door')
+    const id = store.getState().placeOpening({ x: 1000, y: 0 }, 0)
+    if (id === null) throw new Error('door was not placed')
+
+    expect(store.getState().setWallLength(wallId, 700)).toBe(false)
+    store.getState().moveWallEnd(wallId, 'b', { x: 600, y: 0 })
+    expect(store.getState().plan.walls[0].b).toEqual({ x: 2000, y: 0 })
+
+    expect(store.getState().setWallLength(wallId, 1200)).toBe(true)
+    expect(openingOf(store, id).offset).toBe(400)
+
+    store.getState().deleteWall(wallId)
+    expect(store.getState().plan.openings).toEqual([])
+    expect(store.getState().selection).toBeNull()
+  })
+})

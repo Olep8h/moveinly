@@ -4,7 +4,7 @@ import type { PlanDocument } from './schema'
 
 function fullPlan(): PlanDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     units: 'mm',
     ceilingHeight: 2600,
     wallThickness: 150,
@@ -46,6 +46,8 @@ function fullPlan(): PlanDocument {
         width: 800,
         height: 2000,
         sillHeight: 0,
+        hinge: 'start',
+        swing: 'left',
       },
       {
         id: 'window-1',
@@ -96,7 +98,7 @@ describe('planSchema', () => {
 
   it('accepts a minimal document', () => {
     const minimal = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       units: 'mm',
       ceilingHeight: 2600,
       wallThickness: 150,
@@ -176,7 +178,7 @@ describe('planSchema', () => {
 
   it.each<[string, Record<string, unknown>]>([
     ['other units', { units: 'cm' }],
-    ['another schema version', { schemaVersion: 2 }],
+    ['another schema version', { schemaVersion: 1 }],
     ['an unknown top-level key', { notes: 'hello' }],
   ])('rejects %s', (_label, override) => {
     expect(planSchema.safeParse({ ...fullPlan(), ...override }).success).toBe(
@@ -248,5 +250,26 @@ describe('planSchema', () => {
     ],
   ])('rejects an opening hosted on %s', (_label, change, path) => {
     expect(issuePaths(changed(change))).toContain(path)
+  })
+})
+
+describe('door and window openings', () => {
+  const door = () => fullPlan().openings[0]
+  const window = () => fullPlan().openings[1]
+  const withOpening = (opening: unknown) =>
+    planSchema.safeParse({ ...fullPlan(), openings: [opening] }).success
+
+  it('requires a hinge and a swing side on a door', () => {
+    const { hinge: _hinge, ...noHinge } = door() as Record<string, unknown>
+    const { swing: _swing, ...noSwing } = door() as Record<string, unknown>
+    expect(withOpening(noHinge)).toBe(false)
+    expect(withOpening(noSwing)).toBe(false)
+    expect(withOpening({ ...door(), hinge: 'end', swing: 'right' })).toBe(true)
+    expect(withOpening({ ...door(), swing: 'up' })).toBe(false)
+  })
+
+  it('does not allow a hinge on a window', () => {
+    expect(withOpening(window())).toBe(true)
+    expect(withOpening({ ...window(), hinge: 'start' })).toBe(false)
   })
 })

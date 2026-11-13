@@ -1,0 +1,341 @@
+// Doors and windows: where they sit in their host wall, what they look like on the plan,
+// and what happens to them when the host changes.
+import { roomWalls } from '../geometry/walls'
+import { add, distance, dot, scale, sub } from '../geometry/vec'
+import { createId } from './factory'
+import type { Point } from '../geometry/vec'
+import type { Door, Opening, OpeningHost, PlanDocument } from './schema'
+
+export const DEFAULT_DOOR = { width: 800, height: 2000, sillHeight: 0 }
+export const DEFAULT_WINDOW = { width: 1200, height: 1400, sillHeight: 900 }
+/** Number of straight segments in the arc of a door swing. */
+const DOOR_ARC_SEGMENTS = 16
+
+/**
+ * The line an opening is measured along, and the wall band it cuts through.
+ * `normal` points to the left of `direction` as seen on screen; the band lies
+ * between `bandFrom` and `bandTo` millimetres along that normal.
+ */
+export interface HostLine {
+  start: Point
+  end: Point
+  /** Unit vector from start to end. */
+  direction: Point
+  normal: Point
+  length: number
+  bandFrom: number
+  bandTo: number
+}
+
+function lineBetween(
+  start: Point,
+  end: Point,
+  bandFrom: number,
+  bandTo: number,
+): HostLine | null {
+  const length = distance(start, end)
+  if (length === 0) return null
+  const direction = scale(sub(end, start), 1 / length)
+  return {
+    start,
+    end,
+    // Adding 0 turns -0 into 0.
+    direction: { x: direction.x + 0, y: direction.y + 0 },
+    normal: { x: direction.y + 0, y: -direction.x + 0 },
+    length,
+    bandFrom,
+    bandTo,
+  }
+}
+
+/**
+ * The host of an opening as a line: the inner edge of a room (the band is the derived wall,
+ * on the outer side) or the centre line of a free wall (the band is centred on it).
+ * Null when the host does not exist or has no length.
+ */
+export function openingHostLine(
+  plan: PlanDocument,
+  host: OpeningHost,
+): HostLine | null {
+  if (host.kind === 'wall') {
+    const wall = plan.walls.find((entry) => entry.id === host.wallId)
+    return wall
+      ? lineBetween(wall.a, wall.b, -wall.thickness / 2, wall.thickness / 2)
+      : null
+  }
+
+  const room = plan.rooms.find((entry) => entry.id === host.roomId)
+  const derived = room
+    ? roomWalls(room, plan.wallThickness).find(
+        (wall) => wall.pointId === host.pointId,
+      )
+    : undefined
+  if (!derived) return null
+  const [start, end, outerEnd, outerStart] = derived.polygon
+  const line = lineBetween(start, end, 0, derived.thickness)
+  if (!line) return null
+  // The outer face tells which side of the edge the wall is on.
+  const outward = sub(
+    scale(add(outerEnd, outerStart), 0.5),
+    scale(add(start, end), 0.5),
+  )
+  return dot(line.normal, outward) >= 0
+    ? line
+    : { ...line, bandFrom: -derived.thickness, bandTo: 0 }
+}
+
+export function sameHost(a: OpeningHost, b: OpeningHost): boolean {
+  if (a.kind === 'wall') return b.kind === 'wall' && a.wallId === b.wallId
+  return (
+    b.kind === 'roomEdge' && a.roomId === b.roomId && a.pointId === b.pointId
+  )
+}
+
+/** The plan point `along` millimetres from the start of the host and `across` millimetres to its left. */
+export function pointOnHost(
+  line: HostLine,
+  along: number,
+  across: number,
+): Point {
+  const point = add(
+    add(line.start, scale(line.direction, along)),
+    scale(line.normal, across),
+  )
+  return { x: point.x + 0, y: point.y + 0 }
+}
+
+/** Which way a new door opens: into the room for a room edge; a free wall has no inside. */
+export function inwardSwing(line: HostLine): Door['swing'] {
+  return line.bandFrom >= 0 ? 'right' : 'left'
+}
+
+/** A door or window of the default size at `offset` along its host. */
+export function createOpening(
+  type: Opening['type'],
+  host: OpeningHost,
+  offset: number,
+  line: HostLine,
+): Opening {
+  const base = { id: createId(), host, offset: Math.round(offset) }
+  return type === 'door'
+    ? {
+        ...base,
+        type,
+        ...DEFAULT_DOOR,
+        hinge: 'start',
+        swing: inwardSwing(line),
+      }
+    : { ...base, type, ...DEFAULT_WINDOW }
+}
+
+/** What an opening looks like on the plan, in plan millimetres. */
+export interface OpeningSymbol {
+  /** The cut through the wall band: [near inner, far inner, far outer, near outer] along the host. */
+  polygon: Point[]
+  /** Door leaf in the open position, from the hinge to its tip. */
+  leaf?: [Point, Point]
+  /** Path of the leaf tip, from the open position to the closed one. */
+  arc?: Point[]
+  /** Window pane, along the middle of the wall. */
+  glass?: [Point, Point]
+}
+
+export function openingSymbol(line: HostLine, opening: Opening): OpeningSymbol {
+  const near = opening.offset
+  const far = opening.offset + opening.width
+  const polygon = [
+    pointOnHost(line, near, line.bandFrom),
+    pointOnHost(line, far, line.bandFrom),
+    pointOnHost(line, far, line.bandTo),
+    pointOnHost(line, near, line.bandTo),
+  ]
+
+  if (opening.type === 'window') {
+    const middle = (line.bandFrom + line.bandTo) / 2
+    return {
+      polygon,
+      glass: [pointOnHost(line, near, middle), pointOnHost(line, far, middle)],
+    }
+  }
+
+  // The leaf hangs on the face of the wall it opens towards.
+  const side = opening.swing === 'left' ? 1 : -1
+  const face = side === 1 ? line.bandTo : line.bandFrom
+  const hingeAlong = opening.hinge === 'start' ? near : far
+  // From the hinge towards the other jamb.
+  const closing = opening.hinge === 'start' ? 1 : -1
+  const arc = Array.from({ length: DOOR_ARC_SEGMENTS + 1 }, (_, index) => {
+    // 0 is fully open (at a right angle to the wall), a quarter turn later the door is closed.
+    const angle = (index / DOOR_ARC_SEGMENTS) * (Math.PI / 2)
+    return pointOnHost(
+      line,
+      hingeAlong + closing * Math.sin(angle) * opening.width,
+      face + side * Math.cos(angle) * opening.width,
+    )
+  })
+  return {
+    polygon,
+    leaf: [pointOnHost(line, hingeAlong, face), arc[0]],
+    arc,
+  }
+}
+
+/**
+ * The nearest offset (integer millimetres) at which an opening of this width lies within a host
+ * of this length. Null when the opening is wider than the host.
+ */
+export function clampOpeningOffset(
+  hostLength: number,
+  width: number,
+  offset: number,
+): number | null {
+  const max = Math.floor(hostLength - width)
+  if (max < 0) return null
+  return Math.min(max, Math.max(0, Math.round(offset))) + 0
+}
+
+/** True when no other opening on the host overlaps the span. Openings may touch. */
+export function isOpeningSpanFree(
+  plan: PlanDocument,
+  host: OpeningHost,
+  offset: number,
+  width: number,
+  ignoreOpeningId?: string,
+): boolean {
+  return plan.openings.every(
+    (other) =>
+      other.id === ignoreOpeningId ||
+      !sameHost(other.host, host) ||
+      other.offset >= offset + width ||
+      other.offset + other.width <= offset,
+  )
+}
+
+/** Where a plan point is relative to a host: along it, across it, and how far outside its band. */
+function locate(line: HostLine, point: Point) {
+  const offset = sub(point, line.start)
+  const along = dot(offset, line.direction)
+  const across = dot(offset, line.normal)
+  const outsideAlong = Math.max(0, -along, along - line.length)
+  const outsideAcross = Math.max(
+    0,
+    line.bandFrom - across,
+    across - line.bandTo,
+  )
+  return { along, across, distance: Math.hypot(outsideAlong, outsideAcross) }
+}
+
+export interface HostHit {
+  host: OpeningHost
+  line: HostLine
+  /** Position along the host, within its length. */
+  along: number
+  /** Distance from the point to the wall band; 0 inside it. */
+  distance: number
+}
+
+/** Every wall an opening can sit in: the edges of rooms and the free walls. */
+function allHosts(plan: PlanDocument): OpeningHost[] {
+  return [
+    ...plan.rooms.flatMap((room) =>
+      room.points.map((point): OpeningHost => ({
+        kind: 'roomEdge',
+        roomId: room.id,
+        pointId: point.id,
+      })),
+    ),
+    ...plan.walls.map((wall): OpeningHost => ({
+      kind: 'wall',
+      wallId: wall.id,
+    })),
+  ]
+}
+
+/** Where a plan point is relative to one host. Null when the host does not exist. */
+export function locateOnHost(
+  plan: PlanDocument,
+  host: OpeningHost,
+  point: Point,
+): HostHit | null {
+  const line = openingHostLine(plan, host)
+  if (!line) return null
+  const place = locate(line, point)
+  return {
+    host,
+    line,
+    along: Math.min(line.length, Math.max(0, place.along)),
+    distance: place.distance,
+  }
+}
+
+/** The wall nearest to a plan point, no further than `tolerance` millimetres from its band. */
+export function findOpeningHostAt(
+  plan: PlanDocument,
+  point: Point,
+  tolerance: number,
+): HostHit | null {
+  let best: HostHit | null = null
+  for (const host of allHosts(plan)) {
+    const hit = locateOnHost(plan, host, point)
+    if (!hit || hit.distance > tolerance) continue
+    if (best === null || hit.distance < best.distance) best = hit
+  }
+  return best
+}
+
+/** The opening under a plan point; `tolerance` (millimetres) widens every opening a little. */
+export function findOpeningAt(
+  plan: PlanDocument,
+  point: Point,
+  tolerance = 0,
+): Opening | null {
+  for (let index = plan.openings.length - 1; index >= 0; index--) {
+    const opening = plan.openings[index]
+    const line = openingHostLine(plan, opening.host)
+    if (!line) continue
+    const { along, across } = locate(line, point)
+    if (
+      along >= opening.offset - tolerance &&
+      along <= opening.offset + opening.width + tolerance &&
+      across >= line.bandFrom - tolerance &&
+      across <= line.bandTo + tolerance
+    )
+      return opening
+  }
+  return null
+}
+
+/**
+ * Fits the openings to their hosts after rooms or walls changed: each one is pulled back
+ * inside its host. Returns the same plan when nothing had to move, and null when an opening
+ * no longer fits (its host is too short, or two openings would overlap).
+ */
+export function reconcileOpenings(plan: PlanDocument): PlanDocument | null {
+  let changed = false
+  const openings: Opening[] = []
+  for (const opening of plan.openings) {
+    const line = openingHostLine(plan, opening.host)
+    if (!line) return null
+    const offset = clampOpeningOffset(
+      line.length,
+      opening.width,
+      opening.offset,
+    )
+    if (offset === null) return null
+    if (offset !== opening.offset) changed = true
+    openings.push(offset === opening.offset ? opening : { ...opening, offset })
+  }
+  if (!changed) return plan
+
+  const fitted = { ...plan, openings }
+  const isClear = openings.every((opening) =>
+    isOpeningSpanFree(
+      fitted,
+      opening.host,
+      opening.offset,
+      opening.width,
+      opening.id,
+    ),
+  )
+  return isClear ? fitted : null
+}

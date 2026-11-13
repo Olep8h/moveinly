@@ -4,7 +4,10 @@ import {
   boundingBox,
   formatArea,
   formatLength,
+  inwardSwing,
   mmToPx,
+  openingHostLine,
+  openingSymbol,
   polygonArea,
   pointsEqual,
   polygonCentroid,
@@ -14,9 +17,17 @@ import {
 } from '#/domain'
 import { canvasTheme } from '../theme'
 import { rectFromCorners, roomEdgeLabels } from './roomView'
-import type { PlanDocument, Point, Room, Viewport, Wall } from '#/domain'
+import type {
+  Opening,
+  PlanDocument,
+  Point,
+  Room,
+  Viewport,
+  Wall,
+} from '#/domain'
 import type {
   Calibration,
+  DraftOpening,
   DraftPolygon,
   DraftRect,
   DraftWall,
@@ -36,6 +47,8 @@ interface RoomsLayerProps {
   selectedRoomId: string | null
   selectedWallId: string | null
   draftWall: DraftWall | null
+  selectedOpeningId: string | null
+  draftOpening: DraftOpening | null
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
   calibration: Calibration | null
@@ -245,6 +258,94 @@ function FreeWallShape(props: {
   )
 }
 
+/**
+ * A door or window: a gap cut through the wall, with a door leaf and its swing, or a window pane.
+ * `tone` is "plan" for an opening of the plan, "selected", or a preview that can or cannot be placed.
+ */
+function OpeningShape(props: {
+  plan: PlanDocument
+  opening: Opening
+  viewport: Viewport
+  tone: 'plan' | 'selected' | 'draft' | 'blocked'
+}) {
+  const { plan, opening, viewport, tone } = props
+  const line = openingHostLine(plan, opening.host)
+  if (!line) return null
+  const symbol = openingSymbol(line, opening)
+  const color =
+    tone === 'plan'
+      ? canvasTheme.wall
+      : tone === 'blocked'
+        ? canvasTheme.invalid
+        : canvasTheme.accent
+  const isPreview = tone === 'draft' || tone === 'blocked'
+
+  return (
+    <Group opacity={isPreview ? 0.7 : 1}>
+      <Line
+        points={toFlatPx(symbol.polygon, viewport)}
+        closed
+        fill={canvasTheme.roomFill}
+        stroke={color}
+        strokeWidth={tone === 'plan' ? 1 : 2}
+      />
+      {symbol.glass && (
+        <Line
+          points={toFlatPx(symbol.glass, viewport)}
+          stroke={color}
+          strokeWidth={1}
+        />
+      )}
+      {symbol.arc && (
+        <Line
+          points={toFlatPx(symbol.arc, viewport)}
+          stroke={tone === 'plan' ? canvasTheme.label : color}
+          strokeWidth={1}
+          dash={[4, 3]}
+        />
+      )}
+      {symbol.leaf && (
+        <Line
+          points={toFlatPx(symbol.leaf, viewport)}
+          stroke={color}
+          strokeWidth={2}
+        />
+      )}
+    </Group>
+  )
+}
+
+/** The door or window about to be placed, as it would look in the wall under the pointer. */
+function DraftOpeningShape(props: {
+  plan: PlanDocument
+  draft: DraftOpening
+  viewport: Viewport
+}) {
+  const { plan, draft, viewport } = props
+  const line = openingHostLine(plan, draft.host)
+  if (!line) return null
+  const base = {
+    id: 'draft',
+    host: draft.host,
+    offset: draft.offset,
+    width: draft.width,
+    height: 1,
+    sillHeight: 0,
+  }
+  const opening: Opening =
+    draft.type === 'door'
+      ? { ...base, type: 'door', hinge: 'start', swing: inwardSwing(line) }
+      : { ...base, type: 'window' }
+  return (
+    <OpeningShape
+      plan={plan}
+      opening={opening}
+      viewport={viewport}
+      tone={draft.isFree ? 'draft' : 'blocked'}
+    />
+  )
+}
+
 /** The free wall being drawn: its outline and its length next to the pointer. */
 function DraftWallShape(props: {
   draft: DraftWall
@@ -390,6 +491,8 @@ export function RoomsLayer({
   selectedRoomId,
   selectedWallId,
   draftWall,
+  selectedOpeningId,
+  draftOpening,
   draftRect,
   draftPolygon,
   calibration,
@@ -417,6 +520,22 @@ export function RoomsLayer({
           isSelected={wall.id === selectedWallId}
         />
       ))}
+      {plan.openings.map((opening) => (
+        <OpeningShape
+          key={opening.id}
+          plan={plan}
+          opening={opening}
+          viewport={viewport}
+          tone={opening.id === selectedOpeningId ? 'selected' : 'plan'}
+        />
+      ))}
+      {draftOpening && (
+        <DraftOpeningShape
+          plan={plan}
+          draft={draftOpening}
+          viewport={viewport}
+        />
+      )}
       {draftWall && (
         <DraftWallShape
           draft={draftWall}

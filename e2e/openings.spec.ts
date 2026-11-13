@@ -1,0 +1,119 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+/**
+ * Opens the editor and draws a 5 x 3 m room around the plan origin (100 px is 1 m).
+ * Its top wall is 150 px above the origin, its right wall 250 px to the right.
+ */
+async function openEditorWithRoom(page: Page) {
+  await page.goto('/editor')
+  const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
+  await expect(page.locator('canvas').first()).toBeVisible()
+  const box = await canvas.boundingBox()
+  if (!box) throw new Error('canvas has no size')
+  const originX = box.x + box.width / 2
+  const originY = box.y + box.height / 2
+
+  await page.getByRole('button', { name: 'Room', exact: true }).click()
+  await page.mouse.move(originX - 250, originY - 150)
+  await page.mouse.down()
+  await page.mouse.move(originX + 250, originY + 150, { steps: 5 })
+  await page.mouse.up()
+  return { canvas, originX, originY }
+}
+
+test('places a door in a wall and edits it in the panel', async ({ page }) => {
+  const editor = await openEditorWithRoom(page)
+  await page.getByRole('button', { name: 'Door', exact: true }).click()
+  await expect(page.getByText('Click a wall to place a door.')).toBeVisible()
+  // The top wall, one metre from its left end. The wall is 15 cm thick, just above the room.
+  await page.mouse.click(editor.originX - 150, editor.originY - 157)
+
+  const panel = page.getByRole('region', { name: 'Door' })
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('80')
+  await expect(panel.getByLabel('Height, cm')).toHaveValue('200')
+  // Centred on the click: 100 cm from the corner minus half the width.
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('60')
+  await expect(
+    page.getByRole('button', { name: 'Select', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+
+  await panel.getByLabel('Width, cm').fill('90')
+  await panel.getByLabel('Width, cm').press('Enter')
+  await panel.getByLabel('From wall start, cm').fill('410')
+  await panel.getByLabel('From wall start, cm').press('Enter')
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('410')
+
+  // 420 + 90 would stick out of a 500 cm wall.
+  await panel.getByLabel('From wall start, cm').fill('420')
+  await panel.getByLabel('From wall start, cm').press('Enter')
+  await expect(panel.getByRole('alert')).toHaveText(
+    'The opening must stay inside the wall and clear of other openings.',
+  )
+
+  await panel.getByRole('button', { name: 'Flip hinge side' }).click()
+  await panel.getByRole('button', { name: 'Open the other way' }).click()
+  await panel.getByRole('button', { name: 'Delete' }).click()
+  await expect(panel).toBeHidden()
+})
+
+test('places a window from the keyboard and moves it with the arrows', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  await editor.canvas.focus()
+  await page.keyboard.press('o')
+  await page.keyboard.press('Enter')
+
+  const panel = page.getByRole('region', { name: 'Window' })
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('120')
+  await expect(panel.getByLabel('Sill height, cm')).toHaveValue('90')
+  // The view centre is the room centre; the top wall wins the tie. Centred: (500 - 120) / 2.
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('190')
+
+  await page.keyboard.press('ArrowRight')
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('200')
+  // An arrow across the wall does nothing.
+  await page.keyboard.press('ArrowDown')
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('200')
+
+  await page.keyboard.press('Delete')
+  await expect(panel).toBeHidden()
+  // The room is still there.
+  await expect(page.getByRole('region', { name: 'Rooms' })).toContainText(
+    '15.00 m²',
+  )
+})
+
+test('drags a door along its wall and onto another wall', async ({ page }) => {
+  const editor = await openEditorWithRoom(page)
+  await page.getByRole('button', { name: 'Door', exact: true }).click()
+  await page.mouse.click(editor.originX - 150, editor.originY - 157)
+  const panel = page.getByRole('region', { name: 'Door' })
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('60')
+
+  // Grab the door in its middle and drag it one metre to the right.
+  await page.mouse.move(editor.originX - 150, editor.originY - 157)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX - 50, editor.originY - 157, { steps: 5 })
+  await page.mouse.up()
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('160')
+
+  // Then onto the right wall, in its middle: 150 cm from its top end minus half the width.
+  await page.mouse.move(editor.originX - 50, editor.originY - 157)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 257, editor.originY, { steps: 8 })
+  await page.mouse.up()
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('110')
+})
+
+test('tells the user to draw walls first', async ({ page }) => {
+  await page.goto('/editor')
+  await expect(page.locator('canvas').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Window', exact: true }).click()
+  await expect(
+    page.getByText(
+      'Draw a room or a wall first: doors and windows go into walls.',
+    ),
+  ).toBeVisible()
+})

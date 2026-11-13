@@ -1,6 +1,16 @@
 import { createStore } from 'zustand/vanilla'
 import {
+  DEFAULT_DOOR,
+  DEFAULT_WINDOW,
   calibrateUnderlay,
+  clampOpeningOffset,
+  createOpening,
+  findOpeningHostAt,
+  inwardSwing,
+  isOpeningSpanFree,
+  locateOnHost,
+  openingHostLine,
+  reconcileOpenings,
   createEmptyPlan,
   createId,
   createPolygonRoom,
@@ -20,6 +30,8 @@ import {
 import { rectFromCorners } from '../canvas/roomView'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import type {
+  Opening,
+  OpeningHost,
   PlanDocument,
   Point,
   Room,
@@ -48,11 +60,27 @@ export const MIN_WALL_LENGTH_MM = 100
 export const MIN_WALL_THICKNESS_MM = 20
 export const MAX_WALL_THICKNESS_MM = 1000
 
-export type Tool = 'select' | 'rect' | 'polygon' | 'wall' | 'calibrate'
+/** Range for the size of a door or window. */
+export const MIN_OPENING_WIDTH_MM = 300
+export const MAX_OPENING_WIDTH_MM = 5000
+export const MIN_OPENING_HEIGHT_MM = 300
+
+export type Tool =
+  'select' | 'rect' | 'polygon' | 'wall' | 'door' | 'window' | 'calibrate'
+
+/** Where the door or window being placed would go, for the wall under the pointer. */
+export interface DraftOpening {
+  type: Opening['type']
+  host: OpeningHost
+  offset: number
+  width: number
+  /** False when another opening is in the way: clicking will not place it. */
+  isFree: boolean
+}
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
-  kind: 'room' | 'wall'
+  kind: 'room' | 'wall' | 'opening'
   id: string
 }
 
@@ -144,6 +172,7 @@ export interface EditorState {
   /** The id of the selected room; null when nothing or something else is selected. */
   selectedRoomId: string | null
   draftWall: DraftWall | null
+  draftOpening: DraftOpening | null
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
 
@@ -172,6 +201,32 @@ export interface EditorState {
   setWallLength: (wallId: string, lengthMm: number) => boolean
   setWallThickness: (wallId: string, thicknessMm: number) => boolean
   deleteWall: (wallId: string) => void
+
+  /** Shows where the active door or window tool would put an opening for a pointer position; null hides it. */
+  hoverOpening: (point: Point | null, toleranceMm: number) => void
+  /** Places a door or window (by the active tool) in the wall at a plan point. Returns its id, or null. */
+  placeOpening: (point: Point, toleranceMm: number) => string | null
+  /**
+   * Moves an opening to follow the pointer: along its wall, or onto another wall the pointer is over.
+   * `grabAlong` is how far from the opening's near side it was grabbed.
+   */
+  dragOpening: (
+    openingId: string,
+    point: Point,
+    grabAlong: number,
+    toleranceMm: number,
+  ) => void
+  /** Moves an opening along its wall by a distance, stopping at the ends. */
+  nudgeOpening: (openingId: string, deltaMm: number) => void
+  setOpeningOffset: (openingId: string, offsetMm: number) => boolean
+  /** Changes the size of an opening; `offsetMm`, when given, also sets its exact position. */
+  setOpeningSize: (
+    openingId: string,
+    size: { width?: number; height?: number; sillHeight?: number },
+    offsetMm?: number,
+  ) => boolean
+  flipDoor: (openingId: string, what: 'hinge' | 'swing') => void
+  deleteOpening: (openingId: string) => void
   moveRoom: (roomId: string, delta: Point) => void
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
@@ -251,8 +306,75 @@ function selected(selection: Selection | null) {
 }
 
 function selectionExists(plan: PlanDocument, selection: Selection): boolean {
-  const collection = selection.kind === 'room' ? plan.rooms : plan.walls
-  return collection.some((entry) => entry.id === selection.id)
+  const collections = {
+    room: plan.rooms,
+    wall: plan.walls,
+    opening: plan.openings,
+  }
+  return collections[selection.kind].some((entry) => entry.id === selection.id)
+}
+
+/** The selection after a change to the plan: cleared when what was selected is gone. */
+function keptSelection(plan: PlanDocument, selection: Selection | null) {
+  return selected(
+    selection && selectionExists(plan, selection) ? selection : null,
+  )
+}
+
+/** Returns a plan with one opening replaced, or the same plan when it does not exist or did not change. */
+function updateOpening(
+  plan: PlanDocument,
+  openingId: string,
+  update: (opening: Opening) => Opening,
+): PlanDocument {
+  const opening = plan.openings.find((candidate) => candidate.id === openingId)
+  if (!opening) return plan
+  const updated = update(opening)
+  if (updated === opening) return plan
+  return {
+    ...plan,
+    openings: plan.openings.map((candidate) =>
+      candidate === opening ? updated : candidate,
+    ),
+  }
+}
+
+/** Where a new opening of this type would go for a pointer position; null away from walls or on a wall too short. */
+function openingPlacement(
+  plan: PlanDocument,
+  type: Opening['type'],
+  point: Point,
+  toleranceMm: number,
+): DraftOpening | null {
+  const hit = findOpeningHostAt(plan, point, toleranceMm)
+  if (!hit) return null
+  const { width } = type === 'door' ? DEFAULT_DOOR : DEFAULT_WINDOW
+  // Centred on the pointer, pulled back inside the wall near its ends.
+  const offset = clampOpeningOffset(
+    hit.line.length,
+    width,
+    hit.along - width / 2,
+  )
+  if (offset === null) return null
+  return {
+    type,
+    host: hit.host,
+    offset,
+    width,
+    isFree: isOpeningSpanFree(plan, hit.host, offset, width),
+  }
+}
+
+function isRoomEdgeHost(
+  host: OpeningHost,
+  roomId: string,
+  pointId: string,
+): boolean {
+  return (
+    host.kind === 'roomEdge' &&
+    host.roomId === roomId &&
+    host.pointId === pointId
+  )
 }
 
 /**
@@ -460,6 +582,7 @@ export function createEditorStore(
       selection: null,
       selectedRoomId: null,
       draftWall: null,
+      draftOpening: null,
       draftRect: null,
       draftPolygon: null,
 
@@ -474,6 +597,7 @@ export function createEditorStore(
             draftRect: null,
             draftPolygon: null,
             draftWall: null,
+            draftOpening: null,
             calibration: tool === 'calibrate' ? EMPTY_CALIBRATION : null,
             // A drawing tool starts from a clean canvas: no handles of a selection in the way.
             ...selected(tool === 'select' ? state.selection : null),
@@ -485,6 +609,7 @@ export function createEditorStore(
           draftRect: null,
           draftPolygon: null,
           draftWall: null,
+          draftOpening: null,
           calibration: state.calibration ? EMPTY_CALIBRATION : null,
         })),
 
@@ -570,9 +695,10 @@ export function createEditorStore(
         get().select(roomId === null ? null : { kind: 'room', id: roomId }),
 
       deleteSelection: () => {
-        const { selection, deleteRoom, deleteWall } = get()
+        const { selection, deleteRoom, deleteWall, deleteOpening } = get()
         if (selection?.kind === 'room') deleteRoom(selection.id)
         else if (selection?.kind === 'wall') deleteWall(selection.id)
+        else if (selection?.kind === 'opening') deleteOpening(selection.id)
       },
 
       setDraftWall: (draftWall) => set({ draftWall }),
@@ -599,22 +725,27 @@ export function createEditorStore(
         })),
 
       moveWallEnd: (wallId, end, position) =>
-        set((state) => ({
-          plan: updateWall(state.plan, wallId, (wall) => {
+        set((state) => {
+          const plan = updateWall(state.plan, wallId, (wall) => {
             const moved = { ...wall, [end]: roundPoint(position) }
             // An end dragged onto the other one would leave no wall.
             return wallCentreLength(moved) < MIN_WALL_LENGTH_MM ? wall : moved
-          }),
-        })),
+          })
+          // The wall must stay long enough for its doors and windows.
+          const fitted = reconcileOpenings(plan)
+          return fitted ? { plan: fitted } : state
+        }),
 
       setWallLength: (wallId, lengthMm) => {
         if (!(lengthMm >= MIN_WALL_LENGTH_MM && lengthMm <= MAX_EDGE_LENGTH_MM))
           return false
         const { plan } = get()
         if (!plan.walls.some((wall) => wall.id === wallId)) return false
-        set({
-          plan: updateWall(plan, wallId, (wall) => resizeWall(wall, lengthMm)),
-        })
+        const fitted = reconcileOpenings(
+          updateWall(plan, wallId, (wall) => resizeWall(wall, lengthMm)),
+        )
+        if (!fitted) return false
+        set({ plan: fitted })
         return true
       },
 
@@ -637,8 +768,8 @@ export function createEditorStore(
       },
 
       deleteWall: (wallId) =>
-        set((state) => ({
-          plan: {
+        set((state) => {
+          const plan = {
             ...state.plan,
             walls: state.plan.walls.filter((wall) => wall.id !== wallId),
             // Openings hosted on the wall go with it.
@@ -648,11 +779,181 @@ export function createEditorStore(
                   opening.host.kind === 'wall' && opening.host.wallId === wallId
                 ),
             ),
-          },
-          ...(state.selection?.kind === 'wall' && state.selection.id === wallId
-            ? selected(null)
-            : {}),
+          }
+          return { plan, ...keptSelection(plan, state.selection) }
+        }),
+
+      hoverOpening: (point, toleranceMm) =>
+        set((state) => {
+          const { tool } = state
+          const draftOpening =
+            point !== null && (tool === 'door' || tool === 'window')
+              ? openingPlacement(state.plan, tool, point, toleranceMm)
+              : null
+          return draftOpening === null && state.draftOpening === null
+            ? state
+            : { draftOpening }
+        }),
+
+      placeOpening: (point, toleranceMm) => {
+        const { tool, plan } = get()
+        if (tool !== 'door' && tool !== 'window') return null
+        const placement = openingPlacement(plan, tool, point, toleranceMm)
+        const line = placement && openingHostLine(plan, placement.host)
+        if (!placement?.isFree || !line) return null
+
+        const opening = createOpening(
+          tool,
+          placement.host,
+          placement.offset,
+          line,
+        )
+        set((state) => ({
+          plan: { ...state.plan, openings: [...state.plan.openings, opening] },
+          ...selected({ kind: 'opening', id: opening.id }),
+          tool: 'select',
+          draftOpening: null,
+        }))
+        return opening.id
+      },
+
+      dragOpening: (openingId, point, grabAlong, toleranceMm) =>
+        set((state) => {
+          const { plan } = state
+          const opening = plan.openings.find((entry) => entry.id === openingId)
+          if (!opening) return state
+          // Its own wall wins a tie, so the opening does not hop between two rooms sharing a wall.
+          const own = locateOnHost(plan, opening.host, point)
+          const other = findOpeningHostAt(plan, point, toleranceMm)
+          const target =
+            own && (!other || own.distance <= other.distance) ? own : other
+          if (!target) return state
+
+          const offset = clampOpeningOffset(
+            target.line.length,
+            opening.width,
+            target.along - grabAlong,
+          )
+          if (
+            offset === null ||
+            !isOpeningSpanFree(
+              plan,
+              target.host,
+              offset,
+              opening.width,
+              opening.id,
+            )
+          )
+            return state
+
+          let moved: Opening = { ...opening, host: target.host, offset }
+          if (moved.type === 'door' && own && target !== own) {
+            // On another wall the door keeps opening into (or out of) the room.
+            const wasInward = moved.swing === inwardSwing(own.line)
+            const inward = inwardSwing(target.line)
+            const outward = inward === 'left' ? 'right' : 'left'
+            moved = { ...moved, swing: wasInward ? inward : outward }
+          }
+          return { plan: updateOpening(plan, openingId, () => moved) }
+        }),
+
+      nudgeOpening: (openingId, deltaMm) =>
+        set((state) => {
+          const { plan } = state
+          const opening = plan.openings.find((entry) => entry.id === openingId)
+          const line = opening && openingHostLine(plan, opening.host)
+          if (!opening || !line) return state
+          const offset = clampOpeningOffset(
+            line.length,
+            opening.width,
+            opening.offset + deltaMm,
+          )
+          if (
+            offset === null ||
+            !isOpeningSpanFree(
+              plan,
+              opening.host,
+              offset,
+              opening.width,
+              opening.id,
+            )
+          )
+            return state
+          return {
+            plan: updateOpening(plan, openingId, (current) => ({
+              ...current,
+              offset,
+            })),
+          }
+        }),
+
+      setOpeningOffset: (openingId, offsetMm) =>
+        get().setOpeningSize(openingId, {}, offsetMm),
+
+      setOpeningSize: (openingId, size, offsetMm) => {
+        const { plan } = get()
+        const opening = plan.openings.find((entry) => entry.id === openingId)
+        const line = opening && openingHostLine(plan, opening.host)
+        if (!opening || !line) return false
+
+        const next = { ...opening, ...size }
+        const sizes = [next.width, next.height, next.sillHeight]
+        if (
+          !sizes.every(Number.isInteger) ||
+          next.width < MIN_OPENING_WIDTH_MM ||
+          next.width > MAX_OPENING_WIDTH_MM ||
+          next.height < MIN_OPENING_HEIGHT_MM ||
+          next.sillHeight < 0 ||
+          next.sillHeight + next.height > plan.ceilingHeight
+        )
+          return false
+
+        // A typed position must fit as it is; a wider opening may slide back from the end of the wall.
+        const offset =
+          offsetMm === undefined
+            ? clampOpeningOffset(line.length, next.width, next.offset)
+            : offsetMm
+        if (
+          offset === null ||
+          !Number.isInteger(offset) ||
+          offset < 0 ||
+          offset + next.width > line.length ||
+          !isOpeningSpanFree(plan, next.host, offset, next.width, next.id)
+        )
+          return false
+
+        set({
+          plan: updateOpening(plan, openingId, () => ({ ...next, offset })),
+        })
+        return true
+      },
+
+      flipDoor: (openingId, what) =>
+        set((state) => ({
+          plan: updateOpening(state.plan, openingId, (opening) => {
+            if (opening.type !== 'door') return opening
+            return what === 'hinge'
+              ? {
+                  ...opening,
+                  hinge: opening.hinge === 'start' ? 'end' : 'start',
+                }
+              : {
+                  ...opening,
+                  swing: opening.swing === 'left' ? 'right' : 'left',
+                }
+          }),
         })),
+
+      deleteOpening: (openingId) =>
+        set((state) => {
+          const plan = {
+            ...state.plan,
+            openings: state.plan.openings.filter(
+              (opening) => opening.id !== openingId,
+            ),
+          }
+          return { plan, ...keptSelection(plan, state.selection) }
+        }),
 
       moveRoom: (roomId, delta) =>
         set((state) => ({
@@ -663,8 +964,8 @@ export function createEditorStore(
         })),
 
       deleteRoom: (roomId) =>
-        set((state) => ({
-          plan: {
+        set((state) => {
+          const plan = {
             ...state.plan,
             rooms: state.plan.rooms.filter((room) => room.id !== roomId),
             // Openings hosted on the room's edges go with it.
@@ -675,9 +976,9 @@ export function createEditorStore(
                   opening.host.roomId === roomId
                 ),
             ),
-          },
-          ...(state.selectedRoomId === roomId ? selected(null) : {}),
-        })),
+          }
+          return { plan, ...keptSelection(plan, state.selection) }
+        }),
 
       setRoomEdgeLength: (roomId, pointId, lengthMm) => {
         if (!(lengthMm >= MIN_EDGE_LENGTH_MM && lengthMm <= MAX_EDGE_LENGTH_MM))
@@ -695,10 +996,13 @@ export function createEditorStore(
         if (isUnchanged) return true
         // The new length must leave a valid room (it can make walls cross on a shaped room).
         if (!isSimplePolygon(points)) return false
+        // The walls must stay long enough for their doors and windows.
+        const fitted = reconcileOpenings(
+          updateRoom(plan, roomId, (current) => ({ ...current, points })),
+        )
+        if (!fitted) return false
 
-        set({
-          plan: updateRoom(plan, roomId, (current) => ({ ...current, points })),
-        })
+        set({ plan: fitted })
         return true
       },
 
@@ -717,13 +1021,15 @@ export function createEditorStore(
               ),
             )
           })
-          return plan === state.plan ? state : { plan }
+          if (plan === state.plan) return state
+          // A corner cannot be dragged so far that a wall is shorter than its door or window.
+          const fitted = reconcileOpenings(plan)
+          return fitted ? { plan: fitted } : state
         }),
 
       insertRoomPoint: (roomId, pointId) => {
-        const room = get().plan.rooms.find(
-          (candidate) => candidate.id === roomId,
-        )
+        const { plan } = get()
+        const room = plan.rooms.find((candidate) => candidate.id === roomId)
         const index =
           room?.points.findIndex((point) => point.id === pointId) ?? -1
         if (!room || index === -1) return null
@@ -735,8 +1041,28 @@ export function createEditorStore(
           y: (start.y + end.y) / 2,
         })
         const inserted = { id: createId(), ...middle }
-        set((state) => ({
-          plan: updateRoom(state.plan, roomId, (current) => ({
+        // The edge is split in two: its openings stay where they are, on whichever half they are in.
+        const firstHalf = Math.hypot(middle.x - start.x, middle.y - start.y)
+        const openings: Opening[] = []
+        for (const opening of plan.openings) {
+          if (!isRoomEdgeHost(opening.host, roomId, pointId)) {
+            openings.push(opening)
+          } else if (opening.offset + opening.width <= firstHalf) {
+            openings.push(opening)
+          } else if (opening.offset >= firstHalf) {
+            openings.push({
+              ...opening,
+              host: { kind: 'roomEdge', roomId, pointId: inserted.id },
+              offset: Math.round(opening.offset - firstHalf),
+            })
+          } else {
+            // A corner cannot go in the middle of a door or window.
+            return null
+          }
+        }
+
+        const fitted = reconcileOpenings({
+          ...updateRoom(plan, roomId, (current) => ({
             ...current,
             points: [
               ...current.points.slice(0, index + 1),
@@ -744,35 +1070,62 @@ export function createEditorStore(
               ...current.points.slice(index + 1),
             ],
           })),
-        }))
+          openings,
+        })
+        if (!fitted) return null
+        set({ plan: fitted })
         return inserted.id
       },
 
       removeRoomPoint: (roomId, pointId) =>
         set((state) => {
-          const plan = updateRoom(state.plan, roomId, (room) => {
-            if (
-              room.points.length <= 3 ||
-              !room.points.some((point) => point.id === pointId)
-            ) {
-              return room
-            }
-            return withPoints(
-              room,
-              room.points.filter((point) => point.id !== pointId),
-            )
-          })
-          if (plan === state.plan) return state
-          // Openings on the removed corner's edge have lost their host.
-          const openings = plan.openings.filter(
-            (opening) =>
-              !(
-                opening.host.kind === 'roomEdge' &&
-                opening.host.roomId === roomId &&
-                opening.host.pointId === pointId
-              ),
+          const room = state.plan.rooms.find(
+            (candidate) => candidate.id === roomId,
           )
-          return { plan: { ...plan, openings } }
+          const index =
+            room?.points.findIndex((point) => point.id === pointId) ?? -1
+          if (!room || index === -1 || room.points.length <= 3) return state
+
+          const count = room.points.length
+          const removed = room.points[index]
+          const previous = room.points[(index + count - 1) % count]
+          const next = room.points[(index + 1) % count]
+          const reshaped = withPoints(
+            room,
+            room.points.filter((point) => point.id !== pointId),
+          )
+          if (reshaped === room) return state
+
+          // On a straight wall the two edges become one and keep their openings;
+          // otherwise the openings on the removed corner's edge have lost their wall.
+          const before = {
+            x: removed.x - previous.x,
+            y: removed.y - previous.y,
+          }
+          const after = { x: next.x - removed.x, y: next.y - removed.y }
+          const isStraight =
+            before.x * after.y - before.y * after.x === 0 &&
+            before.x * after.x + before.y * after.y > 0
+          const shift = Math.hypot(before.x, before.y)
+          const openings = state.plan.openings.flatMap((opening): Opening[] => {
+            if (!isRoomEdgeHost(opening.host, roomId, pointId)) return [opening]
+            if (!isStraight) return []
+            return [
+              {
+                ...opening,
+                host: { kind: 'roomEdge', roomId, pointId: previous.id },
+                offset: Math.round(opening.offset + shift),
+              },
+            ]
+          })
+
+          const plan = reconcileOpenings({
+            ...updateRoom(state.plan, roomId, () => reshaped),
+            openings,
+          })
+          // Refused when a remaining wall would be too short for its opening.
+          if (!plan) return state
+          return { plan, ...keptSelection(plan, state.selection) }
         }),
 
       setCanvasSize: (size) =>
