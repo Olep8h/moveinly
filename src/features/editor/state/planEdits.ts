@@ -21,6 +21,29 @@ import type {
 } from '#/domain'
 import type { DraftOpening, Selection } from './types'
 
+/**
+ * True when two values of a plan document hold the same data (plain objects, arrays and primitives).
+ * An edit that produced an equal copy changed nothing: it must not become an undo step.
+ */
+export function isSameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const keysA = Object.keys(a)
+  const keysB = Object.keys(b)
+  return (
+    keysA.length === keysB.length &&
+    keysA.every(
+      (key) =>
+        key in b &&
+        isSameValue(
+          (a as Record<string, unknown>)[key],
+          (b as Record<string, unknown>)[key],
+        ),
+    )
+  )
+}
+
 /** Returns a plan with one room replaced, or the same plan when the room does not exist or did not change. */
 export function updateRoom(
   plan: PlanDocument,
@@ -30,7 +53,7 @@ export function updateRoom(
   const room = plan.rooms.find((candidate) => candidate.id === roomId)
   if (!room) return plan
   const updated = update(room)
-  if (updated === room) return plan
+  if (updated === room || isSameValue(updated, room)) return plan
   return {
     ...plan,
     rooms: plan.rooms.map((candidate) =>
@@ -48,7 +71,7 @@ export function updateWall(
   const wall = plan.walls.find((candidate) => candidate.id === wallId)
   if (!wall) return plan
   const updated = update(wall)
-  if (updated === wall) return plan
+  if (updated === wall || isSameValue(updated, wall)) return plan
   return {
     ...plan,
     walls: plan.walls.map((candidate) =>
@@ -94,7 +117,7 @@ export function updateOpening(
   const opening = plan.openings.find((candidate) => candidate.id === openingId)
   if (!opening) return plan
   const updated = update(opening)
-  if (updated === opening) return plan
+  if (updated === opening || isSameValue(updated, opening)) return plan
   return {
     ...plan,
     openings: plan.openings.map((candidate) =>
@@ -112,7 +135,7 @@ export function updateItem(
   const item = plan.items.find((candidate) => candidate.id === itemId)
   if (!item) return plan
   const updated = update(item)
-  if (updated === item) return plan
+  if (updated === item || isSameValue(updated, item)) return plan
   return {
     ...plan,
     items: plan.items.map((candidate) =>

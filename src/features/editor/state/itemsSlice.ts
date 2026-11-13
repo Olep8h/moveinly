@@ -28,7 +28,7 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
   return {
     collidingItemIds: new Set<string>(),
 
-    addItem: (template) => {
+    addItem: (template, at) => {
       const { canvasSize, viewport } = get()
       const centrePx = centreOf(canvasSize)
       const centre = snapToGrid(
@@ -38,9 +38,12 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         },
         pickGridSteps(viewport.scale).minor,
       )
-      const item = createItem({ ...template, ...centre })
+      const item = createItem({ ...template, ...(at ?? centre) })
       set((state) => ({
-        plan: withPlacedItem(state.plan, item),
+        // Dropped on the plan, the item goes where it was dropped, also onto other things.
+        plan: at
+          ? { ...state.plan, items: [...state.plan.items, item] }
+          : withPlacedItem(state.plan, item),
         ...selected({ kind: 'item', id: item.id }),
         tool: 'select',
         draftRect: null,

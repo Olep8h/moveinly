@@ -229,6 +229,22 @@ describe('resizeFootprint', () => {
     ).toBe(10_000)
   })
 
+  it('keeps the opposite side within a millimetre at any angle', () => {
+    // Callers resize from the footprint the drag started with, so rounding cannot add up.
+    const turned = item({ rotation: 30 })
+    const [, , , frontLeft] = itemPolygon(turned)
+    const resized = resizeFootprint(
+      turned,
+      { x: 1, y: 0 },
+      { x: 3333, y: 2222 },
+      options,
+    )
+    const [, , , after] = itemPolygon({ ...turned, ...resized })
+    expect(
+      Math.hypot(after.x - frontLeft.x, after.y - frontLeft.y),
+    ).toBeLessThan(1)
+  })
+
   it('works along the turned sides of a rotated item', () => {
     // A quarter turn: the item now spans x 500..1500 and y 0..2000, and its right side is at the bottom.
     const turned = item({ rotation: 90 })

@@ -108,12 +108,59 @@ describe('undo and redo', () => {
     expect(store.getState().selection).toEqual({ kind: 'room', id: roomId })
   })
 
-  it('drops whatever was being drawn', () => {
+  it('while a wall or a rectangle is being drawn, only cancels the drawing', () => {
     const { store } = storeWithRoom()
     store.getState().setTool('wall')
     store.getState().setDraftWall({ a: { x: 0, y: 0 }, b: { x: 900, y: 0 } })
     store.getState().undo()
     expect(store.getState().draftWall).toBeNull()
+    expect(store.getState().plan.rooms).toHaveLength(1)
+    expect(store.getState().canUndo).toBe(true)
+  })
+
+  it('while a room is being drawn by points, takes back the last corner', () => {
+    const { store } = storeWithRoom()
+    store.getState().setTool('polygon')
+    store.getState().addDraftPolygonPoint({ x: 5000, y: 0 })
+    store.getState().addDraftPolygonPoint({ x: 6000, y: 0 })
+    store.getState().undo()
+    expect(store.getState().draftPolygon?.points).toEqual([{ x: 5000, y: 0 }])
+    expect(store.getState().plan.rooms).toHaveLength(1)
+    // Redo has nothing to do with a drawing in progress.
+    store.getState().redo()
+    expect(store.getState().draftPolygon?.points).toHaveLength(1)
+  })
+
+  it('does not count an edit that changed nothing as a step', () => {
+    const { store, roomId } = storeWithRoom()
+    const itemId = store.getState().addItem(SOFA)
+    const wallId = store
+      .getState()
+      .addWall({ x: 0, y: 9000 }, { x: 2000, y: 9000 })
+    if (wallId === null) throw new Error('wall was not added')
+    store.getState().moveRoom(roomId, { x: 500, y: 0 })
+    store.getState().undo()
+    expect(store.getState().canRedo).toBe(true)
+    const { plan } = store.getState()
+
+    const state = store.getState()
+    state.renameItem(itemId, 'Sofa')
+    state.setItemColor(itemId, SOFA.color)
+    state.setItemRotation(itemId, 360)
+    state.rotateItem(itemId, 0)
+    state.moveItem(itemId, { x: 0, y: 0 })
+    state.setItemSize(itemId, { width: SOFA.width })
+    state.moveRoom(roomId, { x: 0, y: 0 })
+    state.moveWall(wallId, { x: 0, y: 0 })
+    state.setWallLength(wallId, 2000)
+    state.setWallThickness(wallId, 100)
+
+    expect(store.getState().plan).toBe(plan)
+    expect(store.getState().canRedo).toBe(true)
+
+    // Deleting something that is not there rebuilds the lists, but is still not a step.
+    state.deleteWall('missing')
+    expect(store.getState().canRedo).toBe(true)
   })
 
   it('leaves the plan image alone: it is set up, not drawn', () => {
