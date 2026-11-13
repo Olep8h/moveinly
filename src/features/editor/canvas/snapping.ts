@@ -38,6 +38,7 @@ export interface SnapExclusions {
   excludeRoomId?: string
   excludeWallId?: string
   excludeItemId?: string
+  excludeStructureId?: string
 }
 
 /**
@@ -62,9 +63,12 @@ export function snapTargets(
     ...plan.walls
       .filter((wall) => wall.id !== exclude.excludeWallId)
       .flatMap((wall) => [wall.a, wall.b, ...wallPolygon(wall)]),
-    // Furniture lines up with other furniture.
+    // Furniture lines up with other furniture, and stands flush against columns.
     ...plan.items
       .filter((item) => item.id !== exclude.excludeItemId)
+      .flatMap(itemPolygon),
+    ...plan.structures
+      .filter((structure) => structure.id !== exclude.excludeStructureId)
       .flatMap(itemPolygon),
   ].map(roundPoint)
   return {
