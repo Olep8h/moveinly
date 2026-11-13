@@ -51,5 +51,17 @@
   "editor_calibrate_invalid": "Enter a length from 1 cm to 100 m.",
   "editor_underlay_width_label": "Width on plan, m",
   "editor_underlay_width_invalid": "Enter a width from 0.5 m to 500 m.",
-  "editor_calibrate_title": "Set scale"
+  "editor_calibrate_title": "Set scale",
+  "editor_tool_wall": "Wall",
+  "editor_delete_wall": "Delete wall",
+  "editor_hint_wall": "Drag on the plan to draw a wall or partition. Enter adds a 3 m wall.",
+  "editor_hint_wall_selected": "Drag the wall or its ends. Set the exact length and thickness in the panel.",
+  "editor_wall_title": "Wall",
+  "editor_field_length": "Length, cm",
+  "editor_field_thickness": "Thickness, cm",
+  "editor_wall_length_invalid": "Enter a length from 10 cm to 100 m.",
+  "editor_wall_thickness_invalid": "Enter a thickness from 2 cm to 100 cm.",
+  "editor_wall_end_label": "Wall end {number}. Drag or use the arrow keys to move it.",
+  "editor_wall_edit_length": "Wall length, {length}. Edit length",
+  "editor_delete": "Delete"
 }
