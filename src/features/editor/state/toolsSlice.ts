@@ -1,0 +1,91 @@
+import { EMPTY_CALIBRATION } from './constants'
+import { selected, selectionExists } from './planEdits'
+import type { GetState, Selection, SetState, ToolsSlice } from './types'
+
+export function createToolsSlice(set: SetState, get: GetState): ToolsSlice {
+  return {
+    tool: 'select',
+    selection: null,
+    notice: null,
+    selectedRoomId: null,
+
+    setTool: (tool) =>
+      set((state) => {
+        // Choosing the active tool again must not throw away what is being drawn.
+        if (tool === state.tool) return state
+        // There is nothing to calibrate without a plan image.
+        if (tool === 'calibrate' && !state.plan.underlay) return state
+        return {
+          tool,
+          draftRect: null,
+          draftPolygon: null,
+          draftWall: null,
+          draftOpening: null,
+          notice: null,
+          calibration: tool === 'calibrate' ? EMPTY_CALIBRATION : null,
+          // A drawing tool starts from a clean canvas: no handles of a selection in the way.
+          ...selected(tool === 'select' ? state.selection : null),
+        }
+      }),
+
+    clearDraft: () =>
+      set((state) => ({
+        draftRect: null,
+        draftPolygon: null,
+        draftWall: null,
+        draftOpening: null,
+        calibration: state.calibration ? EMPTY_CALIBRATION : null,
+      })),
+
+    select: (selection) => {
+      const { plan, tool } = get()
+      if (selection !== null && !selectionExists(plan, selection)) return
+      set({
+        ...selected(selection),
+        notice: null,
+        // Picking something (from a list, say) while a drawing tool is active ends the drawing.
+        ...(selection !== null && tool !== 'select'
+          ? {
+              tool: 'select' as const,
+              draftRect: null,
+              draftPolygon: null,
+              draftWall: null,
+              draftOpening: null,
+              calibration: null,
+            }
+          : {}),
+      })
+    },
+
+    selectNext: (direction) => {
+      const { plan, selection, select } = get()
+      const all: Selection[] = [
+        ...plan.rooms.map((room) => ({ kind: 'room' as const, id: room.id })),
+        ...plan.walls.map((wall) => ({ kind: 'wall' as const, id: wall.id })),
+        ...plan.openings.map((opening) => ({
+          kind: 'opening' as const,
+          id: opening.id,
+        })),
+        ...plan.items.map((item) => ({ kind: 'item' as const, id: item.id })),
+      ]
+      if (all.length === 0) return
+      const current = all.findIndex(
+        (entry) => entry.kind === selection?.kind && entry.id === selection.id,
+      )
+      // From nothing, forward starts at the first thing and backward at the last.
+      const start = current === -1 && direction === -1 ? 0 : current
+      select(all[(start + direction + all.length) % all.length])
+    },
+
+    selectRoom: (roomId) =>
+      get().select(roomId === null ? null : { kind: 'room', id: roomId }),
+
+    deleteSelection: () => {
+      const { selection, deleteRoom, deleteWall, deleteOpening } = get()
+      if (selection?.kind === 'room') deleteRoom(selection.id)
+      else if (selection?.kind === 'wall') deleteWall(selection.id)
+      else if (selection?.kind === 'opening') deleteOpening(selection.id)
+      else if (selection?.kind === 'item') get().deleteItem(selection.id)
+    },
+  }
+}

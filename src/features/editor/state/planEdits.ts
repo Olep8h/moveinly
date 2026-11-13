@@ -1,0 +1,208 @@
+import {
+  DEFAULT_DOOR,
+  DEFAULT_WINDOW,
+  boundingBox,
+  clampOpeningOffset,
+  collidingItemIds,
+  findOpeningHostAt,
+  isOpeningSpanFree,
+  isSimplePolygon,
+  itemPolygon,
+} from '#/domain'
+import { ITEM_PLACEMENT_GAP_MM } from './constants'
+import type {
+  Item,
+  Opening,
+  OpeningHost,
+  PlanDocument,
+  Point,
+  Room,
+  Wall,
+} from '#/domain'
+import type { DraftOpening, Selection } from './types'
+
+/** Returns a plan with one room replaced, or the same plan when the room does not exist or did not change. */
+export function updateRoom(
+  plan: PlanDocument,
+  roomId: string,
+  update: (room: Room) => Room,
+): PlanDocument {
+  const room = plan.rooms.find((candidate) => candidate.id === roomId)
+  if (!room) return plan
+  const updated = update(room)
+  if (updated === room) return plan
+  return {
+    ...plan,
+    rooms: plan.rooms.map((candidate) =>
+      candidate === room ? updated : candidate,
+    ),
+  }
+}
+
+/** Returns a plan with one free wall replaced, or the same plan when it does not exist or did not change. */
+export function updateWall(
+  plan: PlanDocument,
+  wallId: string,
+  update: (wall: Wall) => Wall,
+): PlanDocument {
+  const wall = plan.walls.find((candidate) => candidate.id === wallId)
+  if (!wall) return plan
+  const updated = update(wall)
+  if (updated === wall) return plan
+  return {
+    ...plan,
+    walls: plan.walls.map((candidate) =>
+      candidate === wall ? updated : candidate,
+    ),
+  }
+}
+
+/** The two state fields that describe the selection, kept in step. */
+export function selected(selection: Selection | null) {
+  return {
+    selection,
+    selectedRoomId: selection?.kind === 'room' ? selection.id : null,
+  }
+}
+
+export function selectionExists(
+  plan: PlanDocument,
+  selection: Selection,
+): boolean {
+  const collections = {
+    room: plan.rooms,
+    wall: plan.walls,
+    opening: plan.openings,
+    item: plan.items,
+  }
+  return collections[selection.kind].some((entry) => entry.id === selection.id)
+}
+
+/** The selection after a change to the plan: cleared when what was selected is gone. */
+export function keptSelection(plan: PlanDocument, selection: Selection | null) {
+  return selected(
+    selection && selectionExists(plan, selection) ? selection : null,
+  )
+}
+
+/** Returns a plan with one opening replaced, or the same plan when it does not exist or did not change. */
+export function updateOpening(
+  plan: PlanDocument,
+  openingId: string,
+  update: (opening: Opening) => Opening,
+): PlanDocument {
+  const opening = plan.openings.find((candidate) => candidate.id === openingId)
+  if (!opening) return plan
+  const updated = update(opening)
+  if (updated === opening) return plan
+  return {
+    ...plan,
+    openings: plan.openings.map((candidate) =>
+      candidate === opening ? updated : candidate,
+    ),
+  }
+}
+
+/** Returns a plan with one item replaced, or the same plan when it does not exist or did not change. */
+export function updateItem(
+  plan: PlanDocument,
+  itemId: string,
+  update: (item: Item) => Item,
+): PlanDocument {
+  const item = plan.items.find((candidate) => candidate.id === itemId)
+  if (!item) return plan
+  const updated = update(item)
+  if (updated === item) return plan
+  return {
+    ...plan,
+    items: plan.items.map((candidate) =>
+      candidate === item ? updated : candidate,
+    ),
+  }
+}
+
+/**
+ * Adds an item to the plan. If it would land on a wall or another item, it is moved to the right,
+ * one item width at a time, until it stands free (or a few tries have failed).
+ */
+export function withPlacedItem(plan: PlanDocument, item: Item): PlanDocument {
+  const box = boundingBox(itemPolygon(item))
+  const step = (box ? box.maxX - box.minX : item.width) + ITEM_PLACEMENT_GAP_MM
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const candidate = { ...item, x: Math.round(item.x + attempt * step) }
+    const placed = { ...plan, items: [...plan.items, candidate] }
+    if (!collidingItemIds(placed).has(item.id)) return placed
+  }
+  return { ...plan, items: [...plan.items, item] }
+}
+
+/** True when two plans are the same apart from the plan image, which is not part of the undo history. */
+export function differOnlyInUnderlay(
+  a: PlanDocument,
+  b: PlanDocument,
+): boolean {
+  // Entry by entry: an action that rebuilt a list without changing it is not a step to undo.
+  const sameEntries = <T>(x: ReadonlyArray<T>, y: ReadonlyArray<T>) =>
+    x === y || (x.length === y.length && x.every((entry, i) => entry === y[i]))
+  return (
+    sameEntries(a.rooms, b.rooms) &&
+    sameEntries(a.walls, b.walls) &&
+    sameEntries(a.openings, b.openings) &&
+    sameEntries(a.items, b.items) &&
+    a.ceilingHeight === b.ceilingHeight &&
+    a.wallThickness === b.wallThickness
+  )
+}
+
+export function sameIds(
+  a: ReadonlySet<string>,
+  b: ReadonlySet<string>,
+): boolean {
+  return a.size === b.size && [...a].every((id) => b.has(id))
+}
+
+/** Where a new opening of this type would go for a pointer position; null away from walls or on a wall too short. */
+export function openingPlacement(
+  plan: PlanDocument,
+  type: Opening['type'],
+  point: Point,
+  toleranceMm: number,
+): DraftOpening | null {
+  const hit = findOpeningHostAt(plan, point, toleranceMm)
+  if (!hit) return null
+  const { width } = type === 'door' ? DEFAULT_DOOR : DEFAULT_WINDOW
+  // Centred on the pointer, pulled back inside the wall near its ends.
+  const offset = clampOpeningOffset(
+    hit.line.length,
+    width,
+    hit.along - width / 2,
+  )
+  if (offset === null) return null
+  return {
+    type,
+    host: hit.host,
+    offset,
+    width,
+    isFree: isOpeningSpanFree(plan, hit.host, offset, width),
+  }
+}
+
+export function isRoomEdgeHost(
+  host: OpeningHost,
+  roomId: string,
+  pointId: string,
+): boolean {
+  return (
+    host.kind === 'roomEdge' &&
+    host.roomId === roomId &&
+    host.pointId === pointId
+  )
+}
+
+/**
+ * Replaces the points of a room, unless the new contour is not a valid room
+ * (walls crossing, no area), in which case the room is returned unchanged.
+ */
+export function withPoints(room: Room, points: Room['points']): Room {
+  return isSimplePolygon(points) ? { ...room, points } : room
+}
