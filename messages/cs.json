@@ -51,5 +51,17 @@
   "editor_calibrate_invalid": "Zadejte délku od 1 cm do 100 m.",
   "editor_underlay_width_label": "Šířka na půdorysu, m",
   "editor_underlay_width_invalid": "Zadejte šířku od 0,5 m do 500 m.",
-  "editor_calibrate_title": "Nastavit měřítko"
+  "editor_calibrate_title": "Nastavit měřítko",
+  "editor_tool_wall": "Stěna",
+  "editor_delete_wall": "Smazat stěnu",
+  "editor_hint_wall": "Tažením na půdorysu nakreslíte stěnu nebo příčku. Enter přidá stěnu dlouhou 3 m.",
+  "editor_hint_wall_selected": "Stěnu nebo její konce přesunete tažením. Přesnou délku a tloušťku nastavíte v panelu.",
+  "editor_wall_title": "Stěna",
+  "editor_field_length": "Délka, cm",
+  "editor_field_thickness": "Tloušťka, cm",
+  "editor_wall_length_invalid": "Zadejte délku od 10 cm do 100 m.",
+  "editor_wall_thickness_invalid": "Zadejte tloušťku od 2 cm do 100 cm.",
+  "editor_wall_end_label": "Konec stěny {number}. Přesunete tažením nebo šipkami.",
+  "editor_wall_edit_length": "Délka stěny, {length}. Upravit délku",
+  "editor_delete": "Smazat"
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createRectRoom } from '#/domain'
+import { createEmptyPlan, createRectRoom, createWall } from '#/domain'
 import { snapOffset, snapTargets } from './snapping'
 
 const NO_TARGETS = { xs: [], ys: [] }
@@ -18,6 +18,17 @@ describe('snapTargets', () => {
   it('leaves out the room being edited', () => {
     const targets = snapTargets(plan, room.id)
     expect(targets.xs).toEqual([5850, 6000, 8000, 8150])
+  })
+
+  it('collects the ends of free walls, except the wall being edited', () => {
+    const wall = createWall({ a: { x: 100, y: 200 }, b: { x: 100, y: 1700 } })
+    const moving = createWall({ a: { x: 900, y: 0 }, b: { x: 900, y: 500 } })
+    const targets = snapTargets(
+      { ...createEmptyPlan(), walls: [wall, moving] },
+      undefined,
+      moving.id,
+    )
+    expect(targets).toEqual({ xs: [100], ys: [200, 1700] })
   })
 
   it('is empty for an empty plan', () => {

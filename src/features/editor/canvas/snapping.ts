@@ -27,21 +27,27 @@ function sortedUnique(values: ReadonlyArray<number>): number[] {
 }
 
 /**
- * Inner corners and outer wall corners of the rooms.
+ * Inner corners and outer wall corners of the rooms, and the ends of free walls.
  * Aligning a corner with a neighbour's outer wall corner puts the two rooms one wall apart,
  * which is how adjacent rooms are meant to sit.
  */
 export function snapTargets(
   plan: PlanDocument,
   excludeRoomId?: string,
+  excludeWallId?: string,
 ): SnapTargets {
-  const corners = plan.rooms
-    .filter((room) => room.id !== excludeRoomId)
-    .flatMap((room) => [
-      ...room.points,
-      ...roomOuterOutline(room, plan.wallThickness),
-    ])
-    .map(roundPoint)
+  const corners = [
+    ...plan.rooms
+      .filter((room) => room.id !== excludeRoomId)
+      .flatMap((room) => [
+        ...room.points,
+        ...roomOuterOutline(room, plan.wallThickness),
+      ]),
+    // The ends of free walls: a new wall can start where another one ends, or in line with it.
+    ...plan.walls
+      .filter((wall) => wall.id !== excludeWallId)
+      .flatMap((wall) => [wall.a, wall.b]),
+  ].map(roundPoint)
   return {
     xs: sortedUnique(corners.map((corner) => corner.x)),
     ys: sortedUnique(corners.map((corner) => corner.y)),
@@ -113,10 +119,15 @@ export function snapInPlan(
   options: {
     disabled?: boolean
     excludeRoomId?: string
+    excludeWallId?: string
     ownPoints?: ReadonlyArray<Point>
   } = {},
 ): Point {
-  const targets = snapTargets(plan, options.excludeRoomId)
+  const targets = snapTargets(
+    plan,
+    options.excludeRoomId,
+    options.excludeWallId,
+  )
   const own = options.ownPoints ?? []
   return snapOffset(points, {
     gridStep: pickGridSteps(viewport.scale).minor,
