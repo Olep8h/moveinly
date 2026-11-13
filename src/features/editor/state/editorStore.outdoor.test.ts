@@ -103,4 +103,44 @@ describe('outdoor rooms', () => {
     store.getState().highlightEdge(null)
     expect(store.getState().highlightedEdge).toBeNull()
   })
+
+  it('keeps the sides the user set when one outdoor kind becomes another', () => {
+    const { store, roomId } = storeWithRoom()
+    const [first, second] = room(store).points
+    store.getState().setRoomKind(roomId, 'balcony')
+    store.getState().setEdgeBoundary(roomId, first.id, 'none')
+    store.getState().setEdgeBoundary(roomId, second.id, 'wall')
+    const set = ['none', 'wall', 'railing', 'railing']
+
+    store.getState().setRoomKind(roomId, 'terrace')
+    expect(boundaries(store)).toEqual(set)
+    store.getState().setRoomKind(roomId, 'loggia')
+    store.getState().setRoomKind(roomId, 'balcony')
+    expect(boundaries(store)).toEqual(set)
+  })
+
+  it('does not join a side with a door to a side that is not a wall', () => {
+    const { store, roomId } = storeWithRoom()
+    store.getState().setRoomKind(roomId, 'balcony')
+    const [first] = room(store).points
+    const added = store.getState().insertRoomPoint(roomId, first.id)
+    if (added === null) throw new Error('corner was not added')
+    // The second half of the top side becomes a wall with a door in it.
+    store.getState().setEdgeBoundary(roomId, added, 'wall')
+    store.getState().setTool('door')
+    expect(store.getState().placeOpening({ x: 3000, y: -75 }, 0)).not.toBeNull()
+
+    store.getState().removeRoomPoint(roomId, added)
+    expect(room(store).points).toHaveLength(5)
+    expect(store.getState().notice).toBe('corner-has-opening')
+    expect(store.getState().plan.openings).toHaveLength(1)
+  })
+
+  it('stops marking a side when the selection changes', () => {
+    const { store, roomId } = storeWithRoom()
+    const [first] = room(store).points
+    store.getState().highlightEdge({ roomId, pointId: first.id })
+    store.getState().select(null)
+    expect(store.getState().highlightedEdge).toBeNull()
+  })
 })

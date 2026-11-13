@@ -112,10 +112,10 @@ describe('project repository in IndexedDB', () => {
     await repository.rename(project.id, '   ')
     expect((await repository.get(project.id))?.name).toBe('Our new home')
 
-    // Renaming to the name it already has is not a change: the project keeps its place in the list.
-    const before = (await repository.get(project.id))?.updatedAt
-    await repository.rename(project.id, 'Our new home')
-    expect((await repository.get(project.id))?.updatedAt).toBe(before)
+    // A rename is not a change to the plan: the project keeps its place in the list and its time.
+    expect((await repository.get(project.id))?.updatedAt).toBe(
+      project.updatedAt,
+    )
   })
 
   it('removes a project together with its plan image', async () => {
@@ -263,9 +263,12 @@ describe('project repository in IndexedDB', () => {
         },
       },
     })
-    expect(await repository.sweepImages(5_000_000)).toBe(1)
+    // Unsaved work put aside for some project still points at this one.
+    await image('pending', 0)
+    expect(await repository.sweepImages(5_000_000, ['pending'])).toBe(1)
     expect((await database.images.toArray()).map((i) => i.id).sort()).toEqual([
       'fresh',
+      'pending',
       'used',
     ])
   })

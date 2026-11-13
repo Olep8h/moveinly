@@ -63,3 +63,27 @@ export function createPendingSaves(storage: KeyValueStorage) {
     clear,
   }
 }
+
+/**
+ * The plan images that unsaved work put aside in this browser points at.
+ * They must survive the sweep of unused images until that work is opened and saved.
+ */
+export function pendingImageIds(
+  storage: Pick<Storage, 'length' | 'key' | 'getItem'>,
+): string[] {
+  const ids: string[] = []
+  try {
+    for (let index = 0; index < storage.length; index++) {
+      const key = storage.key(index)
+      if (!key?.startsWith(KEY_PREFIX)) continue
+      const value = JSON.parse(storage.getItem(key) ?? 'null') as {
+        plan?: { underlay?: { imageId?: unknown } }
+      } | null
+      const imageId = value?.plan?.underlay?.imageId
+      if (typeof imageId === 'string') ids.push(imageId)
+    }
+  } catch {
+    // Storage is blocked or holds something else: nothing to keep on its account.
+  }
+  return ids
+}

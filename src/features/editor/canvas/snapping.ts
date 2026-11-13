@@ -57,6 +57,16 @@ export function snapTargets(
       .flatMap((room) => [
         ...room.points,
         ...roomOuterOutline(room, plan.wallThickness),
+        // Beside a railing or an open side there is no wall of this room to stand against:
+        // a neighbour still goes one wall thickness away, so that its own wall has room.
+        ...(room.points.some((point) => (point.boundary ?? 'wall') !== 'wall')
+          ? roomOuterOutline(
+              {
+                points: room.points.map(({ id, x, y }) => ({ id, x, y })),
+              },
+              plan.wallThickness,
+            )
+          : []),
       ]),
     // Free walls: their ends (a new wall can start where another one ends) and the corners
     // of their outline (furniture can stand flush against either face).

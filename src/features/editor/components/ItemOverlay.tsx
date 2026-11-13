@@ -109,6 +109,8 @@ export function ItemOverlay() {
         max: MAX_ITEM_SIZE_MM,
         step,
       }),
+      // The cut of a corner piece is scaled from the same item the sizes are.
+      from,
     )
   }
 

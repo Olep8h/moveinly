@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyPlan, createRectRoom } from '#/domain'
-import { createPendingSaves } from './pendingSave'
+import { createPendingSaves, pendingImageIds } from './pendingSave'
 
 /** The part of `localStorage` that is used. */
 function memoryStorage() {
@@ -73,5 +73,27 @@ describe('pending saves', () => {
     expect(() => blocked.put('p1', { name: 'Flat', plan, at: 1 })).not.toThrow()
     expect(blocked.take('p1', 0)).toBeNull()
     expect(() => blocked.clear('p1')).not.toThrow()
+  })
+
+  it('lists the plan images that work put aside still needs', () => {
+    const underlay = {
+      imageId: 'image-7',
+      x: 0,
+      y: 0,
+      mmPerPixel: 10,
+      opacity: 0.5,
+      locked: true,
+    }
+    pending.put('p1', { name: 'One', plan: { ...plan, underlay }, at: 1 })
+    pending.put('p2', { name: 'Two', plan, at: 1 })
+    storage.setItem('something-else', '{"plan":{"underlay":{"imageId":"no"}}}')
+    const keys = [...storage.data.keys()]
+    expect(
+      pendingImageIds({
+        length: keys.length,
+        key: (index) => keys[index] ?? null,
+        getItem: storage.getItem,
+      }),
+    ).toEqual(['image-7'])
   })
 })

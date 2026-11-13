@@ -77,9 +77,9 @@ export function createDexieRepository(
         .where('id')
         .equals(id)
         .modify((record) => {
-          if (record.name === cleaned) return
+          // The time of the last change to the plan is left alone: unsaved work put aside for this
+          // project is compared with it, and a rename must not make that work look old.
           record.name = cleaned
-          record.updatedAt = now()
         })
     },
 
@@ -127,9 +127,9 @@ export function createDexieRepository(
       return record ? { name: record.name, plan: record.plan } : null
     },
 
-    sweepImages: (olderThan) =>
+    sweepImages: (olderThan, keep = []) =>
       database.transaction('rw', projects, images, async () => {
-        const used = new Set<string>()
+        const used = new Set<string>(keep)
         await projects.each((record) => {
           const imageId = underlayImageId(record.plan)
           if (imageId !== null) used.add(imageId)
