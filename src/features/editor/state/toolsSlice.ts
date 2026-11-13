@@ -62,6 +62,10 @@ export function createToolsSlice(set: SetState, get: GetState): ToolsSlice {
       const all: Selection[] = [
         ...plan.rooms.map((room) => ({ kind: 'room' as const, id: room.id })),
         ...plan.walls.map((wall) => ({ kind: 'wall' as const, id: wall.id })),
+        ...plan.structures.map((structure) => ({
+          kind: 'structure' as const,
+          id: structure.id,
+        })),
         ...plan.openings.map((opening) => ({
           kind: 'opening' as const,
           id: opening.id,
@@ -86,6 +90,8 @@ export function createToolsSlice(set: SetState, get: GetState): ToolsSlice {
       else if (selection?.kind === 'wall') deleteWall(selection.id)
       else if (selection?.kind === 'opening') deleteOpening(selection.id)
       else if (selection?.kind === 'item') get().deleteItem(selection.id)
+      else if (selection?.kind === 'structure')
+        get().deleteStructure(selection.id)
     },
   }
 }

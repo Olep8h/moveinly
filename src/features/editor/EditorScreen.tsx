@@ -224,6 +224,10 @@ function Workspace({ children }: { children: ReactNode }) {
         case 'W':
           state.setTool('wall')
           break
+        case 'c':
+        case 'C':
+          state.setTool('column')
+          break
         case 'd':
         case 'D':
           state.setTool('door')

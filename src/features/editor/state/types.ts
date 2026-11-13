@@ -19,7 +19,14 @@ export interface ItemTemplate {
 }
 
 export type Tool =
-  'select' | 'rect' | 'polygon' | 'wall' | 'door' | 'window' | 'calibrate'
+  | 'select'
+  | 'rect'
+  | 'polygon'
+  | 'wall'
+  | 'column'
+  | 'door'
+  | 'window'
+  | 'calibrate'
 
 /** Where the door or window being placed would go, for the wall under the pointer. */
 export interface DraftOpening {
@@ -45,7 +52,7 @@ export type Notice =
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
-  kind: 'room' | 'wall' | 'opening' | 'item'
+  kind: 'room' | 'wall' | 'structure' | 'opening' | 'item'
   id: string
 }
 
@@ -285,11 +292,27 @@ export interface UnderlaySlice {
   markUnderlayUnreadable: () => void
 }
 
+/** Columns: parts of the building that stand in a room. */
+export interface StructuresSlice {
+  /** Adds a column of the default size, centred on a plan point. Returns its id. */
+  addStructure: (at: Point) => string
+  moveStructure: (structureId: string, delta: Point) => void
+  setStructureSize: (
+    structureId: string,
+    size: { width?: number; depth?: number },
+  ) => boolean
+  setStructureRotation: (structureId: string, degrees: number) => boolean
+  /** Square-cornered or round. */
+  setStructureShape: (structureId: string, kind: 'rect' | 'ellipse') => void
+  deleteStructure: (structureId: string) => void
+}
+
 export type EditorState = HistorySlice &
   ViewSlice &
   ToolsSlice &
   RoomsSlice &
   WallsSlice &
+  StructuresSlice &
   OpeningsSlice &
   ItemsSlice &
   UnderlaySlice

@@ -23,6 +23,7 @@ const GROUPS: ReadonlyArray<{
       { keys: ['R'], label: m.editor_tool_rect },
       { keys: ['P'], label: m.editor_tool_polygon },
       { keys: ['W'], label: m.editor_tool_wall },
+      { keys: ['C'], label: m.editor_tool_column },
       { keys: ['D'], label: m.editor_tool_door },
       { keys: ['O'], label: m.editor_tool_window },
       { keys: ['Enter'], label: m.shortcuts_confirm },

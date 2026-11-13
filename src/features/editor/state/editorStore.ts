@@ -7,6 +7,7 @@ import { createItemsSlice } from './itemsSlice'
 import { createOpeningsSlice } from './openingsSlice'
 import { differOnlyInUnderlay, keptSelection, sameIds } from './planEdits'
 import { createRoomsSlice } from './roomsSlice'
+import { createStructuresSlice } from './structuresSlice'
 import { createToolsSlice } from './toolsSlice'
 import { createUnderlaySlice } from './underlaySlice'
 import { createViewSlice } from './viewSlice'
@@ -96,6 +97,7 @@ export function createEditorStore(
       ...createToolsSlice(set, get),
       ...createRoomsSlice(set, get, options.plan?.rooms.length ?? 0),
       ...createWallsSlice(set, get),
+      ...createStructuresSlice(set, get),
       ...createOpeningsSlice(set, get),
       ...createItemsSlice(set, get),
       ...createUnderlaySlice(set, get, images),

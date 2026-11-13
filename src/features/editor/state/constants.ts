@@ -1,6 +1,9 @@
 import type { Calibration } from './types'
 
 /** Initial zoom: 1 m of the plan takes 100 px. */
+/** Side of a new column: a typical reinforced concrete column in a block of flats. */
+export const DEFAULT_COLUMN_SIZE_MM = 300
+
 export const DEFAULT_SCALE = 0.1
 /** Fitting the plan to the view never zooms in further than this: a single small room stays a comfortable size. */
 export const MAX_FIT_SCALE = 0.15
