@@ -2,8 +2,16 @@ import { ClientOnly, Link } from '@tanstack/react-router'
 import { Suspense, lazy } from 'react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
+import { DimensionOverlay } from './components/DimensionOverlay'
+import { Hint } from './components/Hint'
+import { RoomsPanel } from './components/RoomsPanel'
+import { Toolbar } from './components/Toolbar'
 import { ViewControls } from './components/ViewControls'
-import { EditorStoreProvider } from './state/EditorStoreProvider'
+import {
+  EditorStoreProvider,
+  useEditorStore,
+} from './state/EditorStoreProvider'
+import type { KeyboardEvent, ReactNode } from 'react'
 
 // Konva needs a real <canvas>, so the canvas is loaded and rendered in the browser only.
 const EditorCanvas = lazy(() => import('./canvas/EditorCanvas'))
@@ -21,16 +29,62 @@ export function EditorScreen() {
           </Link>
           <LocaleSwitcher />
         </header>
-        <main className="relative min-h-0 flex-1">
+        <Workspace>
           <h1 className="sr-only">{m.editor_title()}</h1>
           <ClientOnly>
             <Suspense>
               <EditorCanvas />
             </Suspense>
           </ClientOnly>
+          <DimensionOverlay />
+          <Toolbar />
+          <RoomsPanel />
           <ViewControls />
-        </main>
+          <Hint />
+        </Workspace>
       </div>
     </EditorStoreProvider>
+  )
+}
+
+/** The area under the header. Owns the shortcuts that work wherever the focus is inside it. */
+function Workspace({ children }: { children: ReactNode }) {
+  const store = useEditorStore()
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const state = store.getState()
+
+    switch (event.key) {
+      case 'v':
+      case 'V':
+        state.setTool('select')
+        break
+      case 'r':
+      case 'R':
+        state.setTool('rect')
+        break
+      case 'Escape':
+        // Step back once: drop the draft, then leave the tool, then clear the selection.
+        if (state.draftRect) state.setDraftRect(null)
+        else if (state.tool !== 'select') state.setTool('select')
+        else state.selectRoom(null)
+        break
+      case 'Delete':
+      case 'Backspace':
+        if (!state.selectedRoomId) return
+        state.deleteRoom(state.selectedRoomId)
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+  }
+
+  return (
+    // Not an interactive element itself: it only catches shortcuts bubbling up from the controls inside.
+    <main className="relative min-h-0 flex-1" onKeyDown={onKeyDown}>
+      {children}
+    </main>
   )
 }

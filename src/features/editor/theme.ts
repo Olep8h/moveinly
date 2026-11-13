@@ -7,4 +7,15 @@ export const canvasTheme = {
   gridMajor: 'rgba(0, 0, 0, 0.08)',
   /** The plan origin axes, slightly stronger than major grid lines. */
   gridOrigin: 'rgba(0, 0, 0, 0.16)',
+
+  wall: '#111111',
+  roomFill: '#ffffff',
+  /** Blue means "selected or being edited". */
+  accent: '#0075de',
+  selectedRoomFill: '#e6f3fe',
+  draftFill: 'rgba(0, 117, 222, 0.08)',
+
+  labelStrong: 'rgba(0, 0, 0, 0.95)',
+  label: 'rgba(0, 0, 0, 0.6)',
+  fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif",
 } as const
