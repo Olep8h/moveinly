@@ -1,7 +1,12 @@
 import { createStore } from 'zustand/vanilla'
 import {
   createEmptyPlan,
+  createId,
+  createPolygonRoom,
   createRectRoom,
+  isSimplePolygon,
+  pointsEqual,
+  roundPoint,
   setEdgeLength,
   translatePoints,
   zoomAt,
@@ -15,12 +20,21 @@ export const DEFAULT_SCALE = 0.1
 /** A room cannot be drawn or resized below this side length. */
 export const MIN_ROOM_SIDE_MM = 200
 
-export type Tool = 'select' | 'rect'
+export type Tool = 'select' | 'rect' | 'polygon'
 
 /** A rectangle being drawn, as two opposite corners in plan millimetres. */
 export interface DraftRect {
   a: Point
   b: Point
+}
+
+/** A room being drawn corner by corner, in plan millimetres. */
+export interface DraftPolygon {
+  points: Point[]
+  /** Where the next corner would go; null until the pointer moves. */
+  cursor: Point | null
+  /** Set when finishing was refused because the walls would cross. */
+  isInvalid: boolean
 }
 
 export interface CanvasSize {
@@ -36,9 +50,17 @@ export interface EditorState {
   tool: Tool
   selectedRoomId: string | null
   draftRect: DraftRect | null
+  draftPolygon: DraftPolygon | null
 
   setTool: (tool: Tool) => void
   setDraftRect: (draft: DraftRect | null) => void
+  addDraftPolygonPoint: (point: Point) => void
+  setDraftPolygonCursor: (point: Point) => void
+  removeLastDraftPolygonPoint: () => void
+  /** Turns the polygon draft into a room. Returns its id, or null when the draft is not a valid room yet. */
+  finishDraftPolygon: (name: string) => string | null
+  /** Drops whatever is being drawn. */
+  clearDraft: () => void
   /** Adds a room from two opposite corners. Returns its id, or null when it is too small. */
   addRectRoom: (a: Point, b: Point, name: string) => string | null
   selectRoom: (roomId: string | null) => void
@@ -46,6 +68,10 @@ export interface EditorState {
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
   setRoomEdgeLength: (roomId: string, pointId: string, lengthMm: number) => void
+  moveRoomPoint: (roomId: string, pointId: string, position: Point) => void
+  /** Adds a corner in the middle of the edge that starts at `pointId`. Returns the new point id. */
+  insertRoomPoint: (roomId: string, pointId: string) => string | null
+  removeRoomPoint: (roomId: string, pointId: string) => void
 
   setCanvasSize: (size: CanvasSize) => void
   /** Moves the view by a distance in screen pixels. */
@@ -86,6 +112,14 @@ function updateRoom(
   }
 }
 
+/**
+ * Replaces the points of a room, unless the new contour is not a valid room
+ * (walls crossing, no area), in which case the room is returned unchanged.
+ */
+function withPoints(room: Room, points: Room['points']): Room {
+  return isSimplePolygon(points) ? { ...room, points } : room
+}
+
 /** One store per open editor, so nothing is shared between server requests or editor instances. */
 export function createEditorStore() {
   return createStore<EditorState>()((set, get) => ({
@@ -95,8 +129,71 @@ export function createEditorStore() {
     tool: 'select',
     selectedRoomId: null,
     draftRect: null,
+    draftPolygon: null,
 
-    setTool: (tool) => set({ tool, draftRect: null }),
+    setTool: (tool) =>
+      set((state) => ({
+        tool,
+        draftRect: null,
+        draftPolygon: null,
+        // A drawing tool starts from a clean canvas: no handles of a selected room in the way.
+        selectedRoomId: tool === 'select' ? state.selectedRoomId : null,
+      })),
+
+    clearDraft: () => set({ draftRect: null, draftPolygon: null }),
+
+    addDraftPolygonPoint: (point) =>
+      set((state) => {
+        const next = roundPoint(point)
+        const points = state.draftPolygon?.points ?? []
+        const last = points.at(-1)
+        // A double click lands twice on the same spot.
+        if (last && pointsEqual(last, next)) return state
+        return {
+          draftPolygon: {
+            points: [...points, next],
+            cursor: next,
+            isInvalid: false,
+          },
+        }
+      }),
+
+    setDraftPolygonCursor: (point) =>
+      set((state) =>
+        state.draftPolygon
+          ? { draftPolygon: { ...state.draftPolygon, cursor: point } }
+          : state,
+      ),
+
+    removeLastDraftPolygonPoint: () =>
+      set((state) => {
+        if (!state.draftPolygon) return state
+        const points = state.draftPolygon.points.slice(0, -1)
+        return {
+          draftPolygon:
+            points.length === 0
+              ? null
+              : { ...state.draftPolygon, points, isInvalid: false },
+        }
+      }),
+
+    finishDraftPolygon: (name) => {
+      const draft = get().draftPolygon
+      if (!draft || draft.points.length < 3) return null
+      if (!isSimplePolygon(draft.points)) {
+        set({ draftPolygon: { ...draft, isInvalid: true } })
+        return null
+      }
+
+      const room = createPolygonRoom({ points: draft.points, name })
+      set((state) => ({
+        plan: { ...state.plan, rooms: [...state.plan.rooms, room] },
+        selectedRoomId: room.id,
+        tool: 'select',
+        draftPolygon: null,
+      }))
+      return room.id
+    },
 
     setDraftRect: (draftRect) => set({ draftRect }),
 
@@ -158,12 +255,83 @@ export function createEditorStore() {
             (point) => point.id === pointId,
           )
           if (edgeIndex === -1) return room
-          return {
-            ...room,
-            points: setEdgeLength(room.points, edgeIndex, lengthMm),
-          }
+          return withPoints(
+            room,
+            setEdgeLength(room.points, edgeIndex, lengthMm),
+          )
         })
         return plan === state.plan ? state : { plan }
+      }),
+
+    moveRoomPoint: (roomId, pointId, position) =>
+      set((state) => {
+        const target = roundPoint(position)
+        const plan = updateRoom(state.plan, roomId, (room) => {
+          const point = room.points.find(
+            (candidate) => candidate.id === pointId,
+          )
+          if (!point || pointsEqual(point, target)) return room
+          return withPoints(
+            room,
+            room.points.map((candidate) =>
+              candidate === point ? { ...candidate, ...target } : candidate,
+            ),
+          )
+        })
+        return plan === state.plan ? state : { plan }
+      }),
+
+    insertRoomPoint: (roomId, pointId) => {
+      const room = get().plan.rooms.find((candidate) => candidate.id === roomId)
+      const index =
+        room?.points.findIndex((point) => point.id === pointId) ?? -1
+      if (!room || index === -1) return null
+
+      const start = room.points[index]
+      const end = room.points[(index + 1) % room.points.length]
+      const middle = roundPoint({
+        x: (start.x + end.x) / 2,
+        y: (start.y + end.y) / 2,
+      })
+      const inserted = { id: createId(), ...middle }
+      set((state) => ({
+        plan: updateRoom(state.plan, roomId, (current) => ({
+          ...current,
+          points: [
+            ...current.points.slice(0, index + 1),
+            inserted,
+            ...current.points.slice(index + 1),
+          ],
+        })),
+      }))
+      return inserted.id
+    },
+
+    removeRoomPoint: (roomId, pointId) =>
+      set((state) => {
+        const plan = updateRoom(state.plan, roomId, (room) => {
+          if (
+            room.points.length <= 3 ||
+            !room.points.some((point) => point.id === pointId)
+          ) {
+            return room
+          }
+          return withPoints(
+            room,
+            room.points.filter((point) => point.id !== pointId),
+          )
+        })
+        if (plan === state.plan) return state
+        // Openings on the removed corner's edge have lost their host.
+        const openings = plan.openings.filter(
+          (opening) =>
+            !(
+              opening.host.kind === 'roomEdge' &&
+              opening.host.roomId === roomId &&
+              opening.host.pointId === pointId
+            ),
+        )
+        return { plan: { ...plan, openings } }
       }),
 
     setCanvasSize: (size) =>

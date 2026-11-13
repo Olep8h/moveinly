@@ -1,4 +1,4 @@
-import { MousePointer2, Square, Trash2 } from 'lucide-react'
+import { MousePointer2, Pentagon, Square, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { useEditor } from '../state/EditorStoreProvider'
@@ -18,6 +18,7 @@ const TOOLS: ReadonlyArray<{
     key: 'V',
   },
   { tool: 'rect', icon: Square, label: m.editor_tool_rect, key: 'R' },
+  { tool: 'polygon', icon: Pentagon, label: m.editor_tool_polygon, key: 'P' },
 ]
 
 /** Tool switcher and actions on the selection, floating over the canvas. */

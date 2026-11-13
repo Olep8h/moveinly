@@ -7,14 +7,21 @@ export function Hint() {
   const hasRooms = useEditor((state) => state.plan.rooms.length > 0)
   const hasSelection = useEditor((state) => state.selectedRoomId !== null)
 
-  const text =
-    tool === 'rect'
+  const isDraftInvalid = useEditor(
+    (state) => state.draftPolygon?.isInvalid === true,
+  )
+
+  const text = isDraftInvalid
+    ? m.editor_hint_polygon_invalid()
+    : tool === 'rect'
       ? m.editor_hint_rect()
-      : !hasRooms
-        ? m.editor_hint_empty()
-        : hasSelection
-          ? m.editor_hint_selected()
-          : null
+      : tool === 'polygon'
+        ? m.editor_hint_polygon()
+        : !hasRooms
+          ? m.editor_hint_empty()
+          : hasSelection
+            ? m.editor_hint_selected()
+            : null
   if (text === null) return null
 
   return (

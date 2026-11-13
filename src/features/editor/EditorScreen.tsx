@@ -6,6 +6,7 @@ import { DimensionOverlay } from './components/DimensionOverlay'
 import { Hint } from './components/Hint'
 import { RoomsPanel } from './components/RoomsPanel'
 import { Toolbar } from './components/Toolbar'
+import { VertexOverlay } from './components/VertexOverlay'
 import { ViewControls } from './components/ViewControls'
 import {
   EditorStoreProvider,
@@ -37,6 +38,7 @@ export function EditorScreen() {
             </Suspense>
           </ClientOnly>
           <DimensionOverlay />
+          <VertexOverlay />
           <Toolbar />
           <RoomsPanel />
           <ViewControls />
@@ -64,14 +66,23 @@ function Workspace({ children }: { children: ReactNode }) {
       case 'R':
         state.setTool('rect')
         break
+      case 'p':
+      case 'P':
+        state.setTool('polygon')
+        break
       case 'Escape':
         // Step back once: drop the draft, then leave the tool, then clear the selection.
-        if (state.draftRect) state.setDraftRect(null)
+        if (state.draftRect || state.draftPolygon) state.clearDraft()
         else if (state.tool !== 'select') state.setTool('select')
         else state.selectRoom(null)
         break
       case 'Delete':
       case 'Backspace':
+        if (state.draftPolygon) {
+          // While drawing by points, step back one corner.
+          state.removeLastDraftPolygonPoint()
+          break
+        }
         if (!state.selectedRoomId) return
         state.deleteRoom(state.selectedRoomId)
         break

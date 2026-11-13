@@ -9,7 +9,7 @@
   "home_open_editor": "Open the plan editor",
   "editor_title": "Plan editor",
   "editor_canvas_label": "Floor plan canvas",
-  "editor_canvas_help": "Drag empty space to move around the plan, scroll or pinch to zoom. Drag a room to move it. With the Room tool, drag to draw a room, or press Enter to add one in the middle of the view. Keyboard: arrow keys move the selected room or the view, plus and minus zoom, zero resets the view, Delete removes the selected room, Escape cancels.",
+  "editor_canvas_help": "Drag empty space to move around the plan, scroll or pinch to zoom. Drag a room to move it. With the Room tool, drag to draw a room, or press Enter to add one in the middle of the view. With the Room by points tool, click to place corners and press Enter to finish. Keyboard: arrow keys move the selected room or the view, plus and minus zoom, zero resets the view, Delete removes the selected room, Escape cancels.",
   "editor_zoom_in": "Zoom in",
   "editor_zoom_out": "Zoom out",
   "editor_reset_view": "Reset view",
@@ -22,7 +22,12 @@
   "editor_rooms_label": "Rooms",
   "editor_hint_empty": "Choose Room to draw your first room.",
   "editor_hint_rect": "Drag on the plan to draw a room. Enter adds a 4 × 3 m room.",
-  "editor_hint_selected": "Drag the room to move it. Click a dimension to type an exact length.",
+  "editor_hint_selected": "Drag the room or its corners. Click a dimension to type an exact length.",
   "editor_edit_length": "Edit length, now {length}",
-  "editor_length_input_label": "Length in centimetres"
+  "editor_length_input_label": "Length in centimetres",
+  "editor_tool_polygon": "Room by points",
+  "editor_hint_polygon": "Click to place corners. Click the first corner or press Enter to finish.",
+  "editor_hint_polygon_invalid": "Walls cannot cross. Press Backspace to remove the last corner.",
+  "editor_corner_label": "Corner {number}. Drag or use the arrow keys to move it, Delete to remove it.",
+  "editor_add_corner": "Add a corner here"
 }

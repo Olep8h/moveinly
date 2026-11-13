@@ -31,6 +31,16 @@ describe('tools', () => {
   })
 })
 
+describe('drawing tools', () => {
+  it('clear the selection, so its handles do not get in the way of drawing', () => {
+    const { store, id } = storeWithRoom()
+    store.getState().setTool('select')
+    expect(store.getState().selectedRoomId).toBe(id)
+    store.getState().setTool('polygon')
+    expect(store.getState().selectedRoomId).toBeNull()
+  })
+})
+
 describe('addRectRoom', () => {
   it('adds a room from two opposite corners, in any order', () => {
     const store = createEditorStore()

@@ -1,17 +1,19 @@
-import { Group, Layer, Line, Rect, Text } from 'react-konva'
+import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva'
 import {
   boundingBox,
   formatArea,
   formatLength,
   mmToPx,
   polygonArea,
+  pointsEqual,
   polygonCentroid,
   roomOuterOutline,
+  vec,
 } from '#/domain'
 import { canvasTheme } from '../theme'
 import { rectFromCorners, roomEdgeLabels } from './roomView'
 import type { PlanDocument, Point, Room, Viewport } from '#/domain'
-import type { DraftRect } from '../state/editorStore'
+import type { DraftPolygon, DraftRect } from '../state/editorStore'
 
 /** An edge shorter than this on screen gets no dimension label. */
 export const MIN_LABELLED_EDGE_PX = 48
@@ -26,6 +28,7 @@ interface RoomsLayerProps {
   viewport: Viewport
   selectedRoomId: string | null
   draftRect: DraftRect | null
+  draftPolygon: DraftPolygon | null
   locale: string
 }
 
@@ -171,12 +174,78 @@ function DraftShape(props: {
   )
 }
 
-/** Rooms, their walls and labels, and the rectangle being drawn. Never receives pointer events. */
+/** The room being drawn corner by corner: placed corners, and a preview up to the pointer. */
+function DraftPolygonShape(props: {
+  draft: DraftPolygon
+  viewport: Viewport
+  locale: string
+}) {
+  const { draft, viewport, locale } = props
+  const color = draft.isInvalid ? canvasTheme.invalid : canvasTheme.accent
+  const last = draft.points.at(-1)
+  const path =
+    draft.cursor && last && !pointsEqual(draft.cursor, last)
+      ? [...draft.points, draft.cursor]
+      : draft.points
+  const cursorPx = draft.cursor ? mmToPx(draft.cursor, viewport) : null
+  const segmentLength =
+    draft.cursor && last ? vec.distance(last, draft.cursor) : 0
+
+  return (
+    <Group>
+      {path.length >= 3 && (
+        <Line
+          points={toFlatPx(path, viewport)}
+          closed
+          fill={canvasTheme.draftFill}
+        />
+      )}
+      <Line
+        points={toFlatPx(path, viewport)}
+        stroke={color}
+        strokeWidth={1.5}
+        dash={[6, 4]}
+      />
+      {draft.points.map((point, index) => {
+        const px = mmToPx(point, viewport)
+        // The first corner is the target for closing the shape.
+        const isClosingTarget = index === 0 && draft.points.length >= 3
+        return (
+          <Circle
+            key={index}
+            x={px.x}
+            y={px.y}
+            radius={isClosingTarget ? 6 : 3.5}
+            fill={canvasTheme.roomFill}
+            stroke={color}
+            strokeWidth={isClosingTarget ? 2 : 1.5}
+          />
+        )
+      })}
+      {cursorPx && segmentLength > 0 && (
+        <CenteredText
+          x={cursorPx.x}
+          y={cursorPx.y - 18}
+          text={formatLength(segmentLength, {
+            unit: 'cm',
+            locale,
+            withUnit: true,
+          })}
+          color={color}
+          bold
+        />
+      )}
+    </Group>
+  )
+}
+
+/** Rooms, their walls and labels, and the shape being drawn. Never receives pointer events. */
 export function RoomsLayer({
   plan,
   viewport,
   selectedRoomId,
   draftRect,
+  draftPolygon,
   locale,
 }: RoomsLayerProps) {
   return (
@@ -193,6 +262,13 @@ export function RoomsLayer({
       ))}
       {draftRect && (
         <DraftShape draft={draftRect} viewport={viewport} locale={locale} />
+      )}
+      {draftPolygon && (
+        <DraftPolygonShape
+          draft={draftPolygon}
+          viewport={viewport}
+          locale={locale}
+        />
       )}
     </Layer>
   )

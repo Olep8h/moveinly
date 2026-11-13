@@ -14,6 +14,8 @@ export const canvasTheme = {
   accent: '#0075de',
   selectedRoomFill: '#e6f3fe',
   draftFill: 'rgba(0, 117, 222, 0.08)',
+  /** A draft that cannot become a room yet (its walls cross). */
+  invalid: '#e32d14',
 
   labelStrong: 'rgba(0, 0, 0, 0.95)',
   label: 'rgba(0, 0, 0, 0.6)',
