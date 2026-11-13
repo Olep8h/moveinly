@@ -10,7 +10,7 @@ export function isOutdoorKind(kind: RoomKind): boolean {
  * Floor area of the plan in square millimetres: rooms on one side,
  * balconies, loggias and terraces on the other.
  */
-export function planAreas(plan: PlanDocument): {
+export function planAreas(plan: Pick<PlanDocument, 'rooms'>): {
   indoor: number
   outdoor: number
 } {

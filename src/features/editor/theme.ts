@@ -9,6 +9,10 @@ export const canvasTheme = {
   gridOrigin: 'rgba(0, 0, 0, 0.16)',
 
   wall: '#111111',
+  /** A railing of a balcony or terrace: clearly lighter than a wall. */
+  railing: '#8a8782',
+  /** The floor of a balcony, loggia or terrace: off-white, so it reads as outside the flat. */
+  outdoorFill: '#ecebe8',
   roomFill: '#ffffff',
   /** Room fills while a plan image is shown: see-through, so the image can be traced. */
   roomFillOverImage: 'rgba(255, 255, 255, 0.5)',

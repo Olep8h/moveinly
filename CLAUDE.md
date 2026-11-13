@@ -14,8 +14,11 @@ Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 3), 
 Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. 
 Phase 1, M4 (walls, openings, items) is done: free walls and partitions; doors and windows placed in walls; furniture from a small preset list, with rotation, snapping and an overlap warning. 
 Phase 1, M5 (history and UX) is done: undo/redo, a furniture catalogue with search and drag onto the plan, resize handles, item colours, door swing control, a context menu. 
-Plan schema version 3 is in place (shapes of furniture, columns, kinds of rooms and of their edges); the interface for these comes after M7. 
-Phase 1, M6 (saving) is done: projects are kept in the browser (IndexedDB), saved automatically, listed on `/projects`, exported to and imported from a JSON file. Next: **Phase 1, M7 (polish)**, then the interface for schema version 3.
+Plan schema version 3 is in place (shapes of furniture, columns, kinds of rooms and of their edges). 
+Phase 1, M6 (saving) is done: projects are kept in the browser (IndexedDB), saved automatically, listed on `/projects`, exported to and imported from a JSON file. 
+Phase 1, M7 (polish) is done except the deploy: the view fits the plan when a project opens, new items land where they can be seen, `?` lists the shortcuts, the home page explains the product, an e2e test walks the main scenario.
+The interface for schema version 3 is done too: columns, round and corner furniture, balconies, loggias and terraces with a wall, a railing or nothing on each side.
+Phase 1 is complete in code. Next, with the owner: **the Vercel deploy, then deciding the order of Phases 2-5**.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 

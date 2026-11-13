@@ -1,3 +1,4 @@
+import { isOutdoorKind } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { useEditor } from '../state/EditorStoreProvider'
 
@@ -17,6 +18,12 @@ export function Hint() {
   )
 
   const notice = useEditor((state) => state.notice)
+  const isOutdoorSelected = useEditor((state) => {
+    const room = state.plan.rooms.find(
+      (entry) => entry.id === state.selectedRoomId,
+    )
+    return room !== undefined && isOutdoorKind(room.kind)
+  })
 
   const isDraftInvalid = useEditor(
     (state) => state.draftPolygon?.isInvalid === true,
@@ -37,6 +44,7 @@ export function Hint() {
       return m.editor_notice_corner_has_opening()
     if (notice === 'no-room-for-opening')
       return m.editor_notice_no_room_for_opening()
+    if (notice === 'side-has-opening') return m.editor_notice_side_has_opening()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {
       return calibration.b
@@ -51,7 +59,10 @@ export function Hint() {
       if (!hasWalls) return m.editor_hint_opening_no_walls()
       return tool === 'door' ? m.editor_hint_door() : m.editor_hint_window()
     }
-    if (selectionKind === 'room') return m.editor_hint_selected()
+    if (selectionKind === 'room')
+      return isOutdoorSelected
+        ? m.editor_hint_outdoor_selected()
+        : m.editor_hint_selected()
     if (selectionKind === 'wall') return m.editor_hint_wall_selected()
     if (selectionKind === 'structure') return m.editor_hint_structure_selected()
     if (selectionKind === 'opening') return m.editor_hint_opening_selected()
