@@ -10,8 +10,6 @@ export type SaveStatus =
 /** After a failed save the next attempt waits this long, then twice as long each time, up to the maximum. */
 const FIRST_RETRY_MS = 2000
 const MAX_RETRY_MS = 30_000
-/** How many attempts closing makes before it gives up. */
-const CLOSE_ATTEMPTS = 5
 
 /**
  * Saves the latest value a little while after changes stop coming.
@@ -106,25 +104,6 @@ export function createAutosave<T>(options: {
     /** Tries again right away after a failed save. */
     retry(): Promise<void> {
       return this.flush()
-    },
-
-    /**
-     * For leaving the editor: takes no more values and stores what is waiting, trying a few times
-     * if it has to. Resolves to whether everything was stored.
-     */
-    async close(): Promise<boolean> {
-      cancelTimer()
-      isClosed = true
-      for (let attempt = 1; ; attempt++) {
-        if (await run()) return true
-        if (attempt >= CLOSE_ATTEMPTS) return false
-        await new Promise((resolve) =>
-          setTimeout(
-            resolve,
-            Math.min(MAX_RETRY_MS, FIRST_RETRY_MS * 2 ** (attempt - 1)),
-          ),
-        )
-      }
     },
 
     /** Drops what is waiting and stops at once. A save already running is left to finish. */

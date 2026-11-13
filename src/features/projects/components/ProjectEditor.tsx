@@ -147,10 +147,14 @@ function OpenProject(props: { project: Project }) {
   const [{ project, isRecovered }] = useState(() =>
     withPendingChanges(props.project),
   )
+  // A plan from storage may hold things the editor cannot work with (a door wider than its wall):
+  // put that right before it is opened, and say so.
+  const [repaired] = useState(() => repairPlan(project.plan))
   const [store] = useState(() =>
-    // A plan from storage or from a file may hold things the editor cannot work with
-    // (a door wider than its wall): put that right before it is opened.
-    createEditorStore({ images, plan: repairPlan(project.plan).plan }),
+    createEditorStore({ images, plan: repaired.plan }),
+  )
+  const [isRepairNoticeOpen, setIsRepairNoticeOpen] = useState(
+    repaired.removed > 0,
   )
   const [status, setStatus] = useState<SaveStatus>('saved')
   const [name, setName] = useState(project.name)
@@ -163,7 +167,9 @@ function OpenProject(props: { project: Project }) {
 
   useEffect(() => {
     const pending = createPendingSaves(window.localStorage)
-    let isStored = !isRecovered
+    // Recovered or repaired: what is on screen is not what is in storage yet.
+    const isChangedOnOpen = isRecovered || repaired.removed > 0
+    let isStored = !isChangedOnOpen
     const autosave = createAutosave<Snapshot>({
       delayMs: AUTOSAVE_DELAY_MS,
       save: async (snapshot) => {
@@ -172,8 +178,13 @@ function OpenProject(props: { project: Project }) {
           createdAt: project.createdAt,
           ...snapshot,
         })
-        // In storage for good: the copy put aside on the way out is not needed.
-        pending.clear(project.id)
+        // In storage for good: the copy put aside on the way out is not needed, unless something
+        // newer than what was just stored is already waiting (it may have been put aside meanwhile).
+        if (
+          snapshot.plan === store.getState().plan &&
+          snapshot.name === savedNameRef.current
+        )
+          pending.clear(project.id)
       },
       onStatus: (next) => {
         isStored = next === 'saved'
@@ -188,8 +199,7 @@ function OpenProject(props: { project: Project }) {
     const unsubscribe = store.subscribe((state, previous) => {
       if (state.plan !== previous.plan) autosave.schedule(current())
     })
-    // What was recovered from the last visit is not in storage yet.
-    if (isRecovered) autosave.schedule(current())
+    if (isChangedOnOpen) autosave.schedule(current())
     void store.getState().loadUnderlayImage()
 
     // Leaving the page, switching tabs or apps: store what is waiting right away.
@@ -212,10 +222,18 @@ function OpenProject(props: { project: Project }) {
       autosaveRef.current = null
       // If storing fails for good after the editor is gone, the next visit still finds the changes.
       if (!isStored) pending.put(project.id, { ...current(), at: Date.now() })
-      // Going back to the list: store what is waiting, and keep trying if that fails.
-      void autosave.close()
+      // Going back to the list: one more attempt to store what is waiting. If it fails, the copy put
+      // aside above is what the next visit opens; this editor must not go on writing after it is gone.
+      void autosave.flush().finally(() => autosave.dispose())
     }
-  }, [store, repository, project.id, project.createdAt, isRecovered])
+  }, [
+    store,
+    repository,
+    project.id,
+    project.createdAt,
+    isRecovered,
+    repaired.removed,
+  ])
 
   // While something is not stored yet, the browser asks before closing or reloading the tab.
   useEffect(() => {
@@ -296,15 +314,32 @@ function OpenProject(props: { project: Project }) {
     <EditorScreen
       store={store}
       banner={
-        isOpenElsewhere && (
-          <p
-            role="alert"
-            className="flex items-center justify-center gap-2 border-b bg-[#fff4d6] px-4 py-1.5 text-center text-sm"
-          >
-            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-            {m.projects_open_elsewhere()}
-          </p>
-        )
+        <>
+          {isRepairNoticeOpen && (
+            <p
+              role="status"
+              className="flex items-center justify-center gap-3 border-b bg-[#fff4d6] px-4 py-1.5 text-center text-sm"
+            >
+              {m.projects_repaired({ count: repaired.removed })}
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => setIsRepairNoticeOpen(false)}
+              >
+                {m.projects_dismiss()}
+              </Button>
+            </p>
+          )}
+          {isOpenElsewhere && (
+            <p
+              role="alert"
+              className="flex items-center justify-center gap-2 border-b bg-[#fff4d6] px-4 py-1.5 text-center text-sm"
+            >
+              <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+              {m.projects_open_elsewhere()}
+            </p>
+          )}
+        </>
       }
       header={
         <>
@@ -328,7 +363,19 @@ function OpenProject(props: { project: Project }) {
               aria-label={m.projects_name_label()}
               data-testid="project-name"
               className="hover:border-input focus-visible:border-input focus-visible:ring-ring h-8 w-56 min-w-0 rounded-md border border-transparent px-2 text-sm font-semibold outline-none focus-visible:ring-2"
-              onChange={(event) => setName(event.currentTarget.value)}
+              onChange={(event) => {
+                const text = event.currentTarget.value
+                setName(text)
+                // Saved as it is typed, so that leaving the page with the field still focused keeps it.
+                const cleaned = cleanProjectName(text)
+                if (cleaned !== '' && cleaned !== savedNameRef.current) {
+                  savedNameRef.current = cleaned
+                  autosaveRef.current?.schedule({
+                    name: cleaned,
+                    plan: store.getState().plan,
+                  })
+                }
+              }}
               onBlur={(event) => rename(event.currentTarget.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.currentTarget.blur()

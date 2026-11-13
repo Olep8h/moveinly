@@ -258,12 +258,18 @@ function Workspace({ children }: { children: ReactNode }) {
         case 'e':
         case 'E': {
           // Q and E turn the selected item: 15 degrees, a quarter turn with Shift.
-          if (state.selection?.kind !== 'item') return
+          const { selection } = state
           const direction = event.key.toLowerCase() === 'q' ? -1 : 1
-          state.rotateItem(
-            state.selection.id,
-            direction * (event.shiftKey ? 90 : ITEM_ROTATION_STEP_DEG),
-          )
+          const turn =
+            direction * (event.shiftKey ? 90 : ITEM_ROTATION_STEP_DEG)
+          if (selection?.kind === 'item') state.rotateItem(selection.id, turn)
+          else if (selection?.kind === 'structure') {
+            const column = state.plan.structures.find(
+              (entry) => entry.id === selection.id,
+            )
+            if (column)
+              state.setStructureRotation(column.id, column.rotation + turn)
+          } else return
           break
         }
         case ' ':

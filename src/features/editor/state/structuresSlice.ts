@@ -6,6 +6,7 @@ import {
 } from './constants'
 import {
   isFinitePoint,
+  isOnPlan,
   isSameValue,
   keptSelection,
   selected,
@@ -57,13 +58,13 @@ export function createStructuresSlice(
     moveStructure: (structureId, delta) => {
       if (!isFinitePoint(delta)) return
       set((state) => ({
-        plan: updateStructure(state.plan, structureId, (structure) => ({
-          ...structure,
-          ...roundPoint({
+        plan: updateStructure(state.plan, structureId, (structure) => {
+          const moved = roundPoint({
             x: structure.x + delta.x,
             y: structure.y + delta.y,
-          }),
-        })),
+          })
+          return isOnPlan(moved) ? { ...structure, ...moved } : structure
+        }),
       }))
     },
 

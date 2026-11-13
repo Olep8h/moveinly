@@ -1,6 +1,7 @@
 import {
   DEFAULT_DOOR,
   DEFAULT_WINDOW,
+  MAX_COORDINATE,
   boundingBox,
   clampOpeningOffset,
   collidingItemIds,
@@ -47,6 +48,13 @@ export function isSameValue(a: unknown, b: unknown): boolean {
 /** False for a point with NaN or an infinity in it: such a move or position is ignored, never stored. */
 export function isFinitePoint(point: Point): boolean {
   return Number.isFinite(point.x) && Number.isFinite(point.y)
+}
+
+/** True for a point within the coordinates a plan document can hold. Nothing is moved further out than that. */
+export function isOnPlan(point: Point): boolean {
+  return (
+    Math.abs(point.x) <= MAX_COORDINATE && Math.abs(point.y) <= MAX_COORDINATE
+  )
 }
 
 /** Returns a plan with one room replaced, or the same plan when the room does not exist or did not change. */

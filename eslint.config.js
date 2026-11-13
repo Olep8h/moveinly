@@ -60,6 +60,9 @@ export default [
       '.output/**',
       '.nitro/**',
       '.tanstack/**',
+      // Left behind by a Playwright run.
+      'playwright-report/**',
+      'test-results/**',
     ],
   },
 ]

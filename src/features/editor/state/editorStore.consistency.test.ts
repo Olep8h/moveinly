@@ -6,6 +6,7 @@ import {
   openingHostLine,
   parsePlan,
   pointOnHost,
+  repairPlan,
 } from '#/domain'
 import { createEditorStore } from './editorStore'
 
@@ -279,20 +280,63 @@ describe('whatever the editor does, the plan stays a valid document', () => {
   const withSofa = () =>
     createEditorStore({ plan: { ...createEmptyPlan(), items: [L_SOFA] } })
 
-  it('shrinks the cut of an L-shaped item together with the item', () => {
+  it('shrinks the cut of an L-shaped item together with the item, in whole centimetres', () => {
     const store = withSofa()
     const { setItemSize, setItemFootprint } = store.getState()
     const shapeOf = () => store.getState().plan.items[0].shape
     // 2400 x 1600 with a 1500 x 800 cut: half the width keeps the same proportions.
     expect(setItemSize(L_SOFA.id, { width: 1200 })).toBe(true)
     expect(shapeOf()).toMatchObject({ cutWidth: 750, cutDepth: 800 })
+    expect(setItemSize(L_SOFA.id, { width: 1150 })).toBe(true)
+    expect(shapeOf()).toMatchObject({ cutWidth: 720 })
     expect(
-      setItemFootprint(L_SOFA.id, { x: 0, y: 0, width: 1200, depth: 400 }),
+      setItemFootprint(L_SOFA.id, { x: 0, y: 0, width: 1150, depth: 400 }),
     ).toBe(true)
-    expect(shapeOf()).toMatchObject({ cutWidth: 750, cutDepth: 200 })
+    expect(shapeOf()).toMatchObject({ cutDepth: 200 })
     // Down to the smallest size there is still something left on both sides of the cut.
     expect(setItemSize(L_SOFA.id, { width: 10, depth: 10 })).toBe(true)
     expect(() => parsePlan(store.getState().plan)).not.toThrow()
+  })
+
+  it('gives the cut back when a resize drag returns to where it began', () => {
+    const store = withSofa()
+    const { setItemFootprint } = store.getState()
+    // A drag reports every position against the item it started from.
+    for (const width of [2000, 900, 300, 1100, 2400])
+      setItemFootprint(L_SOFA.id, { x: 0, y: 0, width, depth: 1600 }, L_SOFA)
+    expect(store.getState().plan.items[0].shape).toEqual(L_SOFA.shape)
+  })
+
+  it('does not let things be moved off the edge of what a plan can hold', () => {
+    const { store, roomId } = roomStore()
+    const before = store.getState().plan
+    store.getState().moveRoom(roomId, { x: 20_000_000, y: 0 })
+    expect(store.getState().plan).toBe(before)
+    const itemId = store.getState().addItem({
+      kind: 'chair',
+      name: 'Chair',
+      width: 450,
+      depth: 500,
+      height: 850,
+      color: '#e0cdbf',
+    })
+    store.getState().moveItem(itemId, { x: 0, y: -20_000_000 })
+    expect(() => parsePlan(store.getState().plan)).not.toThrow()
+  })
+
+  it('never makes a plan that would lose something on being opened again', () => {
+    const { store, roomId } = roomStore()
+    const door = place(store, 'door', 4075, 1500)
+    const other = store
+      .getState()
+      .addRectRoom({ x: 6000, y: 0 }, { x: 9000, y: 3000 }, 'B')
+    if (other === null) throw new Error('room was not added')
+    place(store, 'window', 5925, 1500)
+    // Push the second room against the first: their openings now sit in one wall.
+    store.getState().moveRoom(other, { x: -1850, y: 0 })
+    expect(openingOf(store, door)).toBeDefined()
+    expect(roomId).toBeDefined()
+    expect(repairPlan(store.getState().plan).removed).toBe(0)
   })
 
   it('ignores moves and turns by something that is not a number', () => {

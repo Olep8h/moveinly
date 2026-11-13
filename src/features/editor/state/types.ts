@@ -1,6 +1,7 @@
 import type { StoreApi } from 'zustand/vanilla'
 import type {
   EdgeBoundary,
+  Item,
   ItemShape,
   Opening,
   OpeningHost,
@@ -278,6 +279,8 @@ export interface ItemsSlice {
   setItemFootprint: (
     itemId: string,
     footprint: { x: number; y: number; width: number; depth: number },
+    /** The item as it was when the drag began: the cut of a corner piece is scaled from it. */
+    reference?: Item,
   ) => boolean
   /** Makes the item a rectangle, an ellipse, or a corner piece (an L with a cut of a default size). */
   setItemShape: (itemId: string, kind: ItemShape['kind']) => void

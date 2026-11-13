@@ -85,6 +85,25 @@ describe('repairPlan', () => {
     expect(repaired.plan.openings).toEqual([first])
   })
 
+  it('leaves alone openings of two rooms that meet in a shared wall', () => {
+    // The editor lets two rooms be pushed together; what their openings then do in the
+    // wall they share is for the user to see and sort out, not for a repair to delete.
+    const right = createRectRoom({ x: 4150, y: 0, width: 3000, depth: 3000 })
+    const plan = { ...base, rooms: [room, right] }
+    const door = doorAt(
+      plan,
+      { kind: 'roomEdge', roomId: room.id, pointId: room.points[1].id },
+      1000,
+    )
+    const window = doorAt(
+      plan,
+      { kind: 'roomEdge', roomId: right.id, pointId: right.points[3].id },
+      1200,
+    )
+    const both = { ...plan, openings: [door, window] }
+    expect(repairPlan(both)).toEqual({ plan: both, removed: 0 })
+  })
+
   it('drops openings on edges that are not walls', () => {
     const door = doorAt(base, topEdge, 500)
     const open = {
