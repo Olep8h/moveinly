@@ -266,6 +266,7 @@ function ItemProperties({ item }: { item: Item }) {
         invalidText={m.editor_item_rotation_invalid()}
         onCommit={(degrees) => setItemRotation(item.id, degrees)}
       />
+      <ShapeField item={item} />
       <ColorField itemId={item.id} color={item.color} />
       <div className="-mx-2 flex flex-col">
         <Button
@@ -501,5 +502,87 @@ function StructureProperties({ structure }: { structure: Structure }) {
         onCommit={(degrees) => setStructureRotation(structure.id, degrees)}
       />
     </PanelFrame>
+  )
+}
+
+/** A two- or three-way choice shown as a row of buttons, one of them pressed. */
+function Choice<T extends string>(props: {
+  label: string
+  value: T
+  options: ReadonlyArray<readonly [T, string]>
+  onChange: (value: T) => void
+}) {
+  return (
+    <div role="group" aria-label={props.label} className="flex flex-col gap-1">
+      <span className="text-xs" aria-hidden="true">
+        {props.label}
+      </span>
+      <div
+        className="bg-muted grid gap-0.5 rounded-md p-0.5"
+        style={{
+          gridTemplateColumns: `repeat(${props.options.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {props.options.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={props.value === value}
+            className="aria-pressed:bg-card focus-visible:ring-ring text-muted-foreground aria-pressed:text-foreground truncate rounded-sm px-1 py-1 text-xs outline-none focus-visible:ring-2 aria-pressed:shadow-xs"
+            onClick={() => props.onChange(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** The outline of an item: a rectangle, round, or a corner piece with the size and side of its cut. */
+function ShapeField({ item }: { item: Item }) {
+  const setItemShape = useEditor((state) => state.setItemShape)
+  const setItemCut = useEditor((state) => state.setItemCut)
+  const { shape } = item
+  return (
+    <>
+      <Choice
+        label={m.editor_field_shape()}
+        value={shape.kind}
+        options={[
+          ['rect', m.editor_shape_item_rect()],
+          ['ellipse', m.editor_shape_item_ellipse()],
+          ['l', m.editor_shape_item_l()],
+        ]}
+        onChange={(kind) => setItemShape(item.id, kind)}
+      />
+      {shape.kind === 'l' && (
+        <>
+          <Choice
+            label={m.editor_field_cut_side()}
+            value={shape.cutSide}
+            options={[
+              ['left', m.editor_cut_left()],
+              ['right', m.editor_cut_right()],
+            ]}
+            onChange={(cutSide) => setItemCut(item.id, { cutSide })}
+          />
+          <LengthField
+            label={m.editor_field_cut_width()}
+            testId="item-cut-width"
+            valueMm={shape.cutWidth}
+            invalidText={m.editor_item_cut_invalid()}
+            onCommit={(cutWidth) => setItemCut(item.id, { cutWidth })}
+          />
+          <LengthField
+            label={m.editor_field_cut_depth()}
+            testId="item-cut-depth"
+            valueMm={shape.cutDepth}
+            invalidText={m.editor_item_cut_invalid()}
+            onCommit={(cutDepth) => setItemCut(item.id, { cutDepth })}
+          />
+        </>
+      )}
+    </>
   )
 }

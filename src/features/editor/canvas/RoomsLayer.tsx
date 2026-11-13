@@ -6,6 +6,7 @@ import {
   formatLength,
   inwardSwing,
   footprintOutline,
+  footprintParts,
   itemPolygon,
   mmToPx,
   openingHostLine,
@@ -286,7 +287,11 @@ function ItemShape(props: {
   // The outline is the item's real shape; the box around it is what names and sizes go by.
   const outline = footprintOutline(item)
   const box = boundingBox(itemPolygon(item))
-  const centre = mmToPx(item, viewport)
+  // The name goes on the item itself: for a corner piece that is its back part, not the cut.
+  const centre = mmToPx(
+    item.shape.kind === 'l' ? polygonCentroid(footprintParts(item)[0]) : item,
+    viewport,
+  )
   const stroke = isColliding
     ? canvasTheme.invalid
     : isSelected

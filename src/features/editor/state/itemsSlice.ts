@@ -27,13 +27,23 @@ import type { EditorState, GetState, ItemsSlice, SetState } from './types'
 
 const MAX_ITEM_NAME_LENGTH = 80
 
-/** An L-shaped item must stay larger than the notch cut from it, or it is not a shape any more. */
-function cutFits(item: Pick<Item, 'shape' | 'width' | 'depth'>): boolean {
-  const { shape } = item
-  return (
-    shape.kind !== 'l' ||
-    (shape.cutWidth < item.width && shape.cutDepth < item.depth)
-  )
+/**
+ * An item after a change of size. The cut of an L-shaped item keeps its share of the item,
+ * so a corner sofa made narrower stays a corner sofa, and the cut always fits.
+ */
+function withFittingCut(before: Item, after: Item): Item {
+  const { shape } = after
+  if (shape.kind !== 'l') return after
+  const scaled = (cut: number, from: number, to: number) =>
+    Math.min(to - 1, Math.max(1, Math.round((cut * to) / from)))
+  return {
+    ...after,
+    shape: {
+      ...shape,
+      cutWidth: scaled(shape.cutWidth, before.width, after.width),
+      cutDepth: scaled(shape.cutDepth, before.depth, after.depth),
+    },
+  }
 }
 
 /**
@@ -151,10 +161,11 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         Number.isInteger(next.elevation) &&
         next.elevation >= 0 &&
         // Nothing reaches above the ceiling.
-        next.elevation + next.height <= plan.ceilingHeight &&
-        cutFits(next)
+        next.elevation + next.height <= plan.ceilingHeight
       if (!isValid) return false
-      set({ plan: updateItem(plan, itemId, () => next) })
+      set({
+        plan: updateItem(plan, itemId, () => withFittingCut(item, next)),
+      })
       return true
     },
 
@@ -170,9 +181,6 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
             Number.isInteger(value) &&
             value >= MIN_ITEM_SIZE_MM &&
             value <= MAX_ITEM_SIZE_MM,
-        ) &&
-        plan.items.every(
-          (item) => item.id !== itemId || cutFits({ ...item, width, depth }),
         )
       if (!isValid) return false
       set({
@@ -182,9 +190,46 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
           item.width === width &&
           item.depth === depth
             ? item
-            : { ...item, x, y, width, depth },
+            : withFittingCut(item, { ...item, x, y, width, depth }),
         ),
       })
+      return true
+    },
+
+    setItemShape: (itemId, kind) =>
+      set((state) => ({
+        plan: updateItem(state.plan, itemId, (item) => {
+          if (item.shape.kind === kind) return item
+          if (kind !== 'l') return { ...item, shape: { kind } }
+          // A corner piece starts with a cut of about half the item, in whole centimetres.
+          const half = (size: number) =>
+            Math.min(size - 1, Math.max(1, Math.round(size / 20) * 10))
+          return {
+            ...item,
+            shape: {
+              kind,
+              cutWidth: half(item.width),
+              cutDepth: half(item.depth),
+              cutSide: 'right',
+            },
+          }
+        }),
+      })),
+
+    setItemCut: (itemId, cut) => {
+      const { plan } = get()
+      const item = plan.items.find((candidate) => candidate.id === itemId)
+      if (!item || item.shape.kind !== 'l') return false
+      const shape = { ...item.shape, ...cut }
+      const isValid =
+        Number.isInteger(shape.cutWidth) &&
+        Number.isInteger(shape.cutDepth) &&
+        shape.cutWidth > 0 &&
+        shape.cutDepth > 0 &&
+        shape.cutWidth < item.width &&
+        shape.cutDepth < item.depth
+      if (!isValid) return false
+      set({ plan: updateItem(plan, itemId, () => ({ ...item, shape })) })
       return true
     },
 
