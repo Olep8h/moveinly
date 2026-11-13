@@ -1,0 +1,330 @@
+import { m } from '#/paraglide/messages'
+import type { ItemTemplate } from '../state/editorStore'
+
+/** Message functions take the locale to render in as an option: `label({}, { locale: 'cs' })`. */
+type Label = (
+  inputs?: Record<string, never>,
+  options?: { locale?: 'en' | 'cs' },
+) => string
+
+export type ItemCategory =
+  'living' | 'bedroom' | 'dining' | 'work' | 'bathroom' | 'other'
+
+/**
+ * A piece of furniture the user can add: typical sizes in millimetres, which are then adjusted
+ * to the real thing. Colours are from the item palette (`palette.ts`).
+ */
+export interface CatalogueEntry extends Omit<ItemTemplate, 'name'> {
+  category: ItemCategory
+  label: Label
+}
+
+export const ITEM_CATEGORIES: ReadonlyArray<{
+  id: ItemCategory
+  label: Label
+}> = [
+  { id: 'living', label: m.editor_category_living },
+  { id: 'bedroom', label: m.editor_category_bedroom },
+  { id: 'dining', label: m.editor_category_dining },
+  { id: 'work', label: m.editor_category_work },
+  { id: 'bathroom', label: m.editor_category_bathroom },
+  { id: 'other', label: m.editor_category_other },
+]
+
+export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
+  {
+    kind: 'sofa',
+    category: 'living',
+    label: m.editor_item_sofa,
+    width: 2200,
+    depth: 950,
+    height: 850,
+    color: '#fbc1b8',
+  },
+  {
+    kind: 'sofa_small',
+    category: 'living',
+    label: m.editor_item_sofa_small,
+    width: 1600,
+    depth: 900,
+    height: 850,
+    color: '#fbc1b8',
+  },
+  {
+    kind: 'armchair',
+    category: 'living',
+    label: m.editor_item_armchair,
+    width: 850,
+    depth: 850,
+    height: 900,
+    color: '#fbc1b8',
+  },
+  {
+    kind: 'coffee_table',
+    category: 'living',
+    label: m.editor_item_coffee_table,
+    width: 1100,
+    depth: 600,
+    height: 450,
+    color: '#e0cdbf',
+  },
+  {
+    kind: 'tv_stand',
+    category: 'living',
+    label: m.editor_item_tv_stand,
+    width: 1600,
+    depth: 400,
+    height: 500,
+    color: '#e0cdbf',
+  },
+  {
+    kind: 'bookshelf',
+    category: 'living',
+    label: m.editor_item_bookshelf,
+    width: 800,
+    depth: 300,
+    height: 2000,
+    color: '#f3d691',
+  },
+  {
+    kind: 'rug',
+    category: 'living',
+    label: m.editor_item_rug,
+    width: 2000,
+    depth: 1400,
+    height: 10,
+    color: '#d3d4e8',
+  },
+  {
+    kind: 'bed',
+    category: 'bedroom',
+    label: m.editor_item_bed,
+    width: 1600,
+    depth: 2000,
+    height: 450,
+    color: '#cfe6fa',
+  },
+  {
+    kind: 'bed_single',
+    category: 'bedroom',
+    label: m.editor_item_bed_single,
+    width: 900,
+    depth: 2000,
+    height: 450,
+    color: '#cfe6fa',
+  },
+  {
+    kind: 'crib',
+    category: 'bedroom',
+    label: m.editor_item_crib,
+    width: 700,
+    depth: 1300,
+    height: 900,
+    color: '#cfe6fa',
+  },
+  {
+    kind: 'nightstand',
+    category: 'bedroom',
+    label: m.editor_item_nightstand,
+    width: 450,
+    depth: 400,
+    height: 550,
+    color: '#e0cdbf',
+  },
+  {
+    kind: 'wardrobe',
+    category: 'bedroom',
+    label: m.editor_item_wardrobe,
+    width: 1500,
+    depth: 600,
+    height: 2200,
+    color: '#ffe0a0',
+  },
+  {
+    kind: 'dresser',
+    category: 'bedroom',
+    label: m.editor_item_dresser,
+    width: 1000,
+    depth: 450,
+    height: 850,
+    color: '#f3d691',
+  },
+  {
+    kind: 'table',
+    category: 'dining',
+    label: m.editor_item_table,
+    width: 1400,
+    depth: 800,
+    height: 750,
+    color: '#e0cdbf',
+  },
+  {
+    kind: 'chair',
+    category: 'dining',
+    label: m.editor_item_chair,
+    width: 450,
+    depth: 500,
+    height: 850,
+    color: '#e0cdbf',
+  },
+  {
+    kind: 'counter',
+    category: 'dining',
+    label: m.editor_item_counter,
+    width: 1200,
+    depth: 600,
+    height: 900,
+    color: '#e5e3e0',
+  },
+  {
+    kind: 'fridge',
+    category: 'dining',
+    label: m.editor_item_fridge,
+    width: 600,
+    depth: 650,
+    height: 1850,
+    color: '#e5e3e0',
+  },
+  {
+    kind: 'cooker',
+    category: 'dining',
+    label: m.editor_item_cooker,
+    width: 600,
+    depth: 600,
+    height: 850,
+    color: '#e5e3e0',
+  },
+  {
+    kind: 'dishwasher',
+    category: 'dining',
+    label: m.editor_item_dishwasher,
+    width: 600,
+    depth: 600,
+    height: 850,
+    color: '#e5e3e0',
+  },
+  {
+    kind: 'desk',
+    category: 'work',
+    label: m.editor_item_desk,
+    width: 1400,
+    depth: 700,
+    height: 750,
+    color: '#e0cdbf',
+  },
+  {
+    kind: 'office_chair',
+    category: 'work',
+    label: m.editor_item_office_chair,
+    width: 600,
+    depth: 600,
+    height: 1000,
+    color: '#d3d4e8',
+  },
+  {
+    kind: 'shelf',
+    category: 'work',
+    label: m.editor_item_shelf,
+    width: 800,
+    depth: 400,
+    height: 1800,
+    color: '#f3d691',
+  },
+  {
+    kind: 'bathtub',
+    category: 'bathroom',
+    label: m.editor_item_bathtub,
+    width: 1700,
+    depth: 750,
+    height: 600,
+    color: '#ffffff',
+  },
+  {
+    kind: 'shower',
+    category: 'bathroom',
+    label: m.editor_item_shower,
+    width: 900,
+    depth: 900,
+    height: 2000,
+    color: '#ffffff',
+  },
+  {
+    kind: 'toilet',
+    category: 'bathroom',
+    label: m.editor_item_toilet,
+    width: 400,
+    depth: 650,
+    height: 800,
+    color: '#ffffff',
+  },
+  {
+    kind: 'washbasin',
+    category: 'bathroom',
+    label: m.editor_item_washbasin,
+    width: 600,
+    depth: 450,
+    height: 850,
+    color: '#ffffff',
+  },
+  {
+    kind: 'washing_machine',
+    category: 'bathroom',
+    label: m.editor_item_washing_machine,
+    width: 600,
+    depth: 600,
+    height: 850,
+    color: '#e5e3e0',
+  },
+  {
+    kind: 'plant',
+    category: 'other',
+    label: m.editor_item_plant,
+    width: 400,
+    depth: 400,
+    height: 1200,
+    color: '#e5e3e0',
+  },
+  {
+    kind: 'generic',
+    category: 'other',
+    label: m.editor_item_generic,
+    width: 1000,
+    depth: 600,
+    height: 800,
+    color: '#e5e3e0',
+  },
+]
+
+/** Lower case, without diacritics: "Židle" is found by typing "zidle". */
+function normalise(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim()
+}
+
+/**
+ * Entries whose name contains every word of the query, in the order of the catalogue.
+ * Names are matched in both languages of the app, so "sofa" works in the Czech interface too.
+ * An empty query returns everything.
+ */
+export function searchCatalogue(
+  entries: ReadonlyArray<CatalogueEntry>,
+  query: string,
+): CatalogueEntry[] {
+  const words = normalise(query).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return [...entries]
+  return entries.filter((entry) => {
+    const names = normalise(
+      `${entry.label({}, { locale: 'en' })} ${entry.label({}, { locale: 'cs' })}`,
+    )
+    return words.every((word) => names.includes(word))
+  })
+}
+
+/** What `addItem` needs for an entry: the name is its label in the current language. */
+export function templateOf(entry: CatalogueEntry): ItemTemplate {
+  const { category: _category, label, ...sizes } = entry
+  return { ...sizes, name: label() }
+}

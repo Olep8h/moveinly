@@ -224,8 +224,11 @@ export interface OpeningsSlice {
 export interface ItemsSlice {
   /** Items that overlap a wall or another item, kept up to date with the plan. */
   collidingItemIds: ReadonlySet<string>
-  /** Adds a furniture item in the middle of the view, or beside what already stands there. Returns its id. */
-  addItem: (template: ItemTemplate) => string
+  /**
+   * Adds a furniture item and returns its id. Without `at` it goes to the middle of the view,
+   * or beside what already stands there; with `at` (plan millimetres) exactly there.
+   */
+  addItem: (template: ItemTemplate, at?: Point) => string
   /** Adds a copy of an item next to it. Returns the id of the copy. */
   duplicateItem: (itemId: string) => string | null
   moveItem: (itemId: string, delta: Point) => void

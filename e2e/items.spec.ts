@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
+/** The list of furniture that is on the plan. */
+const placedIn = (page: Page) =>
+  page.getByRole('region', { name: 'Furniture on the plan' })
+
 /** Opens the editor and returns the screen position of the plan origin (the canvas centre); 100 px is 1 m. */
 async function openEditor(page: Page) {
   await page.goto('/editor')
@@ -17,7 +21,7 @@ async function openEditor(page: Page) {
 
 test('adds a furniture item and edits it in the panel', async ({ page }) => {
   await openEditor(page)
-  const furniture = page.getByRole('region', { name: 'Furniture' })
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture.getByRole('button', { name: 'Add: Sofa' }).click()
 
   const panel = page.getByRole('region', { name: 'Item' })
@@ -26,7 +30,7 @@ test('adds a furniture item and edits it in the panel', async ({ page }) => {
   await expect(panel.getByLabel('Depth, cm')).toHaveValue('95')
   await expect(panel.getByLabel('Rotation, °')).toHaveValue('0')
   await expect(
-    furniture.getByRole('button', { name: /Sofa 220 × 95/ }),
+    placedIn(page).getByRole('button', { name: /Sofa 220 × 95/ }),
   ).toHaveAttribute('aria-pressed', 'true')
 
   await panel.getByLabel('Name').fill('Corner sofa')
@@ -34,7 +38,7 @@ test('adds a furniture item and edits it in the panel', async ({ page }) => {
   await panel.getByLabel('Width, cm').fill('260')
   await panel.getByLabel('Width, cm').press('Enter')
   await expect(
-    furniture.getByRole('button', { name: /Corner sofa 260 × 95/ }),
+    placedIn(page).getByRole('button', { name: /Corner sofa 260 × 95/ }),
   ).toBeVisible()
 
   // Taller than the room.
@@ -55,8 +59,8 @@ test('moves, rotates and deletes an item from the keyboard', async ({
   page,
 }) => {
   const editor = await openEditor(page)
-  const furniture = page.getByRole('region', { name: 'Furniture' })
-  await furniture.getByRole('button', { name: 'Add: Bed' }).focus()
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  await furniture.getByRole('button', { name: 'Add: Double bed' }).focus()
   await page.keyboard.press('Enter')
   const panel = page.getByRole('region', { name: 'Item' })
   await expect(panel.getByLabel('Rotation, °')).toHaveValue('0')
@@ -77,13 +81,15 @@ test('moves, rotates and deletes an item from the keyboard', async ({
   await editor.canvas.focus()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
-  await furniture.getByRole('button', { name: /^Bed 160/ }).click()
+  await placedIn(page)
+    .getByRole('button', { name: /^Double bed 160/ })
+    .click()
   await expect(panel).toBeVisible()
 
   await editor.canvas.focus()
   await page.keyboard.press('Delete')
   await expect(panel).toBeHidden()
-  await expect(furniture.getByText('On the plan')).toBeHidden()
+  await expect(placedIn(page)).toBeHidden()
 })
 
 test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
@@ -97,8 +103,8 @@ test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
   })
   await page.mouse.up()
 
-  const furniture = page.getByRole('region', { name: 'Furniture' })
-  await furniture.getByRole('button', { name: 'Add: Table' }).click()
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  await furniture.getByRole('button', { name: 'Add: Dining table' }).click()
   await expect(
     page.getByText(
       'Drag to move, drag a square handle to resize. Q and E rotate.',
@@ -114,7 +120,7 @@ test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
     page.getByText('This item overlaps a wall or another item.'),
   ).toBeVisible()
   await expect(
-    furniture.getByRole('button', { name: /Table overlaps/ }),
+    placedIn(page).getByRole('button', { name: /table overlaps/ }),
   ).toBeVisible()
 
   // Drag it back near the wall: it snaps flush against the inner face and the warning goes.
@@ -123,7 +129,7 @@ test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
   await page.mouse.move(editor.originX - 177, editor.originY, { steps: 8 })
   await page.mouse.up()
   await expect(
-    furniture.getByRole('button', { name: /Table 140 × 80/ }),
+    placedIn(page).getByRole('button', { name: /table 140 × 80/ }),
   ).toBeVisible()
 
   // Turn it with the round handle: drag the handle from behind the table to its right side.
@@ -141,22 +147,22 @@ test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
 
 test('duplicates an item beside the original', async ({ page }) => {
   await openEditor(page)
-  const furniture = page.getByRole('region', { name: 'Furniture' })
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture.getByRole('button', { name: 'Add: Chair' }).click()
   await page
     .getByRole('region', { name: 'Item' })
     .getByRole('button', { name: 'Duplicate' })
     .click()
   await expect(
-    furniture.getByRole('button', { name: /^Chair 45/ }),
+    placedIn(page).getByRole('button', { name: /^Chair 45/ }),
   ).toHaveCount(2)
-  await expect(furniture.getByText('overlaps')).toBeHidden()
+  await expect(placedIn(page).getByText('overlaps')).toBeHidden()
 })
 
 test('resizes an item by its handles and shows the size', async ({ page }) => {
   const editor = await openEditor(page)
-  const furniture = page.getByRole('region', { name: 'Furniture' })
-  await furniture.getByRole('button', { name: 'Add: Table' }).click()
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  await furniture.getByRole('button', { name: 'Add: Dining table' }).click()
   const panel = page.getByRole('region', { name: 'Item' })
   await expect(page.getByTestId('item-size')).toHaveText('140 × 80 cm')
 
@@ -188,7 +194,7 @@ test('resizes an item by its handles and shows the size', async ({ page }) => {
 test('changes the colour of an item from the panel', async ({ page }) => {
   await openEditor(page)
   await page
-    .getByRole('region', { name: 'Furniture' })
+    .getByRole('region', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Add: Sofa' })
     .click()
   const colours = page
@@ -207,7 +213,7 @@ test('changes the colour of an item from the panel', async ({ page }) => {
 
 test('offers the actions for an item in a context menu', async ({ page }) => {
   const editor = await openEditor(page)
-  const furniture = page.getByRole('region', { name: 'Furniture' })
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture.getByRole('button', { name: 'Add: Chair' }).click()
   await page.keyboard.press('Escape')
   const panel = page.getByRole('region', { name: 'Item' })
@@ -227,7 +233,7 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(
-    furniture.getByRole('button', { name: /^Chair 45/ }),
+    placedIn(page).getByRole('button', { name: /^Chair 45/ }),
   ).toHaveCount(2)
 
   // The colour submenu.
@@ -244,7 +250,7 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
   await page.mouse.click(editor.originX, editor.originY, { button: 'right' })
   await menu.getByRole('menuitem', { name: /Delete item/ }).click()
   await expect(
-    furniture.getByRole('button', { name: /^Chair 45/ }),
+    placedIn(page).getByRole('button', { name: /^Chair 45/ }),
   ).toHaveCount(1)
   await page.mouse.click(editor.originX - 300, editor.originY - 200, {
     button: 'right',
@@ -254,11 +260,56 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
 
 test('duplicates with Ctrl+D', async ({ page }) => {
   const editor = await openEditor(page)
-  const furniture = page.getByRole('region', { name: 'Furniture' })
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture.getByRole('button', { name: 'Add: Chair' }).click()
   await expect(editor.canvas).toBeFocused()
   await page.keyboard.press('ControlOrMeta+d')
   await expect(
-    furniture.getByRole('button', { name: /^Chair 45/ }),
+    placedIn(page).getByRole('button', { name: /^Chair 45/ }),
   ).toHaveCount(2)
+})
+
+test('searches the catalogue in both languages and drops an item on the plan', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const search = furniture.getByRole('searchbox', { name: 'Search furniture' })
+
+  await search.fill('zidle')
+  await expect(furniture.getByRole('listitem')).toHaveText([
+    /Chair/,
+    /Office chair/,
+  ])
+  await search.fill('spaceship')
+  await expect(furniture.getByRole('status')).toContainText('Nothing found')
+  await search.fill('wardrobe')
+
+  // Drag the wardrobe onto the plan, two metres right of and one metre above the origin.
+  await furniture
+    .getByRole('button', { name: 'Add: Wardrobe' })
+    .dragTo(editor.canvas, {
+      targetPosition: await (async () => {
+        const box = await editor.canvas.boundingBox()
+        if (!box) throw new Error('canvas has no size')
+        return {
+          x: editor.originX + 200 - box.x,
+          y: editor.originY - 100 - box.y,
+        }
+      })(),
+    })
+  await expect(
+    placedIn(page).getByRole('button', { name: /Wardrobe 150 × 60/ }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  // It is where it was dropped: a click there keeps it selected, a click at the origin does not.
+  await page.mouse.click(editor.originX + 200, editor.originY - 100)
+  await expect(page.getByRole('region', { name: 'Item' })).toBeVisible()
+  await page.mouse.click(editor.originX, editor.originY)
+  await expect(page.getByRole('region', { name: 'Item' })).toBeHidden()
+
+  // The panel folds away and comes back.
+  await furniture.getByRole('button', { name: 'Hide furniture' }).click()
+  await expect(furniture).toBeHidden()
+  await page.getByRole('button', { name: 'Show furniture' }).click()
+  await expect(furniture).toBeVisible()
 })

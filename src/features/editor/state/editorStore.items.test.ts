@@ -48,6 +48,12 @@ describe('items', () => {
     expect(() => parsePlan(store.getState().plan)).not.toThrow()
   })
 
+  it('adds an item where it was dropped', () => {
+    const { store } = storeWithItem()
+    const id = store.getState().addItem(SOFA, { x: 3210.4, y: -1500 })
+    expect(itemOf(store, id)).toMatchObject({ x: 3210, y: -1500 })
+  })
+
   it('puts the next item beside the previous one instead of on top of it', () => {
     const { store, id } = storeWithItem()
     const second = store.getState().addItem(SOFA)

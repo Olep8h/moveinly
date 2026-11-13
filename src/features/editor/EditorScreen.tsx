@@ -1,8 +1,15 @@
 import { ClientOnly, Link } from '@tanstack/react-router'
 import { Suspense, lazy, useEffect } from 'react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { pxToMm } from '#/domain'
 import { m } from '#/paraglide/messages'
+import { EDITOR_CANVAS_ID, focusEditorCanvas } from './canvas/focus'
+import { CATALOGUE, templateOf } from './items/catalogue'
 import { CalibrationPrompt } from './components/CalibrationPrompt'
+import {
+  CATALOGUE_DRAG_TYPE,
+  CataloguePanel,
+} from './components/CataloguePanel'
 import { DimensionOverlay } from './components/DimensionOverlay'
 import { ItemOverlay } from './components/ItemOverlay'
 import { ItemsPanel } from './components/ItemsPanel'
@@ -49,6 +56,7 @@ export function EditorScreen() {
           <WallOverlay />
           <ItemOverlay />
           <Toolbar />
+          <CataloguePanel />
           <CalibrationPrompt />
           <aside
             data-wheel-scroll
@@ -264,9 +272,29 @@ function Workspace({ children }: { children: ReactNode }) {
       className="relative min-h-0 flex-1 overflow-hidden"
       // A plan image can be dropped anywhere on the workspace.
       onDragOver={(event) => {
-        if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+        const { types } = event.dataTransfer
+        if (types.includes('Files') || types.includes(CATALOGUE_DRAG_TYPE))
+          event.preventDefault()
       }}
       onDrop={(event) => {
+        const kind = event.dataTransfer.getData(CATALOGUE_DRAG_TYPE)
+        const entry = CATALOGUE.find((candidate) => candidate.kind === kind)
+        const canvas = document.getElementById(EDITOR_CANVAS_ID)
+        if (entry && canvas) {
+          // Furniture dragged from the catalogue lands where it is dropped.
+          event.preventDefault()
+          const rect = canvas.getBoundingClientRect()
+          const state = store.getState()
+          state.addItem(
+            templateOf(entry),
+            pxToMm(
+              { x: event.clientX - rect.left, y: event.clientY - rect.top },
+              state.viewport,
+            ),
+          )
+          focusEditorCanvas()
+          return
+        }
         const file = event.dataTransfer.files.item(0)
         if (!file) return
         event.preventDefault()

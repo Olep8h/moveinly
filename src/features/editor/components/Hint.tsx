@@ -69,7 +69,7 @@ export function Hint() {
     <p
       role="status"
       hidden={text === null}
-      className="bg-card text-muted-foreground pointer-events-none absolute bottom-4 left-1/2 max-w-[min(36rem,calc(100%-38rem))] -translate-x-1/2 rounded-full border px-4 py-1.5 text-center text-sm shadow-sm"
+      className="bg-card text-muted-foreground pointer-events-none absolute bottom-4 left-1/2 max-w-[min(36rem,calc(100%-38rem))] text-pretty -translate-x-1/2 rounded-full border px-4 py-1.5 text-center text-sm shadow-sm"
     >
       {text}
     </p>

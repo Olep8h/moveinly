@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
+/** The list of furniture that is on the plan. */
+const placedIn = (page: Page) =>
+  page.getByRole('region', { name: 'Furniture on the plan' })
+
 /** Opens the editor and draws a 4 x 3 m room around the plan origin (100 px is 1 m). */
 async function openEditorWithRoom(page: Page) {
   await page.goto('/editor')
@@ -50,7 +54,7 @@ test('undoes and redoes with the keyboard and the toolbar', async ({
 
 test('a whole drag is one step to undo', async ({ page }) => {
   const editor = await openEditorWithRoom(page)
-  const furniture = page.getByRole('region', { name: 'Furniture' })
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture.getByRole('button', { name: 'Add: Chair' }).click()
   const panel = page.getByRole('region', { name: 'Item' })
 
@@ -79,5 +83,5 @@ test('a whole drag is one step to undo', async ({ page }) => {
   // Another step removes the chair itself.
   await page.keyboard.press('ControlOrMeta+z')
   await expect(panel).toBeHidden()
-  await expect(furniture.getByText('On the plan')).toBeHidden()
+  await expect(placedIn(page)).toBeHidden()
 })

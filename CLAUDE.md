@@ -101,7 +101,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - When an edit is refused for a reason the plan does not show, the store sets `notice`; `Hint` shows it until the plan, selection or tool changes.
 - Everything on the plan must be reachable without a pointer: `N` / `Shift+N` walk the selection (`selectNext`), rooms and items also have lists.
 - Items (`src/domain/geometry/items.ts`): overlaps are a warning, not a rule. `collidingItemIds` flags items that overlap a wall or another item (heights are compared; items up to 50 mm tall, such as rugs, never collide with other items).
-  The store keeps the result in `collidingItemIds`. Furniture presets live in `src/features/editor/items/presets.ts`; a real catalogue is M5.
+  The store keeps the result in `collidingItemIds`. The furniture catalogue (`src/features/editor/items/catalogue.ts`) and the colour palette (`palette.ts`) are plain data; search matches names in both locales.
+- Every action on the selection is offered three ways: the properties panel, a shortcut, and the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10).
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`),
   in memory until M6 replaces it with browser storage. Image size in pixels comes from the stored image, not from the document.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
