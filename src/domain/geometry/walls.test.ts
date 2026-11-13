@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { polygonArea, polygonPerimeter } from './polygon'
 import { distance } from './vec'
-import { MITRE_LIMIT, roomOuterOutline, roomWalls } from './walls'
+import {
+  MITRE_LIMIT,
+  RAILING_THICKNESS,
+  roomOuterOutline,
+  roomWalls,
+} from './walls'
 import type { Point } from './vec'
 import type { WallSourcePoint } from './walls'
 
@@ -245,5 +250,40 @@ describe('nearly straight vertex with a thickness change', () => {
       T,
     )
     expect(walls[0].polygon[2]).toEqual(walls[1].polygon[3])
+  })
+})
+
+describe('edge boundaries', () => {
+  const withBoundary = (index: number, boundary: 'railing' | 'none') => ({
+    points: RECT.points.map((point, i) =>
+      i === index ? { ...point, boundary } : point,
+    ),
+  })
+
+  it('reports what stands on each edge', () => {
+    expect(
+      roomWalls(withBoundary(1, 'railing'), T).map((wall) => wall.boundary),
+    ).toEqual(['wall', 'railing', 'wall', 'wall'])
+  })
+
+  it('gives a railing its own thin thickness', () => {
+    const walls = roomWalls(withBoundary(0, 'railing'), T)
+    expect(walls[0].thickness).toBe(RAILING_THICKNESS)
+    // The top edge of the 4 x 3 m room: the railing reaches 50 mm up, the side walls keep 150.
+    expect(walls[0].polygon[2].y).toBe(-RAILING_THICKNESS)
+    expect(walls[1].thickness).toBe(T)
+  })
+
+  it('has nothing on an open edge, and ends the neighbouring walls at it', () => {
+    const walls = roomWalls(withBoundary(0, 'none'), T)
+    expect(walls[0].thickness).toBe(0)
+    expect(walls[0].polygon).toEqual([
+      { x: 0, y: 0 },
+      { x: 4000, y: 0 },
+      { x: 4000, y: 0 },
+      { x: 0, y: 0 },
+    ])
+    // The right wall starts flush with the open edge instead of wrapping the corner.
+    expect(walls[1].polygon[3]).toEqual({ x: 4150, y: 0 })
   })
 })

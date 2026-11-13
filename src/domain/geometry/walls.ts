@@ -18,17 +18,27 @@ import type { Point } from './vec'
  */
 export const MITRE_LIMIT = 4
 
+/** Nominal thickness of a railing (the barrier of a balcony or terrace), unless the edge sets its own. */
+export const RAILING_THICKNESS = 50
+
+/** What stands on a room edge; structurally compatible with `EdgeBoundary` from the plan schema. */
+export type WallBoundary = 'wall' | 'railing' | 'none'
+
 /** A room contour point, structurally compatible with `RoomPoint` from the plan schema. */
 export interface WallSourcePoint extends Point {
   id: string
   /** Thickness of the wall on the edge that starts at this point. */
   wallThickness?: number
+  /** What stands on that edge; a wall when absent. */
+  boundary?: WallBoundary
 }
 
 export interface RoomWall {
   /** Id of the start point of the room edge this wall belongs to. */
   pointId: string
+  /** 0 for an open edge. */
   thickness: number
+  boundary: WallBoundary
   /** [edge start, edge end, outer end, outer start]. The first two lie on the room contour. */
   polygon: Point[]
 }
@@ -94,6 +104,17 @@ function resolveJoin(
   ]
 }
 
+/** How thick the band on an edge is: nothing on an open edge, thin for a railing, the wall otherwise. */
+function edgeThickness(
+  start: WallSourcePoint,
+  defaultThickness: number,
+): number {
+  if (start.boundary === 'none') return 0
+  if (start.boundary === 'railing')
+    return start.wallThickness ?? RAILING_THICKNESS
+  return start.wallThickness ?? defaultThickness
+}
+
 function offsetEdges(
   points: ReadonlyArray<WallSourcePoint>,
   defaultThickness: number,
@@ -104,7 +125,7 @@ function offsetEdges(
   return points.map((start, index) => {
     const end = points[(index + 1) % points.length]
     const direction = normalize(sub(end, start))
-    const thickness = start.wallThickness ?? defaultThickness
+    const thickness = edgeThickness(start, defaultThickness)
     const offset = scale(
       { x: direction.y, y: -direction.x },
       outwardSign * thickness,
@@ -167,12 +188,17 @@ export function roomWalls(
   return edges.map((edge, index) => ({
     pointId: points[index].id,
     thickness: edge.thickness,
-    polygon: [
-      edge.start,
-      edge.end,
-      cleanZero(outerEnds[index]),
-      cleanZero(outerStarts[index]),
-    ],
+    boundary: points[index].boundary ?? 'wall',
+    // An open edge has no band: its neighbours end flush with it, and it takes no corner of theirs.
+    polygon:
+      edge.thickness === 0
+        ? [edge.start, edge.end, edge.end, edge.start]
+        : [
+            edge.start,
+            edge.end,
+            cleanZero(outerEnds[index]),
+            cleanZero(outerStarts[index]),
+          ],
   }))
 }
 

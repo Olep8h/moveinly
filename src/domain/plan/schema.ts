@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const CURRENT_SCHEMA_VERSION = 2
+export const CURRENT_SCHEMA_VERSION = 3
 export const DEFAULT_CEILING_HEIGHT = 2600
 export const DEFAULT_WALL_THICKNESS = 150
 
@@ -30,11 +30,19 @@ export const roomPointSchema = z.strictObject({
   y: coordinate,
   /** Thickness of the wall on the edge that starts at this point. Overrides the plan value. */
   wallThickness: positiveLength.optional(),
+  /**
+   * What stands on the edge that starts at this point; a wall when absent.
+   * "railing" is a thin barrier (a balcony), "none" is an open side, or a side that lies
+   * against another room's wall. Openings are hosted on walls only.
+   */
+  boundary: z.enum(['wall', 'railing', 'none']).optional(),
 })
 
 export const roomSchema = z.strictObject({
   id,
   name: z.string(),
+  /** What the space is. Everything but "room" is outdoor area and is totalled separately. */
+  kind: z.enum(['room', 'balcony', 'loggia', 'terrace']),
   /**
    * Inner contour, closed implicitly. The edge identified by a point id runs from that point
    * to the next one (the last point connects back to the first). Point order is not constrained.
@@ -42,6 +50,47 @@ export const roomSchema = z.strictObject({
   points: z.array(roomPointSchema).min(3),
   /** Overrides the plan value. */
   ceilingHeight: positiveLength.optional(),
+})
+
+const rectShape = z.strictObject({ kind: z.literal('rect') })
+/** Inscribed in the width x depth box: a circle when the two are equal. */
+const ellipseShape = z.strictObject({ kind: z.literal('ellipse') })
+/**
+ * A rectangle with a rectangular notch cut from its front, on the given side
+ * (a corner sofa, an L-shaped desk). The other two corners are these two turned around.
+ */
+const lShape = z.strictObject({
+  kind: z.literal('l'),
+  /** Size of the notch along the width and along the depth of the item. */
+  cutWidth: positiveLength,
+  cutDepth: positiveLength,
+  cutSide: z.enum(['left', 'right']),
+})
+
+/** The outline of a furniture item within its width x depth box. */
+export const itemShapeSchema = z.discriminatedUnion('kind', [
+  rectShape,
+  ellipseShape,
+  lShape,
+])
+
+/**
+ * A part of the building that stands in a room: not furniture, so it is not bought,
+ * not in the catalogue and not moved with the furniture. Placed like an item.
+ */
+export const structureSchema = z.strictObject({
+  id,
+  kind: z.enum(['column']),
+  shape: z.discriminatedUnion('kind', [rectShape, ellipseShape]),
+  /** Centre of the footprint. */
+  x: coordinate,
+  y: coordinate,
+  /** Degrees, clockwise on screen, in [0, 360). */
+  rotation: z.number().min(0).lt(360),
+  width: positiveLength,
+  depth: positiveLength,
+  /** Defaults to the ceiling height. */
+  height: positiveLength.optional(),
 })
 
 /** A free wall or partition, given by its centre line. */
@@ -108,6 +157,7 @@ export const itemSchema = z.strictObject({
   /** Height of the item's bottom above the floor. */
   elevation: nonNegativeLength,
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  shape: itemShapeSchema,
   /** Reserved for Phase 3 (real store products). */
   productId: id.optional(),
 })
@@ -142,6 +192,7 @@ export const planSchema = z
     underlay: underlaySchema.optional(),
     rooms: z.array(roomSchema),
     walls: z.array(wallSchema),
+    structures: z.array(structureSchema),
     openings: z.array(openingSchema),
     items: z.array(itemSchema),
   })
@@ -150,6 +201,25 @@ export const planSchema = z
     checkUniqueIds(plan.walls, ['walls'], ctx)
     checkUniqueIds(plan.openings, ['openings'], ctx)
     checkUniqueIds(plan.items, ['items'], ctx)
+    checkUniqueIds(plan.structures, ['structures'], ctx)
+
+    plan.items.forEach((item, index) => {
+      if (item.shape.kind !== 'l') return
+      // The notch must leave something of the item on both sides of it.
+      const cuts = [
+        ['cutWidth', item.shape.cutWidth, item.width],
+        ['cutDepth', item.shape.cutDepth, item.depth],
+      ] as const
+      for (const [key, cut, size] of cuts) {
+        if (cut >= size) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `The cut must be smaller than the item (${size})`,
+            path: ['items', index, 'shape', key],
+          })
+        }
+      }
+    })
     plan.rooms.forEach((room, index) => {
       checkUniqueIds(room.points, ['rooms', index, 'points'], ctx)
     })
@@ -198,3 +268,7 @@ export type Opening = z.infer<typeof openingSchema>
 export type Door = z.infer<typeof doorSchema>
 export type OpeningHost = z.infer<typeof openingHostSchema>
 export type Item = z.infer<typeof itemSchema>
+export type ItemShape = z.infer<typeof itemShapeSchema>
+export type Structure = z.infer<typeof structureSchema>
+export type RoomKind = Room['kind']
+export type EdgeBoundary = NonNullable<RoomPoint['boundary']>

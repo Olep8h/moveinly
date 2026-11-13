@@ -42,6 +42,7 @@ describe('items', () => {
       y: -500,
       rotation: 0,
       elevation: 0,
+      shape: { kind: 'rect' },
     })
     expect(store.getState().selection).toEqual({ kind: 'item', id })
     expect(store.getState().tool).toBe('select')

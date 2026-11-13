@@ -7,7 +7,15 @@ import {
   DEFAULT_WALL_THICKNESS,
 } from './schema'
 import type { Point } from '../geometry/vec'
-import type { Item, PlanDocument, Room, Wall } from './schema'
+import type {
+  Item,
+  ItemShape,
+  PlanDocument,
+  Room,
+  RoomKind,
+  Structure,
+  Wall,
+} from './schema'
 
 export function createId(): string {
   return crypto.randomUUID()
@@ -21,6 +29,7 @@ export function createEmptyPlan(): PlanDocument {
     wallThickness: DEFAULT_WALL_THICKNESS,
     rooms: [],
     walls: [],
+    structures: [],
     openings: [],
     items: [],
   }
@@ -30,10 +39,12 @@ export function createEmptyPlan(): PlanDocument {
 export function createPolygonRoom(input: {
   points: ReadonlyArray<Point>
   name?: string
+  kind?: RoomKind
 }): Room {
   return {
     id: createId(),
     name: input.name ?? '',
+    kind: input.kind ?? 'room',
     points: input.points.map((point) => ({
       id: createId(),
       ...roundPoint(point),
@@ -87,6 +98,7 @@ export function createItem(input: {
   color: string
   rotation?: number
   elevation?: number
+  shape?: ItemShape
 }): Item {
   return {
     id: createId(),
@@ -99,5 +111,26 @@ export function createItem(input: {
     height: input.height,
     elevation: input.elevation ?? 0,
     color: input.color,
+    shape: input.shape ?? { kind: 'rect' },
+  }
+}
+
+/** A column from the centre of its footprint and its sizes in millimetres; square-cornered unless told otherwise. */
+export function createStructure(input: {
+  x: number
+  y: number
+  width: number
+  depth: number
+  rotation?: number
+  shape?: Structure['shape']
+}): Structure {
+  return {
+    id: createId(),
+    kind: 'column',
+    shape: input.shape ?? { kind: 'rect' },
+    ...roundPoint(input),
+    rotation: normalizeRotation(input.rotation ?? 0),
+    width: input.width,
+    depth: input.depth,
   }
 }
