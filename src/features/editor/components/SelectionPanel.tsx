@@ -5,7 +5,12 @@ import {
   RotateCw,
   Trash2,
 } from 'lucide-react'
-import { formatLength, wallCentreLength } from '#/domain'
+import {
+  formatLength,
+  inwardSwing,
+  openingHostLine,
+  wallCentreLength,
+} from '#/domain'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { m } from '#/paraglide/messages'
@@ -22,7 +27,8 @@ import {
 import { LengthField } from './LengthField'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Item, Opening, Wall } from '#/domain'
+import { ITEM_COLORS } from '../items/palette'
+import type { Door, Item, Opening, Wall } from '#/domain'
 
 /** Exact sizes of the selected wall, door, window or furniture item, with a way to change them from the keyboard. */
 export function SelectionPanel() {
@@ -114,7 +120,6 @@ function WallProperties({ wall }: { wall: Wall }) {
 function OpeningProperties({ opening }: { opening: Opening }) {
   const setOpeningSize = useEditor((state) => state.setOpeningSize)
   const setOpeningOffset = useEditor((state) => state.setOpeningOffset)
-  const flipDoor = useEditor((state) => state.flipDoor)
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
   const heightInvalid = m.editor_opening_height_invalid({
     ceiling: formatLength(ceilingHeight, { unit: 'cm', locale: getLocale() }),
@@ -162,28 +167,7 @@ function OpeningProperties({ opening }: { opening: Opening }) {
         invalidText={m.editor_opening_offset_invalid()}
         onCommit={(offset) => setOpeningOffset(opening.id, offset)}
       />
-      {opening.type === 'door' && (
-        <div className="-mx-2 flex flex-col">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="justify-start"
-            onClick={() => flipDoor(opening.id, 'hinge')}
-          >
-            <FlipHorizontal2 />
-            {m.editor_door_flip_hinge()}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="justify-start"
-            onClick={() => flipDoor(opening.id, 'swing')}
-          >
-            <FlipVertical2 />
-            {m.editor_door_flip_swing()}
-          </Button>
-        </div>
-      )}
+      {opening.type === 'door' && <DoorSwing door={opening} />}
     </PanelFrame>
   )
 }
@@ -241,6 +225,7 @@ function ItemProperties({ item }: { item: Item }) {
         invalidText={m.editor_item_rotation_invalid()}
         onCommit={(degrees) => setItemRotation(item.id, degrees)}
       />
+      <ColorField itemId={item.id} color={item.color} />
       <div className="-mx-2 flex flex-col">
         <Button
           variant="ghost"
@@ -296,6 +281,112 @@ function NameField({ itemId, name }: { itemId: string; name: string }) {
           if (event.key === 'Enter') renameItem(itemId, text)
         }}
       />
+    </div>
+  )
+}
+
+/**
+ * Which way a door opens. In a room wall that is "into the room" or "outwards"; a free wall
+ * has no inside, so there the side is only flipped. The hinge side is flipped in both cases.
+ */
+function DoorSwing({ door }: { door: Door }) {
+  const flipDoor = useEditor((state) => state.flipDoor)
+  const opensInward = useEditor((state) => {
+    if (door.host.kind !== 'roomEdge') return null
+    const line = openingHostLine(state.plan, door.host)
+    return line ? door.swing === inwardSwing(line) : null
+  })
+
+  return (
+    <>
+      {opensInward !== null && (
+        <div
+          role="group"
+          aria-label={m.editor_door_opens()}
+          className="flex flex-col gap-1"
+        >
+          <span className="text-xs" aria-hidden="true">
+            {m.editor_door_opens()}
+          </span>
+          <div className="bg-muted grid grid-cols-2 gap-0.5 rounded-md p-0.5">
+            {[
+              { isInward: true, label: m.editor_door_opens_in() },
+              { isInward: false, label: m.editor_door_opens_out() },
+            ].map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={opensInward === option.isInward}
+                aria-keyshortcuts="F"
+                className="aria-pressed:bg-card focus-visible:ring-ring text-muted-foreground aria-pressed:text-foreground rounded-sm px-1.5 py-1 text-xs outline-none focus-visible:ring-2 aria-pressed:shadow-xs"
+                onClick={() => {
+                  if (opensInward !== option.isInward)
+                    flipDoor(door.id, 'swing')
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="-mx-2 flex flex-col">
+        {opensInward === null && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="justify-start"
+            aria-keyshortcuts="F"
+            title={`${m.editor_door_flip_swing()} (F)`}
+            onClick={() => flipDoor(door.id, 'swing')}
+          >
+            <FlipVertical2 />
+            {m.editor_door_flip_swing()}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="justify-start"
+          aria-keyshortcuts="H"
+          title={`${m.editor_door_flip_hinge()} (H)`}
+          onClick={() => flipDoor(door.id, 'hinge')}
+        >
+          <FlipHorizontal2 />
+          {m.editor_door_flip_hinge()}
+        </Button>
+      </div>
+    </>
+  )
+}
+
+/** The colour of an item, picked from the fixed palette. */
+function ColorField({ itemId, color }: { itemId: string; color: string }) {
+  const setItemColor = useEditor((state) => state.setItemColor)
+  return (
+    <div
+      role="group"
+      aria-label={m.editor_item_color()}
+      className="flex flex-col gap-1.5"
+    >
+      <span className="text-xs" aria-hidden="true">
+        {m.editor_item_color()}
+      </span>
+      <div className="flex flex-wrap gap-1.5">
+        {ITEM_COLORS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            data-testid="item-color"
+            aria-label={option.label()}
+            title={option.label()}
+            aria-pressed={option.value === color}
+            className="aria-pressed:ring-primary focus-visible:ring-ring size-5 rounded-full border outline-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-offset-1"
+            style={{ backgroundColor: option.value }}
+            onClick={() => setItemColor(itemId, option.value)}
+          />
+        ))}
+      </div>
     </div>
   )
 }

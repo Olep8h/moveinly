@@ -1,17 +1,65 @@
 import { useRef } from 'react'
 import { RotateCw } from 'lucide-react'
-import { mmToPx, normalizeRotation } from '#/domain'
+import {
+  boundingBox,
+  formatLength,
+  itemPolygon,
+  mmToPx,
+  normalizeRotation,
+  pxToMm,
+  resizeFootprint,
+  vec,
+} from '#/domain'
 import { m } from '#/paraglide/messages'
+import { getLocale } from '#/paraglide/runtime'
+import { snapInPlan } from '../canvas/snapping'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
-import { ITEM_ROTATION_STEP_DEG } from '../state/editorStore'
+import {
+  ITEM_ROTATION_STEP_DEG,
+  MAX_ITEM_SIZE_MM,
+  MIN_ITEM_SIZE_MM,
+} from '../state/editorStore'
 import { DragHandle } from './DragHandle'
+import type { Item, Point, ResizeHandle } from '#/domain'
 
 /** How far behind the back of the item its rotate handle floats, in pixels. */
 const HANDLE_GAP_PX = 22
+/** A side shorter than this on screen has no handle in its middle: the corner handles would crowd it. */
+const MIN_SIDE_FOR_HANDLE_PX = 44
+/** Sizes set by dragging are whole centimetres, unless snapping is off. */
+const RESIZE_STEP_MM = 10
+/** Arrow keys on a resize handle change the size by a centimetre, or ten with Shift. */
+const NUDGE_MM = 10
+
+/** The eight places an item can be resized from, in its own axes (x along the width, y from back to front). */
+const RESIZE_HANDLES: ReadonlyArray<ResizeHandle & { label: () => string }> = [
+  { x: -1, y: -1, label: m.editor_side_back_left },
+  { x: 0, y: -1, label: m.editor_side_back },
+  { x: 1, y: -1, label: m.editor_side_back_right },
+  { x: 1, y: 0, label: m.editor_side_right },
+  { x: 1, y: 1, label: m.editor_side_front_right },
+  { x: 0, y: 1, label: m.editor_side_front },
+  { x: -1, y: 1, label: m.editor_side_front_left },
+  { x: -1, y: 0, label: m.editor_side_left },
+]
+
+/** Where a resize handle of an item is on the plan. */
+function handlePoint(item: Item, handle: ResizeHandle): Point {
+  const angle = (item.rotation * Math.PI) / 180
+  const local = {
+    x: (handle.x * item.width) / 2,
+    y: (handle.y * item.depth) / 2,
+  }
+  return {
+    x: item.x + local.x * Math.cos(angle) - local.y * Math.sin(angle),
+    y: item.y + local.x * Math.sin(angle) + local.y * Math.cos(angle),
+  }
+}
 
 /**
- * The rotate handle of the selected furniture item, laid over the canvas behind the item's back:
- * drag it around the item, or focus it and use the left and right arrow keys.
+ * Handles of the selected furniture item, laid over the canvas: a round one behind its back
+ * turns it, square ones on its sides and corners resize it. Each can be dragged, or focused
+ * and moved with the arrow keys. The current size is shown under the item.
  */
 export function ItemOverlay() {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -26,17 +74,102 @@ export function ItemOverlay() {
 
   if (!item) return null
   const itemId = item.id
+  const locale = getLocale()
   const centre = mmToPx(item, viewport)
   const angle = (item.rotation * Math.PI) / 180
   // Unturned, the back of an item faces the top of the screen.
   const back = { x: Math.sin(angle), y: -Math.cos(angle) }
   const reach = (item.depth / 2) * viewport.scale + HANDLE_GAP_PX
+  const box = boundingBox(itemPolygon(item))
+  const bottom = box ? mmToPx({ x: item.x, y: box.maxY }, viewport) : centre
+  const size = [item.width, item.depth]
+    .map((mm) => formatLength(mm, { unit: 'cm', locale }))
+    .join(' × ')
+
+  const currentItem = () =>
+    store.getState().plan.items.find((entry) => entry.id === itemId)
+
+  /** Resizes the item so that the handle follows a plan point. */
+  const resizeTo = (handle: ResizeHandle, point: Point, step: number) => {
+    const current = currentItem()
+    if (!current) return
+    store.getState().setItemFootprint(
+      itemId,
+      resizeFootprint(current, handle, point, {
+        min: MIN_ITEM_SIZE_MM,
+        max: MAX_ITEM_SIZE_MM,
+        step,
+      }),
+    )
+  }
 
   return (
     <div
       ref={rootRef}
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
+      <output
+        data-testid="item-size"
+        className="bg-card text-primary absolute -translate-x-1/2 rounded-sm border px-1.5 py-0.5 text-xs leading-none font-medium whitespace-nowrap tabular-nums"
+        style={{ left: bottom.x, top: bottom.y + 10 }}
+      >
+        {size} cm
+      </output>
+
+      {RESIZE_HANDLES.filter((handle) => {
+        // A side handle needs room between the two corner handles.
+        const sidePx =
+          (handle.x === 0
+            ? item.width
+            : handle.y === 0
+              ? item.depth
+              : Infinity) * viewport.scale
+        return sidePx >= MIN_SIDE_FOR_HANDLE_PX
+      }).map((handle) => {
+        const px = mmToPx(handlePoint(item, handle), viewport)
+        return (
+          <DragHandle
+            key={`${handle.x}/${handle.y}`}
+            x={px.x}
+            y={px.y}
+            testId="item-resize-handle"
+            label={m.editor_item_resize_handle({ side: handle.label() })}
+            overlayRef={rootRef}
+            className="size-2.5! cursor-pointer rounded-[2px]!"
+            onDrag={(overlayPoint, snapOff) => {
+              const state = store.getState()
+              const current = currentItem()
+              if (!current) return
+              const point = pxToMm(overlayPoint, state.viewport)
+              // An item standing square to the plan can have its side snapped to walls,
+              // other furniture and the grid, like everything else that is dragged.
+              const isSquare = current.rotation % 90 === 0
+              if (isSquare && !snapOff) {
+                const offset = snapInPlan(state.plan, state.viewport, [point], {
+                  excludeItemId: itemId,
+                })
+                resizeTo(handle, vec.add(point, offset), 1)
+              } else {
+                resizeTo(handle, point, snapOff ? 1 : RESIZE_STEP_MM)
+              }
+            }}
+            onNudge={(dx, dy, isBig) => {
+              const current = currentItem()
+              if (!current) return
+              const step = NUDGE_MM * (isBig ? 10 : 1)
+              resizeTo(
+                handle,
+                vec.add(handlePoint(current, handle), {
+                  x: dx * step,
+                  y: dy * step,
+                }),
+                1,
+              )
+            }}
+          />
+        )
+      })}
+
       <DragHandle
         x={centre.x + back.x * reach}
         y={centre.y + back.y * reach}
@@ -46,7 +179,7 @@ export function ItemOverlay() {
         className="size-5! cursor-grab active:cursor-grabbing"
         onDrag={(overlayPoint, snapOff) => {
           const state = store.getState()
-          const current = state.plan.items.find((entry) => entry.id === itemId)
+          const current = currentItem()
           if (!current) return
           const origin = mmToPx(current, state.viewport)
           const dx = overlayPoint.x - origin.x

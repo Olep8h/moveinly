@@ -48,6 +48,53 @@ export function itemPolygon(item: Footprint): Point[] {
   }))
 }
 
+/** Which side or corner of a footprint is being dragged: -1, 0 or 1 along its width (x) and its depth (y). */
+export interface ResizeHandle {
+  x: -1 | 0 | 1
+  y: -1 | 0 | 1
+}
+
+/**
+ * The footprint after dragging one of its sides or corners to a plan point.
+ * The opposite side (or corner) stays where it is, so the centre moves by half the change.
+ * Sizes are rounded to `step` and kept between `min` and `max`; the centre is rounded to millimetres.
+ */
+export function resizeFootprint(
+  item: Footprint,
+  handle: ResizeHandle,
+  point: Point,
+  options: { min: number; max: number; step: number },
+): Pick<Footprint, 'x' | 'y' | 'width' | 'depth'> {
+  const angle = (item.rotation * Math.PI) / 180
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  // The pointer in the item's own axes: x along its width, y along its depth.
+  const offset = sub(point, item)
+  const local = {
+    x: offset.x * cos + offset.y * sin,
+    y: -offset.x * sin + offset.y * cos,
+  }
+
+  /** New size and centre shift along one axis. */
+  const along = (side: -1 | 0 | 1, size: number, pointer: number) => {
+    if (side === 0) return { size, shift: 0 }
+    const fixed = (-side * size) / 2
+    const wanted = (pointer - fixed) * side
+    const stepped = Math.round(wanted / options.step) * options.step
+    const next = Math.min(options.max, Math.max(options.min, stepped))
+    return { size: next, shift: (side * (next - size)) / 2 }
+  }
+  const width = along(handle.x, item.width, local.x)
+  const depth = along(handle.y, item.depth, local.y)
+
+  return {
+    x: Math.round(item.x + width.shift * cos - depth.shift * sin) + 0,
+    y: Math.round(item.y + width.shift * sin + depth.shift * cos) + 0,
+    width: width.size,
+    depth: depth.size,
+  }
+}
+
 /** The extent of a polygon along an axis. */
 function project(points: ReadonlyArray<Point>, axis: Point): [number, number] {
   let min = Infinity
