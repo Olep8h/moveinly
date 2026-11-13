@@ -37,6 +37,7 @@ import {
 import { pickGridSteps } from '../canvas/grid'
 import { rectFromCorners } from '../canvas/roomView'
 import { createMemoryImageStore } from '../underlay/imageStore'
+import { createHistory } from './history'
 import type {
   Item,
   Opening,
@@ -209,6 +210,19 @@ export interface EditorState {
   setUnderlayWidth: (widthMm: number) => boolean
   /** The browser could not draw the image: drop it and say so. */
   markUnderlayUnreadable: () => Promise<void>
+
+  /** True when there is a change to take back, or one to bring back. */
+  canUndo: boolean
+  canRedo: boolean
+  /**
+   * Takes back the last change to rooms, walls, openings and furniture.
+   * The plan image is not part of the history: it is set up once, and its file is not kept after removal.
+   */
+  undo: () => void
+  redo: () => void
+  /** Everything changed until `endHistoryGroup` is one undo step: a drag, a held arrow key. */
+  beginHistoryGroup: () => void
+  endHistoryGroup: () => void
   setPanKeyHeld: (held: boolean) => void
   tool: Tool
   selection: Selection | null
@@ -446,6 +460,21 @@ function withPlacedItem(plan: PlanDocument, item: Item): PlanDocument {
   return { ...plan, items: [...plan.items, item] }
 }
 
+/** True when two plans are the same apart from the plan image, which is not part of the undo history. */
+function differOnlyInUnderlay(a: PlanDocument, b: PlanDocument): boolean {
+  // Entry by entry: an action that rebuilt a list without changing it is not a step to undo.
+  const sameEntries = <T>(x: ReadonlyArray<T>, y: ReadonlyArray<T>) =>
+    x === y || (x.length === y.length && x.every((entry, i) => entry === y[i]))
+  return (
+    sameEntries(a.rooms, b.rooms) &&
+    sameEntries(a.walls, b.walls) &&
+    sameEntries(a.openings, b.openings) &&
+    sameEntries(a.items, b.items) &&
+    a.ceilingHeight === b.ceilingHeight &&
+    a.wallThickness === b.wallThickness
+  )
+}
+
 function sameIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   return a.size === b.size && [...a].every((id) => b.has(id))
 }
@@ -503,6 +532,9 @@ export function createEditorStore(
   const images = options.images ?? createMemoryImageStore()
   /** Bumped by every add and remove, so a slow add can tell it has been overtaken. */
   let underlayRequest = 0
+  const history = createHistory<PlanDocument>()
+  /** Set while undo or redo puts a plan back, so that the step is not recorded as a new change. */
+  let isRestoring = false
 
   const store = createStore<EditorState>()((set, get) => {
     /** Applies a change to the plan image, if there is one. */
@@ -514,10 +546,44 @@ export function createEditorStore(
           : state
       })
 
+    /** Puts back a plan from the history. The plan image stays as it is now. */
+    const restore = (snapshot: PlanDocument | undefined) => {
+      if (snapshot === undefined) return
+      isRestoring = true
+      try {
+        set((state) => {
+          const { underlay: _then, ...rest } = snapshot
+          const plan: PlanDocument = state.plan.underlay
+            ? { ...rest, underlay: state.plan.underlay }
+            : rest
+          return {
+            plan,
+            ...keptSelection(plan, state.selection),
+            draftRect: null,
+            draftPolygon: null,
+            draftWall: null,
+            draftOpening: null,
+            notice: null,
+            canUndo: history.canUndo,
+            canRedo: history.canRedo,
+          }
+        })
+      } finally {
+        isRestoring = false
+      }
+    }
+
     return {
       underlayImage: null,
       underlayError: null,
       calibration: null,
+
+      canUndo: false,
+      canRedo: false,
+      undo: () => restore(history.undo(get().plan)),
+      redo: () => restore(history.redo(get().plan)),
+      beginHistoryGroup: () => history.beginGroup(),
+      endHistoryGroup: () => history.endGroup(),
 
       addUnderlayFile: async (file) => {
         const request = ++underlayRequest
@@ -1468,6 +1534,11 @@ export function createEditorStore(
   // Whatever changed the plan, the list of items that are in the way follows it.
   store.subscribe((state, previous) => {
     if (state.plan === previous.plan) return
+    if (!isRestoring && !differOnlyInUnderlay(state.plan, previous.plan)) {
+      history.record(previous.plan)
+      if (!state.canUndo || state.canRedo)
+        store.setState({ canUndo: true, canRedo: false })
+    }
     const colliding = collidingItemIds(state.plan)
     if (!sameIds(colliding, state.collidingItemIds))
       store.setState({ collidingItemIds: colliding })

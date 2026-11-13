@@ -111,5 +111,8 @@
   "editor_hint_item_colliding": "Tento předmět zasahuje do stěny nebo jiného předmětu.",
   "editor_notice_opening_in_the_way": "Roh nelze vložit doprostřed dveří nebo okna. Nejprve otvor posuňte.",
   "editor_notice_corner_has_opening": "Tento roh nelze odebrat, dokud jsou ve stěně u něj dveře nebo okno.",
-  "editor_notice_no_room_for_opening": "V nejbližší stěně na to není místo. Posuňte pohled k jiné stěně, nebo místo uvolněte."
+  "editor_notice_no_room_for_opening": "V nejbližší stěně na to není místo. Posuňte pohled k jiné stěně, nebo místo uvolněte.",
+  "editor_undo": "Zpět",
+  "editor_redo": "Znovu",
+  "editor_history_label": "Historie"
 }

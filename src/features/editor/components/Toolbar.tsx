@@ -4,8 +4,10 @@ import {
   Grid2x2,
   MousePointer2,
   Pentagon,
+  Redo2,
   Square,
   Trash2,
+  Undo2,
 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
@@ -58,6 +60,10 @@ export function Toolbar() {
   const setTool = useEditor((state) => state.setTool)
   const selectionKind = useEditor(deletableKind)
   const deleteSelection = useEditor((state) => state.deleteSelection)
+  const canUndo = useEditor((state) => state.canUndo)
+  const canRedo = useEditor((state) => state.canRedo)
+  const undo = useEditor((state) => state.undo)
+  const redo = useEditor((state) => state.redo)
 
   return (
     <div
@@ -83,6 +89,35 @@ export function Toolbar() {
           {label()}
         </Button>
       ))}
+      <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
+      <div role="group" aria-label={m.editor_history_label()} className="flex">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={m.editor_undo()}
+          aria-keyshortcuts="Control+Z Meta+Z"
+          title={`${m.editor_undo()} (Ctrl+Z)`}
+          // aria-disabled keeps the button focusable: disabling it would drop the keyboard focus
+          // the moment the last step is undone.
+          aria-disabled={!canUndo}
+          className="aria-disabled:opacity-40"
+          onClick={undo}
+        >
+          <Undo2 />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={m.editor_redo()}
+          aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
+          title={`${m.editor_redo()} (Ctrl+Shift+Z)`}
+          aria-disabled={!canRedo}
+          className="aria-disabled:opacity-40"
+          onClick={redo}
+        >
+          <Redo2 />
+        </Button>
+      </div>
       {selectionKind && (
         <>
           <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />

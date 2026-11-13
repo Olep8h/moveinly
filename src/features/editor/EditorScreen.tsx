@@ -93,14 +93,39 @@ function Workspace({ children }: { children: ReactNode }) {
   const store = useEditorStore()
 
   useEffect(() => {
+    // A drag, or a key held down, is one step to undo however many changes it makes.
+    // The group opens on the first movement of a press, after any field has applied its value on blur.
+    let isDragGroupOpen = false
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.buttons === 0 || isDragGroupOpen) return
+      isDragGroupOpen = true
+      store.getState().beginHistoryGroup()
+    }
+    const endHistoryGroup = () => {
+      isDragGroupOpen = false
+      store.getState().endHistoryGroup()
+    }
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.repeat) return
+      store.getState().endHistoryGroup()
+      store.getState().beginHistoryGroup()
+    }
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey
-      )
+      if (event.defaultPrevented) return
+      if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+        // In a text field these keys undo typing, as everywhere.
+        if (isTyping(event.target)) return
+        const key = event.key.toLowerCase()
+        const state = store.getState()
+        if (key === 'z' && event.shiftKey) state.redo()
+        else if (key === 'z') state.undo()
+        else if (key === 'y' && !event.shiftKey) state.redo()
+        else return
+        event.preventDefault()
         return
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return
       if (isTyping(event.target)) return
       const state = store.getState()
 
@@ -193,12 +218,24 @@ function Workspace({ children }: { children: ReactNode }) {
     window.addEventListener('dragover', blockFileNavigation)
     window.addEventListener('drop', blockFileNavigation)
 
+    document.addEventListener('pointermove', onPointerMove, true)
+    document.addEventListener('pointerup', endHistoryGroup, true)
+    document.addEventListener('pointercancel', endHistoryGroup, true)
+    document.addEventListener('keydown', onKeyDownCapture, true)
+    document.addEventListener('keyup', endHistoryGroup, true)
+    window.addEventListener('blur', endHistoryGroup)
     document.addEventListener('keydown', onKeyDown)
     document.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', releasePanKey)
     return () => {
       window.removeEventListener('dragover', blockFileNavigation)
       window.removeEventListener('drop', blockFileNavigation)
+      document.removeEventListener('pointermove', onPointerMove, true)
+      document.removeEventListener('pointerup', endHistoryGroup, true)
+      document.removeEventListener('pointercancel', endHistoryGroup, true)
+      document.removeEventListener('keydown', onKeyDownCapture, true)
+      document.removeEventListener('keyup', endHistoryGroup, true)
+      window.removeEventListener('blur', endHistoryGroup)
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', releasePanKey)
