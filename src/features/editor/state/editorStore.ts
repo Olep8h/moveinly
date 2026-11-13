@@ -1,7 +1,12 @@
 import { createStore } from 'zustand/vanilla'
 import {
   createEmptyPlan,
+  createId,
+  createPolygonRoom,
   createRectRoom,
+  isSimplePolygon,
+  pointsEqual,
+  roundPoint,
   setEdgeLength,
   translatePoints,
   zoomAt,
@@ -12,15 +17,27 @@ import type { PlanDocument, Point, Room, Viewport } from '#/domain'
 /** Initial zoom: 1 m of the plan takes 100 px. */
 export const DEFAULT_SCALE = 0.1
 
-/** A room cannot be drawn or resized below this side length. */
+/** A rectangle drawn with the Room tool needs sides at least this long (anything less is a stray click). */
 export const MIN_ROOM_SIDE_MM = 200
+/** Range for a wall length typed by the user: from a 1 cm jog to 100 m. */
+export const MIN_EDGE_LENGTH_MM = 10
+export const MAX_EDGE_LENGTH_MM = 100_000
 
-export type Tool = 'select' | 'rect'
+export type Tool = 'select' | 'rect' | 'polygon'
 
 /** A rectangle being drawn, as two opposite corners in plan millimetres. */
 export interface DraftRect {
   a: Point
   b: Point
+}
+
+/** A room being drawn corner by corner, in plan millimetres. */
+export interface DraftPolygon {
+  points: Point[]
+  /** Where the next corner would go; null until the pointer moves. */
+  cursor: Point | null
+  /** Set when finishing was refused because the walls would cross. */
+  isInvalid: boolean
 }
 
 export interface CanvasSize {
@@ -33,19 +50,40 @@ export interface EditorState {
   viewport: Viewport
   /** Size of the canvas element in pixels; null until it has been laid out. */
   canvasSize: CanvasSize | null
+  /** How many rooms have been created so far; used to number new ones without repeats. */
+  roomsCreated: number
+  /** Space is held: dragging pans whatever the tool. */
+  isPanKeyHeld: boolean
+  setPanKeyHeld: (held: boolean) => void
   tool: Tool
   selectedRoomId: string | null
   draftRect: DraftRect | null
+  draftPolygon: DraftPolygon | null
 
   setTool: (tool: Tool) => void
   setDraftRect: (draft: DraftRect | null) => void
+  addDraftPolygonPoint: (point: Point) => void
+  setDraftPolygonCursor: (point: Point) => void
+  removeLastDraftPolygonPoint: () => void
+  /** Turns the polygon draft into a room. Returns its id, or null when the draft is not a valid room yet. */
+  finishDraftPolygon: (name: string) => string | null
+  /** Drops whatever is being drawn. */
+  clearDraft: () => void
   /** Adds a room from two opposite corners. Returns its id, or null when it is too small. */
   addRectRoom: (a: Point, b: Point, name: string) => string | null
   selectRoom: (roomId: string | null) => void
   moveRoom: (roomId: string, delta: Point) => void
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
-  setRoomEdgeLength: (roomId: string, pointId: string, lengthMm: number) => void
+  setRoomEdgeLength: (
+    roomId: string,
+    pointId: string,
+    lengthMm: number,
+  ) => boolean
+  moveRoomPoint: (roomId: string, pointId: string, position: Point) => void
+  /** Adds a corner in the middle of the edge that starts at `pointId`. Returns the new point id. */
+  insertRoomPoint: (roomId: string, pointId: string) => string | null
+  removeRoomPoint: (roomId: string, pointId: string) => void
 
   setCanvasSize: (size: CanvasSize) => void
   /** Moves the view by a distance in screen pixels. */
@@ -86,17 +124,96 @@ function updateRoom(
   }
 }
 
+/**
+ * Replaces the points of a room, unless the new contour is not a valid room
+ * (walls crossing, no area), in which case the room is returned unchanged.
+ */
+function withPoints(room: Room, points: Room['points']): Room {
+  return isSimplePolygon(points) ? { ...room, points } : room
+}
+
 /** One store per open editor, so nothing is shared between server requests or editor instances. */
 export function createEditorStore() {
   return createStore<EditorState>()((set, get) => ({
     plan: createEmptyPlan(),
     viewport: defaultViewport(null),
     canvasSize: null,
+    roomsCreated: 0,
+    isPanKeyHeld: false,
+
+    setPanKeyHeld: (isPanKeyHeld) => set({ isPanKeyHeld }),
     tool: 'select',
     selectedRoomId: null,
     draftRect: null,
+    draftPolygon: null,
 
-    setTool: (tool) => set({ tool, draftRect: null }),
+    setTool: (tool) =>
+      set((state) => {
+        // Choosing the active tool again must not throw away what is being drawn.
+        if (tool === state.tool) return state
+        return {
+          tool,
+          draftRect: null,
+          draftPolygon: null,
+          // A drawing tool starts from a clean canvas: no handles of a selected room in the way.
+          selectedRoomId: tool === 'select' ? state.selectedRoomId : null,
+        }
+      }),
+
+    clearDraft: () => set({ draftRect: null, draftPolygon: null }),
+
+    addDraftPolygonPoint: (point) =>
+      set((state) => {
+        const next = roundPoint(point)
+        const points = state.draftPolygon?.points ?? []
+        // A corner cannot sit on another one (a double click, or a click on the first corner too early).
+        if (points.some((existing) => pointsEqual(existing, next))) return state
+        return {
+          draftPolygon: {
+            points: [...points, next],
+            cursor: next,
+            isInvalid: false,
+          },
+        }
+      }),
+
+    setDraftPolygonCursor: (point) =>
+      set((state) =>
+        state.draftPolygon
+          ? { draftPolygon: { ...state.draftPolygon, cursor: point } }
+          : state,
+      ),
+
+    removeLastDraftPolygonPoint: () =>
+      set((state) => {
+        if (!state.draftPolygon) return state
+        const points = state.draftPolygon.points.slice(0, -1)
+        return {
+          draftPolygon:
+            points.length === 0
+              ? null
+              : { ...state.draftPolygon, points, isInvalid: false },
+        }
+      }),
+
+    finishDraftPolygon: (name) => {
+      const draft = get().draftPolygon
+      if (!draft || draft.points.length < 3) return null
+      if (!isSimplePolygon(draft.points)) {
+        set({ draftPolygon: { ...draft, isInvalid: true } })
+        return null
+      }
+
+      const room = createPolygonRoom({ points: draft.points, name })
+      set((state) => ({
+        plan: { ...state.plan, rooms: [...state.plan.rooms, room] },
+        selectedRoomId: room.id,
+        roomsCreated: state.roomsCreated + 1,
+        tool: 'select',
+        draftPolygon: null,
+      }))
+      return room.id
+    },
 
     setDraftRect: (draftRect) => set({ draftRect }),
 
@@ -109,6 +226,7 @@ export function createEditorStore() {
       set((state) => ({
         plan: { ...state.plan, rooms: [...state.plan.rooms, room] },
         selectedRoomId: room.id,
+        roomsCreated: state.roomsCreated + 1,
         tool: 'select',
         draftRect: null,
       }))
@@ -150,20 +268,98 @@ export function createEditorStore() {
           state.selectedRoomId === roomId ? null : state.selectedRoomId,
       })),
 
-    setRoomEdgeLength: (roomId, pointId, lengthMm) =>
+    setRoomEdgeLength: (roomId, pointId, lengthMm) => {
+      if (!(lengthMm >= MIN_EDGE_LENGTH_MM && lengthMm <= MAX_EDGE_LENGTH_MM))
+        return false
+      const { plan } = get()
+      const room = plan.rooms.find((candidate) => candidate.id === roomId)
+      const edgeIndex =
+        room?.points.findIndex((point) => point.id === pointId) ?? -1
+      if (!room || edgeIndex === -1) return false
+
+      const points = setEdgeLength(room.points, edgeIndex, lengthMm)
+      const isUnchanged = points.every((point, index) =>
+        pointsEqual(point, room.points[index]),
+      )
+      if (isUnchanged) return true
+      // The new length must leave a valid room (it can make walls cross on a shaped room).
+      if (!isSimplePolygon(points)) return false
+
+      set({
+        plan: updateRoom(plan, roomId, (current) => ({ ...current, points })),
+      })
+      return true
+    },
+
+    moveRoomPoint: (roomId, pointId, position) =>
       set((state) => {
-        if (!(lengthMm >= MIN_ROOM_SIDE_MM)) return state
+        const target = roundPoint(position)
         const plan = updateRoom(state.plan, roomId, (room) => {
-          const edgeIndex = room.points.findIndex(
-            (point) => point.id === pointId,
+          const point = room.points.find(
+            (candidate) => candidate.id === pointId,
           )
-          if (edgeIndex === -1) return room
-          return {
-            ...room,
-            points: setEdgeLength(room.points, edgeIndex, lengthMm),
-          }
+          if (!point || pointsEqual(point, target)) return room
+          return withPoints(
+            room,
+            room.points.map((candidate) =>
+              candidate === point ? { ...candidate, ...target } : candidate,
+            ),
+          )
         })
         return plan === state.plan ? state : { plan }
+      }),
+
+    insertRoomPoint: (roomId, pointId) => {
+      const room = get().plan.rooms.find((candidate) => candidate.id === roomId)
+      const index =
+        room?.points.findIndex((point) => point.id === pointId) ?? -1
+      if (!room || index === -1) return null
+
+      const start = room.points[index]
+      const end = room.points[(index + 1) % room.points.length]
+      const middle = roundPoint({
+        x: (start.x + end.x) / 2,
+        y: (start.y + end.y) / 2,
+      })
+      const inserted = { id: createId(), ...middle }
+      set((state) => ({
+        plan: updateRoom(state.plan, roomId, (current) => ({
+          ...current,
+          points: [
+            ...current.points.slice(0, index + 1),
+            inserted,
+            ...current.points.slice(index + 1),
+          ],
+        })),
+      }))
+      return inserted.id
+    },
+
+    removeRoomPoint: (roomId, pointId) =>
+      set((state) => {
+        const plan = updateRoom(state.plan, roomId, (room) => {
+          if (
+            room.points.length <= 3 ||
+            !room.points.some((point) => point.id === pointId)
+          ) {
+            return room
+          }
+          return withPoints(
+            room,
+            room.points.filter((point) => point.id !== pointId),
+          )
+        })
+        if (plan === state.plan) return state
+        // Openings on the removed corner's edge have lost their host.
+        const openings = plan.openings.filter(
+          (opening) =>
+            !(
+              opening.host.kind === 'roomEdge' &&
+              opening.host.roomId === roomId &&
+              opening.host.pointId === pointId
+            ),
+        )
+        return { plan: { ...plan, openings } }
       }),
 
     setCanvasSize: (size) =>

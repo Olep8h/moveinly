@@ -9,7 +9,7 @@
   "home_open_editor": "Otevřít editor půdorysu",
   "editor_title": "Editor půdorysu",
   "editor_canvas_label": "Plátno s půdorysem",
-  "editor_canvas_help": "Tažením prázdného místa se po půdorysu posouváte, kolečkem nebo roztažením prstů měníte přiblížení. Místnost přesunete tažením. S nástrojem Místnost nakreslíte místnost tažením, nebo ji klávesou Enter přidáte doprostřed pohledu. Klávesnice: šipky posouvají vybranou místnost nebo pohled, plus a minus mění přiblížení, nula pohled obnoví, Delete smaže vybranou místnost, Escape ruší akci.",
+  "editor_canvas_help": "Tažením prázdného místa se po půdorysu posouváte, kolečkem nebo roztažením prstů měníte přiblížení. Místnost přesunete tažením. S nástrojem Místnost nakreslíte místnost tažením, nebo ji klávesou Enter přidáte doprostřed pohledu. S nástrojem Místnost po bodech umístíte rohy klikáním a dokončíte klávesou Enter. Klávesnice: šipky posouvají vybranou místnost nebo pohled, plus a minus mění přiblížení, nula pohled obnoví, Delete smaže vybranou místnost, Escape ruší akci.",
   "editor_zoom_in": "Přiblížit",
   "editor_zoom_out": "Oddálit",
   "editor_reset_view": "Obnovit pohled",
@@ -22,7 +22,13 @@
   "editor_rooms_label": "Místnosti",
   "editor_hint_empty": "Zvolte Místnost a nakreslete první místnost.",
   "editor_hint_rect": "Tažením na půdorysu nakreslíte místnost. Enter přidá místnost 4 × 3 m.",
-  "editor_hint_selected": "Místnost přesunete tažením. Kliknutím na rozměr zadáte přesnou délku.",
-  "editor_edit_length": "Upravit délku, nyní {length}",
-  "editor_length_input_label": "Délka v centimetrech"
+  "editor_hint_selected": "Místnost nebo její rohy přesunete tažením. Kliknutím na rozměr zadáte přesnou délku.",
+  "editor_edit_length": "Stěna {number}, {length}. Upravit délku",
+  "editor_length_input_label": "Délka v centimetrech",
+  "editor_tool_polygon": "Místnost po bodech",
+  "editor_hint_polygon": "Klikáním umístíte rohy. Dokončíte kliknutím na první roh nebo klávesou Enter.",
+  "editor_hint_polygon_invalid": "Stěny se nesmí křížit. Klávesou Backspace odeberete poslední roh.",
+  "editor_corner_label": "Roh {number}. Přesunete tažením nebo šipkami, klávesou Delete odeberete.",
+  "editor_add_corner": "Přidat roh sem",
+  "editor_length_invalid": "Zadejte délku od 1 cm do 100 m, při které se stěny nekříží."
 }

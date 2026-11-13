@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createRectRoom } from '#/domain'
+import { createEmptyPlan, createPolygonRoom, createRectRoom } from '#/domain'
 import { findRoomAt, rectFromCorners, roomEdgeLabels } from './roomView'
 
 const VIEW = { scale: 0.1, offsetX: 0, offsetY: 0 }
@@ -84,6 +84,36 @@ describe('roomEdgeLabels', () => {
       ),
     }
     expect(roomEdgeLabels(thick, 150, VIEW)[0].y).toBeCloseTo(-54, 6)
+  })
+
+  it('keeps labels at the middle of walls next to an inside corner', () => {
+    const lShape = createPolygonRoom({
+      points: [
+        { x: 0, y: 0 },
+        { x: 4000, y: 0 },
+        { x: 4000, y: 2000 },
+        { x: 2000, y: 2000 },
+        { x: 2000, y: 4000 },
+        { x: 0, y: 4000 },
+      ],
+    })
+    for (const candidate of [
+      lShape,
+      { ...lShape, points: [...lShape.points].reverse() },
+    ]) {
+      const byLength = roomEdgeLabels(candidate, 150, VIEW).filter(
+        (label) => label.lengthMm === 2000,
+      )
+      const positions = byLength.map((label) => [
+        Math.round(label.x),
+        Math.round(label.y),
+      ])
+      // (4000,0)-(4000,2000): right of the wall. (4000,2000)-(2000,2000): below it, at x = 300.
+      expect(positions).toContainEqual([415 + 14 + 22, 100])
+      expect(positions).toContainEqual([300, 215 + 14])
+      expect(positions).toContainEqual([215 + 14 + 22, 300])
+      expect(positions).toContainEqual([100, 415 + 14])
+    }
   })
 
   it('returns nothing for a degenerate room', () => {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { planSchema, polygonArea } from '#/domain'
-import { MIN_ROOM_SIDE_MM, createEditorStore } from './editorStore'
+import {
+  MAX_EDGE_LENGTH_MM,
+  MIN_EDGE_LENGTH_MM,
+  MIN_ROOM_SIDE_MM,
+  createEditorStore,
+} from './editorStore'
 
 const xy = (points: ReadonlyArray<{ x: number; y: number }>) =>
   points.map((p) => [p.x, p.y])
@@ -28,6 +33,67 @@ describe('tools', () => {
     store.getState().setDraftRect({ a: { x: 0, y: 0 }, b: { x: 100, y: 100 } })
     store.getState().setTool('select')
     expect(store.getState().draftRect).toBeNull()
+  })
+})
+
+describe('drawing tools', () => {
+  it('clear the selection, so its handles do not get in the way of drawing', () => {
+    const { store, id } = storeWithRoom()
+    store.getState().setTool('select')
+    expect(store.getState().selectedRoomId).toBe(id)
+    store.getState().setTool('polygon')
+    expect(store.getState().selectedRoomId).toBeNull()
+  })
+})
+
+describe('setTool', () => {
+  it('keeps the draft when the active tool is chosen again', () => {
+    const store = createEditorStore()
+    store.getState().setTool('polygon')
+    store.getState().addDraftPolygonPoint({ x: 0, y: 0 })
+    store.getState().setTool('polygon')
+    expect(store.getState().draftPolygon?.points).toHaveLength(1)
+  })
+})
+
+describe('room numbering', () => {
+  it('counts created rooms and never reuses a number after a delete', () => {
+    const store = createEditorStore()
+    expect(store.getState().roomsCreated).toBe(0)
+    const first = store
+      .getState()
+      .addRectRoom({ x: 0, y: 0 }, { x: 4000, y: 3000 }, 'Room 1')
+    store
+      .getState()
+      .addRectRoom({ x: 5000, y: 0 }, { x: 8000, y: 3000 }, 'Room 2')
+    store.getState().deleteRoom(first ?? '')
+    expect(store.getState().roomsCreated).toBe(2)
+
+    store.getState().setTool('polygon')
+    for (const point of [
+      { x: 0, y: 5000 },
+      { x: 2000, y: 5000 },
+      { x: 0, y: 7000 },
+    ]) {
+      store.getState().addDraftPolygonPoint(point)
+    }
+    store.getState().finishDraftPolygon('Room 3')
+    expect(store.getState().roomsCreated).toBe(3)
+  })
+
+  it('does not count a refused room', () => {
+    const store = createEditorStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 10, y: 10 }, 'Room 1')
+    expect(store.getState().roomsCreated).toBe(0)
+  })
+})
+
+describe('pan key', () => {
+  it('is tracked in the store', () => {
+    const store = createEditorStore()
+    expect(store.getState().isPanKeyHeld).toBe(false)
+    store.getState().setPanKeyHeld(true)
+    expect(store.getState().isPanKeyHeld).toBe(true)
   })
 })
 
@@ -164,7 +230,7 @@ describe('setRoomEdgeLength', () => {
   it('resizes the room along the edge that starts at the given point', () => {
     const { store, id } = storeWithRoom()
     const [topLeft] = store.getState().plan.rooms[0].points
-    store.getState().setRoomEdgeLength(id, topLeft.id, 5250)
+    expect(store.getState().setRoomEdgeLength(id, topLeft.id, 5250)).toBe(true)
     const { points } = store.getState().plan.rooms[0]
     expect(xy(points)).toEqual([
       [0, 0],
@@ -175,13 +241,27 @@ describe('setRoomEdgeLength', () => {
     expect(polygonArea(points)).toBe(5250 * 3000)
   })
 
-  it('ignores a length below the minimum room side and unknown ids', () => {
+  it('refuses a length outside the allowed range and unknown ids', () => {
     const { store, id } = storeWithRoom()
     const before = store.getState().plan
     const [topLeft] = before.rooms[0].points
-    store.getState().setRoomEdgeLength(id, topLeft.id, MIN_ROOM_SIDE_MM - 1)
-    store.getState().setRoomEdgeLength(id, 'nope', 5000)
-    store.getState().setRoomEdgeLength('nope', topLeft.id, 5000)
+    const { setRoomEdgeLength } = store.getState()
+    expect(setRoomEdgeLength(id, topLeft.id, MIN_EDGE_LENGTH_MM - 1)).toBe(
+      false,
+    )
+    expect(setRoomEdgeLength(id, topLeft.id, MAX_EDGE_LENGTH_MM + 1)).toBe(
+      false,
+    )
+    expect(setRoomEdgeLength(id, topLeft.id, NaN)).toBe(false)
+    expect(setRoomEdgeLength(id, 'nope', 5000)).toBe(false)
+    expect(setRoomEdgeLength('nope', topLeft.id, 5000)).toBe(false)
     expect(store.getState().plan).toBe(before)
+  })
+
+  it('accepts a short jog and the current length', () => {
+    const { store, id } = storeWithRoom()
+    const [topLeft] = store.getState().plan.rooms[0].points
+    expect(store.getState().setRoomEdgeLength(id, topLeft.id, 150)).toBe(true)
+    expect(store.getState().setRoomEdgeLength(id, topLeft.id, 150)).toBe(true)
   })
 })
