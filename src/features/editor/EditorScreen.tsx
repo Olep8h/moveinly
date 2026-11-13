@@ -4,6 +4,8 @@ import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
 import { CalibrationPrompt } from './components/CalibrationPrompt'
 import { DimensionOverlay } from './components/DimensionOverlay'
+import { ItemOverlay } from './components/ItemOverlay'
+import { ItemsPanel } from './components/ItemsPanel'
 import { Hint } from './components/Hint'
 import { RoomsPanel } from './components/RoomsPanel'
 import { SelectionPanel } from './components/SelectionPanel'
@@ -12,6 +14,7 @@ import { UnderlayPanel } from './components/UnderlayPanel'
 import { VertexOverlay } from './components/VertexOverlay'
 import { ViewControls } from './components/ViewControls'
 import { WallOverlay } from './components/WallOverlay'
+import { ITEM_ROTATION_STEP_DEG } from './state/editorStore'
 import {
   EditorStoreProvider,
   useEditorStore,
@@ -44,11 +47,16 @@ export function EditorScreen() {
           <DimensionOverlay />
           <VertexOverlay />
           <WallOverlay />
+          <ItemOverlay />
           <Toolbar />
           <CalibrationPrompt />
-          <aside className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-56 flex-col gap-2">
+          <aside
+            data-wheel-scroll
+            className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-64 flex-col gap-2 overflow-y-auto"
+          >
             <SelectionPanel />
             <RoomsPanel />
+            <ItemsPanel />
             <UnderlayPanel />
           </aside>
           <ViewControls />
@@ -121,6 +129,19 @@ function Workspace({ children }: { children: ReactNode }) {
         case 'O':
           state.setTool('window')
           break
+        case 'q':
+        case 'Q':
+        case 'e':
+        case 'E': {
+          // Q and E turn the selected item: 15 degrees, a quarter turn with Shift.
+          if (state.selection?.kind !== 'item') return
+          const direction = event.key.toLowerCase() === 'q' ? -1 : 1
+          state.rotateItem(
+            state.selection.id,
+            direction * (event.shiftKey ? 90 : ITEM_ROTATION_STEP_DEG),
+          )
+          break
+        }
         case ' ':
           // Space + drag pans. On a button Space keeps its usual meaning.
           if (isActivatedBySpace(event.target)) return

@@ -3,6 +3,14 @@ import { formatLength, parseLengthToMm } from '#/domain'
 import { Label } from '#/components/ui/label'
 import { getLocale } from '#/paraglide/runtime'
 
+/** A plain decimal number of degrees, with a point or a comma; null for anything else. */
+function parseAngle(text: string): number | null {
+  const trimmed = text.trim()
+  return /^-?\d+(?:[.,]\d+)?$/.test(trimmed)
+    ? Number(trimmed.replace(',', '.'))
+    : null
+}
+
 /**
  * A labelled field for one dimension, typed in centimetres and stored in millimetres.
  * The value is applied on Enter or when the field is left; a value that cannot be applied is flagged.
@@ -12,6 +20,8 @@ export function LengthField(props: {
   valueMm: number
   /** Smallest value the field accepts, in millimetres. */
   minMm?: number
+  /** "angle" makes this a field for degrees instead of centimetres; `valueMm` and `onCommit` then carry degrees. */
+  kind?: 'length' | 'angle'
   invalidText: string
   testId?: string
   /** Applies the value; false when it is out of range or does not fit. */
@@ -19,10 +29,10 @@ export function LengthField(props: {
 }) {
   const inputId = useId()
   const errorId = useId()
-  const currentText = formatLength(props.valueMm, {
-    unit: 'cm',
-    locale: getLocale(),
-  })
+  const isAngle = props.kind === 'angle'
+  const currentText = isAngle
+    ? String(Math.round(props.valueMm * 10) / 10)
+    : formatLength(props.valueMm, { unit: 'cm', locale: getLocale() })
   const [text, setText] = useState(currentText)
   const [isInvalid, setIsInvalid] = useState(false)
   // When the value changes on the plan (a drag, another field), show the new one.
@@ -35,7 +45,9 @@ export function LengthField(props: {
 
   const commit = () => {
     if (text === currentText) return
-    const valueMm = parseLengthToMm(text, 'cm', { min: props.minMm ?? 1 })
+    const valueMm = isAngle
+      ? parseAngle(text)
+      : parseLengthToMm(text, 'cm', { min: props.minMm ?? 1 })
     setIsInvalid(valueMm === null || !props.onCommit(valueMm))
   }
 

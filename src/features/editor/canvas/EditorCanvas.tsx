@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { Stage } from 'react-konva'
 import {
+  findItemAt,
   findOpeningAt,
+  itemPolygon,
   findWallAt,
   locateOnHost,
   mmToPx,
@@ -87,6 +89,17 @@ function isOnMovableUnderlay(state: EditorState, point: Point): boolean {
  * the gesture tracks), what to leave out of snapping, and how to move it.
  */
 function movableOf(state: EditorState, target: Selection) {
+  if (target.kind === 'item') {
+    const item = state.plan.items.find((entry) => entry.id === target.id)
+    return item
+      ? {
+          // The corners, so that an edge of the item lines up with a wall or the grid.
+          points: itemPolygon(item) as ReadonlyArray<Point>,
+          exclude: { excludeItemId: item.id },
+          move: (delta: Point) => state.moveItem(item.id, delta),
+        }
+      : null
+  }
   if (target.kind === 'room') {
     const room = state.plan.rooms.find((entry) => entry.id === target.id)
     return room
@@ -142,6 +155,7 @@ export default function EditorCanvas() {
   const draftPolygon = useEditor((state) => state.draftPolygon)
   const draftWall = useEditor((state) => state.draftWall)
   const draftOpening = useEditor((state) => state.draftOpening)
+  const collidingItemIds = useEditor((state) => state.collidingItemIds)
   const selection = useEditor((state) => state.selection)
   const isPanKeyHeld = useEditor((state) => state.isPanKeyHeld)
   const calibration = useEditor((state) => state.calibration)
@@ -263,7 +277,18 @@ export default function EditorCanvas() {
       // Points, scale marks, doors and windows are placed with a click.
       gestureRef.current = { kind: 'place', travelledPx: 0 }
     } else {
-      // Doors and windows lie on top of walls, free walls on top of rooms.
+      // Furniture lies on top of everything; doors and windows on top of walls, free walls on top of rooms.
+      const item = findItemAt(state.plan.items, planPoint)
+      if (item) {
+        const target: Selection = { kind: 'item', id: item.id }
+        state.select(target)
+        gestureRef.current = {
+          kind: 'move',
+          target,
+          grabOffset: vec.sub(itemPolygon(item)[0], planPoint),
+        }
+        return
+      }
       const pickReach = PICK_TOLERANCE_PX / state.viewport.scale
       const opening = findOpeningAt(state.plan, planPoint, pickReach)
       const grabbed =
@@ -677,6 +702,8 @@ export default function EditorCanvas() {
               selection?.kind === 'opening' ? selection.id : null
             }
             draftOpening={draftOpening}
+            selectedItemId={selection?.kind === 'item' ? selection.id : null}
+            collidingItemIds={collidingItemIds}
             draftRect={draftRect}
             draftPolygon={draftPolygon}
             calibration={calibration}

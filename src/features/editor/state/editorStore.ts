@@ -4,6 +4,12 @@ import {
   DEFAULT_WINDOW,
   calibrateUnderlay,
   clampOpeningOffset,
+  collidingItemIds,
+  createItem,
+  boundingBox,
+  itemPolygon,
+  normalizeRotation,
+  snapToGrid,
   createOpening,
   findOpeningHostAt,
   inwardSwing,
@@ -27,9 +33,11 @@ import {
   wallCentreLength,
   zoomAt,
 } from '#/domain'
+import { pickGridSteps } from '../canvas/grid'
 import { rectFromCorners } from '../canvas/roomView'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import type {
+  Item,
   Opening,
   OpeningHost,
   PlanDocument,
@@ -60,6 +68,25 @@ export const MIN_WALL_LENGTH_MM = 100
 export const MIN_WALL_THICKNESS_MM = 20
 export const MAX_WALL_THICKNESS_MM = 1000
 
+/** Range for the width, depth and height of a furniture item. */
+export const MIN_ITEM_SIZE_MM = 10
+export const MAX_ITEM_SIZE_MM = 10_000
+const MAX_ITEM_NAME_LENGTH = 80
+/** Degrees an item turns per key press, and the notch its rotate handle snaps to. */
+export const ITEM_ROTATION_STEP_DEG = 15
+/** Gap left between a new item and the one it would otherwise land on. */
+const ITEM_PLACEMENT_GAP_MM = 100
+
+/** What a new furniture item starts as (see `items/presets.ts`). */
+export interface ItemTemplate {
+  kind: string
+  name: string
+  width: number
+  depth: number
+  height: number
+  color: string
+}
+
 /** Range for the size of a door or window. */
 export const MIN_OPENING_WIDTH_MM = 300
 export const MAX_OPENING_WIDTH_MM = 5000
@@ -80,7 +107,7 @@ export interface DraftOpening {
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
-  kind: 'room' | 'wall' | 'opening'
+  kind: 'room' | 'wall' | 'opening' | 'item'
   id: string
 }
 
@@ -227,6 +254,28 @@ export interface EditorState {
   ) => boolean
   flipDoor: (openingId: string, what: 'hinge' | 'swing') => void
   deleteOpening: (openingId: string) => void
+
+  /** Items that overlap a wall or another item, kept up to date with the plan. */
+  collidingItemIds: ReadonlySet<string>
+  /** Adds a furniture item in the middle of the view, or beside what already stands there. Returns its id. */
+  addItem: (template: ItemTemplate) => string
+  /** Adds a copy of an item next to it. Returns the id of the copy. */
+  duplicateItem: (itemId: string) => string | null
+  moveItem: (itemId: string, delta: Point) => void
+  /** Turns an item by an angle in degrees, clockwise on screen. */
+  rotateItem: (itemId: string, deltaDegrees: number) => void
+  setItemRotation: (itemId: string, degrees: number) => boolean
+  setItemSize: (
+    itemId: string,
+    size: {
+      width?: number
+      depth?: number
+      height?: number
+      elevation?: number
+    },
+  ) => boolean
+  renameItem: (itemId: string, name: string) => void
+  deleteItem: (itemId: string) => void
   moveRoom: (roomId: string, delta: Point) => void
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
@@ -310,6 +359,7 @@ function selectionExists(plan: PlanDocument, selection: Selection): boolean {
     room: plan.rooms,
     wall: plan.walls,
     opening: plan.openings,
+    item: plan.items,
   }
   return collections[selection.kind].some((entry) => entry.id === selection.id)
 }
@@ -337,6 +387,43 @@ function updateOpening(
       candidate === opening ? updated : candidate,
     ),
   }
+}
+
+/** Returns a plan with one item replaced, or the same plan when it does not exist or did not change. */
+function updateItem(
+  plan: PlanDocument,
+  itemId: string,
+  update: (item: Item) => Item,
+): PlanDocument {
+  const item = plan.items.find((candidate) => candidate.id === itemId)
+  if (!item) return plan
+  const updated = update(item)
+  if (updated === item) return plan
+  return {
+    ...plan,
+    items: plan.items.map((candidate) =>
+      candidate === item ? updated : candidate,
+    ),
+  }
+}
+
+/**
+ * Adds an item to the plan. If it would land on a wall or another item, it is moved to the right,
+ * one item width at a time, until it stands free (or a few tries have failed).
+ */
+function withPlacedItem(plan: PlanDocument, item: Item): PlanDocument {
+  const box = boundingBox(itemPolygon(item))
+  const step = (box ? box.maxX - box.minX : item.width) + ITEM_PLACEMENT_GAP_MM
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const candidate = { ...item, x: Math.round(item.x + attempt * step) }
+    const placed = { ...plan, items: [...plan.items, candidate] }
+    if (!collidingItemIds(placed).has(item.id)) return placed
+  }
+  return { ...plan, items: [...plan.items, item] }
+}
+
+function sameIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  return a.size === b.size && [...a].every((id) => b.has(id))
 }
 
 /** Where a new opening of this type would go for a pointer position; null away from walls or on a wall too short. */
@@ -393,7 +480,7 @@ export function createEditorStore(
   /** Bumped by every add and remove, so a slow add can tell it has been overtaken. */
   let underlayRequest = 0
 
-  return createStore<EditorState>()((set, get) => {
+  const store = createStore<EditorState>()((set, get) => {
     /** Applies a change to the plan image, if there is one. */
     const updateUnderlay = (update: (underlay: Underlay) => Underlay) =>
       set((state) => {
@@ -699,6 +786,7 @@ export function createEditorStore(
         if (selection?.kind === 'room') deleteRoom(selection.id)
         else if (selection?.kind === 'wall') deleteWall(selection.id)
         else if (selection?.kind === 'opening') deleteOpening(selection.id)
+        else if (selection?.kind === 'item') get().deleteItem(selection.id)
       },
 
       setDraftWall: (draftWall) => set({ draftWall }),
@@ -963,6 +1051,117 @@ export function createEditorStore(
           })),
         })),
 
+      collidingItemIds: new Set<string>(),
+
+      addItem: (template) => {
+        const { canvasSize, viewport } = get()
+        const centrePx = centreOf(canvasSize)
+        const centre = snapToGrid(
+          {
+            x: (centrePx.x - viewport.offsetX) / viewport.scale,
+            y: (centrePx.y - viewport.offsetY) / viewport.scale,
+          },
+          pickGridSteps(viewport.scale).minor,
+        )
+        const item = createItem({ ...template, ...centre })
+        set((state) => ({
+          plan: withPlacedItem(state.plan, item),
+          ...selected({ kind: 'item', id: item.id }),
+          tool: 'select',
+          draftRect: null,
+          draftPolygon: null,
+          draftWall: null,
+          draftOpening: null,
+          calibration: null,
+        }))
+        return item.id
+      },
+
+      duplicateItem: (itemId) => {
+        const original = get().plan.items.find((item) => item.id === itemId)
+        if (!original) return null
+        const box = boundingBox(itemPolygon(original))
+        const shift =
+          (box ? box.maxX - box.minX : original.width) + ITEM_PLACEMENT_GAP_MM
+        const copy = {
+          ...original,
+          id: createId(),
+          x: Math.round(original.x + shift),
+        }
+        set((state) => ({
+          plan: withPlacedItem(state.plan, copy),
+          ...selected({ kind: 'item', id: copy.id }),
+        }))
+        return copy.id
+      },
+
+      moveItem: (itemId, delta) =>
+        set((state) => ({
+          plan: updateItem(state.plan, itemId, (item) => ({
+            ...item,
+            ...roundPoint({ x: item.x + delta.x, y: item.y + delta.y }),
+          })),
+        })),
+
+      rotateItem: (itemId, deltaDegrees) =>
+        set((state) => ({
+          plan: updateItem(state.plan, itemId, (item) => ({
+            ...item,
+            rotation: normalizeRotation(item.rotation + deltaDegrees),
+          })),
+        })),
+
+      setItemRotation: (itemId, degrees) => {
+        if (!Number.isFinite(degrees)) return false
+        const { plan } = get()
+        if (!plan.items.some((item) => item.id === itemId)) return false
+        set({
+          plan: updateItem(plan, itemId, (item) => ({
+            ...item,
+            rotation: normalizeRotation(degrees),
+          })),
+        })
+        return true
+      },
+
+      setItemSize: (itemId, size) => {
+        const { plan } = get()
+        const item = plan.items.find((candidate) => candidate.id === itemId)
+        if (!item) return false
+        const next = { ...item, ...size }
+        const isValid =
+          [next.width, next.depth, next.height].every(
+            (value) =>
+              Number.isInteger(value) &&
+              value >= MIN_ITEM_SIZE_MM &&
+              value <= MAX_ITEM_SIZE_MM,
+          ) &&
+          Number.isInteger(next.elevation) &&
+          next.elevation >= 0 &&
+          // Nothing reaches above the ceiling.
+          next.elevation + next.height <= plan.ceilingHeight
+        if (!isValid) return false
+        set({ plan: updateItem(plan, itemId, () => next) })
+        return true
+      },
+
+      renameItem: (itemId, name) =>
+        set((state) => ({
+          plan: updateItem(state.plan, itemId, (item) => ({
+            ...item,
+            name: name.trim().slice(0, MAX_ITEM_NAME_LENGTH),
+          })),
+        })),
+
+      deleteItem: (itemId) =>
+        set((state) => {
+          const plan = {
+            ...state.plan,
+            items: state.plan.items.filter((item) => item.id !== itemId),
+          }
+          return { plan, ...keptSelection(plan, state.selection) }
+        }),
+
       deleteRoom: (roomId) =>
         set((state) => {
           const plan = {
@@ -1159,6 +1358,15 @@ export function createEditorStore(
         set((state) => ({ viewport: defaultViewport(state.canvasSize) })),
     }
   })
+
+  // Whatever changed the plan, the list of items that are in the way follows it.
+  store.subscribe((state, previous) => {
+    if (state.plan === previous.plan) return
+    const colliding = collidingItemIds(state.plan)
+    if (!sameIds(colliding, state.collidingItemIds))
+      store.setState({ collidingItemIds: colliding })
+  })
+  return store
 }
 
 export type EditorStore = ReturnType<typeof createEditorStore>

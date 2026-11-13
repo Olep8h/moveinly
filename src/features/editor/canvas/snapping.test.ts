@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createRectRoom, createWall } from '#/domain'
+import {
+  createEmptyPlan,
+  createItem,
+  createRectRoom,
+  createWall,
+} from '#/domain'
 import { snapOffset, snapTargets } from './snapping'
 
 const NO_TARGETS = { xs: [], ys: [] }
@@ -16,19 +21,31 @@ describe('snapTargets', () => {
   })
 
   it('leaves out the room being edited', () => {
-    const targets = snapTargets(plan, room.id)
+    const targets = snapTargets(plan, { excludeRoomId: room.id })
     expect(targets.xs).toEqual([5850, 6000, 8000, 8150])
   })
 
-  it('collects the ends of free walls, except the wall being edited', () => {
+  it('collects the ends and faces of free walls, except the wall being edited', () => {
     const wall = createWall({ a: { x: 100, y: 200 }, b: { x: 100, y: 1700 } })
     const moving = createWall({ a: { x: 900, y: 0 }, b: { x: 900, y: 500 } })
     const targets = snapTargets(
       { ...createEmptyPlan(), walls: [wall, moving] },
-      undefined,
-      moving.id,
+      { excludeWallId: moving.id },
     )
-    expect(targets).toEqual({ xs: [100], ys: [200, 1700] })
+    // The wall is 100 mm thick: its faces are 50 mm either side of the centre line.
+    expect(targets).toEqual({ xs: [50, 100, 150], ys: [200, 1700] })
+  })
+
+  it('collects the corners of furniture, except the item being moved', () => {
+    const size = { width: 1000, depth: 600, height: 800 }
+    const look = { kind: 'generic', name: 'Box', color: '#cccccc' }
+    const still = createItem({ ...look, ...size, x: 500, y: 300 })
+    const moving = createItem({ ...look, ...size, x: 5000, y: 5000 })
+    const targets = snapTargets(
+      { ...createEmptyPlan(), items: [still, moving] },
+      { excludeItemId: moving.id },
+    )
+    expect(targets).toEqual({ xs: [0, 1000], ys: [0, 600] })
   })
 
   it('is empty for an empty plan', () => {
