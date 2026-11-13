@@ -13,6 +13,7 @@ export type { Point } from './geometry/vec'
 
 export * from './geometry/segment'
 export * from './geometry/polygon'
+export * from './geometry/polygonEdit'
 export * from './geometry/walls'
 export * from './geometry/snap'
 export * from './geometry/viewport'

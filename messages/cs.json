@@ -9,9 +9,20 @@
   "home_open_editor": "Otevřít editor půdorysu",
   "editor_title": "Editor půdorysu",
   "editor_canvas_label": "Plátno s půdorysem",
-  "editor_canvas_help": "Tažením se po půdorysu posouváte. Kolečkem nebo roztažením prstů měníte přiblížení. Na klávesnici: šipky posouvají pohled, plus a minus mění přiblížení, nula pohled obnoví.",
+  "editor_canvas_help": "Tažením prázdného místa se po půdorysu posouváte, kolečkem nebo roztažením prstů měníte přiblížení. Místnost přesunete tažením. S nástrojem Místnost nakreslíte místnost tažením, nebo ji klávesou Enter přidáte doprostřed pohledu. Klávesnice: šipky posouvají vybranou místnost nebo pohled, plus a minus mění přiblížení, nula pohled obnoví, Delete smaže vybranou místnost, Escape ruší akci.",
   "editor_zoom_in": "Přiblížit",
   "editor_zoom_out": "Oddálit",
   "editor_reset_view": "Obnovit pohled",
-  "editor_scale_bar_label": "Měřítko: tato úsečka měří {length}"
+  "editor_scale_bar_label": "Měřítko: tato úsečka měří {length}",
+  "editor_tools_label": "Nástroje",
+  "editor_tool_select": "Výběr",
+  "editor_tool_rect": "Místnost",
+  "editor_delete_room": "Smazat místnost",
+  "editor_room_default_name": "Místnost {number}",
+  "editor_rooms_label": "Místnosti",
+  "editor_hint_empty": "Zvolte Místnost a nakreslete první místnost.",
+  "editor_hint_rect": "Tažením na půdorysu nakreslíte místnost. Enter přidá místnost 4 × 3 m.",
+  "editor_hint_selected": "Místnost přesunete tažením. Kliknutím na rozměr zadáte přesnou délku.",
+  "editor_edit_length": "Upravit délku, nyní {length}",
+  "editor_length_input_label": "Délka v centimetrech"
 }

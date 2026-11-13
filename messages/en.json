@@ -9,9 +9,20 @@
   "home_open_editor": "Open the plan editor",
   "editor_title": "Plan editor",
   "editor_canvas_label": "Floor plan canvas",
-  "editor_canvas_help": "Drag to move around the plan. Scroll or pinch to zoom. With the keyboard: arrow keys move the view, plus and minus zoom, zero resets the view.",
+  "editor_canvas_help": "Drag empty space to move around the plan, scroll or pinch to zoom. Drag a room to move it. With the Room tool, drag to draw a room, or press Enter to add one in the middle of the view. Keyboard: arrow keys move the selected room or the view, plus and minus zoom, zero resets the view, Delete removes the selected room, Escape cancels.",
   "editor_zoom_in": "Zoom in",
   "editor_zoom_out": "Zoom out",
   "editor_reset_view": "Reset view",
-  "editor_scale_bar_label": "Scale: this bar is {length} long"
+  "editor_scale_bar_label": "Scale: this bar is {length} long",
+  "editor_tools_label": "Tools",
+  "editor_tool_select": "Select",
+  "editor_tool_rect": "Room",
+  "editor_delete_room": "Delete room",
+  "editor_room_default_name": "Room {number}",
+  "editor_rooms_label": "Rooms",
+  "editor_hint_empty": "Choose Room to draw your first room.",
+  "editor_hint_rect": "Drag on the plan to draw a room. Enter adds a 4 × 3 m room.",
+  "editor_hint_selected": "Drag the room to move it. Click a dimension to type an exact length.",
+  "editor_edit_length": "Edit length, now {length}",
+  "editor_length_input_label": "Length in centimetres"
 }
