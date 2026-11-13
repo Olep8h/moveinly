@@ -100,7 +100,9 @@ test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
   const furniture = page.getByRole('region', { name: 'Furniture' })
   await furniture.getByRole('button', { name: 'Add: Table' }).click()
   await expect(
-    page.getByText('Drag to move. Q and E rotate, or drag the round handle.'),
+    page.getByText(
+      'Drag to move, drag a square handle to resize. Q and E rotate.',
+    ),
   ).toBeVisible()
 
   // The table (140 x 80 cm) is in the middle of the room. Drag it left until it crosses the wall.
@@ -149,4 +151,114 @@ test('duplicates an item beside the original', async ({ page }) => {
     furniture.getByRole('button', { name: /^Chair 45/ }),
   ).toHaveCount(2)
   await expect(furniture.getByText('overlaps')).toBeHidden()
+})
+
+test('resizes an item by its handles and shows the size', async ({ page }) => {
+  const editor = await openEditor(page)
+  const furniture = page.getByRole('region', { name: 'Furniture' })
+  await furniture.getByRole('button', { name: 'Add: Table' }).click()
+  const panel = page.getByRole('region', { name: 'Item' })
+  await expect(page.getByTestId('item-size')).toHaveText('140 × 80 cm')
+
+  // The table is 140 x 80 cm around the origin: its right side is 70 px to the right.
+  await page.mouse.move(editor.originX + 70, editor.originY)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 100, editor.originY, { steps: 6 })
+  await page.mouse.up()
+  await expect(page.getByTestId('item-size')).toHaveText('170 × 80 cm')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('170')
+
+  // The same from the keyboard: the front right corner, one centimetre at a time.
+  await page
+    .getByRole('button', { name: /^Resize: front right corner/ })
+    .focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(page.getByTestId('item-size')).toHaveText('171 × 91 cm')
+
+  // One undo step per resize gesture.
+  await editor.canvas.focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await page.keyboard.press('ControlOrMeta+z')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(page.getByTestId('item-size')).toHaveText('170 × 80 cm')
+})
+
+test('changes the colour of an item from the panel', async ({ page }) => {
+  await openEditor(page)
+  await page
+    .getByRole('region', { name: 'Furniture' })
+    .getByRole('button', { name: 'Add: Sofa' })
+    .click()
+  const colours = page
+    .getByRole('region', { name: 'Item' })
+    .getByRole('group', { name: 'Colour' })
+  await expect(colours.getByRole('button', { name: 'Coral' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await colours.getByRole('button', { name: 'Blue' }).click()
+  await expect(colours.getByRole('button', { name: 'Blue' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})
+
+test('offers the actions for an item in a context menu', async ({ page }) => {
+  const editor = await openEditor(page)
+  const furniture = page.getByRole('region', { name: 'Furniture' })
+  await furniture.getByRole('button', { name: 'Add: Chair' }).click()
+  await page.keyboard.press('Escape')
+  const panel = page.getByRole('region', { name: 'Item' })
+  await expect(panel).toBeHidden()
+
+  // A right click selects the chair and opens its menu.
+  await page.mouse.click(editor.originX, editor.originY, { button: 'right' })
+  const menu = page.getByRole('menu', { name: 'Actions for the selection' })
+  await expect(panel).toBeVisible()
+  await menu.getByRole('menuitem', { name: /Rotate 90°/ }).click()
+  await expect(panel.getByLabel('Rotation, °')).toHaveValue('90')
+
+  // From the keyboard: the menu key on the plan, then arrows and Enter.
+  await expect(editor.canvas).toBeFocused()
+  await page.keyboard.press('Shift+F10')
+  await expect(menu).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(
+    furniture.getByRole('button', { name: /^Chair 45/ }),
+  ).toHaveCount(2)
+
+  // The colour submenu.
+  await page.mouse.click(editor.originX, editor.originY, { button: 'right' })
+  await menu.getByRole('menuitem', { name: 'Colour' }).click()
+  await page.getByRole('menuitemradio', { name: 'Yellow' }).click()
+  await expect(
+    panel.getByRole('group', { name: 'Colour' }).getByRole('button', {
+      name: 'Yellow',
+    }),
+  ).toHaveAttribute('aria-pressed', 'true')
+
+  // Delete from the menu; a right click on empty space opens nothing.
+  await page.mouse.click(editor.originX, editor.originY, { button: 'right' })
+  await menu.getByRole('menuitem', { name: /Delete item/ }).click()
+  await expect(
+    furniture.getByRole('button', { name: /^Chair 45/ }),
+  ).toHaveCount(1)
+  await page.mouse.click(editor.originX - 300, editor.originY - 200, {
+    button: 'right',
+  })
+  await expect(menu).toBeHidden()
+})
+
+test('duplicates with Ctrl+D', async ({ page }) => {
+  const editor = await openEditor(page)
+  const furniture = page.getByRole('region', { name: 'Furniture' })
+  await furniture.getByRole('button', { name: 'Add: Chair' }).click()
+  await expect(editor.canvas).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+d')
+  await expect(
+    furniture.getByRole('button', { name: /^Chair 45/ }),
+  ).toHaveCount(2)
 })

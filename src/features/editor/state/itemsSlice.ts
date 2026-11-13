@@ -120,6 +120,49 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       return true
     },
 
+    setItemFootprint: (itemId, footprint) => {
+      const { plan } = get()
+      const { x, y, width, depth } = footprint
+      const isValid =
+        plan.items.some((item) => item.id === itemId) &&
+        Number.isInteger(x) &&
+        Number.isInteger(y) &&
+        [width, depth].every(
+          (value) =>
+            Number.isInteger(value) &&
+            value >= MIN_ITEM_SIZE_MM &&
+            value <= MAX_ITEM_SIZE_MM,
+        )
+      if (!isValid) return false
+      set({
+        plan: updateItem(plan, itemId, (item) =>
+          item.x === x &&
+          item.y === y &&
+          item.width === width &&
+          item.depth === depth
+            ? item
+            : { ...item, x, y, width, depth },
+        ),
+      })
+      return true
+    },
+
+    setItemColor: (itemId, color) => {
+      const { plan } = get()
+      if (
+        !/^#[0-9a-f]{6}$/i.test(color) ||
+        !plan.items.some((item) => item.id === itemId)
+      )
+        return false
+      set({
+        plan: updateItem(plan, itemId, (item) => ({
+          ...item,
+          color: color.toLowerCase(),
+        })),
+      })
+      return true
+    },
+
     renameItem: (itemId, name) =>
       set((state) => ({
         plan: updateItem(state.plan, itemId, (item) => ({

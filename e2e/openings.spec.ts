@@ -51,8 +51,23 @@ test('places a door in a wall and edits it in the panel', async ({ page }) => {
     'The opening must stay inside the wall and clear of other openings.',
   )
 
+  // A new door opens into the room. Change that from the panel, then back with the F key.
+  const opens = panel.getByRole('group', { name: 'Opens' })
+  await expect(
+    opens.getByRole('button', { name: 'Into the room' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await opens.getByRole('button', { name: 'Outwards' }).click()
+  await expect(opens.getByRole('button', { name: 'Outwards' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await editor.canvas.focus()
+  await page.keyboard.press('f')
+  await expect(
+    opens.getByRole('button', { name: 'Into the room' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('h')
   await panel.getByRole('button', { name: 'Flip hinge side' }).click()
-  await panel.getByRole('button', { name: 'Open the other way' }).click()
   await panel.getByRole('button', { name: 'Delete' }).click()
   await expect(panel).toBeHidden()
 })

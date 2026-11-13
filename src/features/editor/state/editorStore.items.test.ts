@@ -93,6 +93,37 @@ describe('items', () => {
     expect(itemOf(store, id)).toMatchObject({ width: 1800, elevation: 1200 })
   })
 
+  it('sets the footprint in one go, as a resize handle does', () => {
+    const { store, id } = storeWithItem()
+    const { setItemFootprint } = store.getState()
+    expect(
+      setItemFootprint(id, { x: 100, y: -50, width: 2400, depth: 1000 }),
+    ).toBe(true)
+    expect(itemOf(store, id)).toMatchObject({
+      x: 100,
+      y: -50,
+      width: 2400,
+      depth: 1000,
+      height: 850,
+    })
+    expect(setItemFootprint(id, { x: 0, y: 0, width: 2, depth: 1000 })).toBe(
+      false,
+    )
+    expect(
+      setItemFootprint(id, { x: 0.5, y: 0, width: 2000, depth: 1000 }),
+    ).toBe(false)
+    expect(itemOf(store, id).width).toBe(2400)
+  })
+
+  it('changes the colour to a valid one only', () => {
+    const { store, id } = storeWithItem()
+    expect(store.getState().setItemColor(id, '#CFE6FA')).toBe(true)
+    expect(itemOf(store, id).color).toBe('#cfe6fa')
+    expect(store.getState().setItemColor(id, 'blue')).toBe(false)
+    expect(store.getState().setItemColor(id, '#fff')).toBe(false)
+    expect(itemOf(store, id).color).toBe('#cfe6fa')
+  })
+
   it('renames an item', () => {
     const { store, id } = storeWithItem()
     store.getState().renameItem(id, '  Corner sofa  ')
