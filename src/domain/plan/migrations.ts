@@ -38,7 +38,20 @@ export type Migration = (doc: RawDocument) => RawDocument
  * Migrations keyed by the version they upgrade from.
  * Any change to the shape of the plan document adds one entry here and bumps CURRENT_SCHEMA_VERSION.
  */
-const MIGRATIONS: Readonly<Record<number, Migration>> = {}
+const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // Version 2: a door records where its hinges are and which way it opens.
+  1: (doc) => ({
+    ...doc,
+    schemaVersion: 2,
+    openings: Array.isArray(doc.openings)
+      ? doc.openings.map((opening: unknown) =>
+          isPlainObject(opening) && opening.type === 'door'
+            ? { hinge: 'start', swing: 'left', ...opening }
+            : opening,
+        )
+      : doc.openings,
+  }),
+}
 
 function isPlainObject(value: unknown): value is RawDocument {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

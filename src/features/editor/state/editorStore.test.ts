@@ -12,7 +12,7 @@ describe('editor store', () => {
   it('starts with an empty plan', () => {
     const { plan } = createEditorStore().getState()
     expect(plan.rooms).toEqual([])
-    expect(plan.schemaVersion).toBe(1)
+    expect(plan.schemaVersion).toBe(2)
   })
 
   it('puts the plan origin in the middle of the canvas on first layout', () => {

@@ -1,15 +1,21 @@
-import { Trash2 } from 'lucide-react'
-import { wallCentreLength } from '#/domain'
+import { FlipHorizontal2, FlipVertical2, Trash2 } from 'lucide-react'
+import { formatLength, wallCentreLength } from '#/domain'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
+import { getLocale } from '#/paraglide/runtime'
 import { focusEditorCanvas } from '../canvas/focus'
 import { useEditor } from '../state/EditorStoreProvider'
-import { MIN_WALL_LENGTH_MM, MIN_WALL_THICKNESS_MM } from '../state/editorStore'
+import {
+  MIN_OPENING_HEIGHT_MM,
+  MIN_OPENING_WIDTH_MM,
+  MIN_WALL_LENGTH_MM,
+  MIN_WALL_THICKNESS_MM,
+} from '../state/editorStore'
 import { LengthField } from './LengthField'
 import type { ReactNode } from 'react'
-import type { Wall } from '#/domain'
+import type { Opening, Wall } from '#/domain'
 
-/** Exact sizes of the selected wall, with a way to change them from the keyboard. */
+/** Exact sizes of the selected wall, door or window, with a way to change them from the keyboard. */
 export function SelectionPanel() {
   const wall = useEditor((state) =>
     state.selection?.kind === 'wall'
@@ -18,7 +24,16 @@ export function SelectionPanel() {
       : null,
   )
 
+  const opening = useEditor((state) =>
+    state.selection?.kind === 'opening'
+      ? (state.plan.openings.find(
+          (entry) => entry.id === state.selection?.id,
+        ) ?? null)
+      : null,
+  )
+
   if (wall) return <WallProperties wall={wall} />
+  if (opening) return <OpeningProperties opening={opening} />
   return null
 }
 
@@ -74,6 +89,83 @@ function WallProperties({ wall }: { wall: Wall }) {
         invalidText={m.editor_wall_thickness_invalid()}
         onCommit={(valueMm) => setWallThickness(wall.id, valueMm)}
       />
+    </PanelFrame>
+  )
+}
+
+function OpeningProperties({ opening }: { opening: Opening }) {
+  const setOpeningSize = useEditor((state) => state.setOpeningSize)
+  const setOpeningOffset = useEditor((state) => state.setOpeningOffset)
+  const flipDoor = useEditor((state) => state.flipDoor)
+  const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
+  const heightInvalid = m.editor_opening_height_invalid({
+    ceiling: formatLength(ceilingHeight, { unit: 'cm', locale: getLocale() }),
+  })
+
+  return (
+    <PanelFrame
+      title={
+        opening.type === 'door'
+          ? m.editor_door_title()
+          : m.editor_window_title()
+      }
+    >
+      <LengthField
+        label={m.editor_field_width()}
+        testId="opening-width"
+        valueMm={opening.width}
+        minMm={MIN_OPENING_WIDTH_MM}
+        invalidText={m.editor_opening_width_invalid()}
+        onCommit={(width) => setOpeningSize(opening.id, { width })}
+      />
+      <LengthField
+        label={m.editor_field_height()}
+        testId="opening-height"
+        valueMm={opening.height}
+        minMm={MIN_OPENING_HEIGHT_MM}
+        invalidText={heightInvalid}
+        onCommit={(height) => setOpeningSize(opening.id, { height })}
+      />
+      {opening.type === 'window' && (
+        <LengthField
+          label={m.editor_field_sill()}
+          testId="opening-sill"
+          valueMm={opening.sillHeight}
+          minMm={0}
+          invalidText={heightInvalid}
+          onCommit={(sillHeight) => setOpeningSize(opening.id, { sillHeight })}
+        />
+      )}
+      <LengthField
+        label={m.editor_field_offset()}
+        testId="opening-offset"
+        valueMm={opening.offset}
+        minMm={0}
+        invalidText={m.editor_opening_offset_invalid()}
+        onCommit={(offset) => setOpeningOffset(opening.id, offset)}
+      />
+      {opening.type === 'door' && (
+        <div className="-mx-2 flex flex-col">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="justify-start"
+            onClick={() => flipDoor(opening.id, 'hinge')}
+          >
+            <FlipHorizontal2 />
+            {m.editor_door_flip_hinge()}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="justify-start"
+            onClick={() => flipDoor(opening.id, 'swing')}
+          >
+            <FlipVertical2 />
+            {m.editor_door_flip_swing()}
+          </Button>
+        </div>
+      )}
     </PanelFrame>
   )
 }

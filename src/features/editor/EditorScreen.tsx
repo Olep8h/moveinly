@@ -113,6 +113,14 @@ function Workspace({ children }: { children: ReactNode }) {
         case 'W':
           state.setTool('wall')
           break
+        case 'd':
+        case 'D':
+          state.setTool('door')
+          break
+        case 'o':
+        case 'O':
+          state.setTool('window')
+          break
         case ' ':
           // Space + drag pans. On a button Space keeps its usual meaning.
           if (isActivatedBySpace(event.target)) return

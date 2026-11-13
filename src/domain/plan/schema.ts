@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const CURRENT_SCHEMA_VERSION = 1
+export const CURRENT_SCHEMA_VERSION = 2
 export const DEFAULT_CEILING_HEIGHT = 2600
 export const DEFAULT_WALL_THICKNESS = 150
 
@@ -59,17 +59,39 @@ const openingHostSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('wall'), wallId: id }),
 ])
 
-export const openingSchema = z.strictObject({
+const openingShape = {
   id,
   host: openingHostSchema,
-  type: z.enum(['door', 'window']),
   /** Distance along the host from its start to the near side of the opening. */
   offset: nonNegativeLength,
   width: positiveLength,
   height: positiveLength,
-  /** 0 for doors. */
+  /** Height of the opening's bottom above the floor; 0 for doors. */
   sillHeight: nonNegativeLength,
+}
+
+/**
+ * A host runs from its start to its end: a room edge from its start point to the next one,
+ * a free wall from `a` to `b`. "Left" and "right" are the sides of that direction as seen on screen.
+ */
+export const doorSchema = z.strictObject({
+  ...openingShape,
+  type: z.literal('door'),
+  /** Which side of the opening the hinges are on: the one nearer the host's start, or its end. */
+  hinge: z.enum(['start', 'end']),
+  /** The side of the host the door leaf opens to. */
+  swing: z.enum(['left', 'right']),
 })
+
+export const windowSchema = z.strictObject({
+  ...openingShape,
+  type: z.literal('window'),
+})
+
+export const openingSchema = z.discriminatedUnion('type', [
+  doorSchema,
+  windowSchema,
+])
 
 export const itemSchema = z.strictObject({
   id,
@@ -173,5 +195,6 @@ export type Room = z.infer<typeof roomSchema>
 export type RoomPoint = z.infer<typeof roomPointSchema>
 export type Wall = z.infer<typeof wallSchema>
 export type Opening = z.infer<typeof openingSchema>
+export type Door = z.infer<typeof doorSchema>
 export type OpeningHost = z.infer<typeof openingHostSchema>
 export type Item = z.infer<typeof itemSchema>
