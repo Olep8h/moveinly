@@ -1,4 +1,3 @@
-import { createEmptyPlan } from '#/domain'
 import type { PlanDocument } from '#/domain'
 import type { createHistory } from './history'
 import type { GetState, HistorySlice } from './types'
@@ -13,9 +12,10 @@ export function createHistorySlice(
   get: GetState,
   history: PlanHistory,
   restore: (snapshot: PlanDocument | undefined) => void,
+  initialPlan: PlanDocument,
 ): HistorySlice {
   return {
-    plan: createEmptyPlan(),
+    plan: initialPlan,
 
     canUndo: false,
     canRedo: false,

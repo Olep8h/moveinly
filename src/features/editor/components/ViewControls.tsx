@@ -5,6 +5,7 @@ import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { pickScaleBar } from '../canvas/grid'
 import { useEditor } from '../state/EditorStoreProvider'
+import { ShortcutsDialog } from './ShortcutsDialog'
 
 const BUTTON_ZOOM_FACTOR = 1.25
 
@@ -50,6 +51,7 @@ export function ViewControls() {
       >
         <ScanSearch />
       </Button>
+      <ShortcutsDialog />
 
       <div
         className="flex flex-col items-start gap-0.5 border-l py-0.5 pr-2 pl-3"

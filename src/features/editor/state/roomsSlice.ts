@@ -17,6 +17,7 @@ import {
   MIN_ROOM_SIDE_MM,
 } from './constants'
 import {
+  isFinitePoint,
   isRoomEdgeHost,
   keptSelection,
   selected,
@@ -26,9 +27,16 @@ import {
 import type { Opening } from '#/domain'
 import type { GetState, RoomsSlice, SetState } from './types'
 
-export function createRoomsSlice(set: SetState, get: GetState): RoomsSlice {
+const MAX_ROOM_NAME_LENGTH = 80
+
+export function createRoomsSlice(
+  set: SetState,
+  get: GetState,
+  /** Rooms already on the plan that is being opened: new ones are numbered after them. */
+  existingRooms = 0,
+): RoomsSlice {
   return {
-    roomsCreated: 0,
+    roomsCreated: existingRooms,
     draftRect: null,
     draftPolygon: null,
 
@@ -105,9 +113,18 @@ export function createRoomsSlice(set: SetState, get: GetState): RoomsSlice {
 
     moveRoom: (roomId, delta) =>
       set((state) => ({
+        plan: updateRoom(state.plan, roomId, (room) =>
+          isFinitePoint(delta)
+            ? { ...room, points: translatePoints(room.points, delta) }
+            : room,
+        ),
+      })),
+
+    renameRoom: (roomId, name) =>
+      set((state) => ({
         plan: updateRoom(state.plan, roomId, (room) => ({
           ...room,
-          points: translatePoints(room.points, delta),
+          name: name.trim().slice(0, MAX_ROOM_NAME_LENGTH),
         })),
       })),
 
@@ -157,6 +174,7 @@ export function createRoomsSlice(set: SetState, get: GetState): RoomsSlice {
 
     moveRoomPoint: (roomId, pointId, position) =>
       set((state) => {
+        if (!isFinitePoint(position)) return state
         const target = roundPoint(position)
         const plan = updateRoom(state.plan, roomId, (room) => {
           const point = room.points.find(
@@ -194,10 +212,11 @@ export function createRoomsSlice(set: SetState, get: GetState): RoomsSlice {
       const inserted = {
         id: createId(),
         ...middle,
-        // Both halves are the same wall.
+        // Both halves are the same wall: as thick, and of the same kind (a wall, a railing, nothing).
         ...(start.wallThickness === undefined
           ? {}
           : { wallThickness: start.wallThickness }),
+        ...(start.boundary === undefined ? {} : { boundary: start.boundary }),
       }
       // The edge is split in two: its openings stay where they are, on whichever half they are in.
       const firstHalf = Math.hypot(middle.x - start.x, middle.y - start.y)

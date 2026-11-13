@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 
 test('home page links to the editor', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Open the plan editor' }).click()
-  await expect(page).toHaveURL(/\/editor$/)
+  await page.getByRole('link', { name: 'Start planning' }).click()
+  // A first project is made on the spot and opened.
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Plan editor',
   )
@@ -22,7 +23,7 @@ test('editor shows the canvas and zooms with the buttons', async ({ page }) => {
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await expect(scaleLabel).toHaveText('50 cm')
 
-  await page.getByRole('button', { name: 'Reset view' }).click()
+  await page.getByRole('button', { name: 'Show the whole plan' }).click()
   await expect(scaleLabel).toHaveText('1 m')
 
   await page.getByRole('button', { name: 'Zoom out' }).click()

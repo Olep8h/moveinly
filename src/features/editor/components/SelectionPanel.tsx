@@ -6,9 +6,11 @@ import {
   Trash2,
 } from 'lucide-react'
 import {
+  formatArea,
   formatLength,
   inwardSwing,
   openingHostLine,
+  polygonArea,
   wallCentreLength,
 } from '#/domain'
 import { Button } from '#/components/ui/button'
@@ -28,9 +30,9 @@ import { LengthField } from './LengthField'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ITEM_COLORS } from '../items/palette'
-import type { Door, Item, Opening, Wall } from '#/domain'
+import type { Door, Item, Opening, Room, Wall } from '#/domain'
 
-/** Exact sizes of the selected wall, door, window or furniture item, with a way to change them from the keyboard. */
+/** Name and exact sizes of whatever is selected, with a way to change them from the keyboard. */
 export function SelectionPanel() {
   const wall = useEditor((state) =>
     state.selection?.kind === 'wall'
@@ -47,6 +49,11 @@ export function SelectionPanel() {
       : null,
   )
 
+  const room = useEditor(
+    (state) =>
+      state.plan.rooms.find((entry) => entry.id === state.selectedRoomId) ??
+      null,
+  )
   const item = useEditor((state) =>
     state.selection?.kind === 'item'
       ? (state.plan.items.find((entry) => entry.id === state.selection?.id) ??
@@ -55,6 +62,7 @@ export function SelectionPanel() {
   )
 
   // Keyed by id: a field must never carry a half-typed value over to another object.
+  if (room) return <RoomProperties key={room.id} room={room} />
   if (wall) return <WallProperties key={wall.id} wall={wall} />
   if (opening) return <OpeningProperties key={opening.id} opening={opening} />
   if (item) return <ItemProperties key={item.id} item={item} />
@@ -89,6 +97,25 @@ function PanelFrame(props: { title: string; children: ReactNode }) {
         {m.editor_delete()}
       </Button>
     </section>
+  )
+}
+
+function RoomProperties({ room }: { room: Room }) {
+  const renameRoom = useEditor((state) => state.renameRoom)
+  return (
+    <PanelFrame title={m.editor_room_title()}>
+      <NameField
+        testId="room-name"
+        name={room.name}
+        onRename={(name) => renameRoom(room.id, name)}
+      />
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span>{m.editor_field_area()}</span>
+        <span className="tabular-nums">
+          {formatArea(polygonArea(room.points), getLocale())}
+        </span>
+      </div>
+    </PanelFrame>
   )
 }
 
@@ -177,6 +204,7 @@ function ItemProperties({ item }: { item: Item }) {
   const setItemRotation = useEditor((state) => state.setItemRotation)
   const rotateItem = useEditor((state) => state.rotateItem)
   const duplicateItem = useEditor((state) => state.duplicateItem)
+  const renameItem = useEditor((state) => state.renameItem)
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
   const heightInvalid = m.editor_item_height_invalid({
     ceiling: formatLength(ceilingHeight, { unit: 'cm', locale: getLocale() }),
@@ -184,7 +212,11 @@ function ItemProperties({ item }: { item: Item }) {
 
   return (
     <PanelFrame title={m.editor_item_title()}>
-      <NameField key={item.id} itemId={item.id} name={item.name} />
+      <NameField
+        testId="item-name"
+        name={item.name}
+        onRename={(name) => renameItem(item.id, name)}
+      />
       <LengthField
         label={m.editor_field_width()}
         testId="item-width"
@@ -250,10 +282,14 @@ function ItemProperties({ item }: { item: Item }) {
   )
 }
 
-/** The name shown on the item; applied on Enter or when the field is left. */
-function NameField({ itemId, name }: { itemId: string; name: string }) {
+/** The name of the selected thing; applied on Enter or when the field is left. */
+function NameField(props: {
+  name: string
+  testId: string
+  onRename: (name: string) => void
+}) {
+  const { name } = props
   const inputId = useId()
-  const renameItem = useEditor((state) => state.renameItem)
   const [text, setText] = useState(name)
   // When the name changes on the plan (an undo, say), show that one.
   const [shownName, setShownName] = useState(name)
@@ -261,12 +297,13 @@ function NameField({ itemId, name }: { itemId: string; name: string }) {
     setShownName(name)
     setText(name)
   }
+  const rename = () => {
+    if (text !== name) props.onRename(text)
+  }
   // A name still being typed when the panel goes away (another thing was clicked) is kept.
-  const pendingRef = useRef(() => {})
+  const pendingRef = useRef(rename)
   useEffect(() => {
-    pendingRef.current = () => {
-      if (text !== name) renameItem(itemId, text)
-    }
+    pendingRef.current = rename
   })
   useEffect(() => () => pendingRef.current(), [])
   return (
@@ -277,14 +314,14 @@ function NameField({ itemId, name }: { itemId: string; name: string }) {
       <input
         id={inputId}
         type="text"
-        data-testid="item-name"
+        data-testid={props.testId}
         value={text}
         maxLength={80}
         className="border-input focus-visible:ring-ring h-7 w-28 min-w-0 rounded-md border px-1.5 text-xs outline-none focus-visible:ring-2"
         onChange={(event) => setText(event.currentTarget.value)}
-        onBlur={() => renameItem(itemId, text)}
+        onBlur={rename}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') renameItem(itemId, text)
+          if (event.key === 'Enter') rename()
         }}
       />
     </div>

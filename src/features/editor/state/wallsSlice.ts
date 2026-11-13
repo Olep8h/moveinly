@@ -11,7 +11,7 @@ import {
   MIN_WALL_LENGTH_MM,
   MIN_WALL_THICKNESS_MM,
 } from './constants'
-import { keptSelection, selected, updateWall } from './planEdits'
+import { isFinitePoint, keptSelection, selected, updateWall } from './planEdits'
 import type { GetState, SetState, WallsSlice } from './types'
 
 export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
@@ -34,16 +34,21 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
 
     moveWall: (wallId, delta) =>
       set((state) => ({
-        plan: updateWall(state.plan, wallId, (wall) => ({
-          ...wall,
-          a: roundPoint({ x: wall.a.x + delta.x, y: wall.a.y + delta.y }),
-          b: roundPoint({ x: wall.b.x + delta.x, y: wall.b.y + delta.y }),
-        })),
+        plan: updateWall(state.plan, wallId, (wall) =>
+          isFinitePoint(delta)
+            ? {
+                ...wall,
+                a: roundPoint({ x: wall.a.x + delta.x, y: wall.a.y + delta.y }),
+                b: roundPoint({ x: wall.b.x + delta.x, y: wall.b.y + delta.y }),
+              }
+            : wall,
+        ),
       })),
 
     moveWallEnd: (wallId, end, position) =>
       set((state) => {
         const plan = updateWall(state.plan, wallId, (wall) => {
+          if (!isFinitePoint(position)) return wall
           const moved = { ...wall, [end]: roundPoint(position) }
           // An end dragged onto the other one would leave no wall.
           return wallCentreLength(moved) < MIN_WALL_LENGTH_MM ? wall : moved

@@ -1,6 +1,12 @@
 // Cases found by the M4 review: openings and items staying consistent while rooms and walls change.
 import { describe, expect, it } from 'vitest'
-import { openingHostLine, parsePlan, pointOnHost } from '#/domain'
+import {
+  createEmptyPlan,
+  createItem,
+  openingHostLine,
+  parsePlan,
+  pointOnHost,
+} from '#/domain'
 import { createEditorStore } from './editorStore'
 
 type Store = ReturnType<typeof createEditorStore>
@@ -248,5 +254,89 @@ describe('selection', () => {
     store.getState().select({ kind: 'room', id: roomId })
     expect(store.getState().tool).toBe('select')
     expect(store.getState().draftWall).toBeNull()
+  })
+})
+
+describe('whatever the editor does, the plan stays a valid document', () => {
+  const L_SOFA = {
+    ...createItem({
+      kind: 'sofa',
+      name: 'Corner sofa',
+      x: 0,
+      y: 0,
+      width: 2400,
+      depth: 1600,
+      height: 800,
+      color: '#fbc1b8',
+    }),
+    shape: {
+      kind: 'l' as const,
+      cutWidth: 1500,
+      cutDepth: 800,
+      cutSide: 'right' as const,
+    },
+  }
+  const withSofa = () =>
+    createEditorStore({ plan: { ...createEmptyPlan(), items: [L_SOFA] } })
+
+  it('does not let an L-shaped item shrink to its cut', () => {
+    const store = withSofa()
+    const { setItemSize, setItemFootprint } = store.getState()
+    expect(setItemSize(L_SOFA.id, { width: 1000 })).toBe(false)
+    expect(setItemSize(L_SOFA.id, { depth: 800 })).toBe(false)
+    expect(
+      setItemFootprint(L_SOFA.id, { x: 0, y: 0, width: 2400, depth: 600 }),
+    ).toBe(false)
+    expect(setItemSize(L_SOFA.id, { width: 1600, depth: 900 })).toBe(true)
+    expect(() => parsePlan(store.getState().plan)).not.toThrow()
+  })
+
+  it('ignores moves and turns by something that is not a number', () => {
+    const { store, roomId } = roomStore()
+    const wallId = store
+      .getState()
+      .addWall({ x: 0, y: 9000 }, { x: 900, y: 9000 })
+    const itemId = store.getState().addItem({
+      kind: 'chair',
+      name: 'Chair',
+      width: 450,
+      depth: 500,
+      height: 850,
+      color: '#e0cdbf',
+    })
+    const before = store.getState().plan
+    const nan = { x: Number.NaN, y: 0 }
+    store.getState().moveItem(itemId, nan)
+    store.getState().rotateItem(itemId, Number.NaN)
+    store.getState().moveRoom(roomId, { x: 0, y: Infinity })
+    if (wallId) store.getState().moveWall(wallId, nan)
+    store.getState().moveRoomPoint(roomId, pointIds(store)[0], nan)
+    expect(store.getState().plan).toBe(before)
+    expect(() => parsePlan(store.getState().plan)).not.toThrow()
+  })
+
+  it('keeps an open edge open on both halves when a corner is added to it', () => {
+    const { store, roomId } = roomStore()
+    const [first] = pointIds(store)
+    store.setState((state) => ({
+      plan: {
+        ...state.plan,
+        rooms: state.plan.rooms.map((room) => ({
+          ...room,
+          points: room.points.map((point) =>
+            point.id === first
+              ? { ...point, boundary: 'none' as const }
+              : point,
+          ),
+        })),
+      },
+    }))
+    store.getState().insertRoomPoint(roomId, first)
+    expect(
+      store
+        .getState()
+        .plan.rooms[0].points.slice(0, 3)
+        .map((point) => point.boundary),
+    ).toEqual(['none', 'none', undefined])
   })
 })

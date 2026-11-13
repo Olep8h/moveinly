@@ -11,7 +11,14 @@ export const MAX_UNDERLAY_IMAGE_BYTES = 25 * 1024 * 1024
 /** Decoded size limit: 100 megapixels is about 400 MB of memory. */
 export const MAX_UNDERLAY_IMAGE_PIXELS = 100_000_000
 
-export type ImageRejection = 'unsupported-type' | 'too-large' | 'unreadable'
+export type ImageRejection =
+  | 'unsupported-type'
+  | 'too-large'
+  | 'unreadable'
+  /** The storage refused it (no room left, storage blocked). */
+  | 'not-stored'
+  /** Stored, but the browser could not draw it. */
+  | 'not-shown'
 
 export interface StoredImage extends ImageSize {
   id: string
@@ -25,8 +32,7 @@ export type AddImageResult =
 
 /**
  * Where underlay images live. The plan document only holds the image id.
- * In memory until M6; a browser storage (Dexie) implementation replaces it then,
- * which is why the interface is asynchronous.
+ * Asynchronous, because the real one is browser storage (see `features/projects`).
  */
 export interface UnderlayImageStore {
   add: (file: File) => Promise<AddImageResult>
@@ -42,11 +48,21 @@ async function readImageSize(blob: Blob): Promise<ImageSize> {
   return size
 }
 
-export function createMemoryImageStore(
+/** The bare storage behind an image store: a map in memory, a table in the browser database. */
+export interface ImageBackend {
+  put: (image: StoredImage) => Promise<void>
+  get: (id: string) => Promise<StoredImage | null>
+  remove: (id: string) => Promise<void>
+}
+
+/**
+ * An image store on top of any backend: it checks what is added (type, file size, pixel size)
+ * and gives every image an id.
+ */
+export function createImageStore(
+  backend: ImageBackend,
   readSize: (blob: Blob) => Promise<ImageSize> = readImageSize,
 ): UnderlayImageStore {
-  const images = new Map<string, StoredImage>()
-
   return {
     add: async (file) => {
       if (!UNDERLAY_IMAGE_TYPES.some((type) => type === file.type)) {
@@ -74,12 +90,29 @@ export function createMemoryImageStore(
         name: file.name,
         ...size,
       }
-      images.set(image.id, image)
+      await backend.put(image)
       return { ok: true, image }
     },
-    get: async (id) => images.get(id) ?? null,
-    remove: async (id) => {
-      images.delete(id)
-    },
+    get: backend.get,
+    remove: backend.remove,
   }
+}
+
+/** An image store that forgets everything with the page: for tests, and for an editor without a project. */
+export function createMemoryImageStore(
+  readSize?: (blob: Blob) => Promise<ImageSize>,
+): UnderlayImageStore {
+  const images = new Map<string, StoredImage>()
+  return createImageStore(
+    {
+      put: async (image) => {
+        images.set(image.id, image)
+      },
+      get: async (id) => images.get(id) ?? null,
+      remove: async (id) => {
+        images.delete(id)
+      },
+    },
+    readSize,
+  )
 }

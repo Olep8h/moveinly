@@ -44,6 +44,11 @@ export function isSameValue(a: unknown, b: unknown): boolean {
   )
 }
 
+/** False for a point with NaN or an infinity in it: such a move or position is ignored, never stored. */
+export function isFinitePoint(point: Point): boolean {
+  return Number.isFinite(point.x) && Number.isFinite(point.y)
+}
+
 /** Returns a plan with one room replaced, or the same plan when the room does not exist or did not change. */
 export function updateRoom(
   plan: PlanDocument,
@@ -144,15 +149,54 @@ export function updateItem(
   }
 }
 
+/** A rectangle on the plan, in millimetres. */
+export interface PlanArea {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
+/** How many rings of places around the wanted one are tried for a new item. */
+const PLACEMENT_RINGS = 4
+
 /**
- * Adds an item to the plan. If it would land on a wall or another item, it is moved to the right,
- * one item width at a time, until it stands free (or a few tries have failed).
+ * Adds an item to the plan. If it would land on a wall or another item, the nearest free place
+ * around it is taken instead: beside it first, then further out, one item size at a time.
+ * With `area` (the part of the view that is not under a panel) only places inside it count.
+ * When nothing is free the item goes where it was wanted, overlapping.
  */
-export function withPlacedItem(plan: PlanDocument, item: Item): PlanDocument {
+export function withPlacedItem(
+  plan: PlanDocument,
+  item: Item,
+  area?: PlanArea,
+): PlanDocument {
   const box = boundingBox(itemPolygon(item))
-  const step = (box ? box.maxX - box.minX : item.width) + ITEM_PLACEMENT_GAP_MM
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const candidate = { ...item, x: Math.round(item.x + attempt * step) }
+  const width = box ? box.maxX - box.minX : item.width
+  const depth = box ? box.maxY - box.minY : item.depth
+  const steps: Array<[number, number]> = []
+  for (let dx = -PLACEMENT_RINGS; dx <= PLACEMENT_RINGS; dx++)
+    for (let dy = -PLACEMENT_RINGS; dy <= PLACEMENT_RINGS; dy++)
+      steps.push([dx, dy])
+  // Nearest first; at the same distance to the right, then left, then below, then above.
+  const order = ([dx, dy]: [number, number]) =>
+    (dx * dx + dy * dy) * 10 + (dy === 0 ? (dx > 0 ? 0 : 1) : dy > 0 ? 2 : 3)
+  steps.sort((a, b) => order(a) - order(b))
+
+  for (const [dx, dy] of steps) {
+    const candidate = {
+      ...item,
+      x: Math.round(item.x + dx * (width + ITEM_PLACEMENT_GAP_MM)),
+      y: Math.round(item.y + dy * (depth + ITEM_PLACEMENT_GAP_MM)),
+    }
+    const isInView =
+      !area ||
+      (dx === 0 && dy === 0) ||
+      (candidate.x - width / 2 >= area.minX &&
+        candidate.x + width / 2 <= area.maxX &&
+        candidate.y - depth / 2 >= area.minY &&
+        candidate.y + depth / 2 <= area.maxY)
+    if (!isInView) continue
     const placed = { ...plan, items: [...plan.items, candidate] }
     if (!collidingItemIds(placed).has(item.id)) return placed
   }

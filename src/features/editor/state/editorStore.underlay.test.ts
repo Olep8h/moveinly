@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planSchema } from '#/domain'
+import { createEmptyPlan, createRectRoom, planSchema } from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createEditorStore } from './editorStore'
 
@@ -307,12 +307,82 @@ describe('calibration limits', () => {
 })
 
 describe('markUnderlayUnreadable', () => {
-  it('drops an image the browser could not draw and says why', async () => {
+  it('says the image could not be shown, and keeps it: the failure may pass', async () => {
     const { store, images } = await storeWithUnderlay()
     const id = store.getState().underlayImage?.id ?? ''
-    await store.getState().markUnderlayUnreadable()
+    const { underlay } = store.getState().plan
+    store.getState().markUnderlayUnreadable()
+    expect(store.getState().underlayError).toBe('not-shown')
+    // Position and scale are work the user did; only they decide to throw them away.
+    expect(store.getState().plan.underlay).toEqual(underlay)
+    expect(await images.get(id)).not.toBeNull()
+  })
+})
+
+describe('an image store that fails', () => {
+  it('reports that the image could not be stored instead of failing silently', async () => {
+    const store = createEditorStore({
+      images: {
+        add: async () => {
+          throw new Error('QuotaExceededError')
+        },
+        get: async () => null,
+        remove: async () => {},
+      },
+    })
+    expect(await store.getState().addUnderlayFile(png())).toBe(false)
+    expect(store.getState().underlayError).toBe('not-stored')
     expect(store.getState().plan.underlay).toBeUndefined()
-    expect(store.getState().underlayError).toBe('unreadable')
-    expect(await images.get(id)).toBeNull()
+  })
+})
+
+describe('opening a stored plan', () => {
+  const underlay = {
+    imageId: 'stored-image',
+    x: 100,
+    y: 200,
+    mmPerPixel: 10,
+    opacity: 0.4,
+    locked: true,
+  }
+  const storedPlan = () => ({ ...createEmptyPlan(), underlay })
+
+  it('starts from the given plan, with nothing to undo', () => {
+    const plan = {
+      ...createEmptyPlan(),
+      rooms: [createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })],
+    }
+    const store = createEditorStore({ plan })
+    expect(store.getState().plan).toBe(plan)
+    expect(store.getState().canUndo).toBe(false)
+    // New rooms are numbered after the ones that are there.
+    expect(store.getState().roomsCreated).toBe(1)
+  })
+
+  it('loads the plan image from the image store', async () => {
+    const image = {
+      id: 'stored-image',
+      blob: new Blob(['x']),
+      name: 'plan.png',
+      width: 800,
+      height: 600,
+    }
+    const images = {
+      add: async () => ({ ok: false as const, reason: 'unreadable' as const }),
+      get: async (id: string) => (id === image.id ? image : null),
+      remove: async () => {},
+    }
+    const store = createEditorStore({ plan: storedPlan(), images })
+    await store.getState().loadUnderlayImage()
+    expect(store.getState().underlayImage).toBe(image)
+    expect(store.getState().plan.underlay).toEqual(underlay)
+  })
+
+  it('forgets a plan image whose file is gone', async () => {
+    const store = createEditorStore({ plan: storedPlan() })
+    await store.getState().loadUnderlayImage()
+    expect(store.getState().underlayImage).toBeNull()
+    expect(store.getState().plan.underlay).toBeUndefined()
+    expect(store.getState().canUndo).toBe(false)
   })
 })

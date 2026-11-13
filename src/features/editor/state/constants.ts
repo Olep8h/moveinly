@@ -2,6 +2,14 @@ import type { Calibration } from './types'
 
 /** Initial zoom: 1 m of the plan takes 100 px. */
 export const DEFAULT_SCALE = 0.1
+/** Fitting the plan to the view never zooms in further than this: a single small room stays a comfortable size. */
+export const MAX_FIT_SCALE = 0.15
+/** Share of the free view left empty around a plan fitted to it. */
+export const FIT_MARGIN = 0.08
+/** On a canvas at least this wide the catalogue is open on the left (see `CataloguePanel`). */
+export const WIDE_CANVAS_PX = 1024
+/** Room the panels over the canvas take, in pixels: the catalogue, the side panels, the toolbar and the hint. */
+export const PANEL_INSETS_PX = { left: 272, right: 288, top: 72, bottom: 72 }
 
 /** A rectangle drawn with the Room tool needs sides at least this long (anything less is a stray click). */
 export const MIN_ROOM_SIDE_MM = 200

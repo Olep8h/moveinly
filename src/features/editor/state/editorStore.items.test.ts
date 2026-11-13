@@ -62,6 +62,27 @@ describe('items', () => {
     expect(store.getState().collidingItemIds.size).toBe(0)
   })
 
+  it('finds a free place near the middle, inside the part of the view the panels leave open', () => {
+    const store = createEditorStore()
+    // A wide window: the catalogue covers the left of the canvas, the side panels the right.
+    store.getState().setCanvasSize({ width: 1400, height: 800 })
+    const ids = Array.from({ length: 6 }, () => store.getState().addItem(SOFA))
+    expect(store.getState().collidingItemIds.size).toBe(0)
+
+    // 10 px per 100 mm, the plan origin in the middle: x from -7000 to 7000 mm.
+    for (const id of ids) {
+      const item = itemOf(store, id)
+      expect(item.x - item.width / 2).toBeGreaterThanOrEqual(-7000 + 2720)
+      expect(item.x + item.width / 2).toBeLessThanOrEqual(7000 - 2880)
+      expect(Math.abs(item.y)).toBeLessThanOrEqual(4000 - 720)
+    }
+    // The first one is in the very middle, the next ones around it rather than in a row.
+    expect(itemOf(store, ids[0])).toMatchObject({ x: 0, y: 0 })
+    expect(new Set(ids.map((id) => itemOf(store, id).y)).size).toBeGreaterThan(
+      1,
+    )
+  })
+
   it('moves an item', () => {
     const { store, id } = storeWithItem()
     store.getState().moveItem(id, { x: 120.4, y: -30 })

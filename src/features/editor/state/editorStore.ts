@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla'
-import { collidingItemIds } from '#/domain'
+import { collidingItemIds, createEmptyPlan } from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createHistory } from './history'
 import { createHistorySlice } from './historySlice'
@@ -46,7 +46,11 @@ export type {
 
 /** One store per open editor, so nothing is shared between server requests or editor instances. */
 export function createEditorStore(
-  options: { images?: UnderlayImageStore } = {},
+  options: {
+    images?: UnderlayImageStore
+    /** The plan to open; an empty one when absent. */
+    plan?: PlanDocument
+  } = {},
 ) {
   const images = options.images ?? createMemoryImageStore()
   const history = createHistory<PlanDocument>()
@@ -82,10 +86,15 @@ export function createEditorStore(
     }
 
     return {
-      ...createHistorySlice(get, history, restore),
+      ...createHistorySlice(
+        get,
+        history,
+        restore,
+        options.plan ?? createEmptyPlan(),
+      ),
       ...createViewSlice(set),
       ...createToolsSlice(set, get),
-      ...createRoomsSlice(set, get),
+      ...createRoomsSlice(set, get, options.plan?.rooms.length ?? 0),
       ...createWallsSlice(set, get),
       ...createOpeningsSlice(set, get),
       ...createItemsSlice(set, get),

@@ -7,7 +7,7 @@ import {
 } from '#/domain'
 import { EMPTY_CALIBRATION } from './constants'
 import type { Underlay } from '#/domain'
-import type { UnderlayImageStore } from '../underlay/imageStore'
+import type { AddImageResult, UnderlayImageStore } from '../underlay/imageStore'
 import type { GetState, SetState, UnderlaySlice } from './types'
 
 /** A newly added plan image fills this share of the view. */
@@ -47,7 +47,13 @@ export function createUnderlaySlice(
 
     addUnderlayFile: async (file) => {
       const request = ++underlayRequest
-      const result = await images.add(file)
+      let result: AddImageResult
+      try {
+        result = await images.add(file)
+      } catch {
+        // The storage itself failed (no room left, private browsing): say so.
+        result = { ok: false, reason: 'not-stored' }
+      }
       // A newer add or a remove happened while this file was loading: this one lost.
       if (request !== underlayRequest) {
         if (result.ok) await images.remove(result.image.id)
@@ -198,9 +204,20 @@ export function createUnderlaySlice(
       return true
     },
 
-    markUnderlayUnreadable: async () => {
-      await get().removeUnderlay()
-      set({ underlayError: 'unreadable' })
+    loadUnderlayImage: async () => {
+      const { underlay } = get().plan
+      if (!underlay) return
+      const image = await images.get(underlay.imageId)
+      set((state) => {
+        // The plan may have changed while the image was being read.
+        if (state.plan.underlay?.imageId !== underlay.imageId) return state
+        if (image) return { underlayImage: image }
+        // The file is gone (site data cleared, or the plan came from elsewhere): no image to show.
+        const { underlay: _missing, ...plan } = state.plan
+        return { plan }
+      })
     },
+
+    markUnderlayUnreadable: () => set({ underlayError: 'not-shown' }),
   }
 }

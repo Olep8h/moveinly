@@ -15,6 +15,8 @@ const ERROR_TEXT: Record<ImageRejection, () => string> = {
   'unsupported-type': m.editor_underlay_error_type,
   'too-large': m.editor_underlay_error_size,
   unreadable: m.editor_underlay_error_unreadable,
+  'not-stored': m.editor_underlay_error_storage,
+  'not-shown': m.editor_underlay_error_not_shown,
 }
 
 /** The plan image to trace: add it, set its scale, adjust how it shows, remove it. */

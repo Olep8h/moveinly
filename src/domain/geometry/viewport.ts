@@ -53,3 +53,43 @@ export function zoomAt(
     offsetY: screenPoint.y - anchor.y * scale,
   }
 }
+
+/** Room taken at each side of the canvas by things laid over it, in pixels. */
+export interface ViewInsets {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+/**
+ * The viewport that shows a box of the plan (millimetres) as large as fits in the part of the canvas
+ * the insets leave free, centred there. The scale stays between MIN_SCALE and `maxScale`,
+ * so a small plan is not blown up.
+ */
+export function fitViewport(
+  box: { minX: number; minY: number; maxX: number; maxY: number },
+  canvas: { width: number; height: number },
+  insets: ViewInsets,
+  options: { maxScale: number },
+): Viewport {
+  // On a canvas narrower than its panels there is no free area: use what there is.
+  const freeWidth = Math.max(1, canvas.width - insets.left - insets.right)
+  const freeHeight = Math.max(1, canvas.height - insets.top - insets.bottom)
+  const width = box.maxX - box.minX
+  const height = box.maxY - box.minY
+  const wanted = Math.min(
+    width > 0 ? freeWidth / width : Infinity,
+    height > 0 ? freeHeight / height : Infinity,
+  )
+  const scale = Math.min(options.maxScale, Math.max(MIN_SCALE, wanted))
+  const centre = {
+    x: Math.max(0, insets.left) + freeWidth / 2,
+    y: Math.max(0, insets.top) + freeHeight / 2,
+  }
+  return {
+    scale,
+    offsetX: centre.x - ((box.minX + box.maxX) / 2) * scale,
+    offsetY: centre.y - ((box.minY + box.maxY) / 2) * scale,
+  }
+}

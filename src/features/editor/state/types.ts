@@ -117,6 +117,7 @@ export interface ViewSlice {
   panBy: (dx: number, dy: number) => void
   /** Zooms around a screen point (the canvas centre by default). */
   zoomBy: (factor: number, anchor?: Point) => void
+  /** Shows the whole plan, clear of the panels; for an empty plan, the origin at the default scale. */
   resetView: () => void
 }
 
@@ -156,6 +157,7 @@ export interface RoomsSlice {
   /** Adds a room from two opposite corners. Returns its id, or null when it is too small. */
   addRectRoom: (a: Point, b: Point, name: string) => string | null
   moveRoom: (roomId: string, delta: Point) => void
+  renameRoom: (roomId: string, name: string) => void
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
   setRoomEdgeLength: (
@@ -277,8 +279,10 @@ export interface UnderlaySlice {
   applyCalibration: (realLengthMm: number) => boolean
   /** Sets the scale from the real width of the whole image. A keyboard alternative to marking two points. */
   setUnderlayWidth: (widthMm: number) => boolean
-  /** The browser could not draw the image: drop it and say so. */
-  markUnderlayUnreadable: () => Promise<void>
+  /** Reads the image of an opened plan from the image store; without the file the plan forgets its image. */
+  loadUnderlayImage: () => Promise<void>
+  /** The browser could not draw the image: say so. The image and its placement are kept. */
+  markUnderlayUnreadable: () => void
 }
 
 export type EditorState = HistorySlice &

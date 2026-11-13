@@ -121,3 +121,20 @@ describe('roomEdgeLabels', () => {
     expect(roomEdgeLabels(flat, 150, VIEW)).toEqual([])
   })
 })
+
+describe('labels of open edges', () => {
+  it('stay outside the room for either drawing direction', () => {
+    const viewport = { scale: 0.1, offsetX: 0, offsetY: 0 }
+    for (const reversed of [false, true]) {
+      const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+      const points = (reversed ? [...room.points].reverse() : room.points).map(
+        (point) => ({ ...point, boundary: 'none' as const }),
+      )
+      for (const label of roomEdgeLabels({ ...room, points }, 150, viewport)) {
+        const isInside =
+          label.x > 0 && label.x < 400 && label.y > 0 && label.y < 300
+        expect(isInside).toBe(false)
+      }
+    }
+  })
+})

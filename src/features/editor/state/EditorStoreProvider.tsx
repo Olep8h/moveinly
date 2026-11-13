@@ -6,8 +6,17 @@ import type { EditorState, EditorStore } from './editorStore'
 
 const EditorStoreContext = createContext<EditorStore | null>(null)
 
-export function EditorStoreProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(createEditorStore)
+/**
+ * Gives the editor below it a store: the one passed in (an opened project),
+ * or a new empty one of its own.
+ */
+export function EditorStoreProvider(props: {
+  store?: EditorStore
+  children: ReactNode
+}) {
+  const { children } = props
+  const [ownStore] = useState(() => props.store ?? createEditorStore())
+  const store = props.store ?? ownStore
   return <EditorStoreContext value={store}>{children}</EditorStoreContext>
 }
 

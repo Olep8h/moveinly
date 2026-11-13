@@ -14,8 +14,8 @@ Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 3), 
 Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. 
 Phase 1, M4 (walls, openings, items) is done: free walls and partitions; doors and windows placed in walls; furniture from a small preset list, with rotation, snapping and an overlap warning. 
 Phase 1, M5 (history and UX) is done: undo/redo, a furniture catalogue with search and drag onto the plan, resize handles, item colours, door swing control, a context menu. 
-Plan schema version 3 is in place (shapes of furniture, columns, kinds of rooms and of their edges); the interface for these comes after M7. Next: **Phase 1, M6 (saving)**.
-Until M6 the editor keeps one plan in memory; nothing is saved.
+Plan schema version 3 is in place (shapes of furniture, columns, kinds of rooms and of their edges); the interface for these comes after M7. 
+Phase 1, M6 (saving) is done: projects are kept in the browser (IndexedDB), saved automatically, listed on `/projects`, exported to and imported from a JSON file. Next: **Phase 1, M7 (polish)**, then the interface for schema version 3.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
@@ -109,8 +109,14 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Use `footprintOutline` to draw, `footprintContainsPoint` to hit-test and `footprintParts` (convex pieces) for overlaps; `itemPolygon` is only the box.
   Columns live in `structures`, not in `items`. A room has a `kind` (`room`, `balcony`, `loggia`, `terrace`; everything but `room` is outdoor area, see `planAreas`),
   and each edge a `boundary` on its start point (`wall` when absent, `railing`, `none`). Only `wall` edges host openings; an open edge has a zero-thickness wall polygon.
-- Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`),
-  in memory until M6 replaces it with browser storage. Image size in pixels comes from the stored image, not from the document.
+- Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`):
+  the browser database for a project, memory in tests. Image size in pixels comes from the stored image, not from the document.
+- Projects (`src/features/projects`): the editor store knows nothing about storage. `ProjectEditor` creates the store from a stored plan, subscribes to it and saves through `createAutosave`.
+  Everything that reads IndexedDB is rendered inside `ClientOnly`. Routes: `/editor` (opens the latest project or creates the first), `/projects`, `/projects/$projectId`.
+  Stored plans always pass through `parsePlan` on the way out; undo history and the selection are not stored.
+  Saving rules: `repository.save` is one write and refuses a plan that fails `parsePlan`; `createAutosave` retries a failed save; on leaving the page the unsaved state
+  also goes to `localStorage` (`pendingSave.ts`) because an IndexedDB write may not finish; image files are never deleted on the spot (`sweepImages` removes unreferenced ones later).
+  A plan from storage or from a file goes through `repairPlan` (`src/domain/plan/repair.ts`) before the editor opens it.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
@@ -124,7 +130,8 @@ src/
   features/
     editor/          # plan editor: canvas/ (Konva, client-only), components/ (HTML UI over the canvas), theme.ts,
                      # state/ (Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types.ts, constants.ts, planEdits.ts)
-    projects/        # project list, CRUD, ProjectRepository (IndexedDB in Phase 1)
+    projects/        # projects in the browser: repository.ts (interface), dexieRepository.ts, database.ts, dexieImageStore.ts,
+                     # autosave.ts, projectFile.ts (export/import), components/ (ProjectsScreen, ProjectEditor, EditorEntry)
   domain/            # plan document schema, geometry, units: pure TS, no React, no canvas library
   lib/               # shared utils (i18n, storage helpers)
   server/            # Phase 2+: server functions, db access

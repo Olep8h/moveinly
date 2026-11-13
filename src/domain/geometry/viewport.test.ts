@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_SCALE, MIN_SCALE, mmToPx, pxToMm, zoomAt } from './viewport'
+import {
+  MAX_SCALE,
+  MIN_SCALE,
+  fitViewport,
+  mmToPx,
+  pxToMm,
+  zoomAt,
+} from './viewport'
 import type { Viewport } from './viewport'
 
 const VIEW: Viewport = { scale: 0.1, offsetX: 100, offsetY: 50 }
@@ -54,5 +61,45 @@ describe('zoomAt', () => {
   it('does not mutate the input', () => {
     zoomAt(VIEW, CURSOR, 2)
     expect(VIEW).toEqual({ scale: 0.1, offsetX: 100, offsetY: 50 })
+  })
+})
+
+describe('fitViewport', () => {
+  const box = { minX: 0, minY: 0, maxX: 8000, maxY: 4000 }
+  const canvas = { width: 1000, height: 800 }
+  const noInsets = { left: 0, right: 0, top: 0, bottom: 0 }
+
+  it('scales the box to fill the canvas and centres it', () => {
+    const viewport = fitViewport(box, canvas, noInsets, { maxScale: 2 })
+    // The width decides: 1000 px for 8000 mm.
+    expect(viewport.scale).toBeCloseTo(0.125)
+    expect(mmToPx({ x: 4000, y: 2000 }, viewport)).toEqual({ x: 500, y: 400 })
+  })
+
+  it('keeps the box clear of the panels', () => {
+    const insets = { left: 300, right: 200, top: 100, bottom: 100 }
+    const viewport = fitViewport(box, canvas, insets, { maxScale: 2 })
+    // 500 px of free width for 8000 mm; the middle of the free area is at (550, 400).
+    expect(viewport.scale).toBeCloseTo(0.0625)
+    expect(mmToPx({ x: 4000, y: 2000 }, viewport)).toEqual({ x: 550, y: 400 })
+  })
+
+  it('does not zoom in past the given scale for a small plan', () => {
+    const small = { minX: 0, minY: 0, maxX: 500, maxY: 500 }
+    expect(fitViewport(small, canvas, noInsets, { maxScale: 0.2 }).scale).toBe(
+      0.2,
+    )
+  })
+
+  it('copes with a box without size and with a canvas smaller than the panels', () => {
+    const point = { minX: 100, minY: 100, maxX: 100, maxY: 100 }
+    const viewport = fitViewport(point, canvas, noInsets, { maxScale: 0.1 })
+    expect(viewport.scale).toBe(0.1)
+    expect(mmToPx({ x: 100, y: 100 }, viewport)).toEqual({ x: 500, y: 400 })
+
+    const cramped = { left: 600, right: 600, top: 0, bottom: 0 }
+    expect(
+      fitViewport(box, canvas, cramped, { maxScale: 2 }).scale,
+    ).toBeGreaterThanOrEqual(MIN_SCALE)
   })
 })
