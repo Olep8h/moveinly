@@ -24,7 +24,7 @@ import {
   updateRoom,
   withPoints,
 } from './planEdits'
-import type { Opening } from '#/domain'
+import type { EdgeBoundary, Opening, RoomPoint } from '#/domain'
 import type { GetState, RoomsSlice, SetState } from './types'
 
 const MAX_ROOM_NAME_LENGTH = 80
@@ -127,6 +127,63 @@ export function createRoomsSlice(
           name: name.trim().slice(0, MAX_ROOM_NAME_LENGTH),
         })),
       })),
+
+    highlightedEdge: null,
+    highlightEdge: (highlightedEdge) => set({ highlightedEdge }),
+
+    setRoomKind: (roomId, kind) =>
+      set((state) => ({
+        plan: updateRoom(state.plan, roomId, (room) => {
+          if (room.kind === kind) return room
+          const hasOpening = (pointId: string) =>
+            state.plan.openings.some((opening) =>
+              isRoomEdgeHost(opening.host, roomId, pointId),
+            )
+          // What the sides become by default: a balcony or terrace is fenced, a room is walled,
+          // a loggia (a recess in the building) keeps what it has. Sides with a door stay walls.
+          const boundaryFor = (point: RoomPoint): EdgeBoundary | undefined => {
+            if (kind === 'loggia') return point.boundary
+            if (kind === 'room' || hasOpening(point.id)) return undefined
+            return 'railing'
+          }
+          return {
+            ...room,
+            kind,
+            points: room.points.map((point) => {
+              const { boundary: _was, ...rest } = point
+              const boundary = boundaryFor(point)
+              return boundary === undefined || boundary === 'wall'
+                ? rest
+                : { ...rest, boundary }
+            }),
+          }
+        }),
+      })),
+
+    setEdgeBoundary: (roomId, pointId, boundary) => {
+      const { plan } = get()
+      const room = plan.rooms.find((candidate) => candidate.id === roomId)
+      if (!room?.points.some((point) => point.id === pointId)) return false
+      const hasOpening = plan.openings.some((opening) =>
+        isRoomEdgeHost(opening.host, roomId, pointId),
+      )
+      if (boundary !== 'wall' && hasOpening) {
+        set({ notice: 'side-has-opening' })
+        return false
+      }
+      set({
+        plan: updateRoom(plan, roomId, (current) => ({
+          ...current,
+          points: current.points.map((point) => {
+            if (point.id !== pointId) return point
+            const { boundary: _was, ...rest } = point
+            // A wall is the default: nothing is stored for it.
+            return boundary === 'wall' ? rest : { ...rest, boundary }
+          }),
+        })),
+      })
+      return true
+    },
 
     deleteRoom: (roomId) =>
       set((state) => {

@@ -1,10 +1,12 @@
 import type { StoreApi } from 'zustand/vanilla'
 import type {
+  EdgeBoundary,
   ItemShape,
   Opening,
   OpeningHost,
   PlanDocument,
   Point,
+  RoomKind,
   Viewport,
 } from '#/domain'
 import type { ImageRejection, StoredImage } from '../underlay/imageStore'
@@ -52,6 +54,8 @@ export type Notice =
   | 'corner-has-opening'
   /** The wall chosen for a door or window is too short, or full. */
   | 'no-room-for-opening'
+  /** A side with a door or window in it has to stay a wall. */
+  | 'side-has-opening'
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
@@ -168,6 +172,20 @@ export interface RoomsSlice {
   addRectRoom: (a: Point, b: Point, name: string) => string | null
   moveRoom: (roomId: string, delta: Point) => void
   renameRoom: (roomId: string, name: string) => void
+  /**
+   * Says what the space is. A balcony or terrace gets railings on the sides that have no door
+   * or window; a room gets its walls back. A loggia keeps what it has.
+   */
+  setRoomKind: (roomId: string, kind: RoomKind) => void
+  /** Sets what stands on the side that starts at `pointId`. False when that side has a door or window and must stay a wall. */
+  setEdgeBoundary: (
+    roomId: string,
+    pointId: string,
+    boundary: EdgeBoundary,
+  ) => boolean
+  /** The side of a room the pointer or the focus is on in the panel: the plan shows which one it is. */
+  highlightedEdge: { roomId: string; pointId: string } | null
+  highlightEdge: (edge: { roomId: string; pointId: string } | null) => void
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
   setRoomEdgeLength: (

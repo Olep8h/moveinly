@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import {
   formatArea,
+  isOutdoorKind,
   formatLength,
   inwardSwing,
   openingHostLine,
@@ -111,6 +112,7 @@ function PanelFrame(props: { title: string; children: ReactNode }) {
 
 function RoomProperties({ room }: { room: Room }) {
   const renameRoom = useEditor((state) => state.renameRoom)
+  const setRoomKind = useEditor((state) => state.setRoomKind)
   return (
     <PanelFrame title={m.editor_room_title()}>
       <NameField
@@ -124,7 +126,68 @@ function RoomProperties({ room }: { room: Room }) {
           {formatArea(polygonArea(room.points), getLocale())}
         </span>
       </div>
+      <Choice
+        label={m.editor_field_kind()}
+        value={room.kind}
+        columns={2}
+        options={[
+          ['room', m.editor_kind_room()],
+          ['balcony', m.editor_kind_balcony()],
+          ['loggia', m.editor_kind_loggia()],
+          ['terrace', m.editor_kind_terrace()],
+        ]}
+        onChange={(kind) => setRoomKind(room.id, kind)}
+      />
+      {isOutdoorKind(room.kind) && <RoomSides room={room} />}
     </PanelFrame>
+  )
+}
+
+/**
+ * What stands on each side of a balcony, loggia or terrace. Pointing at a row, or moving
+ * the focus into it, marks that side on the plan.
+ */
+function RoomSides({ room }: { room: Room }) {
+  const setEdgeBoundary = useEditor((state) => state.setEdgeBoundary)
+  const highlightEdge = useEditor((state) => state.highlightEdge)
+  const locale = getLocale()
+  // No side stays marked once the panel is gone.
+  useEffect(() => () => highlightEdge(null), [highlightEdge])
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-xs font-medium">{m.editor_room_sides()}</span>
+      {room.points.map((point, index) => {
+        const next = room.points[(index + 1) % room.points.length]
+        const length = formatLength(
+          Math.hypot(next.x - point.x, next.y - point.y),
+          { unit: 'cm', locale, withUnit: true },
+        )
+        const edge = { roomId: room.id, pointId: point.id }
+        return (
+          <div
+            key={point.id}
+            onPointerEnter={() => highlightEdge(edge)}
+            onPointerLeave={() => highlightEdge(null)}
+            onFocus={() => highlightEdge(edge)}
+            onBlur={() => highlightEdge(null)}
+          >
+            <Choice
+              label={m.editor_room_side({ number: index + 1, length })}
+              value={point.boundary ?? 'wall'}
+              options={[
+                ['wall', m.editor_boundary_wall()],
+                ['railing', m.editor_boundary_railing()],
+                ['none', m.editor_boundary_none()],
+              ]}
+              onChange={(boundary) =>
+                setEdgeBoundary(room.id, point.id, boundary)
+              }
+            />
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -510,6 +573,8 @@ function Choice<T extends string>(props: {
   label: string
   value: T
   options: ReadonlyArray<readonly [T, string]>
+  /** Buttons per row; all in one row when absent. */
+  columns?: number
   onChange: (value: T) => void
 }) {
   return (
@@ -520,7 +585,7 @@ function Choice<T extends string>(props: {
       <div
         className="bg-muted grid gap-0.5 rounded-md p-0.5"
         style={{
-          gridTemplateColumns: `repeat(${props.options.length}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${props.columns ?? props.options.length}, minmax(0, 1fr))`,
         }}
       >
         {props.options.map(([value, label]) => (
