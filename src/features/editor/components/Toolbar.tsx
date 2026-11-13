@@ -1,5 +1,7 @@
 import {
   BrickWall,
+  DoorOpen,
+  Grid2x2,
   MousePointer2,
   Pentagon,
   Square,
@@ -10,11 +12,24 @@ import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../canvas/focus'
 import { useEditor } from '../state/EditorStoreProvider'
 import type { LucideIcon } from 'lucide-react'
-import type { Selection, Tool } from '../state/editorStore'
+import type { EditorState, Tool } from '../state/editorStore'
 
-const DELETE_LABEL: Record<Selection['kind'], () => string> = {
+const DELETE_LABEL = {
   room: m.editor_delete_room,
   wall: m.editor_delete_wall,
+  door: m.editor_delete_opening_door,
+  window: m.editor_delete_opening_window,
+}
+
+/** What the Delete button would remove; null when nothing is selected. */
+function deletableKind(state: EditorState): keyof typeof DELETE_LABEL | null {
+  const { selection } = state
+  if (!selection) return null
+  if (selection.kind !== 'opening') return selection.kind
+  return (
+    state.plan.openings.find((opening) => opening.id === selection.id)?.type ??
+    null
+  )
 }
 
 const TOOLS: ReadonlyArray<{
@@ -32,13 +47,15 @@ const TOOLS: ReadonlyArray<{
   { tool: 'rect', icon: Square, label: m.editor_tool_rect, key: 'R' },
   { tool: 'polygon', icon: Pentagon, label: m.editor_tool_polygon, key: 'P' },
   { tool: 'wall', icon: BrickWall, label: m.editor_tool_wall, key: 'W' },
+  { tool: 'door', icon: DoorOpen, label: m.editor_tool_door, key: 'D' },
+  { tool: 'window', icon: Grid2x2, label: m.editor_tool_window, key: 'O' },
 ]
 
 /** Tool switcher and actions on the selection, floating over the canvas. */
 export function Toolbar() {
   const tool = useEditor((state) => state.tool)
   const setTool = useEditor((state) => state.setTool)
-  const selectionKind = useEditor((state) => state.selection?.kind ?? null)
+  const selectionKind = useEditor(deletableKind)
   const deleteSelection = useEditor((state) => state.deleteSelection)
 
   return (

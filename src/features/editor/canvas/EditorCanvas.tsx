@@ -1,6 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { Stage } from 'react-konva'
-import { findWallAt, mmToPx, pxToMm, underlayBounds, vec } from '#/domain'
+import {
+  findOpeningAt,
+  findWallAt,
+  locateOnHost,
+  mmToPx,
+  openingHostLine,
+  pxToMm,
+  underlayBounds,
+  vec,
+} from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
@@ -36,6 +45,10 @@ const DEFAULT_ROOM = { width: 4000, depth: 3000 }
 const DEFAULT_WALL_LENGTH = 3000
 /** A press this close to a thin shape (a free wall) still picks it. */
 const PICK_TOLERANCE_PX = 4
+/** A door or window being placed goes to the wall this close to the pointer. */
+const HOST_REACH_PX = 24
+/** A dragged door or window jumps to another wall when the pointer is this close to it. */
+const HOST_DRAG_REACH_PX = 32
 
 type Gesture =
   | { kind: 'pan'; travelledPx: number; deselectOnClick: boolean }
@@ -43,6 +56,8 @@ type Gesture =
   | { kind: 'drawWall'; start: Point }
   /** `grabOffset` goes from the grabbed plan point to the anchor of what is moved (see `movableOf`). */
   | { kind: 'move'; target: Selection; grabOffset: Point }
+  /** `grabAlong` is how far from the opening's near side it was grabbed, along its wall. */
+  | { kind: 'moveOpening'; openingId: string; grabAlong: number }
   /** A press with the points tool: it places a corner on release, unless it turns into a drag or a pinch. */
   | { kind: 'place'; travelledPx: number }
   /** The gesture was called off (Escape during a drag); the rest of the press does nothing. */
@@ -82,6 +97,8 @@ function movableOf(state: EditorState, target: Selection) {
         }
       : null
   }
+  // Doors and windows only move along walls (see the `moveOpening` gesture).
+  if (target.kind !== 'wall') return null
   const wall = state.plan.walls.find((entry) => entry.id === target.id)
   return wall
     ? {
@@ -124,6 +141,7 @@ export default function EditorCanvas() {
   const draftRect = useEditor((state) => state.draftRect)
   const draftPolygon = useEditor((state) => state.draftPolygon)
   const draftWall = useEditor((state) => state.draftWall)
+  const draftOpening = useEditor((state) => state.draftOpening)
   const selection = useEditor((state) => state.selection)
   const isPanKeyHeld = useEditor((state) => state.isPanKeyHeld)
   const calibration = useEditor((state) => state.calibration)
@@ -241,10 +259,24 @@ export default function EditorCanvas() {
       const start = snap(planPoint, event.altKey)
       gestureRef.current = { kind: 'drawWall', start }
       state.setDraftWall({ a: start, b: start })
-    } else if (state.tool === 'polygon' || state.tool === 'calibrate') {
+    } else if (state.tool !== 'select') {
+      // Points, scale marks, doors and windows are placed with a click.
       gestureRef.current = { kind: 'place', travelledPx: 0 }
     } else {
-      // Free walls lie on top of rooms.
+      // Doors and windows lie on top of walls, free walls on top of rooms.
+      const pickReach = PICK_TOLERANCE_PX / state.viewport.scale
+      const opening = findOpeningAt(state.plan, planPoint, pickReach)
+      const grabbed =
+        opening && locateOnHost(state.plan, opening.host, planPoint)
+      if (opening && grabbed) {
+        state.select({ kind: 'opening', id: opening.id })
+        gestureRef.current = {
+          kind: 'moveOpening',
+          openingId: opening.id,
+          grabAlong: grabbed.along - opening.offset,
+        }
+        return
+      }
       const wall = findWallAt(
         state.plan.walls,
         planPoint,
@@ -293,7 +325,12 @@ export default function EditorCanvas() {
 
     if (!previous) {
       // Hovering: the polygon draft follows the pointer.
-      if (state.tool === 'polygon' && state.draftPolygon) {
+      if (state.tool === 'door' || state.tool === 'window') {
+        state.hoverOpening(
+          pxToMm(current, state.viewport),
+          HOST_REACH_PX / state.viewport.scale,
+        )
+      } else if (state.tool === 'polygon' && state.draftPolygon) {
         state.setDraftPolygonCursor(polygonTarget(current, event.altKey).point)
       } else if (state.calibration?.a && !state.calibration.b) {
         state.setCalibrationCursor(pxToMm(current, state.viewport))
@@ -366,6 +403,14 @@ export default function EditorCanvas() {
         if (delta.x !== 0 || delta.y !== 0) movable.move(delta)
         break
       }
+      case 'moveOpening':
+        state.dragOpening(
+          gesture.openingId,
+          planPoint,
+          gesture.grabAlong,
+          HOST_DRAG_REACH_PX / state.viewport.scale,
+        )
+        break
       case 'place':
         gesture.travelledPx += vec.distance(previous, current)
         break
@@ -425,6 +470,13 @@ export default function EditorCanvas() {
         state.addCalibrationPoint(pxToMm(canvasPoint, state.viewport))
         return
       }
+      if (state.tool === 'door' || state.tool === 'window') {
+        state.placeOpening(
+          pxToMm(canvasPoint, state.viewport),
+          HOST_REACH_PX / state.viewport.scale,
+        )
+        return
+      }
       if (state.tool !== 'polygon') return
       // The second click of a double click finishes the room (see onDoubleClick); it adds no corner.
       const last = lastPlacementRef.current
@@ -473,7 +525,22 @@ export default function EditorCanvas() {
     /** Arrows move the selection, else an unlocked plan image, by one grid step (ten with Shift); otherwise they pan. */
     const arrow = (dx: number, dy: number) => {
       const movable = state.selection && movableOf(state, state.selection)
-      if (movable) {
+      const opening =
+        state.selection?.kind === 'opening'
+          ? state.plan.openings.find(
+              (entry) => entry.id === state.selection?.id,
+            )
+          : undefined
+      if (opening) {
+        // A door or window moves along its wall: the arrow that points along the wall pushes it.
+        const line = openingHostLine(state.plan, opening.host)
+        const step =
+          pickGridSteps(state.viewport.scale).minor * (event.shiftKey ? 10 : 1)
+        const along = line
+          ? Math.sign(vec.dot({ x: dx, y: dy }, line.direction))
+          : 0
+        if (along !== 0) state.nudgeOpening(opening.id, along * step)
+      } else if (movable) {
         const step =
           pickGridSteps(state.viewport.scale).minor * (event.shiftKey ? 10 : 1)
         movable.move({ x: dx * step, y: dy * step })
@@ -521,6 +588,11 @@ export default function EditorCanvas() {
           { x: state.canvasSize.width / 2, y: state.canvasSize.height / 2 },
           state.viewport,
         )
+        if (state.tool === 'door' || state.tool === 'window') {
+          // No pointer: the wall nearest to the middle of the view gets the opening.
+          state.placeOpening(centre, Infinity)
+          break
+        }
         if (state.tool === 'wall') {
           const start = snap(
             { x: centre.x - DEFAULT_WALL_LENGTH / 2, y: centre.y },
@@ -575,6 +647,7 @@ export default function EditorCanvas() {
       onPointerCancel={onPointerCancel}
       // Capture can be lost without a pointerup (a system dialog, a context menu): end the gesture.
       onLostPointerCapture={onPointerCancel}
+      onPointerLeave={() => store.getState().hoverOpening(null, 0)}
       onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
     >
@@ -600,6 +673,10 @@ export default function EditorCanvas() {
             selectedRoomId={selectedRoomId}
             selectedWallId={selection?.kind === 'wall' ? selection.id : null}
             draftWall={draftWall}
+            selectedOpeningId={
+              selection?.kind === 'opening' ? selection.id : null
+            }
+            draftOpening={draftOpening}
             draftRect={draftRect}
             draftPolygon={draftPolygon}
             calibration={calibration}

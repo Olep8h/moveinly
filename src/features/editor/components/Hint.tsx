@@ -5,6 +5,9 @@ import { useEditor } from '../state/EditorStoreProvider'
 export function Hint() {
   const tool = useEditor((state) => state.tool)
   const hasRooms = useEditor((state) => state.plan.rooms.length > 0)
+  const hasWalls = useEditor(
+    (state) => state.plan.rooms.length > 0 || state.plan.walls.length > 0,
+  )
   const selectionKind = useEditor((state) => state.selection?.kind ?? null)
 
   const isDraftInvalid = useEditor(
@@ -28,8 +31,13 @@ export function Hint() {
     if (tool === 'rect') return m.editor_hint_rect()
     if (tool === 'polygon') return m.editor_hint_polygon()
     if (tool === 'wall') return m.editor_hint_wall()
+    if (tool === 'door' || tool === 'window') {
+      if (!hasWalls) return m.editor_hint_opening_no_walls()
+      return tool === 'door' ? m.editor_hint_door() : m.editor_hint_window()
+    }
     if (selectionKind === 'room') return m.editor_hint_selected()
     if (selectionKind === 'wall') return m.editor_hint_wall_selected()
+    if (selectionKind === 'opening') return m.editor_hint_opening_selected()
     // An image that has just been added is unlocked; calibrating locks it.
     if (hasUncalibratedImage && !hasRooms) return m.editor_hint_underlay_new()
     if (!hasRooms) return m.editor_hint_empty()

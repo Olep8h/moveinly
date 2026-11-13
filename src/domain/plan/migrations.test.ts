@@ -49,6 +49,49 @@ describe('parsePlan', () => {
     expect(error.name).toBe('PlanParseError')
   })
 
+  it('upgrades a version 1 document: doors get a hinge and a swing side', () => {
+    const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+    const host = {
+      kind: 'roomEdge',
+      roomId: room.id,
+      pointId: room.points[0].id,
+    }
+    const opening = {
+      host,
+      offset: 500,
+      width: 800,
+      height: 2000,
+      sillHeight: 0,
+    }
+    const v1 = {
+      ...createEmptyPlan(),
+      schemaVersion: 1,
+      rooms: [room],
+      openings: [
+        { id: 'door', type: 'door', ...opening },
+        { id: 'window', type: 'window', ...opening, offset: 2000 },
+      ],
+    }
+
+    const plan = parsePlan(v1)
+    expect(plan.schemaVersion).toBe(2)
+    expect(plan.openings).toEqual([
+      { id: 'door', type: 'door', ...opening, hinge: 'start', swing: 'left' },
+      { id: 'window', type: 'window', ...opening, offset: 2000 },
+    ])
+    // The input is not modified.
+    expect(v1.openings[0]).not.toHaveProperty('hinge')
+  })
+
+  it('reports a version 1 document whose openings are not a list', () => {
+    const error = parseError({
+      ...createEmptyPlan(),
+      schemaVersion: 1,
+      openings: 'none',
+    })
+    expect(error.code).toBe('invalid-document')
+  })
+
   it('lists what is wrong with an invalid document', () => {
     const error = parseError({ ...createEmptyPlan(), ceilingHeight: -1 })
     expect(error.code).toBe('invalid-document')
