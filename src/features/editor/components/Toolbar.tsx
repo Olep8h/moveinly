@@ -1,10 +1,21 @@
-import { MousePointer2, Pentagon, Square, Trash2 } from 'lucide-react'
+import {
+  BrickWall,
+  MousePointer2,
+  Pentagon,
+  Square,
+  Trash2,
+} from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../canvas/focus'
 import { useEditor } from '../state/EditorStoreProvider'
 import type { LucideIcon } from 'lucide-react'
-import type { Tool } from '../state/editorStore'
+import type { Selection, Tool } from '../state/editorStore'
+
+const DELETE_LABEL: Record<Selection['kind'], () => string> = {
+  room: m.editor_delete_room,
+  wall: m.editor_delete_wall,
+}
 
 const TOOLS: ReadonlyArray<{
   tool: Tool
@@ -20,20 +31,21 @@ const TOOLS: ReadonlyArray<{
   },
   { tool: 'rect', icon: Square, label: m.editor_tool_rect, key: 'R' },
   { tool: 'polygon', icon: Pentagon, label: m.editor_tool_polygon, key: 'P' },
+  { tool: 'wall', icon: BrickWall, label: m.editor_tool_wall, key: 'W' },
 ]
 
 /** Tool switcher and actions on the selection, floating over the canvas. */
 export function Toolbar() {
   const tool = useEditor((state) => state.tool)
   const setTool = useEditor((state) => state.setTool)
-  const selectedRoomId = useEditor((state) => state.selectedRoomId)
-  const deleteRoom = useEditor((state) => state.deleteRoom)
+  const selectionKind = useEditor((state) => state.selection?.kind ?? null)
+  const deleteSelection = useEditor((state) => state.deleteSelection)
 
   return (
     <div
       role="group"
       aria-label={m.editor_tools_label()}
-      className="bg-card absolute top-4 left-4 flex items-center gap-1 rounded-xl border p-1 shadow-sm"
+      className="bg-card absolute top-4 left-4 flex max-w-[calc(100%-17rem)] flex-wrap items-center gap-1 rounded-xl border p-1 shadow-sm"
     >
       {TOOLS.map(({ tool: candidate, icon: Icon, label, key }) => (
         <Button
@@ -53,22 +65,22 @@ export function Toolbar() {
           {label()}
         </Button>
       ))}
-      {selectedRoomId && (
+      {selectionKind && (
         <>
           <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
           <Button
             variant="ghost"
             size="sm"
             aria-keyshortcuts="Delete"
-            title={`${m.editor_delete_room()} (Delete)`}
+            title={`${DELETE_LABEL[selectionKind]()} (Delete)`}
             onClick={() => {
-              deleteRoom(selectedRoomId)
+              deleteSelection()
               // This button is about to disappear with the selection.
               focusEditorCanvas()
             }}
           >
             <Trash2 />
-            {m.editor_delete_room()}
+            {DELETE_LABEL[selectionKind]()}
           </Button>
         </>
       )}

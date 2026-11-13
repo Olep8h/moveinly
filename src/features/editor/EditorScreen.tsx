@@ -6,10 +6,12 @@ import { CalibrationPrompt } from './components/CalibrationPrompt'
 import { DimensionOverlay } from './components/DimensionOverlay'
 import { Hint } from './components/Hint'
 import { RoomsPanel } from './components/RoomsPanel'
+import { SelectionPanel } from './components/SelectionPanel'
 import { Toolbar } from './components/Toolbar'
 import { UnderlayPanel } from './components/UnderlayPanel'
 import { VertexOverlay } from './components/VertexOverlay'
 import { ViewControls } from './components/ViewControls'
+import { WallOverlay } from './components/WallOverlay'
 import {
   EditorStoreProvider,
   useEditorStore,
@@ -41,9 +43,11 @@ export function EditorScreen() {
           </ClientOnly>
           <DimensionOverlay />
           <VertexOverlay />
+          <WallOverlay />
           <Toolbar />
           <CalibrationPrompt />
           <aside className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-56 flex-col gap-2">
+            <SelectionPanel />
             <RoomsPanel />
             <UnderlayPanel />
           </aside>
@@ -105,6 +109,10 @@ function Workspace({ children }: { children: ReactNode }) {
         case 'P':
           state.setTool('polygon')
           break
+        case 'w':
+        case 'W':
+          state.setTool('wall')
+          break
         case ' ':
           // Space + drag pans. On a button Space keeps its usual meaning.
           if (isActivatedBySpace(event.target)) return
@@ -112,10 +120,15 @@ function Workspace({ children }: { children: ReactNode }) {
           break
         case 'Escape':
           // Step back once: drop the draft, then leave the tool, then clear the selection.
-          if (state.draftRect || state.draftPolygon || state.calibration?.a)
+          if (
+            state.draftRect ||
+            state.draftPolygon ||
+            state.draftWall ||
+            state.calibration?.a
+          )
             state.clearDraft()
           else if (state.tool !== 'select') state.setTool('select')
-          else state.selectRoom(null)
+          else state.select(null)
           break
         case 'Delete':
         case 'Backspace':
@@ -124,8 +137,8 @@ function Workspace({ children }: { children: ReactNode }) {
             state.removeLastDraftPolygonPoint()
             break
           }
-          if (!state.selectedRoomId) return
-          state.deleteRoom(state.selectedRoomId)
+          if (!state.selection) return
+          state.deleteSelection()
           break
         default:
           return

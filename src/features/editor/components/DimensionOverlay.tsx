@@ -90,8 +90,12 @@ export function DimensionOverlay() {
   )
 }
 
-function LengthInput(props: {
+export function LengthInput(props: {
   initialText: string
+  /** Smallest accepted length; the shortest room edge by default. */
+  minMm?: number
+  /** Shown when the length is refused. */
+  invalidText?: string
   /** Applies the length; false when the room cannot take it. */
   onSubmit: (lengthMm: number) => boolean
   /** `keepFocus` is true when the user closed the input from the keyboard. */
@@ -102,7 +106,9 @@ function LengthInput(props: {
 
   /** Returns true when the typed length was applied. */
   const submit = (): boolean => {
-    const lengthMm = parseLengthToMm(text, 'cm', { min: MIN_EDGE_LENGTH_MM })
+    const lengthMm = parseLengthToMm(text, 'cm', {
+      min: props.minMm ?? MIN_EDGE_LENGTH_MM,
+    })
     return (
       lengthMm !== null &&
       lengthMm <= MAX_EDGE_LENGTH_MM &&
@@ -155,7 +161,7 @@ function LengthInput(props: {
           role="alert"
           className="bg-card text-destructive absolute top-full mt-1 w-48 rounded-sm border px-2 py-1 text-xs shadow-sm"
         >
-          {m.editor_length_invalid()}
+          {props.invalidText ?? m.editor_length_invalid()}
         </span>
       )}
     </span>

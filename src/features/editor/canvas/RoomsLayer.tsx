@@ -1,5 +1,6 @@
 import { Circle, Group, Layer, Line, Rect, Shape, Text } from 'react-konva'
 import {
+  DEFAULT_PARTITION_THICKNESS,
   boundingBox,
   formatArea,
   formatLength,
@@ -9,11 +10,17 @@ import {
   polygonCentroid,
   roomWalls,
   vec,
+  wallPolygon,
 } from '#/domain'
 import { canvasTheme } from '../theme'
 import { rectFromCorners, roomEdgeLabels } from './roomView'
-import type { PlanDocument, Point, Room, Viewport } from '#/domain'
-import type { Calibration, DraftPolygon, DraftRect } from '../state/editorStore'
+import type { PlanDocument, Point, Room, Viewport, Wall } from '#/domain'
+import type {
+  Calibration,
+  DraftPolygon,
+  DraftRect,
+  DraftWall,
+} from '../state/editorStore'
 
 /** An edge shorter than this on screen gets no dimension label. */
 export const MIN_LABELLED_EDGE_PX = 48
@@ -27,6 +34,8 @@ interface RoomsLayerProps {
   plan: PlanDocument
   viewport: Viewport
   selectedRoomId: string | null
+  selectedWallId: string | null
+  draftWall: DraftWall | null
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
   calibration: Calibration | null
@@ -217,6 +226,61 @@ function RoomShape(props: {
   )
 }
 
+/** A free wall or partition. */
+function FreeWallShape(props: {
+  wall: Wall
+  viewport: Viewport
+  isSelected: boolean
+}) {
+  const polygon = wallPolygon(props.wall)
+  if (polygon.length === 0) return null
+  return (
+    <Line
+      points={toFlatPx(polygon, props.viewport)}
+      closed
+      fill={canvasTheme.wall}
+      stroke={props.isSelected ? canvasTheme.accent : undefined}
+      strokeWidth={2}
+    />
+  )
+}
+
+/** The free wall being drawn: its outline and its length next to the pointer. */
+function DraftWallShape(props: {
+  draft: DraftWall
+  thickness: number
+  viewport: Viewport
+  locale: string
+}) {
+  const { draft, viewport, locale } = props
+  const polygon = wallPolygon({ ...draft, thickness: props.thickness })
+  if (polygon.length === 0) return null
+  const end = mmToPx(draft.b, viewport)
+  return (
+    <Group>
+      <Line
+        points={toFlatPx(polygon, viewport)}
+        closed
+        fill={canvasTheme.draftFill}
+        stroke={canvasTheme.accent}
+        strokeWidth={1.5}
+        dash={[6, 4]}
+      />
+      <CenteredText
+        x={end.x}
+        y={end.y - 18}
+        text={formatLength(vec.distance(draft.a, draft.b), {
+          unit: 'cm',
+          locale,
+          withUnit: true,
+        })}
+        color={canvasTheme.accent}
+        bold
+      />
+    </Group>
+  )
+}
+
 function DraftShape(props: {
   draft: DraftRect
   viewport: Viewport
@@ -324,6 +388,8 @@ export function RoomsLayer({
   plan,
   viewport,
   selectedRoomId,
+  selectedWallId,
+  draftWall,
   draftRect,
   draftPolygon,
   calibration,
@@ -343,6 +409,22 @@ export function RoomsLayer({
           locale={locale}
         />
       ))}
+      {plan.walls.map((wall) => (
+        <FreeWallShape
+          key={wall.id}
+          wall={wall}
+          viewport={viewport}
+          isSelected={wall.id === selectedWallId}
+        />
+      ))}
+      {draftWall && (
+        <DraftWallShape
+          draft={draftWall}
+          thickness={DEFAULT_PARTITION_THICKNESS}
+          viewport={viewport}
+          locale={locale}
+        />
+      )}
       {draftRect && (
         <DraftShape draft={draftRect} viewport={viewport} locale={locale} />
       )}

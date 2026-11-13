@@ -5,18 +5,28 @@ import {
   createId,
   createPolygonRoom,
   createRectRoom,
+  createWall,
   isSimplePolygon,
   placeUnderlay,
   underlayBounds,
   pointsEqual,
+  resizeWall,
   roundPoint,
   setEdgeLength,
   translatePoints,
+  wallCentreLength,
   zoomAt,
 } from '#/domain'
 import { rectFromCorners } from '../canvas/roomView'
 import { createMemoryImageStore } from '../underlay/imageStore'
-import type { PlanDocument, Point, Room, Underlay, Viewport } from '#/domain'
+import type {
+  PlanDocument,
+  Point,
+  Room,
+  Underlay,
+  Viewport,
+  Wall,
+} from '#/domain'
 import type {
   ImageRejection,
   StoredImage,
@@ -32,7 +42,25 @@ export const MIN_ROOM_SIDE_MM = 200
 export const MIN_EDGE_LENGTH_MM = 10
 export const MAX_EDGE_LENGTH_MM = 100_000
 
-export type Tool = 'select' | 'rect' | 'polygon' | 'calibrate'
+/** A free wall shorter than this is a stray click, not a wall. */
+export const MIN_WALL_LENGTH_MM = 100
+/** Range for the thickness of a free wall: from a glass screen to a massive load-bearing wall. */
+export const MIN_WALL_THICKNESS_MM = 20
+export const MAX_WALL_THICKNESS_MM = 1000
+
+export type Tool = 'select' | 'rect' | 'polygon' | 'wall' | 'calibrate'
+
+/** What is selected on the plan: one thing at a time. */
+export interface Selection {
+  kind: 'room' | 'wall'
+  id: string
+}
+
+/** A free wall being drawn, as the two ends of its centre line in plan millimetres. */
+export interface DraftWall {
+  a: Point
+  b: Point
+}
 
 /** A newly added plan image fills this share of the view. */
 const UNDERLAY_VIEW_SHARE = 0.8
@@ -112,7 +140,10 @@ export interface EditorState {
   markUnderlayUnreadable: () => Promise<void>
   setPanKeyHeld: (held: boolean) => void
   tool: Tool
+  selection: Selection | null
+  /** The id of the selected room; null when nothing or something else is selected. */
   selectedRoomId: string | null
+  draftWall: DraftWall | null
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
 
@@ -127,7 +158,20 @@ export interface EditorState {
   clearDraft: () => void
   /** Adds a room from two opposite corners. Returns its id, or null when it is too small. */
   addRectRoom: (a: Point, b: Point, name: string) => string | null
+  /** Selects one thing on the plan, or nothing. A selection that does not exist is ignored. */
+  select: (selection: Selection | null) => void
   selectRoom: (roomId: string | null) => void
+  /** Deletes whatever is selected. */
+  deleteSelection: () => void
+  setDraftWall: (draft: DraftWall | null) => void
+  /** Adds a free wall between two points. Returns its id, or null when it is too short. */
+  addWall: (a: Point, b: Point) => string | null
+  moveWall: (wallId: string, delta: Point) => void
+  moveWallEnd: (wallId: string, end: 'a' | 'b', position: Point) => void
+  /** Sets the length of a wall by moving its end `b`. */
+  setWallLength: (wallId: string, lengthMm: number) => boolean
+  setWallThickness: (wallId: string, thicknessMm: number) => boolean
+  deleteWall: (wallId: string) => void
   moveRoom: (roomId: string, delta: Point) => void
   deleteRoom: (roomId: string) => void
   /** Sets the length of the room edge that starts at `pointId`. */
@@ -178,6 +222,37 @@ function updateRoom(
       candidate === room ? updated : candidate,
     ),
   }
+}
+
+/** Returns a plan with one free wall replaced, or the same plan when it does not exist or did not change. */
+function updateWall(
+  plan: PlanDocument,
+  wallId: string,
+  update: (wall: Wall) => Wall,
+): PlanDocument {
+  const wall = plan.walls.find((candidate) => candidate.id === wallId)
+  if (!wall) return plan
+  const updated = update(wall)
+  if (updated === wall) return plan
+  return {
+    ...plan,
+    walls: plan.walls.map((candidate) =>
+      candidate === wall ? updated : candidate,
+    ),
+  }
+}
+
+/** The two state fields that describe the selection, kept in step. */
+function selected(selection: Selection | null) {
+  return {
+    selection,
+    selectedRoomId: selection?.kind === 'room' ? selection.id : null,
+  }
+}
+
+function selectionExists(plan: PlanDocument, selection: Selection): boolean {
+  const collection = selection.kind === 'room' ? plan.rooms : plan.walls
+  return collection.some((entry) => entry.id === selection.id)
 }
 
 /**
@@ -382,7 +457,9 @@ export function createEditorStore(
 
       setPanKeyHeld: (isPanKeyHeld) => set({ isPanKeyHeld }),
       tool: 'select',
+      selection: null,
       selectedRoomId: null,
+      draftWall: null,
       draftRect: null,
       draftPolygon: null,
 
@@ -396,9 +473,10 @@ export function createEditorStore(
             tool,
             draftRect: null,
             draftPolygon: null,
+            draftWall: null,
             calibration: tool === 'calibrate' ? EMPTY_CALIBRATION : null,
-            // A drawing tool starts from a clean canvas: no handles of a selected room in the way.
-            selectedRoomId: tool === 'select' ? state.selectedRoomId : null,
+            // A drawing tool starts from a clean canvas: no handles of a selection in the way.
+            ...selected(tool === 'select' ? state.selection : null),
           }
         }),
 
@@ -406,6 +484,7 @@ export function createEditorStore(
         set((state) => ({
           draftRect: null,
           draftPolygon: null,
+          draftWall: null,
           calibration: state.calibration ? EMPTY_CALIBRATION : null,
         })),
 
@@ -455,7 +534,7 @@ export function createEditorStore(
         const room = createPolygonRoom({ points: draft.points, name })
         set((state) => ({
           plan: { ...state.plan, rooms: [...state.plan.rooms, room] },
-          selectedRoomId: room.id,
+          ...selected({ kind: 'room', id: room.id }),
           roomsCreated: state.roomsCreated + 1,
           tool: 'select',
           draftPolygon: null,
@@ -473,7 +552,7 @@ export function createEditorStore(
         const room = createRectRoom({ ...rect, name })
         set((state) => ({
           plan: { ...state.plan, rooms: [...state.plan.rooms, room] },
-          selectedRoomId: room.id,
+          ...selected({ kind: 'room', id: room.id }),
           roomsCreated: state.roomsCreated + 1,
           tool: 'select',
           draftRect: null,
@@ -481,14 +560,99 @@ export function createEditorStore(
         return room.id
       },
 
-      selectRoom: (roomId) => {
-        if (
-          roomId !== null &&
-          !get().plan.rooms.some((room) => room.id === roomId)
-        )
+      select: (selection) => {
+        if (selection !== null && !selectionExists(get().plan, selection))
           return
-        set({ selectedRoomId: roomId })
+        set(selected(selection))
       },
+
+      selectRoom: (roomId) =>
+        get().select(roomId === null ? null : { kind: 'room', id: roomId }),
+
+      deleteSelection: () => {
+        const { selection, deleteRoom, deleteWall } = get()
+        if (selection?.kind === 'room') deleteRoom(selection.id)
+        else if (selection?.kind === 'wall') deleteWall(selection.id)
+      },
+
+      setDraftWall: (draftWall) => set({ draftWall }),
+
+      addWall: (a, b) => {
+        const wall = createWall({ a, b })
+        if (wallCentreLength(wall) < MIN_WALL_LENGTH_MM) return null
+        set((state) => ({
+          plan: { ...state.plan, walls: [...state.plan.walls, wall] },
+          ...selected({ kind: 'wall', id: wall.id }),
+          tool: 'select',
+          draftWall: null,
+        }))
+        return wall.id
+      },
+
+      moveWall: (wallId, delta) =>
+        set((state) => ({
+          plan: updateWall(state.plan, wallId, (wall) => ({
+            ...wall,
+            a: roundPoint({ x: wall.a.x + delta.x, y: wall.a.y + delta.y }),
+            b: roundPoint({ x: wall.b.x + delta.x, y: wall.b.y + delta.y }),
+          })),
+        })),
+
+      moveWallEnd: (wallId, end, position) =>
+        set((state) => ({
+          plan: updateWall(state.plan, wallId, (wall) => {
+            const moved = { ...wall, [end]: roundPoint(position) }
+            // An end dragged onto the other one would leave no wall.
+            return wallCentreLength(moved) < MIN_WALL_LENGTH_MM ? wall : moved
+          }),
+        })),
+
+      setWallLength: (wallId, lengthMm) => {
+        if (!(lengthMm >= MIN_WALL_LENGTH_MM && lengthMm <= MAX_EDGE_LENGTH_MM))
+          return false
+        const { plan } = get()
+        if (!plan.walls.some((wall) => wall.id === wallId)) return false
+        set({
+          plan: updateWall(plan, wallId, (wall) => resizeWall(wall, lengthMm)),
+        })
+        return true
+      },
+
+      setWallThickness: (wallId, thicknessMm) => {
+        if (
+          !Number.isInteger(thicknessMm) ||
+          thicknessMm < MIN_WALL_THICKNESS_MM ||
+          thicknessMm > MAX_WALL_THICKNESS_MM
+        )
+          return false
+        const { plan } = get()
+        if (!plan.walls.some((wall) => wall.id === wallId)) return false
+        set({
+          plan: updateWall(plan, wallId, (wall) => ({
+            ...wall,
+            thickness: thicknessMm,
+          })),
+        })
+        return true
+      },
+
+      deleteWall: (wallId) =>
+        set((state) => ({
+          plan: {
+            ...state.plan,
+            walls: state.plan.walls.filter((wall) => wall.id !== wallId),
+            // Openings hosted on the wall go with it.
+            openings: state.plan.openings.filter(
+              (opening) =>
+                !(
+                  opening.host.kind === 'wall' && opening.host.wallId === wallId
+                ),
+            ),
+          },
+          ...(state.selection?.kind === 'wall' && state.selection.id === wallId
+            ? selected(null)
+            : {}),
+        })),
 
       moveRoom: (roomId, delta) =>
         set((state) => ({
@@ -512,8 +676,7 @@ export function createEditorStore(
                 ),
             ),
           },
-          selectedRoomId:
-            state.selectedRoomId === roomId ? null : state.selectedRoomId,
+          ...(state.selectedRoomId === roomId ? selected(null) : {}),
         })),
 
       setRoomEdgeLength: (roomId, pointId, lengthMm) => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Stage } from 'react-konva'
-import { mmToPx, pxToMm, underlayBounds, vec } from '#/domain'
+import { findWallAt, mmToPx, pxToMm, underlayBounds, vec } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
@@ -13,7 +13,7 @@ import { findRoomAt } from './roomView'
 import { snapInPlan } from './snapping'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import type { Point } from '#/domain'
-import type { EditorState } from '../state/editorStore'
+import type { EditorState, Selection } from '../state/editorStore'
 
 const KEY_PAN_STEP_PX = 40
 const KEY_PAN_FAST_STEP_PX = 200
@@ -32,12 +32,17 @@ const DOUBLE_CLICK_DISTANCE_PX = 6
 const MIN_CALIBRATION_LINE_PX = 20
 /** Size of the room added from the keyboard, in millimetres. */
 const DEFAULT_ROOM = { width: 4000, depth: 3000 }
+/** Length of the free wall added from the keyboard, in millimetres. */
+const DEFAULT_WALL_LENGTH = 3000
+/** A press this close to a thin shape (a free wall) still picks it. */
+const PICK_TOLERANCE_PX = 4
 
 type Gesture =
   | { kind: 'pan'; travelledPx: number; deselectOnClick: boolean }
   | { kind: 'draw'; start: Point }
-  /** `grabOffset` goes from the grabbed plan point to the room's first point. */
-  | { kind: 'move'; roomId: string; grabOffset: Point }
+  | { kind: 'drawWall'; start: Point }
+  /** `grabOffset` goes from the grabbed plan point to the anchor of what is moved (see `movableOf`). */
+  | { kind: 'move'; target: Selection; grabOffset: Point }
   /** A press with the points tool: it places a corner on release, unless it turns into a drag or a pinch. */
   | { kind: 'place'; travelledPx: number }
   /** The gesture was called off (Escape during a drag); the rest of the press does nothing. */
@@ -60,6 +65,31 @@ function isOnMovableUnderlay(state: EditorState, point: Point): boolean {
     point.y >= bounds.y &&
     point.y <= bounds.y + bounds.height
   )
+}
+
+/**
+ * What a move gesture needs to know about the selected thing: its points (the first one is the anchor
+ * the gesture tracks), what to leave out of snapping, and how to move it.
+ */
+function movableOf(state: EditorState, target: Selection) {
+  if (target.kind === 'room') {
+    const room = state.plan.rooms.find((entry) => entry.id === target.id)
+    return room
+      ? {
+          points: room.points as ReadonlyArray<Point>,
+          exclude: { excludeRoomId: room.id },
+          move: (delta: Point) => state.moveRoom(room.id, delta),
+        }
+      : null
+  }
+  const wall = state.plan.walls.find((entry) => entry.id === target.id)
+  return wall
+    ? {
+        points: [wall.a, wall.b] as ReadonlyArray<Point>,
+        exclude: { excludeWallId: wall.id },
+        move: (delta: Point) => state.moveWall(wall.id, delta),
+      }
+    : null
 }
 
 function nextRoomName(state: EditorState): string {
@@ -93,6 +123,8 @@ export default function EditorCanvas() {
   const selectedRoomId = useEditor((state) => state.selectedRoomId)
   const draftRect = useEditor((state) => state.draftRect)
   const draftPolygon = useEditor((state) => state.draftPolygon)
+  const draftWall = useEditor((state) => state.draftWall)
+  const selection = useEditor((state) => state.selection)
   const isPanKeyHeld = useEditor((state) => state.isPanKeyHeld)
   const calibration = useEditor((state) => state.calibration)
   const underlayImage = useEditor((state) => state.underlayImage)
@@ -185,6 +217,7 @@ export default function EditorCanvas() {
     if (pointers.size > 1) {
       // A second finger turns whatever was happening into pan and pinch.
       state.setDraftRect(null)
+      state.setDraftWall(null)
       gestureRef.current = {
         kind: 'pan',
         travelledPx: Infinity,
@@ -204,11 +237,29 @@ export default function EditorCanvas() {
       const start = snap(planPoint, event.altKey)
       gestureRef.current = { kind: 'draw', start }
       state.setDraftRect({ a: start, b: start })
+    } else if (state.tool === 'wall') {
+      const start = snap(planPoint, event.altKey)
+      gestureRef.current = { kind: 'drawWall', start }
+      state.setDraftWall({ a: start, b: start })
     } else if (state.tool === 'polygon' || state.tool === 'calibrate') {
       gestureRef.current = { kind: 'place', travelledPx: 0 }
     } else {
-      const room = findRoomAt(state.plan, planPoint)
-      if (!room && isOnMovableUnderlay(state, planPoint)) {
+      // Free walls lie on top of rooms.
+      const wall = findWallAt(
+        state.plan.walls,
+        planPoint,
+        PICK_TOLERANCE_PX / state.viewport.scale,
+      )
+      const room = wall ? null : findRoomAt(state.plan, planPoint)
+      if (wall) {
+        const target: Selection = { kind: 'wall', id: wall.id }
+        state.select(target)
+        gestureRef.current = {
+          kind: 'move',
+          target,
+          grabOffset: vec.sub(wall.a, planPoint),
+        }
+      } else if (!room && isOnMovableUnderlay(state, planPoint)) {
         const { x, y } = state.plan.underlay ?? { x: 0, y: 0 }
         gestureRef.current = {
           kind: 'moveUnderlay',
@@ -217,10 +268,11 @@ export default function EditorCanvas() {
           travelledPx: 0,
         }
       } else if (room) {
-        state.selectRoom(room.id)
+        const target: Selection = { kind: 'room', id: room.id }
+        state.select(target)
         gestureRef.current = {
           kind: 'move',
-          roomId: room.id,
+          target,
           grabOffset: vec.sub(room.points[0], planPoint),
         }
       } else {
@@ -287,23 +339,31 @@ export default function EditorCanvas() {
           b: snap(planPoint, event.altKey),
         })
         break
+      case 'drawWall':
+        if (!state.draftWall) {
+          gestureRef.current = { kind: 'cancelled' }
+          break
+        }
+        state.setDraftWall({
+          a: gesture.start,
+          b: snap(planPoint, event.altKey),
+        })
+        break
       case 'move': {
-        const room = state.plan.rooms.find(
-          (candidate) => candidate.id === gesture.roomId,
-        )
-        if (!room) break
-        // Where the pointer wants the room, then nudged so a corner meets a neighbour or the grid.
+        const movable = movableOf(state, gesture.target)
+        if (!movable) break
+        // Where the pointer wants it, then nudged so a corner meets a neighbour or the grid.
         const wanted = vec.sub(
           vec.add(planPoint, gesture.grabOffset),
-          room.points[0],
+          movable.points[0],
         )
-        const moved = room.points.map((point) => vec.add(point, wanted))
+        const moved = movable.points.map((point) => vec.add(point, wanted))
         const offset = snapInPlan(state.plan, state.viewport, moved, {
           disabled: event.altKey,
-          excludeRoomId: room.id,
+          ...movable.exclude,
         })
         const delta = vec.roundPoint(vec.add(wanted, offset))
-        if (delta.x !== 0 || delta.y !== 0) state.moveRoom(room.id, delta)
+        if (delta.x !== 0 || delta.y !== 0) movable.move(delta)
         break
       }
       case 'place':
@@ -344,6 +404,11 @@ export default function EditorCanvas() {
       if (state.addRectRoom(gesture.start, end, nextRoomName(state)) === null) {
         state.setDraftRect(null)
       }
+    } else if (gesture.kind === 'drawWall') {
+      if (!state.draftWall) return
+      const end = snap(pxToMm(canvasPoint, state.viewport), event.altKey)
+      // Too short to be a wall (for example a plain click): drop the draft, keep the tool.
+      if (state.addWall(gesture.start, end) === null) state.setDraftWall(null)
     } else if (gesture.kind === 'place') {
       if (gesture.travelledPx >= CLICK_TOLERANCE_PX) return
       if (state.tool === 'calibrate') {
@@ -379,7 +444,7 @@ export default function EditorCanvas() {
         gesture.kind === 'moveUnderlay') &&
       gesture.travelledPx < CLICK_TOLERANCE_PX
     ) {
-      state.selectRoom(null)
+      state.select(null)
     }
   }
 
@@ -388,6 +453,7 @@ export default function EditorCanvas() {
     if (pointersRef.current.size === 0) {
       gestureRef.current = null
       store.getState().setDraftRect(null)
+      store.getState().setDraftWall(null)
     }
   }
 
@@ -404,12 +470,13 @@ export default function EditorCanvas() {
     const state = store.getState()
     const panStep = event.shiftKey ? KEY_PAN_FAST_STEP_PX : KEY_PAN_STEP_PX
 
-    /** Arrows move the selected room, else an unlocked plan image, by one grid step (ten with Shift); otherwise they pan. */
+    /** Arrows move the selection, else an unlocked plan image, by one grid step (ten with Shift); otherwise they pan. */
     const arrow = (dx: number, dy: number) => {
-      if (state.selectedRoomId) {
+      const movable = state.selection && movableOf(state, state.selection)
+      if (movable) {
         const step =
           pickGridSteps(state.viewport.scale).minor * (event.shiftKey ? 10 : 1)
-        state.moveRoom(state.selectedRoomId, { x: dx * step, y: dy * step })
+        movable.move({ x: dx * step, y: dy * step })
       } else if (state.plan.underlay && !state.plan.underlay.locked) {
         // An unlocked plan image is being positioned: arrows nudge it.
         const step =
@@ -449,11 +516,20 @@ export default function EditorCanvas() {
           state.finishDraftPolygon(nextRoomName(state))
           break
         }
-        if (state.tool !== 'rect' || !state.canvasSize) return
+        if (!state.canvasSize) return
         const centre = pxToMm(
           { x: state.canvasSize.width / 2, y: state.canvasSize.height / 2 },
           state.viewport,
         )
+        if (state.tool === 'wall') {
+          const start = snap(
+            { x: centre.x - DEFAULT_WALL_LENGTH / 2, y: centre.y },
+            false,
+          )
+          state.addWall(start, { x: start.x + DEFAULT_WALL_LENGTH, y: start.y })
+          break
+        }
+        if (state.tool !== 'rect') return
         const corner = snap(
           {
             x: centre.x - DEFAULT_ROOM.width / 2,
@@ -522,6 +598,8 @@ export default function EditorCanvas() {
             plan={plan}
             viewport={viewport}
             selectedRoomId={selectedRoomId}
+            selectedWallId={selection?.kind === 'wall' ? selection.id : null}
+            draftWall={draftWall}
             draftRect={draftRect}
             draftPolygon={draftPolygon}
             calibration={calibration}

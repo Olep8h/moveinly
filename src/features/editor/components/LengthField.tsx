@@ -1,0 +1,74 @@
+import { useId, useState } from 'react'
+import { formatLength, parseLengthToMm } from '#/domain'
+import { Label } from '#/components/ui/label'
+import { getLocale } from '#/paraglide/runtime'
+
+/**
+ * A labelled field for one dimension, typed in centimetres and stored in millimetres.
+ * The value is applied on Enter or when the field is left; a value that cannot be applied is flagged.
+ */
+export function LengthField(props: {
+  label: string
+  valueMm: number
+  /** Smallest value the field accepts, in millimetres. */
+  minMm?: number
+  invalidText: string
+  testId?: string
+  /** Applies the value; false when it is out of range or does not fit. */
+  onCommit: (valueMm: number) => boolean
+}) {
+  const inputId = useId()
+  const errorId = useId()
+  const currentText = formatLength(props.valueMm, {
+    unit: 'cm',
+    locale: getLocale(),
+  })
+  const [text, setText] = useState(currentText)
+  const [isInvalid, setIsInvalid] = useState(false)
+  // When the value changes on the plan (a drag, another field), show the new one.
+  const [shownMm, setShownMm] = useState(props.valueMm)
+  if (shownMm !== props.valueMm) {
+    setShownMm(props.valueMm)
+    setText(currentText)
+    setIsInvalid(false)
+  }
+
+  const commit = () => {
+    if (text === currentText) return
+    const valueMm = parseLengthToMm(text, 'cm', { min: props.minMm ?? 1 })
+    setIsInvalid(valueMm === null || !props.onCommit(valueMm))
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={inputId} className="text-xs font-normal">
+          {props.label}
+        </Label>
+        <input
+          id={inputId}
+          type="text"
+          inputMode="decimal"
+          data-testid={props.testId}
+          value={text}
+          aria-invalid={isInvalid}
+          aria-describedby={isInvalid ? errorId : undefined}
+          className="border-input focus-visible:ring-ring aria-invalid:border-destructive h-7 w-16 rounded-md border px-1.5 text-right text-xs tabular-nums outline-none focus-visible:ring-2"
+          onChange={(event) => {
+            setText(event.currentTarget.value)
+            setIsInvalid(false)
+          }}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commit()
+          }}
+        />
+      </div>
+      {isInvalid && (
+        <p id={errorId} role="alert" className="text-destructive text-xs">
+          {props.invalidText}
+        </p>
+      )}
+    </div>
+  )
+}

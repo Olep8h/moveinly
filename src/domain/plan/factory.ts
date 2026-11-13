@@ -1,3 +1,4 @@
+import { DEFAULT_PARTITION_THICKNESS } from '../geometry/freeWall'
 import { roundPoint } from '../geometry/vec'
 import {
   CURRENT_SCHEMA_VERSION,
@@ -5,7 +6,7 @@ import {
   DEFAULT_WALL_THICKNESS,
 } from './schema'
 import type { Point } from '../geometry/vec'
-import type { PlanDocument, Room } from './schema'
+import type { PlanDocument, Room, Wall } from './schema'
 
 export function createId(): string {
   return crypto.randomUUID()
@@ -57,4 +58,18 @@ export function createRectRoom(input: {
       { x, y: y + depth },
     ],
   })
+}
+
+/** A free wall or partition from the two ends of its centre line, rounded to integer millimetres. */
+export function createWall(input: {
+  a: Point
+  b: Point
+  thickness?: number
+}): Wall {
+  return {
+    id: createId(),
+    a: roundPoint(input.a),
+    b: roundPoint(input.b),
+    thickness: input.thickness ?? DEFAULT_PARTITION_THICKNESS,
+  }
 }
