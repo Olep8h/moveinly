@@ -194,3 +194,25 @@ test('the toolbar and the rooms list do not overlap on a tablet', async ({
     panel?.x ?? 0,
   )
 })
+
+test('lists the keyboard shortcuts behind the ? key', async ({ page }) => {
+  await page.goto('/editor')
+  const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
+  await expect(page.locator('canvas').first()).toBeVisible()
+  await canvas.focus()
+  await page.keyboard.press('?')
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+  await expect(dialog).toContainText('Room by points')
+  await expect(dialog).toContainText('Ctrl+Shift+Z')
+
+  // Keys typed while the list is open are not editor commands.
+  await page.keyboard.press('r')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(
+    page.getByRole('button', { name: 'Select', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click()
+  await expect(dialog).toBeVisible()
+})
