@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Stage } from 'react-konva'
 import { mmToPx, pxToMm, vec } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
+import { EDITOR_CANVAS_ID } from './focus'
 import { GridLayer } from './GridLayer'
 import { RoomsLayer } from './RoomsLayer'
 import { pickGridSteps } from './grid'
@@ -23,6 +24,9 @@ const WHEEL_LINE_HEIGHT_PX = 16
 const CLICK_TOLERANCE_PX = 3
 /** Clicking this close to the first corner of a polygon draft closes it. */
 const CLOSE_POLYGON_DISTANCE_PX = 10
+/** Two presses this close in time and space are a double click. */
+const DOUBLE_CLICK_MS = 500
+const DOUBLE_CLICK_DISTANCE_PX = 6
 /** Size of the room added from the keyboard, in millimetres. */
 const DEFAULT_ROOM = { width: 4000, depth: 3000 }
 
@@ -31,15 +35,17 @@ type Gesture =
   | { kind: 'draw'; start: Point }
   /** `grabOffset` goes from the grabbed plan point to the room's first point. */
   | { kind: 'move'; roomId: string; grabOffset: Point }
-  /** The press already did its job (placed a polygon corner); dragging does nothing. */
-  | { kind: 'done' }
+  /** A press with the points tool: it places a corner on release, unless it turns into a drag or a pinch. */
+  | { kind: 'place'; travelledPx: number }
+  /** The gesture was called off (Escape during a drag); the rest of the press does nothing. */
+  | { kind: 'cancelled' }
 
 function midpointOf(a: Point, b: Point): Point {
   return vec.scale(vec.add(a, b), 0.5)
 }
 
 function nextRoomName(state: EditorState): string {
-  return m.editor_room_default_name({ number: state.plan.rooms.length + 1 })
+  return m.editor_room_default_name({ number: state.roomsCreated + 1 })
 }
 
 /**
@@ -58,7 +64,8 @@ export default function EditorCanvas() {
   /** Active pointers in canvas coordinates, by pointer id. */
   const pointersRef = useRef(new Map<number, Point>())
   const gestureRef = useRef<Gesture | null>(null)
-  const [isSpaceHeld, setIsSpaceHeld] = useState(false)
+  /** When and where the last polygon corner was placed, to tell a double click from two clicks. */
+  const lastPlacementRef = useRef<{ time: number; at: Point } | null>(null)
 
   const store = useEditorStore()
   const plan = useEditor((state) => state.plan)
@@ -68,6 +75,7 @@ export default function EditorCanvas() {
   const selectedRoomId = useEditor((state) => state.selectedRoomId)
   const draftRect = useEditor((state) => state.draftRect)
   const draftPolygon = useEditor((state) => state.draftPolygon)
+  const isPanKeyHeld = useEditor((state) => state.isPanKeyHeld)
 
   useEffect(() => {
     const container = containerRef.current
@@ -82,6 +90,12 @@ export default function EditorCanvas() {
 
     // React registers wheel listeners as passive, so the page would scroll or zoom along.
     const onWheel = (event: WheelEvent) => {
+      // Lists inside panels keep their own scrolling.
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[data-wheel-scroll]')
+      )
+        return
       event.preventDefault()
       const rect = container.getBoundingClientRect()
       const deltaPx =
@@ -93,11 +107,13 @@ export default function EditorCanvas() {
         y: event.clientY - rect.top,
       })
     }
-    container.addEventListener('wheel', onWheel, { passive: false })
+    // The overlays (dimensions, corner handles, panels) are siblings of the canvas, so listen one level up.
+    const wheelTarget = container.parentElement ?? container
+    wheelTarget.addEventListener('wheel', onWheel, { passive: false })
 
     return () => {
       observer.disconnect()
-      container.removeEventListener('wheel', onWheel)
+      wheelTarget.removeEventListener('wheel', onWheel)
     }
   }, [store])
 
@@ -158,7 +174,7 @@ export default function EditorCanvas() {
     }
 
     const planPoint = pxToMm(canvasPoint, state.viewport)
-    if (event.button === 1 || isSpaceHeld) {
+    if (event.button === 1 || state.isPanKeyHeld) {
       gestureRef.current = {
         kind: 'pan',
         travelledPx: 0,
@@ -169,10 +185,7 @@ export default function EditorCanvas() {
       gestureRef.current = { kind: 'draw', start }
       state.setDraftRect({ a: start, b: start })
     } else if (state.tool === 'polygon') {
-      const target = polygonTarget(canvasPoint, event.altKey)
-      if (target.closes) state.finishDraftPolygon(nextRoomName(state))
-      else state.addDraftPolygonPoint(target.point)
-      gestureRef.current = { kind: 'done' }
+      gestureRef.current = { kind: 'place', travelledPx: 0 }
     } else {
       const room = findRoomAt(state.plan, planPoint)
       if (room) {
@@ -234,6 +247,11 @@ export default function EditorCanvas() {
         state.panBy(current.x - previous.x, current.y - previous.y)
         break
       case 'draw':
+        if (!state.draftRect) {
+          // Escape or a tool change dropped the draft mid-drag.
+          gestureRef.current = { kind: 'cancelled' }
+          break
+        }
         state.setDraftRect({
           a: gesture.start,
           b: snap(planPoint, event.altKey),
@@ -258,7 +276,10 @@ export default function EditorCanvas() {
         if (delta.x !== 0 || delta.y !== 0) state.moveRoom(room.id, delta)
         break
       }
-      case 'done':
+      case 'place':
+        gesture.travelledPx += vec.distance(previous, current)
+        break
+      case 'cancelled':
         break
     }
   }
@@ -271,15 +292,31 @@ export default function EditorCanvas() {
     gestureRef.current = null
     const state = store.getState()
 
+    const canvasPoint = toCanvasPoint(event)
+
     if (gesture.kind === 'draw') {
-      const end = snap(
-        pxToMm(toCanvasPoint(event), state.viewport),
-        event.altKey,
-      )
+      // The draft is gone if Escape or a tool change cancelled the drag.
+      if (!state.draftRect) return
+      const end = snap(pxToMm(canvasPoint, state.viewport), event.altKey)
       // Too small to be a room (for example a plain click): drop the draft, keep the tool.
       if (state.addRectRoom(gesture.start, end, nextRoomName(state)) === null) {
         state.setDraftRect(null)
       }
+    } else if (gesture.kind === 'place') {
+      if (gesture.travelledPx >= CLICK_TOLERANCE_PX || state.tool !== 'polygon')
+        return
+      // The second click of a double click finishes the room (see onDoubleClick); it adds no corner.
+      const last = lastPlacementRef.current
+      const isSecondClick =
+        last !== null &&
+        event.timeStamp - last.time <= DOUBLE_CLICK_MS &&
+        vec.distance(last.at, canvasPoint) <= DOUBLE_CLICK_DISTANCE_PX
+      if (isSecondClick) return
+
+      const target = polygonTarget(canvasPoint, event.altKey)
+      if (target.closes) state.finishDraftPolygon(nextRoomName(state))
+      else state.addDraftPolygonPoint(target.point)
+      lastPlacementRef.current = { time: event.timeStamp, at: canvasPoint }
     } else if (
       gesture.kind === 'pan' &&
       gesture.deselectOnClick &&
@@ -345,9 +382,6 @@ export default function EditorCanvas() {
       case '0':
         state.resetView()
         break
-      case ' ':
-        setIsSpaceHeld(true)
-        break
       case 'Enter': {
         if (state.tool === 'polygon') {
           state.finishDraftPolygon(nextRoomName(state))
@@ -381,7 +415,7 @@ export default function EditorCanvas() {
     event.preventDefault()
   }
 
-  const cursorClass = isSpaceHeld
+  const cursorClass = isPanKeyHeld
     ? 'cursor-grab active:cursor-grabbing'
     : tool === 'select'
       ? 'cursor-default'
@@ -394,18 +428,17 @@ export default function EditorCanvas() {
       aria-label={m.editor_canvas_label()}
       aria-describedby="editor-canvas-help"
       tabIndex={0}
+      id={EDITOR_CANVAS_ID}
       data-testid="editor-canvas"
       className={`focus-visible:ring-ring absolute inset-0 touch-none overflow-hidden outline-none select-none focus-visible:ring-2 focus-visible:ring-inset ${cursorClass}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      // Capture can be lost without a pointerup (a system dialog, a context menu): end the gesture.
+      onLostPointerCapture={onPointerCancel}
       onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
-      onKeyUp={(event) => {
-        if (event.key === ' ') setIsSpaceHeld(false)
-      }}
-      onBlur={() => setIsSpaceHeld(false)}
     >
       <p id="editor-canvas-help" className="sr-only">
         {m.editor_canvas_help()}

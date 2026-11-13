@@ -1,5 +1,5 @@
 import { ClientOnly, Link } from '@tanstack/react-router'
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
 import { DimensionOverlay } from './components/DimensionOverlay'
@@ -12,7 +12,7 @@ import {
   EditorStoreProvider,
   useEditorStore,
 } from './state/EditorStoreProvider'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 // Konva needs a real <canvas>, so the canvas is loaded and rendered in the browser only.
 const EditorCanvas = lazy(() => import('./canvas/EditorCanvas'))
@@ -49,53 +49,97 @@ export function EditorScreen() {
   )
 }
 
-/** The area under the header. Owns the shortcuts that work wherever the focus is inside it. */
+/** True when a key press belongs to a text field and must not be treated as a shortcut. */
+function isTyping(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  )
+}
+
+/** True when Space on this element already means "activate it". */
+function isActivatedBySpace(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    ['BUTTON', 'A', 'SUMMARY'].includes(target.tagName)
+  )
+}
+
+/**
+ * The area under the header.
+ * While it is mounted, editor shortcuts work wherever the focus is on the page
+ * (also on the body, where focus lands when a focused control disappears).
+ */
 function Workspace({ children }: { children: ReactNode }) {
   const store = useEditorStore()
 
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return
-    const state = store.getState()
-
-    switch (event.key) {
-      case 'v':
-      case 'V':
-        state.setTool('select')
-        break
-      case 'r':
-      case 'R':
-        state.setTool('rect')
-        break
-      case 'p':
-      case 'P':
-        state.setTool('polygon')
-        break
-      case 'Escape':
-        // Step back once: drop the draft, then leave the tool, then clear the selection.
-        if (state.draftRect || state.draftPolygon) state.clearDraft()
-        else if (state.tool !== 'select') state.setTool('select')
-        else state.selectRoom(null)
-        break
-      case 'Delete':
-      case 'Backspace':
-        if (state.draftPolygon) {
-          // While drawing by points, step back one corner.
-          state.removeLastDraftPolygonPoint()
-          break
-        }
-        if (!state.selectedRoomId) return
-        state.deleteRoom(state.selectedRoomId)
-        break
-      default:
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
         return
-    }
-    event.preventDefault()
-  }
+      if (isTyping(event.target)) return
+      const state = store.getState()
 
-  return (
-    // Not an interactive element itself: it only catches shortcuts bubbling up from the controls inside.
-    <main className="relative min-h-0 flex-1" onKeyDown={onKeyDown}>
-      {children}
-    </main>
-  )
+      switch (event.key) {
+        case 'v':
+        case 'V':
+          state.setTool('select')
+          break
+        case 'r':
+        case 'R':
+          state.setTool('rect')
+          break
+        case 'p':
+        case 'P':
+          state.setTool('polygon')
+          break
+        case ' ':
+          // Space + drag pans. On a button Space keeps its usual meaning.
+          if (isActivatedBySpace(event.target)) return
+          state.setPanKeyHeld(true)
+          break
+        case 'Escape':
+          // Step back once: drop the draft, then leave the tool, then clear the selection.
+          if (state.draftRect || state.draftPolygon) state.clearDraft()
+          else if (state.tool !== 'select') state.setTool('select')
+          else state.selectRoom(null)
+          break
+        case 'Delete':
+        case 'Backspace':
+          if (state.draftPolygon) {
+            // While drawing by points, step back one corner.
+            state.removeLastDraftPolygonPoint()
+            break
+          }
+          if (!state.selectedRoomId) return
+          state.deleteRoom(state.selectedRoomId)
+          break
+        default:
+          return
+      }
+      event.preventDefault()
+    }
+
+    const releasePanKey = () => store.getState().setPanKeyHeld(false)
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === ' ') releasePanKey()
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', releasePanKey)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', releasePanKey)
+    }
+  }, [store])
+
+  return <main className="relative min-h-0 flex-1">{children}</main>
 }

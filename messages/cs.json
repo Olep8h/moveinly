@@ -23,11 +23,12 @@
   "editor_hint_empty": "Zvolte Místnost a nakreslete první místnost.",
   "editor_hint_rect": "Tažením na půdorysu nakreslíte místnost. Enter přidá místnost 4 × 3 m.",
   "editor_hint_selected": "Místnost nebo její rohy přesunete tažením. Kliknutím na rozměr zadáte přesnou délku.",
-  "editor_edit_length": "Upravit délku, nyní {length}",
+  "editor_edit_length": "Stěna {number}, {length}. Upravit délku",
   "editor_length_input_label": "Délka v centimetrech",
   "editor_tool_polygon": "Místnost po bodech",
   "editor_hint_polygon": "Klikáním umístíte rohy. Dokončíte kliknutím na první roh nebo klávesou Enter.",
   "editor_hint_polygon_invalid": "Stěny se nesmí křížit. Klávesou Backspace odeberete poslední roh.",
   "editor_corner_label": "Roh {number}. Přesunete tažením nebo šipkami, klávesou Delete odeberete.",
-  "editor_add_corner": "Přidat roh sem"
+  "editor_add_corner": "Přidat roh sem",
+  "editor_length_invalid": "Zadejte délku od 1 cm do 100 m, při které se stěny nekříží."
 }

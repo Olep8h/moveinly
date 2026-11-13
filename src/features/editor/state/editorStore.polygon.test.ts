@@ -49,6 +49,11 @@ describe('polygon draft', () => {
     expect(store.getState().draftPolygon?.points).toHaveLength(2)
   })
 
+  it('ignores a point that is already a corner of the draft', () => {
+    const store = drafting([L_SHAPE[0], L_SHAPE[1], L_SHAPE[0]])
+    expect(store.getState().draftPolygon?.points).toHaveLength(2)
+  })
+
   it('removes the last point, and the draft with the only point', () => {
     const store = drafting(L_SHAPE.slice(0, 2))
     store.getState().removeLastDraftPolygonPoint()
@@ -208,7 +213,11 @@ describe('setRoomEdgeLength on a shaped room', () => {
     const id = store.getState().finishDraftPolygon('Hall') ?? ''
     const before = store.getState().plan
     // Edge 2 runs from (4000,2000) left to (2000,2000); stretching it past x = 0 crosses the left wall.
-    store.getState().setRoomEdgeLength(id, before.rooms[0].points[2].id, 4500)
+    expect(
+      store
+        .getState()
+        .setRoomEdgeLength(id, before.rooms[0].points[2].id, 4500),
+    ).toBe(false)
     expect(store.getState().plan).toBe(before)
   })
 })

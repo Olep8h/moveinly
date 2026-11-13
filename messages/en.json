@@ -23,11 +23,12 @@
   "editor_hint_empty": "Choose Room to draw your first room.",
   "editor_hint_rect": "Drag on the plan to draw a room. Enter adds a 4 × 3 m room.",
   "editor_hint_selected": "Drag the room or its corners. Click a dimension to type an exact length.",
-  "editor_edit_length": "Edit length, now {length}",
+  "editor_edit_length": "Wall {number}, {length}. Edit length",
   "editor_length_input_label": "Length in centimetres",
   "editor_tool_polygon": "Room by points",
   "editor_hint_polygon": "Click to place corners. Click the first corner or press Enter to finish.",
   "editor_hint_polygon_invalid": "Walls cannot cross. Press Backspace to remove the last corner.",
   "editor_corner_label": "Corner {number}. Drag or use the arrow keys to move it, Delete to remove it.",
-  "editor_add_corner": "Add a corner here"
+  "editor_add_corner": "Add a corner here",
+  "editor_length_invalid": "Enter a length from 1 cm to 100 m that does not make walls cross."
 }

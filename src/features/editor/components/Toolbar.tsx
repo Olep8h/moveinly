@@ -1,6 +1,7 @@
 import { MousePointer2, Pentagon, Square, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
+import { focusEditorCanvas } from '../canvas/focus'
 import { useEditor } from '../state/EditorStoreProvider'
 import type { LucideIcon } from 'lucide-react'
 import type { Tool } from '../state/editorStore'
@@ -30,9 +31,9 @@ export function Toolbar() {
 
   return (
     <div
-      role="toolbar"
+      role="group"
       aria-label={m.editor_tools_label()}
-      className="bg-card absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl border p-1 shadow-sm"
+      className="bg-card absolute top-4 left-4 flex items-center gap-1 rounded-xl border p-1 shadow-sm"
     >
       {TOOLS.map(({ tool: candidate, icon: Icon, label, key }) => (
         <Button
@@ -42,7 +43,11 @@ export function Toolbar() {
           aria-pressed={tool === candidate}
           aria-keyshortcuts={key}
           title={`${label()} (${key})`}
-          onClick={() => setTool(candidate)}
+          onClick={() => {
+            setTool(candidate)
+            // The next step happens on the plan; keyboard shortcuts for it need the focus there.
+            focusEditorCanvas()
+          }}
         >
           <Icon />
           {label()}
@@ -56,7 +61,11 @@ export function Toolbar() {
             size="sm"
             aria-keyshortcuts="Delete"
             title={`${m.editor_delete_room()} (Delete)`}
-            onClick={() => deleteRoom(selectedRoomId)}
+            onClick={() => {
+              deleteRoom(selectedRoomId)
+              // This button is about to disappear with the selection.
+              focusEditorCanvas()
+            }}
           >
             <Trash2 />
             {m.editor_delete_room()}

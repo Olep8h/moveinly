@@ -2,13 +2,26 @@ import { useRef } from 'react'
 import { Plus } from 'lucide-react'
 import { mmToPx, pxToMm, vec } from '#/domain'
 import { m } from '#/paraglide/messages'
+import { focusEditorCanvas } from '../canvas/focus'
 import { pickGridSteps } from '../canvas/grid'
 import { snapInPlan } from '../canvas/snapping'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import type { KeyboardEvent, PointerEvent } from 'react'
+import type { Point } from '#/domain'
 
 /** An edge shorter than this on screen gets no "add corner" button. */
 const MIN_EDGE_FOR_ADD_PX = 64
+/** A press that moves less than this does not move the corner. */
+const DRAG_THRESHOLD_PX = 3
+
+interface CornerDrag {
+  pointId: string
+  /** Where the press started, in client pixels. */
+  start: Point
+  /** From the pointer to the centre of the corner, in pixels: the corner must not jump under the pointer. */
+  grabOffset: Point
+  hasMoved: boolean
+}
 
 /**
  * Corners of the selected room as HTML controls over the canvas.
@@ -17,7 +30,7 @@ const MIN_EDGE_FOR_ADD_PX = 64
  */
 export function VertexOverlay() {
   const rootRef = useRef<HTMLDivElement>(null)
-  const draggedPointIdRef = useRef<string | null>(null)
+  const dragRef = useRef<CornerDrag | null>(null)
 
   const store = useEditorStore()
   const room = useEditor(
@@ -37,7 +50,13 @@ export function VertexOverlay() {
     pointId: string,
   ) => {
     const root = rootRef.current
-    if (draggedPointIdRef.current !== pointId || !root) return
+    const drag = dragRef.current
+    if (!drag || drag.pointId !== pointId || !root) return
+    const pointer = { x: event.clientX, y: event.clientY }
+    if (!drag.hasMoved && vec.distance(pointer, drag.start) < DRAG_THRESHOLD_PX)
+      return
+    drag.hasMoved = true
+
     const state = store.getState()
     const current = state.plan.rooms.find(
       (candidate) => candidate.id === roomId,
@@ -46,7 +65,10 @@ export function VertexOverlay() {
 
     const rect = root.getBoundingClientRect()
     const planPoint = pxToMm(
-      { x: event.clientX - rect.left, y: event.clientY - rect.top },
+      {
+        x: pointer.x + drag.grabOffset.x - rect.left,
+        y: pointer.y + drag.grabOffset.y - rect.top,
+      },
       state.viewport,
     )
     const offset = snapInPlan(state.plan, state.viewport, [planPoint], {
@@ -85,6 +107,12 @@ export function VertexOverlay() {
       })
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       state.removeRoomPoint(roomId, pointId)
+      const stillThere = store
+        .getState()
+        .plan.rooms.find((candidate) => candidate.id === roomId)
+        ?.points.some((candidate) => candidate.id === pointId)
+      // The handle disappears with its corner: keep the keyboard inside the editor.
+      if (!stillThere) focusEditorCanvas()
     } else {
       return
     }
@@ -116,12 +144,23 @@ export function VertexOverlay() {
               className="bg-card border-primary focus-visible:ring-ring pointer-events-auto absolute size-3 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none rounded-full border-2 outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
               style={{ left: px.x, top: px.y }}
               onPointerDown={(event) => {
+                if (event.button !== 0) return
                 event.currentTarget.setPointerCapture(event.pointerId)
-                draggedPointIdRef.current = point.id
+                const box = event.currentTarget.getBoundingClientRect()
+                dragRef.current = {
+                  pointId: point.id,
+                  start: { x: event.clientX, y: event.clientY },
+                  grabOffset: {
+                    x: box.left + box.width / 2 - event.clientX,
+                    y: box.top + box.height / 2 - event.clientY,
+                  },
+                  hasMoved: false,
+                }
               }}
               onPointerMove={(event) => onPointerMove(event, point.id)}
-              onPointerUp={() => (draggedPointIdRef.current = null)}
-              onPointerCancel={() => (draggedPointIdRef.current = null)}
+              onPointerUp={() => (dragRef.current = null)}
+              onPointerCancel={() => (dragRef.current = null)}
+              onLostPointerCapture={() => (dragRef.current = null)}
               onKeyDown={(event) => onKeyDown(event, point.id)}
             />
             {canAddCorner && (
