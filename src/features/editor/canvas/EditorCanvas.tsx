@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { Stage } from 'react-konva'
-import { mmToPx, pxToMm, vec } from '#/domain'
+import { mmToPx, pxToMm, underlayBounds, vec } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { EDITOR_CANVAS_ID } from './focus'
 import { GridLayer } from './GridLayer'
 import { RoomsLayer } from './RoomsLayer'
+import { UnderlayLayer } from './UnderlayLayer'
 import { pickGridSteps } from './grid'
 import { findRoomAt } from './roomView'
 import { snapInPlan } from './snapping'
@@ -27,6 +28,8 @@ const CLOSE_POLYGON_DISTANCE_PX = 10
 /** Two presses this close in time and space are a double click. */
 const DOUBLE_CLICK_MS = 500
 const DOUBLE_CLICK_DISTANCE_PX = 6
+/** The two marks of a scale measurement must be at least this far apart on screen. */
+const MIN_CALIBRATION_LINE_PX = 20
 /** Size of the room added from the keyboard, in millimetres. */
 const DEFAULT_ROOM = { width: 4000, depth: 3000 }
 
@@ -39,9 +42,24 @@ type Gesture =
   | { kind: 'place'; travelledPx: number }
   /** The gesture was called off (Escape during a drag); the rest of the press does nothing. */
   | { kind: 'cancelled' }
+  /** Dragging the plan image: where it and the pointer were when the drag began (plan millimetres). */
+  | { kind: 'moveUnderlay'; origin: Point; start: Point; travelledPx: number }
 
 function midpointOf(a: Point, b: Point): Point {
   return vec.scale(vec.add(a, b), 0.5)
+}
+
+/** True when a press at this plan point should drag the plan image. */
+function isOnMovableUnderlay(state: EditorState, point: Point): boolean {
+  const { underlay } = state.plan
+  if (!underlay || underlay.locked || !state.underlayImage) return false
+  const bounds = underlayBounds(underlay, state.underlayImage)
+  return (
+    point.x >= bounds.x &&
+    point.x <= bounds.x + bounds.width &&
+    point.y >= bounds.y &&
+    point.y <= bounds.y + bounds.height
+  )
 }
 
 function nextRoomName(state: EditorState): string {
@@ -76,6 +94,8 @@ export default function EditorCanvas() {
   const draftRect = useEditor((state) => state.draftRect)
   const draftPolygon = useEditor((state) => state.draftPolygon)
   const isPanKeyHeld = useEditor((state) => state.isPanKeyHeld)
+  const calibration = useEditor((state) => state.calibration)
+  const underlayImage = useEditor((state) => state.underlayImage)
 
   useEffect(() => {
     const container = containerRef.current
@@ -184,11 +204,19 @@ export default function EditorCanvas() {
       const start = snap(planPoint, event.altKey)
       gestureRef.current = { kind: 'draw', start }
       state.setDraftRect({ a: start, b: start })
-    } else if (state.tool === 'polygon') {
+    } else if (state.tool === 'polygon' || state.tool === 'calibrate') {
       gestureRef.current = { kind: 'place', travelledPx: 0 }
     } else {
       const room = findRoomAt(state.plan, planPoint)
-      if (room) {
+      if (!room && isOnMovableUnderlay(state, planPoint)) {
+        const { x, y } = state.plan.underlay ?? { x: 0, y: 0 }
+        gestureRef.current = {
+          kind: 'moveUnderlay',
+          origin: { x, y },
+          start: planPoint,
+          travelledPx: 0,
+        }
+      } else if (room) {
         state.selectRoom(room.id)
         gestureRef.current = {
           kind: 'move',
@@ -215,6 +243,8 @@ export default function EditorCanvas() {
       // Hovering: the polygon draft follows the pointer.
       if (state.tool === 'polygon' && state.draftPolygon) {
         state.setDraftPolygonCursor(polygonTarget(current, event.altKey).point)
+      } else if (state.calibration?.a && !state.calibration.b) {
+        state.setCalibrationCursor(pxToMm(current, state.viewport))
       }
       return
     }
@@ -281,6 +311,18 @@ export default function EditorCanvas() {
         break
       case 'cancelled':
         break
+      case 'moveUnderlay': {
+        const { underlay } = state.plan
+        if (!underlay) break
+        // Measured from where the drag began, so rounding does not add up along the way.
+        gesture.travelledPx += vec.distance(previous, current)
+        const target = vec.add(
+          gesture.origin,
+          vec.sub(planPoint, gesture.start),
+        )
+        state.moveUnderlay(vec.sub(target, underlay))
+        break
+      }
     }
   }
 
@@ -303,8 +345,22 @@ export default function EditorCanvas() {
         state.setDraftRect(null)
       }
     } else if (gesture.kind === 'place') {
-      if (gesture.travelledPx >= CLICK_TOLERANCE_PX || state.tool !== 'polygon')
+      if (gesture.travelledPx >= CLICK_TOLERANCE_PX) return
+      if (state.tool === 'calibrate') {
+        // The second mark must be clearly apart from the first: a measurement a few pixels long
+        // (a slightly moved double click) would give a wildly wrong scale.
+        const { a, b } = state.calibration ?? { a: null, b: null }
+        const isTooClose =
+          a !== null &&
+          b === null &&
+          vec.distance(mmToPx(a, state.viewport), canvasPoint) <
+            MIN_CALIBRATION_LINE_PX
+        if (isTooClose) return
+        // Marks on the image are free: snapping to the grid would spoil the measurement.
+        state.addCalibrationPoint(pxToMm(canvasPoint, state.viewport))
         return
+      }
+      if (state.tool !== 'polygon') return
       // The second click of a double click finishes the room (see onDoubleClick); it adds no corner.
       const last = lastPlacementRef.current
       const isSecondClick =
@@ -318,8 +374,9 @@ export default function EditorCanvas() {
       else state.addDraftPolygonPoint(target.point)
       lastPlacementRef.current = { time: event.timeStamp, at: canvasPoint }
     } else if (
-      gesture.kind === 'pan' &&
-      gesture.deselectOnClick &&
+      // A click on empty space, or on the plan image, clears the selection.
+      ((gesture.kind === 'pan' && gesture.deselectOnClick) ||
+        gesture.kind === 'moveUnderlay') &&
       gesture.travelledPx < CLICK_TOLERANCE_PX
     ) {
       state.selectRoom(null)
@@ -347,12 +404,17 @@ export default function EditorCanvas() {
     const state = store.getState()
     const panStep = event.shiftKey ? KEY_PAN_FAST_STEP_PX : KEY_PAN_STEP_PX
 
-    /** Arrows move the selected room by one grid step (ten with Shift), otherwise they pan. */
+    /** Arrows move the selected room, else an unlocked plan image, by one grid step (ten with Shift); otherwise they pan. */
     const arrow = (dx: number, dy: number) => {
       if (state.selectedRoomId) {
         const step =
           pickGridSteps(state.viewport.scale).minor * (event.shiftKey ? 10 : 1)
         state.moveRoom(state.selectedRoomId, { x: dx * step, y: dy * step })
+      } else if (state.plan.underlay && !state.plan.underlay.locked) {
+        // An unlocked plan image is being positioned: arrows nudge it.
+        const step =
+          pickGridSteps(state.viewport.scale).minor * (event.shiftKey ? 10 : 1)
+        state.moveUnderlay({ x: dx * step, y: dy * step })
       } else {
         state.panBy(-dx * panStep, -dy * panStep)
       }
@@ -445,6 +507,16 @@ export default function EditorCanvas() {
       </p>
       {canvasSize && (
         <Stage width={canvasSize.width} height={canvasSize.height}>
+          {plan.underlay && underlayImage && (
+            <UnderlayLayer
+              underlay={plan.underlay}
+              image={underlayImage}
+              viewport={viewport}
+              onUnreadable={() =>
+                void store.getState().markUnderlayUnreadable()
+              }
+            />
+          )}
           <GridLayer viewport={viewport} size={canvasSize} />
           <RoomsLayer
             plan={plan}
@@ -452,6 +524,8 @@ export default function EditorCanvas() {
             selectedRoomId={selectedRoomId}
             draftRect={draftRect}
             draftPolygon={draftPolygon}
+            calibration={calibration}
+            hasUnderlay={plan.underlay !== undefined && underlayImage !== null}
             locale={getLocale()}
           />
         </Stage>

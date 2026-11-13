@@ -10,7 +10,8 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
 Still open in Phase 0: Vercel deploy. The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
-Phase 1, M1 (domain) is done: `src/domain` has the plan schema v1, migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. Next: **Phase 1, M3 (underlay)**.
+Phase 1, M1 (domain) is done: `src/domain` has the plan schema v1, migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
+Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. Next: **Phase 1, M4 (free walls, openings, items)**.
 Until M6 the editor keeps one plan in memory; nothing is saved.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
@@ -89,6 +90,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - Editor interaction: Konva layers do not listen to events. The canvas container handles pointers itself and hit-tests with domain functions;
   anything the user edits on the selected room (dimensions, corners) is an HTML control laid over the canvas, so it works with the keyboard and screen readers.
   The store refuses edits that would make a room invalid (crossing walls, no area), so a committed room is always a simple polygon.
+- Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`),
+  in memory until M6 replaces it with browser storage. Image size in pixels comes from the stored image, not from the document.
 - Plan building has two modes: rooms (rectangle, polygon by points) come first in M2; free walls and partitions follow in M4.
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
