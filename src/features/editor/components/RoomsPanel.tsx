@@ -1,4 +1,4 @@
-import { formatArea, polygonArea } from '#/domain'
+import { formatArea, planAreas, polygonArea } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor } from '../state/EditorStoreProvider'
@@ -11,6 +11,7 @@ export function RoomsPanel() {
 
   if (rooms.length === 0) return null
   const locale = getLocale()
+  const areas = planAreas({ rooms })
 
   return (
     <section
@@ -46,6 +47,21 @@ export function RoomsPanel() {
           )
         })}
       </ul>
+      {/* With a balcony or terrace on the plan, the two kinds of area are told apart. */}
+      {areas.outdoor > 0 && (
+        <dl className="text-muted-foreground mt-1 flex flex-col gap-0.5 border-t px-2 pt-2 pb-1 text-xs">
+          <div className="flex justify-between gap-3">
+            <dt>{m.editor_area_indoor()}</dt>
+            <dd className="tabular-nums">{formatArea(areas.indoor, locale)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>{m.editor_area_outdoor()}</dt>
+            <dd className="tabular-nums">
+              {formatArea(areas.outdoor, locale)}
+            </dd>
+          </div>
+        </dl>
+      )}
     </section>
   )
 }

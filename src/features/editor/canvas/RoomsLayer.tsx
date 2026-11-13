@@ -2,6 +2,7 @@ import { Circle, Group, Layer, Line, Rect, Shape, Text } from 'react-konva'
 import {
   DEFAULT_PARTITION_THICKNESS,
   boundingBox,
+  isOutdoorKind,
   formatArea,
   formatLength,
   inwardSwing,
@@ -55,6 +56,8 @@ interface RoomsLayerProps {
   draftOpening: DraftOpening | null
   selectedItemId: string | null
   selectedStructureId: string | null
+  /** The side of a room pointed at in the properties panel. */
+  highlightedEdge: { roomId: string; pointId: string } | null
   collidingItemIds: ReadonlySet<string>
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
@@ -101,7 +104,13 @@ function CenteredText(props: {
   )
 }
 
-function roomFillColor(isSelected: boolean, isTranslucent: boolean): string {
+function roomFillColor(
+  isSelected: boolean,
+  isTranslucent: boolean,
+  isOutdoor: boolean,
+): string {
+  // Outdoor space is not white: a balcony reads as outside the flat.
+  if (isOutdoor && !isSelected && !isTranslucent) return canvasTheme.outdoorFill
   if (isTranslucent) {
     return isSelected
       ? canvasTheme.selectedRoomFillOverImage
@@ -197,6 +206,13 @@ function RoomShape(props: {
           context.setAttr('lineWidth', 0.5)
           walls.forEach((wall, index) => {
             const previous = walls[(index + walls.length - 1) % walls.length]
+            // A railing is a lighter thing than a wall.
+            const color =
+              wall.boundary === 'railing'
+                ? canvasTheme.railing
+                : canvasTheme.wall
+            context.setAttr('fillStyle', color)
+            context.setAttr('strokeStyle', color)
             // An open edge has nothing on it, and its corners belong to the neighbouring walls.
             if (wall.thickness === 0) return
             fillPolygon(wall.polygon)
@@ -207,7 +223,11 @@ function RoomShape(props: {
       <Line
         points={toFlatPx(room.points, viewport)}
         closed
-        fill={roomFillColor(isSelected, props.isTranslucent)}
+        fill={roomFillColor(
+          isSelected,
+          props.isTranslucent,
+          isOutdoorKind(room.kind),
+        )}
         stroke={isSelected ? canvasTheme.accent : undefined}
         strokeWidth={2}
       />
@@ -250,6 +270,30 @@ function RoomShape(props: {
             />
           ))}
     </Group>
+  )
+}
+
+/** Marks one side of a room, so the user can tell which side a row of the panel is about. */
+function HighlightedEdge(props: {
+  plan: PlanDocument
+  edge: { roomId: string; pointId: string }
+  viewport: Viewport
+}) {
+  const room = props.plan.rooms.find((entry) => entry.id === props.edge.roomId)
+  const index =
+    room?.points.findIndex((point) => point.id === props.edge.pointId) ?? -1
+  if (!room || index === -1) return null
+  const ends = [
+    room.points[index],
+    room.points[(index + 1) % room.points.length],
+  ]
+  return (
+    <Line
+      points={toFlatPx(ends, props.viewport)}
+      stroke={canvasTheme.accent}
+      strokeWidth={5}
+      lineCap="round"
+    />
   )
 }
 
@@ -571,6 +615,7 @@ export function RoomsLayer({
   draftOpening,
   selectedItemId,
   selectedStructureId,
+  highlightedEdge,
   collidingItemIds,
   draftRect,
   draftPolygon,
@@ -599,6 +644,13 @@ export function RoomsLayer({
           isSelected={wall.id === selectedWallId}
         />
       ))}
+      {highlightedEdge && (
+        <HighlightedEdge
+          plan={plan}
+          edge={highlightedEdge}
+          viewport={viewport}
+        />
+      )}
       {/* Columns: part of the building, drawn like walls. */}
       {plan.structures.map((structure) => (
         <Line
