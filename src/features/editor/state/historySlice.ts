@@ -19,8 +19,19 @@ export function createHistorySlice(
 
     canUndo: false,
     canRedo: false,
-    undo: () => restore(history.undo(get().plan)),
-    redo: () => restore(history.redo(get().plan)),
+    undo: () => {
+      const state = get()
+      // While something is being drawn, "undo" is about the drawing, not about the plan:
+      // one corner back for a room drawn by points, otherwise the drawing is called off.
+      if (state.draftPolygon) state.removeLastDraftPolygonPoint()
+      else if (state.draftRect || state.draftWall) state.clearDraft()
+      else restore(history.undo(state.plan))
+    },
+    redo: () => {
+      const state = get()
+      if (state.draftPolygon || state.draftRect || state.draftWall) return
+      restore(history.redo(state.plan))
+    },
     beginHistoryGroup: () => history.beginGroup(),
     endHistoryGroup: () => history.endGroup(),
   }

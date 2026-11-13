@@ -244,7 +244,7 @@ export default function EditorCanvas() {
   }, [store])
 
   const toCanvasPoint = (
-    event: PointerEvent<HTMLDivElement> | MouseEvent<HTMLDivElement>,
+    event: PointerEvent<HTMLElement> | MouseEvent<HTMLElement>,
   ): Point => {
     const rect = event.currentTarget.getBoundingClientRect()
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
@@ -366,9 +366,10 @@ export default function EditorCanvas() {
    * On empty space there is nothing to offer: no menu. From the keyboard (Shift+F10, the menu key)
    * the menu is for the current selection.
    */
-  const onContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+  const onContextMenu = (event: MouseEvent<HTMLElement>) => {
     const state = store.getState()
-    const isFromPointer = event.button === 2
+    // The right button, or Ctrl+click on a Mac.
+    const isFromPointer = event.button === 2 || event.ctrlKey
     if (isFromPointer) {
       const picked =
         state.tool === 'select'
@@ -725,7 +726,9 @@ export default function EditorCanvas() {
     // Not modal: the plan and the panels stay reachable (and readable by a screen reader) under the menu,
     // and a click elsewhere both closes it and does what it was meant to do.
     <ContextMenu modal={false}>
-      <ContextMenuTrigger asChild>
+      {/* The handler is given to the trigger, not to the canvas element: only then does cancelling
+          the event also stop the menu from opening (with nothing selected it would stay open, unseen). */}
+      <ContextMenuTrigger asChild onContextMenu={onContextMenu}>
         <div
           ref={containerRef}
           role="application"
@@ -742,7 +745,6 @@ export default function EditorCanvas() {
           // Capture can be lost without a pointerup (a system dialog, a context menu): end the gesture.
           onLostPointerCapture={onPointerCancel}
           onPointerLeave={() => store.getState().hoverOpening(null, 0)}
-          onContextMenu={onContextMenu}
           onDoubleClick={onDoubleClick}
           onKeyDown={onKeyDown}
         >

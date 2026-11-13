@@ -63,6 +63,8 @@ function handlePoint(item: Item, handle: ResizeHandle): Point {
  */
 export function ItemOverlay() {
   const rootRef = useRef<HTMLDivElement>(null)
+  /** The item as it was when the current resize drag began. */
+  const dragStartRef = useRef<Item | null>(null)
   const store = useEditorStore()
   const item = useEditor((state) =>
     state.selection?.kind === 'item'
@@ -89,13 +91,20 @@ export function ItemOverlay() {
   const currentItem = () =>
     store.getState().plan.items.find((entry) => entry.id === itemId)
 
-  /** Resizes the item so that the handle follows a plan point. */
-  const resizeTo = (handle: ResizeHandle, point: Point, step: number) => {
-    const current = currentItem()
-    if (!current) return
+  /**
+   * Resizes the item so that the handle follows a plan point. `from` is the footprint to resize:
+   * during a drag always the one the drag began with, so that the side that stays put really
+   * does (resizing from the previous pointer position would let rounding add up).
+   */
+  const resizeTo = (
+    from: Item,
+    handle: ResizeHandle,
+    point: Point,
+    step: number,
+  ) => {
     store.getState().setItemFootprint(
       itemId,
-      resizeFootprint(current, handle, point, {
+      resizeFootprint(from, handle, point, {
         min: MIN_ITEM_SIZE_MM,
         max: MAX_ITEM_SIZE_MM,
         step,
@@ -136,9 +145,10 @@ export function ItemOverlay() {
             label={m.editor_item_resize_handle({ side: handle.label() })}
             overlayRef={rootRef}
             className="size-2.5! cursor-pointer rounded-[2px]!"
+            onDragStart={() => (dragStartRef.current = currentItem() ?? null)}
             onDrag={(overlayPoint, snapOff) => {
               const state = store.getState()
-              const current = currentItem()
+              const current = dragStartRef.current
               if (!current) return
               const point = pxToMm(overlayPoint, state.viewport)
               // An item standing square to the plan can have its side snapped to walls,
@@ -148,20 +158,30 @@ export function ItemOverlay() {
                 const offset = snapInPlan(state.plan, state.viewport, [point], {
                   excludeItemId: itemId,
                 })
-                resizeTo(handle, vec.add(point, offset), 1)
+                resizeTo(current, handle, vec.add(point, offset), 1)
               } else {
-                resizeTo(handle, point, snapOff ? 1 : RESIZE_STEP_MM)
+                resizeTo(current, handle, point, snapOff ? 1 : RESIZE_STEP_MM)
               }
             }}
             onNudge={(dx, dy, isBig) => {
               const current = currentItem()
               if (!current) return
+              // An arrow moves the handle along the item's own side nearest to that arrow,
+              // by a whole step whatever the rotation.
+              const turn = (current.rotation * Math.PI) / 180
+              const alongWidth = dx * Math.cos(turn) + dy * Math.sin(turn)
+              const alongDepth = -dx * Math.sin(turn) + dy * Math.cos(turn)
               const step = NUDGE_MM * (isBig ? 10 : 1)
+              const local =
+                Math.abs(alongWidth) >= Math.abs(alongDepth)
+                  ? { x: Math.sign(alongWidth) * step, y: 0 }
+                  : { x: 0, y: Math.sign(alongDepth) * step }
               resizeTo(
+                current,
                 handle,
                 vec.add(handlePoint(current, handle), {
-                  x: dx * step,
-                  y: dy * step,
+                  x: local.x * Math.cos(turn) - local.y * Math.sin(turn),
+                  y: local.x * Math.sin(turn) + local.y * Math.cos(turn),
                 }),
                 1,
               )

@@ -255,6 +255,12 @@ function NameField({ itemId, name }: { itemId: string; name: string }) {
   const inputId = useId()
   const renameItem = useEditor((state) => state.renameItem)
   const [text, setText] = useState(name)
+  // When the name changes on the plan (an undo, say), show that one.
+  const [shownName, setShownName] = useState(name)
+  if (shownName !== name) {
+    setShownName(name)
+    setText(name)
+  }
   // A name still being typed when the panel goes away (another thing was clicked) is kept.
   const pendingRef = useRef(() => {})
   useEffect(() => {
