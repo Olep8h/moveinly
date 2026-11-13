@@ -226,11 +226,10 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
   await menu.getByRole('menuitem', { name: /Rotate 90°/ }).click()
   await expect(panel.getByLabel('Rotation, °')).toHaveValue('90')
 
-  // From the keyboard: the menu key on the plan, then arrows and Enter.
+  // From the keyboard: Shift+F10 on the plan, then Enter.
   await expect(editor.canvas).toBeFocused()
   await page.keyboard.press('Shift+F10')
-  await expect(menu).toBeVisible()
-  await page.keyboard.press('ArrowDown')
+  // Opened from the keyboard, the menu starts on its first action.
   await expect(menu.getByRole('menuitem', { name: /Duplicate/ })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(menu).toBeHidden()
