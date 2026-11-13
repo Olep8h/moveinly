@@ -1,6 +1,12 @@
-import { zoomAt } from '#/domain'
-import { DEFAULT_SCALE } from './constants'
-import type { Point, Viewport } from '#/domain'
+import { fitViewport, planBounds, zoomAt } from '#/domain'
+import {
+  DEFAULT_SCALE,
+  FIT_MARGIN,
+  MAX_FIT_SCALE,
+  PANEL_INSETS_PX,
+  WIDE_CANVAS_PX,
+} from './constants'
+import type { PlanDocument, Point, ViewInsets, Viewport } from '#/domain'
 import type { CanvasSize, SetState, ViewSlice } from './types'
 
 /** The default view: plan origin in the middle of the canvas. */
@@ -10,6 +16,35 @@ function defaultViewport(size: CanvasSize | null): Viewport {
     offsetX: size ? size.width / 2 : 0,
     offsetY: size ? size.height / 2 : 0,
   }
+}
+
+/** Room the panels take at each side of a canvas of this size. On a narrow one the side panels are folded or overlap the plan anyway. */
+export function panelInsets(size: CanvasSize): ViewInsets {
+  const isWide = size.width >= WIDE_CANVAS_PX
+  return {
+    left: isWide ? PANEL_INSETS_PX.left : 0,
+    right: isWide ? PANEL_INSETS_PX.right : 0,
+    top: PANEL_INSETS_PX.top,
+    bottom: PANEL_INSETS_PX.bottom,
+  }
+}
+
+/** The view that shows everything drawn on the plan, clear of the panels; the default view for an empty plan. */
+function fittedViewport(plan: PlanDocument, size: CanvasSize | null): Viewport {
+  const box = planBounds(plan)
+  if (!box || !size) return defaultViewport(size)
+  const pad = Math.max(box.maxX - box.minX, box.maxY - box.minY) * FIT_MARGIN
+  return fitViewport(
+    {
+      minX: box.minX - pad,
+      minY: box.minY - pad,
+      maxX: box.maxX + pad,
+      maxY: box.maxY + pad,
+    },
+    size,
+    panelInsets(size),
+    { maxScale: MAX_FIT_SCALE },
+  )
 }
 
 export function centreOf(size: CanvasSize | null): Point {
@@ -27,9 +62,10 @@ export function createViewSlice(set: SetState): ViewSlice {
     setCanvasSize: (size) =>
       set((state) => {
         if (!(size.width > 0) || !(size.height > 0)) return state
-        // Centre the view on first layout only; later resizes must not move the plan.
+        // Set the view on first layout only (on the plan that was opened, if there is one);
+        // later resizes must not move the plan.
         return state.canvasSize === null
-          ? { canvasSize: size, viewport: defaultViewport(size) }
+          ? { canvasSize: size, viewport: fittedViewport(state.plan, size) }
           : { canvasSize: size }
       }),
 
@@ -52,6 +88,8 @@ export function createViewSlice(set: SetState): ViewSlice {
       })),
 
     resetView: () =>
-      set((state) => ({ viewport: defaultViewport(state.canvasSize) })),
+      set((state) => ({
+        viewport: fittedViewport(state.plan, state.canvasSize),
+      })),
   }
 }

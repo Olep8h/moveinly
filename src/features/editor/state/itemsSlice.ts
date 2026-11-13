@@ -19,10 +19,29 @@ import {
   updateItem,
   withPlacedItem,
 } from './planEdits'
-import { centreOf } from './viewSlice'
-import type { GetState, ItemsSlice, SetState } from './types'
+import { centreOf, panelInsets } from './viewSlice'
+import type { PlanArea } from './planEdits'
+import type { EditorState, GetState, ItemsSlice, SetState } from './types'
 
 const MAX_ITEM_NAME_LENGTH = 80
+
+/**
+ * The part of the view that no panel covers, in plan millimetres: where a new item should land
+ * so that the user sees it. Undefined before the canvas has been laid out.
+ */
+function openViewArea(state: EditorState): PlanArea | undefined {
+  const { canvasSize, viewport } = state
+  if (!canvasSize) return undefined
+  const insets = panelInsets(canvasSize)
+  const toPlanX = (px: number) => (px - viewport.offsetX) / viewport.scale
+  const toPlanY = (px: number) => (px - viewport.offsetY) / viewport.scale
+  return {
+    minX: toPlanX(insets.left),
+    maxX: toPlanX(canvasSize.width - insets.right),
+    minY: toPlanY(insets.top),
+    maxY: toPlanY(canvasSize.height - insets.bottom),
+  }
+}
 
 export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
   return {
@@ -43,7 +62,7 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         // Dropped on the plan, the item goes where it was dropped, also onto other things.
         plan: at
           ? { ...state.plan, items: [...state.plan.items, item] }
-          : withPlacedItem(state.plan, item),
+          : withPlacedItem(state.plan, item, openViewArea(get())),
         ...selected({ kind: 'item', id: item.id }),
         tool: 'select',
         draftRect: null,

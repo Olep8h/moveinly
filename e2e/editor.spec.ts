@@ -23,7 +23,7 @@ test('editor shows the canvas and zooms with the buttons', async ({ page }) => {
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await expect(scaleLabel).toHaveText('50 cm')
 
-  await page.getByRole('button', { name: 'Reset view' }).click()
+  await page.getByRole('button', { name: 'Show the whole plan' }).click()
   await expect(scaleLabel).toHaveText('1 m')
 
   await page.getByRole('button', { name: 'Zoom out' }).click()

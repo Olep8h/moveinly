@@ -94,8 +94,9 @@ function isTyping(target: EventTarget | null): boolean {
     target instanceof HTMLElement &&
     (target.isContentEditable ||
       ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-      // An open menu uses letters for type-ahead and Escape to close.
-      target.closest('[role="menu"]') !== null)
+      // An open menu uses letters for type-ahead and Escape to close; a dialog is not the plan.
+      target.closest('[role="menu"], [role="dialog"], [role="alertdialog"]') !==
+        null)
   )
 }
 
