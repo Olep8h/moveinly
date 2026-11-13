@@ -22,6 +22,6 @@ test('locale switcher navigates between locales', async ({ page }) => {
   await expect(page).toHaveURL(/\/cs\/?$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
   await page.getByRole('link', { name: 'English' }).click()
-  await expect(page).toHaveURL(/localhost:3000\/?$/)
+  await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/?$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
