@@ -17,6 +17,7 @@ import type { EditorState, Tool } from '../state/editorStore'
 const DELETE_LABEL = {
   room: m.editor_delete_room,
   wall: m.editor_delete_wall,
+  item: m.editor_delete_item,
   door: m.editor_delete_opening_door,
   window: m.editor_delete_opening_window,
 }
@@ -62,7 +63,7 @@ export function Toolbar() {
     <div
       role="group"
       aria-label={m.editor_tools_label()}
-      className="bg-card absolute top-4 left-4 flex max-w-[calc(100%-17rem)] flex-wrap items-center gap-1 rounded-xl border p-1 shadow-sm"
+      className="bg-card absolute top-4 left-4 flex max-w-[calc(100%-19rem)] flex-wrap items-center gap-1 rounded-xl border p-1 shadow-sm"
     >
       {TOOLS.map(({ tool: candidate, icon: Icon, label, key }) => (
         <Button

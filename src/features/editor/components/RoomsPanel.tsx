@@ -15,7 +15,7 @@ export function RoomsPanel() {
   return (
     <section
       aria-labelledby="rooms-panel-title"
-      className="bg-card flex min-h-0 flex-col rounded-xl border p-2 shadow-sm"
+      className="bg-card flex shrink-0 flex-col rounded-xl border p-2 shadow-sm"
     >
       <h2
         id="rooms-panel-title"
@@ -23,7 +23,10 @@ export function RoomsPanel() {
       >
         {m.editor_rooms_label()}
       </h2>
-      <ul data-wheel-scroll className="flex flex-col gap-0.5 overflow-y-auto">
+      <ul
+        data-wheel-scroll
+        className="flex max-h-40 flex-col gap-0.5 overflow-y-auto"
+      >
         {rooms.map((room) => {
           const isSelected = room.id === selectedRoomId
           return (

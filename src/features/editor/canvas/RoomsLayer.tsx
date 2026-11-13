@@ -5,6 +5,7 @@ import {
   formatArea,
   formatLength,
   inwardSwing,
+  itemPolygon,
   mmToPx,
   openingHostLine,
   openingSymbol,
@@ -18,6 +19,7 @@ import {
 import { canvasTheme } from '../theme'
 import { rectFromCorners, roomEdgeLabels } from './roomView'
 import type {
+  Item,
   Opening,
   PlanDocument,
   Point,
@@ -49,6 +51,8 @@ interface RoomsLayerProps {
   draftWall: DraftWall | null
   selectedOpeningId: string | null
   draftOpening: DraftOpening | null
+  selectedItemId: string | null
+  collidingItemIds: ReadonlySet<string>
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
   calibration: Calibration | null
@@ -71,13 +75,18 @@ function CenteredText(props: {
   text: string
   color: string
   bold?: boolean
+  /** Longer text is cut off with an ellipsis. */
+  maxWidth?: number
 }) {
+  const width = props.maxWidth ?? LABEL_BOX_WIDTH
   return (
     <Text
       x={props.x}
       y={props.y}
-      width={LABEL_BOX_WIDTH}
-      offsetX={LABEL_BOX_WIDTH / 2}
+      width={width}
+      offsetX={width / 2}
+      wrap="none"
+      ellipsis={props.maxWidth !== undefined}
       offsetY={LABEL_FONT_SIZE / 2}
       align="center"
       text={props.text}
@@ -255,6 +264,61 @@ function FreeWallShape(props: {
       stroke={props.isSelected ? canvasTheme.accent : undefined}
       strokeWidth={2}
     />
+  )
+}
+
+/** A furniture item smaller than this on screen gets no name. */
+const MIN_ITEM_LABEL_WIDTH_PX = 44
+const MIN_ITEM_LABEL_HEIGHT_PX = 18
+
+/** A furniture item: its footprint in its own colour, with a heavier line along its back. */
+function ItemShape(props: {
+  item: Item
+  viewport: Viewport
+  isSelected: boolean
+  isColliding: boolean
+}) {
+  const { item, viewport, isSelected, isColliding } = props
+  const polygon = itemPolygon(item)
+  const box = boundingBox(polygon)
+  const centre = mmToPx(item, viewport)
+  const outline = isColliding
+    ? canvasTheme.invalid
+    : isSelected
+      ? canvasTheme.accent
+      : canvasTheme.itemOutline
+  const hasLabel =
+    item.name !== '' &&
+    box !== null &&
+    (box.maxX - box.minX) * viewport.scale >= MIN_ITEM_LABEL_WIDTH_PX &&
+    (box.maxY - box.minY) * viewport.scale >= MIN_ITEM_LABEL_HEIGHT_PX
+
+  return (
+    <Group>
+      <Line
+        points={toFlatPx(polygon, viewport)}
+        closed
+        fill={item.color}
+        stroke={outline}
+        strokeWidth={isSelected || isColliding ? 2 : 1}
+        dash={isColliding ? [5, 3] : undefined}
+      />
+      {/* The back of the item (a headboard, a sofa back): shows which way it faces. */}
+      <Line
+        points={toFlatPx(polygon.slice(0, 2), viewport)}
+        stroke={outline}
+        strokeWidth={3}
+      />
+      {hasLabel && (
+        <CenteredText
+          x={centre.x}
+          y={centre.y}
+          text={item.name}
+          color={canvasTheme.labelStrong}
+          maxWidth={(box.maxX - box.minX) * viewport.scale - 6}
+        />
+      )}
+    </Group>
   )
 }
 
@@ -493,6 +557,8 @@ export function RoomsLayer({
   draftWall,
   selectedOpeningId,
   draftOpening,
+  selectedItemId,
+  collidingItemIds,
   draftRect,
   draftPolygon,
   calibration,
@@ -527,6 +593,15 @@ export function RoomsLayer({
           opening={opening}
           viewport={viewport}
           tone={opening.id === selectedOpeningId ? 'selected' : 'plan'}
+        />
+      ))}
+      {plan.items.map((item) => (
+        <ItemShape
+          key={item.id}
+          item={item}
+          viewport={viewport}
+          isSelected={item.id === selectedItemId}
+          isColliding={collidingItemIds.has(item.id)}
         />
       ))}
       {draftOpening && (

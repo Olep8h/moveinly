@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+import { parsePlan } from '#/domain'
+import { createEditorStore } from './editorStore'
+
+type Store = ReturnType<typeof createEditorStore>
+
+const SOFA = {
+  kind: 'sofa',
+  name: 'Sofa',
+  width: 2200,
+  depth: 950,
+  height: 850,
+  color: '#fbc1b8',
+}
+
+function storeWithItem() {
+  const store = createEditorStore()
+  store.getState().setCanvasSize({ width: 800, height: 600 })
+  const id = store.getState().addItem(SOFA)
+  return { store, id }
+}
+
+function itemOf(store: Store, id: string) {
+  const item = store.getState().plan.items.find((entry) => entry.id === id)
+  if (!item) throw new Error('item not found')
+  return item
+}
+
+describe('items', () => {
+  it('adds an item in the middle of the view and selects it', () => {
+    const store = createEditorStore()
+    store.getState().setCanvasSize({ width: 800, height: 600 })
+    store.getState().panBy(-100, 50)
+    store.getState().setTool('rect')
+    const id = store.getState().addItem(SOFA)
+
+    // The view centre is 1 m right of and 0.5 m above the plan origin (10 px per 100 mm).
+    expect(itemOf(store, id)).toEqual({
+      id,
+      ...SOFA,
+      x: 1000,
+      y: -500,
+      rotation: 0,
+      elevation: 0,
+    })
+    expect(store.getState().selection).toEqual({ kind: 'item', id })
+    expect(store.getState().tool).toBe('select')
+    expect(() => parsePlan(store.getState().plan)).not.toThrow()
+  })
+
+  it('puts the next item beside the previous one instead of on top of it', () => {
+    const { store, id } = storeWithItem()
+    const second = store.getState().addItem(SOFA)
+    expect(itemOf(store, second).x).not.toBe(itemOf(store, id).x)
+    expect(store.getState().collidingItemIds.size).toBe(0)
+  })
+
+  it('moves an item', () => {
+    const { store, id } = storeWithItem()
+    store.getState().moveItem(id, { x: 120.4, y: -30 })
+    expect(itemOf(store, id)).toMatchObject({ x: 120, y: -30 })
+  })
+
+  it('rotates an item by steps and to an exact angle', () => {
+    const { store, id } = storeWithItem()
+    store.getState().rotateItem(id, -90)
+    expect(itemOf(store, id).rotation).toBe(270)
+    store.getState().rotateItem(id, 105)
+    expect(itemOf(store, id).rotation).toBe(15)
+    expect(store.getState().setItemRotation(id, 400)).toBe(true)
+    expect(itemOf(store, id).rotation).toBe(40)
+    expect(store.getState().setItemRotation(id, Number.NaN)).toBe(false)
+  })
+
+  it('changes sizes within sane limits', () => {
+    const { store, id } = storeWithItem()
+    const { setItemSize } = store.getState()
+    expect(setItemSize(id, { width: 1800, depth: 900 })).toBe(true)
+    expect(setItemSize(id, { height: 400, elevation: 1200 })).toBe(true)
+    expect(itemOf(store, id)).toMatchObject({
+      width: 1800,
+      depth: 900,
+      height: 400,
+      elevation: 1200,
+    })
+
+    expect(setItemSize(id, { width: 5 })).toBe(false)
+    expect(setItemSize(id, { depth: 20_000 })).toBe(false)
+    expect(setItemSize(id, { height: 10.5 })).toBe(false)
+    expect(setItemSize(id, { elevation: -1 })).toBe(false)
+    // Would reach above the 2.6 m ceiling.
+    expect(setItemSize(id, { elevation: 2300 })).toBe(false)
+    expect(itemOf(store, id)).toMatchObject({ width: 1800, elevation: 1200 })
+  })
+
+  it('renames an item', () => {
+    const { store, id } = storeWithItem()
+    store.getState().renameItem(id, '  Corner sofa  ')
+    expect(itemOf(store, id).name).toBe('Corner sofa')
+  })
+
+  it('deletes the selected item', () => {
+    const { store } = storeWithItem()
+    store.getState().deleteSelection()
+    expect(store.getState().plan.items).toEqual([])
+    expect(store.getState().selection).toBeNull()
+  })
+
+  it('duplicates an item next to the original and selects the copy', () => {
+    const { store, id } = storeWithItem()
+    store.getState().rotateItem(id, 90)
+    const copyId = store.getState().duplicateItem(id)
+    if (copyId === null) throw new Error('item was not duplicated')
+    const { id: _original, x: originalX, ...original } = itemOf(store, id)
+    const { id: _copy, x: copyX, ...copy } = itemOf(store, copyId)
+    expect(copy).toEqual(original)
+    expect(copyX).not.toBe(originalX)
+    expect(store.getState().selection).toEqual({ kind: 'item', id: copyId })
+  })
+
+  it('knows which items overlap a wall or each other', () => {
+    const { store, id } = storeWithItem()
+    expect(store.getState().collidingItemIds.size).toBe(0)
+
+    const wallId = store
+      .getState()
+      .addWall({ x: 0, y: -2000 }, { x: 0, y: 2000 })
+    expect([...store.getState().collidingItemIds]).toEqual([id])
+
+    store.getState().moveItem(id, { x: 3000, y: 0 })
+    expect(store.getState().collidingItemIds.size).toBe(0)
+
+    if (wallId) store.getState().moveWall(wallId, { x: 3000, y: 0 })
+    expect([...store.getState().collidingItemIds]).toEqual([id])
+  })
+})
