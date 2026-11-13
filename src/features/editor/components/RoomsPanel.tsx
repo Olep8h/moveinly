@@ -23,7 +23,7 @@ export function RoomsPanel() {
       >
         {m.editor_rooms_label()}
       </h2>
-      <ul className="flex flex-col gap-0.5 overflow-y-auto">
+      <ul data-wheel-scroll className="flex flex-col gap-0.5 overflow-y-auto">
         {rooms.map((room) => {
           const isSelected = room.id === selectedRoomId
           return (

@@ -66,8 +66,13 @@ export function roomEdgeLabels(
     const [start, end, outerEnd, outerStart] = wall.polygon
     const innerMiddle = vec.scale(vec.add(start, end), 0.5)
     const outerMiddle = vec.scale(vec.add(outerEnd, outerStart), 0.5)
-    // Straight out from the middle of the edge to the outer face of the wall.
-    const outward = vec.normalize(vec.sub(outerMiddle, innerMiddle))
+    // Perpendicular to the edge, on the side where the wall is. The outer face is only used
+    // to pick the side: its middle is shifted along the wall when the two corners differ.
+    const direction = vec.normalize(vec.sub(end, start))
+    const normal = { x: direction.y, y: -direction.x }
+    const side =
+      vec.dot(normal, vec.sub(outerMiddle, innerMiddle)) >= 0 ? 1 : -1
+    const outward = vec.scale(normal, side)
     const anchor = mmToPx(
       vec.add(innerMiddle, vec.scale(outward, wall.thickness)),
       viewport,
