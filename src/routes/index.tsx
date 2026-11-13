@@ -22,9 +22,12 @@ function Home() {
         <p className="text-muted-foreground text-lg text-pretty">
           {m.home_subtitle()}
         </p>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button asChild>
             <Link to="/editor">{m.home_open_editor()}</Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link to="/projects">{m.home_my_projects()}</Link>
           </Button>
         </div>
       </main>

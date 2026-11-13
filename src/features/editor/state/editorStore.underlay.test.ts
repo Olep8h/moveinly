@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planSchema } from '#/domain'
+import { createEmptyPlan, createRectRoom, planSchema } from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createEditorStore } from './editorStore'
 
@@ -314,5 +314,56 @@ describe('markUnderlayUnreadable', () => {
     expect(store.getState().plan.underlay).toBeUndefined()
     expect(store.getState().underlayError).toBe('unreadable')
     expect(await images.get(id)).toBeNull()
+  })
+})
+
+describe('opening a stored plan', () => {
+  const underlay = {
+    imageId: 'stored-image',
+    x: 100,
+    y: 200,
+    mmPerPixel: 10,
+    opacity: 0.4,
+    locked: true,
+  }
+  const storedPlan = () => ({ ...createEmptyPlan(), underlay })
+
+  it('starts from the given plan, with nothing to undo', () => {
+    const plan = {
+      ...createEmptyPlan(),
+      rooms: [createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })],
+    }
+    const store = createEditorStore({ plan })
+    expect(store.getState().plan).toBe(plan)
+    expect(store.getState().canUndo).toBe(false)
+    // New rooms are numbered after the ones that are there.
+    expect(store.getState().roomsCreated).toBe(1)
+  })
+
+  it('loads the plan image from the image store', async () => {
+    const image = {
+      id: 'stored-image',
+      blob: new Blob(['x']),
+      name: 'plan.png',
+      width: 800,
+      height: 600,
+    }
+    const images = {
+      add: async () => ({ ok: false as const, reason: 'unreadable' as const }),
+      get: async (id: string) => (id === image.id ? image : null),
+      remove: async () => {},
+    }
+    const store = createEditorStore({ plan: storedPlan(), images })
+    await store.getState().loadUnderlayImage()
+    expect(store.getState().underlayImage).toBe(image)
+    expect(store.getState().plan.underlay).toEqual(underlay)
+  })
+
+  it('forgets a plan image whose file is gone', async () => {
+    const store = createEditorStore({ plan: storedPlan() })
+    await store.getState().loadUnderlayImage()
+    expect(store.getState().underlayImage).toBeNull()
+    expect(store.getState().plan.underlay).toBeUndefined()
+    expect(store.getState().canUndo).toBe(false)
   })
 })

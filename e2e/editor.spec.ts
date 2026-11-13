@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 
 test('home page links to the editor', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Open the plan editor' }).click()
-  await expect(page).toHaveURL(/\/editor$/)
+  await page.getByRole('link', { name: 'Start planning' }).click()
+  // A first project is made on the spot and opened.
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Plan editor',
   )

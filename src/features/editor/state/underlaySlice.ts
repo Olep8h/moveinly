@@ -198,6 +198,20 @@ export function createUnderlaySlice(
       return true
     },
 
+    loadUnderlayImage: async () => {
+      const { underlay } = get().plan
+      if (!underlay) return
+      const image = await images.get(underlay.imageId)
+      set((state) => {
+        // The plan may have changed while the image was being read.
+        if (state.plan.underlay?.imageId !== underlay.imageId) return state
+        if (image) return { underlayImage: image }
+        // The file is gone (site data cleared, or the plan came from elsewhere): no image to show.
+        const { underlay: _missing, ...plan } = state.plan
+        return { plan }
+      })
+    },
+
     markUnderlayUnreadable: async () => {
       await get().removeUnderlay()
       set({ underlayError: 'unreadable' })

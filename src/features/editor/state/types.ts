@@ -277,6 +277,8 @@ export interface UnderlaySlice {
   applyCalibration: (realLengthMm: number) => boolean
   /** Sets the scale from the real width of the whole image. A keyboard alternative to marking two points. */
   setUnderlayWidth: (widthMm: number) => boolean
+  /** Reads the image of an opened plan from the image store; without the file the plan forgets its image. */
+  loadUnderlayImage: () => Promise<void>
   /** The browser could not draw the image: drop it and say so. */
   markUnderlayUnreadable: () => Promise<void>
 }
