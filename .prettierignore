@@ -1,0 +1,10 @@
+package-lock.json
+pnpm-lock.yaml
+yarn.locksrc/routeTree.gen.ts
+src/paraglide
+.output
+.nitro
+.tanstack
+project.inlang/cache
+docs
+CLAUDE.md
