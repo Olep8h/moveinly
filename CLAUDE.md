@@ -151,6 +151,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Sign-in is Neon's hosted Better Auth (`src/server/auth.ts`): the browser reaches it only through the app's own `/api/auth/*` (a proxy route), so the session cookie is the app's; `currentUserId` asks the service who a cookie belongs to.
   The database is `getDb()` (`src/server/db.ts`): null while `DATABASE_URL` is not set (a Worker secret; `.env` locally). `NEON_AUTH_URL` is public and lives in `wrangler.jsonc`.
   Its rules (the design doc lists them): states belong to one account; deletions are told by the server, never inferred from absence; a project open in an editor is not replaced; local writes go through `replaceIfUnchanged`.
+- Sync in the interface: `useAccountSync` (projects page: sync on arrival, on focus and when the network returns; status per project, the conflict dialog, the other-account warning) and `pushToAccount` (the editor, after every stored save).
+  `accountSync` is the one engine per page; an editor marks its project open (`markProjectOpen`) so a sync does not replace it.
 - Account (`src/features/account`): `/account` signs in, creates an account and signs out through `/api/auth/*`; `AccountLink` shows who is signed in. An account is optional.
   Browser tests import `test` from `e2e/fixtures.ts`, which answers every `/api/auth/**` request itself: no test may reach the real auth service.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
