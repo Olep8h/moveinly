@@ -33,7 +33,7 @@ test('a wall drawn from wall to wall divides the room, and the rooms can be join
   await page.getByRole('button', { name: 'Wall', exact: true }).click()
   await page.mouse.move(editor.originX - 100, editor.originY - 193)
   await page.mouse.down()
-  await page.mouse.move(editor.originX - 100, editor.originY + 191, {
+  await page.mouse.move(editor.originX - 100, editor.originY + 194, {
     steps: 6,
   })
   await page.mouse.up()
@@ -80,14 +80,26 @@ test('moves the wall two rooms share, with the pointer and with the keyboard', a
   await page.mouse.down()
   await page.mouse.move(editor.originX + 100, editor.originY + 60, { steps: 6 })
   await page.mouse.up()
-  // The face of the left room goes from 5 cm left of the centre line to the grid line 1 m right of it.
+  // The wall moves by a whole metre: the faces stay 5 cm either side of where the pointer is.
   const withArea = (area: string) => rooms(page).filter({ hasText: area })
-  await expect(withArea('16.00 m²')).toHaveCount(1)
-  await expect(withArea('7.60 m²')).toHaveCount(1)
+  await expect(withArea('15.80 m²')).toHaveCount(1)
+  await expect(withArea('7.80 m²')).toHaveCount(1)
 
   // The whole drag is one step.
   await page.keyboard.press('ControlOrMeta+z')
   await expect(withArea('11.80 m²')).toHaveCount(2)
+
+  // A click on the shared wall selects a room and moves nothing, also with a shaky hand.
+  await page.mouse.move(editor.originX, editor.originY + 50)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 2, editor.originY + 51)
+  await page.mouse.up()
+  await expect(
+    page.getByRole('region', { name: 'Room', exact: true }),
+  ).toBeVisible()
+  await expect(withArea('11.80 m²')).toHaveCount(2)
+  // Nothing was changed: what was undone can still be redone.
+  await expect(page.getByRole('button', { name: 'Redo' })).toBeEnabled()
 
   // From the keyboard: the dimension of the shared wall, then the arrow across it.
   await rooms(page).nth(0).click()

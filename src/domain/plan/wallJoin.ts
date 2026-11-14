@@ -17,6 +17,11 @@ import type { Segment } from '../geometry/segment'
 import type { Point } from '../geometry/vec'
 import type { PlanDocument } from './schema'
 
+/** A face a wall can end on. `isInner` marks the inner contour of a room: the face its floor ends at. */
+export interface WallFace extends Segment {
+  isInner?: boolean
+}
+
 /**
  * Every face a wall can end on: the inner contour of the rooms, the outer faces of their walls,
  * and the sides and ends of free walls. `excludeWallId` is the free wall being drawn or edited.
@@ -24,17 +29,15 @@ import type { PlanDocument } from './schema'
 export function wallFaces(
   plan: PlanDocument,
   excludeWallId?: string,
-): Segment[] {
+): WallFace[] {
   return [
     ...plan.rooms.flatMap((room) =>
-      roomWalls(room, plan.wallThickness).flatMap((wall) => {
+      roomWalls(room, plan.wallThickness).flatMap((wall): WallFace[] => {
         const [start, end, outerEnd, outerStart] = wall.polygon
+        const inner = { a: start, b: end, isInner: true }
         return wall.thickness > 0
-          ? [
-              { a: start, b: end },
-              { a: outerStart, b: outerEnd },
-            ]
-          : [{ a: start, b: end }]
+          ? [inner, { a: outerStart, b: outerEnd }]
+          : [inner]
       }),
     ),
     ...plan.walls
@@ -100,7 +103,7 @@ export function snapWallAngle(
 
 /** The faces a point lies on (within a millimetre or so), as directions. */
 export function faceDirectionsAt(
-  faces: ReadonlyArray<Segment>,
+  faces: ReadonlyArray<WallFace>,
   point: Point,
 ): Point[] {
   return faces
@@ -111,22 +114,29 @@ export function faceDirectionsAt(
 /**
  * Where a wall should end so that it meets a face exactly. With a `start`, the wall keeps its
  * direction and is made longer or shorter, by no more than `tolerance` millimetres, to end on
- * the face it runs into. Without one (the first point of a wall), the point goes onto the
- * nearest face within `tolerance`. Null when no face is that close. Rounded to millimetres.
+ * the first face it meets on its way: coming from inside a room that is the room's side of the
+ * wall, also when the pointer is let go inside that wall. Without a `start` (the first point of
+ * a wall), the point goes onto the nearest face within `tolerance`, the inside of a room first.
+ * Null when no face is that close. Rounded to millimetres.
  */
 export function joinWallEnd(
-  faces: ReadonlyArray<Segment>,
+  faces: ReadonlyArray<WallFace>,
   start: Point | null,
   point: Point,
   tolerance: number,
 ): Point | null {
   if (!start) {
-    let nearest: { at: Point; gap: number } | null = null
+    let nearest: { at: Point; gap: number; isInner: boolean } | null = null
     for (const face of faces) {
       const at = closestPointOnSegment(point, face)
       const gap = distance(at, point)
-      if (gap <= tolerance && (nearest === null || gap < nearest.gap))
-        nearest = { at, gap }
+      if (gap > tolerance) continue
+      const isInner = face.isInner === true
+      const isBetter =
+        nearest === null ||
+        (isInner && !nearest.isInner) ||
+        (isInner === nearest.isInner && gap < nearest.gap)
+      if (isBetter) nearest = { at, gap, isInner }
     }
     return nearest ? roundPoint(nearest.at) : null
   }
@@ -134,7 +144,7 @@ export function joinWallEnd(
   const length = distance(start, point)
   if (length === 0) return null
   const direction = scale(sub(point, start), 1 / length)
-  let best: { reach: number; miss: number } | null = null
+  let first: number | null = null
   for (const face of faces) {
     const side = sub(face.b, face.a)
     const across = cross(direction, side)
@@ -145,9 +155,8 @@ export function joinWallEnd(
     const share = cross(toFace, direction) / across
     // Not the face the wall starts on, and within the face (a hair past its ends is fine).
     if (reach < 1 || share < -1e-6 || share > 1 + 1e-6) continue
-    const miss = Math.abs(reach - length)
-    if (miss <= tolerance && (best === null || miss < best.miss))
-      best = { reach, miss }
+    if (Math.abs(reach - length) > tolerance) continue
+    if (first === null || reach < first) first = reach
   }
-  return best ? roundPoint(add(start, scale(direction, best.reach))) : null
+  return first === null ? null : roundPoint(add(start, scale(direction, first)))
 }
