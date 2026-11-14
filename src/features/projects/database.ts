@@ -1,5 +1,6 @@
 import Dexie from 'dexie'
 import type { EntityTable } from 'dexie'
+import type { SyncState } from './cloud/sync'
 
 /** A project as stored. `plan` is whatever version was written: it goes through `parsePlan` on the way out. */
 export interface ProjectRecord {
@@ -32,6 +33,8 @@ export interface ImageRecord {
 export type ProjectDatabase = Dexie & {
   projects: EntityTable<ProjectRecord, 'id'>
   images: EntityTable<ImageRecord, 'id'>
+  /** What this browser knows about each project's copy in the account (see cloud/sync.ts). */
+  sync: EntityTable<SyncState, 'id'>
 }
 
 export const PROJECT_DATABASE_NAME = 'moveinly'
@@ -48,5 +51,7 @@ export function createProjectDatabase(
     projects: 'id, updatedAt',
     images: 'id',
   })
+  // Version 2: projects can be kept in an account as well.
+  database.version(2).stores({ sync: 'id' })
   return database
 }
