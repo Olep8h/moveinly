@@ -389,5 +389,19 @@
   "account_signed_in_note": "Your projects are kept in your account and in this browser.",
   "account_to_projects": "My projects",
   "account_sign_out": "Sign out",
-  "account_link_signed_out": "Sign in"
+  "account_link_signed_out": "Sign in",
+  "sync_status_synced": "In your account",
+  "sync_status_pending": "Not in your account yet",
+  "sync_status_conflict": "Changed on another device too.",
+  "sync_status_problem": "Could not be put into your account. It stays in this browser.",
+  "sync_resolve": "Choose a version",
+  "sync_resolve_title": "\"{name}\" was changed on two devices",
+  "sync_resolve_text": "Take the version from your account, or keep the one in this browser as a separate copy. Nothing is deleted either way: with a copy you have both.",
+  "sync_resolve_theirs": "Take the account's version",
+  "sync_resolve_copy": "Keep mine as a copy",
+  "sync_offline": "No connection to your account right now. Changes are kept in this browser and sent when the connection is back.",
+  "sync_other_account": "The projects in this browser belong to another account. You are signed in as {email}. Nothing is sent or fetched until you decide.",
+  "sync_other_account_keep": "Put them into this account",
+  "sync_other_account_leave": "Sign out",
+  "sync_editor_conflict": "This project was also changed on another device. Your work here is saved in this browser."
 }

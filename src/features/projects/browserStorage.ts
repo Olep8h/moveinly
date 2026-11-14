@@ -3,11 +3,14 @@ import { createDexieImageStore } from './dexieImageStore'
 import { createDexieRepository } from './dexieRepository'
 import { pendingImageIds } from './pendingSave'
 import type { UnderlayImageStore } from '#/features/editor/underlay/imageStore'
+import type { ProjectDatabase } from './database'
 import type { ProjectRepository } from './repository'
 
 export interface ProjectStorage {
   repository: ProjectRepository
   images: UnderlayImageStore
+  /** The database itself, for what lives beside the projects (sync states). */
+  database: ProjectDatabase
 }
 
 /** An image nothing points at is kept this long: long enough for any open editor to have saved its plan. */
@@ -25,6 +28,7 @@ export function browserStorage(): ProjectStorage {
     storage = {
       repository: createDexieRepository(database),
       images: createDexieImageStore(database),
+      database,
     }
     // Plan images that were replaced or removed are let go of, not deleted on the spot (the stored plan
     // may still need them until it is saved again). Tidy up the ones nothing has pointed at for a while.

@@ -60,6 +60,15 @@ export function createPendingSaves(storage: KeyValueStorage) {
       }
     },
 
+    /** True when something is put aside for a project, whatever it is worth. */
+    has(projectId: string): boolean {
+      try {
+        return storage.getItem(KEY_PREFIX + projectId) !== null
+      } catch {
+        return false
+      }
+    },
+
     clear,
   }
 }

@@ -1,0 +1,64 @@
+import { useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
+import { browserStorage } from '../browserStorage'
+import { accountSync } from './accountSync'
+import type { SyncOutcome, SyncStatus } from './sync'
+
+export const SYNC_QUERY_KEY = ['account-sync'] as const
+
+export interface AccountSyncView {
+  /** How the last sync went. */
+  outcome: SyncOutcome
+  /** Where each project of this browser stands with the account. */
+  statuses: Record<string, SyncStatus>
+}
+
+/**
+ * Keeps the projects of this browser and of the signed-in account in step while a page is open:
+ * on arrival, when the window gets the focus back, and when the network returns.
+ * `onSynced` runs after every sync, so that lists can be read again. Null fields while signed out.
+ */
+export function useAccountSync(onSynced: () => void) {
+  const queryClient = useQueryClient()
+  const session = useQuery({
+    queryKey: SESSION_QUERY_KEY,
+    queryFn: fetchSession,
+    staleTime: 60_000,
+  })
+  const user = session.data ?? null
+  const sync = user ? accountSync(user.id) : null
+
+  const view = useQuery({
+    queryKey: [...SYNC_QUERY_KEY, user?.id ?? null],
+    enabled: sync !== null,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    queryFn: async (): Promise<AccountSyncView> => {
+      if (!sync) return { outcome: 'done', statuses: {} }
+      const outcome = await sync.pull()
+      const statuses: Record<string, SyncStatus> = {}
+      for (const project of await browserStorage().repository.list())
+        statuses[project.id] = await sync.statusOf(project.id)
+      return { outcome, statuses }
+    },
+  })
+
+  const syncedAt = view.dataUpdatedAt
+  useEffect(() => {
+    if (syncedAt > 0) onSynced()
+    // Only when a sync has finished: `onSynced` itself may change every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncedAt])
+
+  return {
+    user,
+    sync,
+    view: view.data ?? null,
+    isSyncing: view.isFetching,
+    syncNow: () => queryClient.invalidateQueries({ queryKey: SYNC_QUERY_KEY }),
+  }
+}

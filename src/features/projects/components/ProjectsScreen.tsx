@@ -42,6 +42,8 @@ import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { PlanThumbnail } from './PlanThumbnail'
 import type { PlanDocument } from '#/domain'
 import type { ProjectFileImage, ProjectFileRejection } from '../projectFile'
+import { useAccountSync } from '../cloud/useAccountSync'
+import type { SyncStatus } from '../cloud/sync'
 import type { StoredProject } from '../repository'
 
 /** Query key of the project list: invalidated after every change to it. */
@@ -95,8 +97,15 @@ export function ProjectsScreen() {
     gcTime: 0,
     retry: false,
   })
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY })
+  const account = useAccountSync(() => {
+    void queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY })
+  })
+  /** Reads the list again and, when signed in, sends what changed to the account. */
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY })
+    if (account.sync) void account.syncNow()
+  }
+  const [resolving, setResolving] = useState<StoredProject | null>(null)
 
   const open = (id: string) =>
     navigate({ to: '/projects/$projectId', params: { projectId: id } })
@@ -214,6 +223,38 @@ export function ProjectsScreen() {
           </p>
         )}
 
+        {account.view?.outcome === 'other-account' && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#fff4d6] px-4 py-3 text-sm"
+          >
+            <p className="max-w-2xl text-pretty">
+              {m.sync_other_account({ email: account.user?.email ?? '' })}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                onClick={() =>
+                  void run(async () => {
+                    await account.sync?.detach()
+                    await account.syncNow()
+                  })
+                }
+              >
+                {m.sync_other_account_keep()}
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/account">{m.sync_other_account_leave()}</Link>
+              </Button>
+            </div>
+          </div>
+        )}
+        {account.user && account.view?.outcome === 'offline' && (
+          <p role="status" className="text-muted-foreground text-sm">
+            {m.sync_offline()}
+          </p>
+        )}
+
         {projects.isPending ? (
           <p role="status" className="text-muted-foreground">
             {m.projects_loading()}
@@ -245,6 +286,12 @@ export function ProjectsScreen() {
               <li key={project.id}>
                 <ProjectCard
                   project={project}
+                  syncStatus={
+                    account.user && account.view?.outcome !== 'other-account'
+                      ? (account.view?.statuses[project.id] ?? null)
+                      : null
+                  }
+                  onResolve={() => setResolving(project)}
                   isRenaming={renamingId === project.id}
                   onRename={(name) => {
                     setRenamingId(null)
@@ -291,6 +338,41 @@ export function ProjectsScreen() {
       </main>
 
       <AlertDialog
+        open={resolving !== null}
+        onOpenChange={(isOpen) => !isOpen && setResolving(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>
+            {m.sync_resolve_title({ name: resolving?.name ?? '' })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {m.sync_resolve_text()}
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{m.editor_cancel()}</AlertDialogCancel>
+            {(['take-theirs', 'keep-mine-as-copy'] as const).map((choice) => (
+              <AlertDialogAction
+                key={choice}
+                onClick={() => {
+                  if (!resolving) return
+                  const { id } = resolving
+                  void run(async () => {
+                    const isDone = await account.sync?.resolve(id, choice)
+                    if (!isDone) throw new Error('not resolved')
+                    await refresh()
+                  })
+                }}
+              >
+                {choice === 'take-theirs'
+                  ? m.sync_resolve_theirs()
+                  : m.sync_resolve_copy()}
+              </AlertDialogAction>
+            ))}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
         open={deleting !== null}
         onOpenChange={(isOpen) => {
           if (!isOpen) setDeleting(null)
@@ -310,7 +392,9 @@ export function ProjectsScreen() {
                 if (!deleting) return
                 const { id } = deleting
                 void run(async () => {
-                  await repository.remove(id)
+                  // With an account the deletion is told to the server too.
+                  if (account.sync) await account.sync.remove(id)
+                  else await repository.remove(id)
                   // Unsaved work put aside for the project goes with it.
                   createPendingSaves(window.localStorage).clear(id)
                   await refresh()
@@ -328,6 +412,9 @@ export function ProjectsScreen() {
 
 function ProjectCard(props: {
   project: StoredProject
+  /** Where the project stands with the account; null when signed out or not known yet. */
+  syncStatus: SyncStatus | null
+  onResolve: () => void
   isRenaming: boolean
   onStartRename: () => void
   onRename: (name: string) => void
@@ -424,6 +511,25 @@ function ProjectCard(props: {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+
+        {props.syncStatus === 'conflict' ? (
+          <p className="relative z-10 flex flex-wrap items-center gap-2 text-sm text-[#8a5200]">
+            {m.sync_status_conflict()}
+            <Button size="xs" variant="outline" onClick={props.onResolve}>
+              {m.sync_resolve()}
+            </Button>
+          </p>
+        ) : props.syncStatus === 'problem' ? (
+          <p className="text-sm text-[#8a5200]">{m.sync_status_problem()}</p>
+        ) : props.syncStatus === 'pending' || props.syncStatus === 'local' ? (
+          <p className="text-muted-foreground text-xs">
+            {m.sync_status_pending()}
+          </p>
+        ) : props.syncStatus === 'synced' ? (
+          <p className="text-muted-foreground text-xs">
+            {m.sync_status_synced()}
+          </p>
+        ) : null}
 
         {plan ? (
           <p className="text-muted-foreground text-sm">

@@ -389,5 +389,19 @@
   "account_signed_in_note": "Projekty jsou uloženy ve vašem účtu a v tomto prohlížeči.",
   "account_to_projects": "Moje projekty",
   "account_sign_out": "Odhlásit se",
-  "account_link_signed_out": "Přihlásit se"
+  "account_link_signed_out": "Přihlásit se",
+  "sync_status_synced": "Ve vašem účtu",
+  "sync_status_pending": "Zatím není ve vašem účtu",
+  "sync_status_conflict": "Změněno i na jiném zařízení.",
+  "sync_status_problem": "Nepodařilo se uložit do účtu. Zůstává v tomto prohlížeči.",
+  "sync_resolve": "Vybrat verzi",
+  "sync_resolve_title": "„{name}“ byl změněn na dvou zařízeních",
+  "sync_resolve_text": "Vezměte verzi z účtu, nebo si tu z tohoto prohlížeče ponechte jako samostatnou kopii. V žádném případě se nic nesmaže: s kopií máte obě.",
+  "sync_resolve_theirs": "Vzít verzi z účtu",
+  "sync_resolve_copy": "Ponechat moji jako kopii",
+  "sync_offline": "Spojení s účtem teď není. Změny zůstávají v tomto prohlížeči a odešlou se, až se spojení obnoví.",
+  "sync_other_account": "Projekty v tomto prohlížeči patří k jinému účtu. Jste přihlášeni jako {email}. Dokud se nerozhodnete, nic se neodesílá ani nestahuje.",
+  "sync_other_account_keep": "Přidat je do tohoto účtu",
+  "sync_other_account_leave": "Odhlásit se",
+  "sync_editor_conflict": "Tento projekt byl změněn i na jiném zařízení. Vaše práce je uložena v tomto prohlížeči."
 }
