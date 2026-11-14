@@ -16,6 +16,8 @@ import {
   normalizeRotation,
   resizeFootprint,
 } from './items'
+import { doorBlockingItemIds } from '../plan/clearance'
+import { createOpening, openingHostLine } from '../plan/openings'
 import type { Item } from '../plan/schema'
 
 function item(overrides: Partial<Item> = {}): Item {
@@ -383,6 +385,64 @@ describe('shapes', () => {
     ])
     expect([
       ...collidingItemIds({ ...plan, items: [item({ x: 600, width: 1000 })] }),
+    ]).toEqual([])
+  })
+})
+
+describe('doorBlockingItemIds', () => {
+  // A 4 x 3 m room; the door in its top wall is hinged at x = 500 and swings 800 mm into the room.
+  const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+  const base = { ...createEmptyPlan(), rooms: [room] }
+  const host = {
+    kind: 'roomEdge' as const,
+    roomId: room.id,
+    pointId: room.points[0].id,
+  }
+  const line = openingHostLine(base, host)
+  if (!line) throw new Error('no host line')
+  const door = createOpening('door', host, 500, line)
+  const plan = { ...base, openings: [door] }
+  const ids = (items: Item[]) => [...doorBlockingItemIds({ ...plan, items })]
+
+  it('reports an item standing where the door opens', () => {
+    expect(
+      ids([item({ id: 'a', x: 900, y: 400, width: 400, depth: 400 })]),
+    ).toEqual(['a'])
+  })
+
+  it('does not report an item beside the swing, or outside its arc', () => {
+    expect(ids([item({ id: 'a', x: 2500, y: 600, width: 1000 })])).toEqual([])
+    // In the corner of the swing's box, but beyond the arc of the leaf.
+    expect(
+      ids([item({ id: 'a', x: 1250, y: 750, width: 100, depth: 100 })]),
+    ).toEqual([])
+  })
+
+  it('lets a door open over a rug, and under a shelf above its top', () => {
+    expect(
+      ids([
+        item({ id: 'rug', x: 900, y: 400, width: 400, depth: 400, height: 10 }),
+        item({
+          id: 'shelf',
+          x: 900,
+          y: 400,
+          width: 400,
+          depth: 400,
+          elevation: 2100,
+          height: 200,
+        }),
+      ]),
+    ).toEqual([])
+  })
+
+  it('ignores windows', () => {
+    const window = createOpening('window', host, 500, line)
+    expect([
+      ...doorBlockingItemIds({
+        ...base,
+        openings: [window],
+        items: [item({ id: 'a', x: 900, y: 400, width: 400, depth: 400 })],
+      }),
     ]).toEqual([])
   })
 })
