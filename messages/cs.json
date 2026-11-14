@@ -392,7 +392,7 @@
   "account_link_signed_out": "Přihlásit se",
   "sync_status_synced": "Ve vašem účtu",
   "sync_status_pending": "Zatím není ve vašem účtu",
-  "sync_status_conflict": "Změněno i na jiném zařízení.",
+  "sync_status_conflict": "Čeká na vaše rozhodnutí.",
   "sync_status_problem": "Nepodařilo se uložit do účtu. Zůstává v tomto prohlížeči.",
   "sync_resolve": "Vybrat verzi",
   "sync_resolve_title": "„{name}“ byl změněn na dvou zařízeních",
@@ -426,5 +426,10 @@
   "account_delete_title": "Smazat váš účet?",
   "account_delete_text": "Účet {email} a projekty v něm uložené se z našich serverů natrvalo odstraní. Projekty zůstanou v tomto prohlížeči jako projekty bez účtu. Na ostatních zařízeních zůstanou jen tam, kde byly otevřené.",
   "account_delete_confirm": "Smazat účet",
-  "account_delete_failed": "Účet se teď nepodařilo smazat. Z tohoto prohlížeče se nic neodstranilo. Zkuste to za chvíli."
+  "account_delete_failed": "Účet se teď nepodařilo smazat. Z tohoto prohlížeče se nic neodstranilo. Zkuste to za chvíli.",
+  "sync_resolve_deleted_title": "„{name}“ byl na jiném zařízení smazán",
+  "sync_resolve_deleted_text": "Ve vašem účtu byl smazán, ale v tomto prohlížeči změněn. Smažte ho i zde, nebo si ho ponechte jako samostatný projekt.",
+  "sync_resolve_deleted_delete": "Smazat i zde",
+  "sync_resolve_deleted_keep": "Ponechat",
+  "sync_editor_not_in_account": "Uloženo v tomto prohlížeči, ale ne ve vašem účtu. Důvod najdete na stránce projektů."
 }

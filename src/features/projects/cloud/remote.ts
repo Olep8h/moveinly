@@ -18,34 +18,48 @@ const projectsRequest = createServerFn({ method: 'POST' })
 
 /** Thrown when the server answered, but not with projects: the sync engine waits and tries again. */
 export class RemoteUnavailableError extends Error {
-  readonly reason: 'signed-out' | 'unavailable'
-  constructor(reason: 'signed-out' | 'unavailable') {
+  readonly reason: 'signed-out' | 'unavailable' | 'other-user'
+  constructor(reason: 'signed-out' | 'unavailable' | 'other-user') {
     super(`The account's projects are not available: ${reason}`)
     this.name = 'RemoteUnavailableError'
     this.reason = reason
   }
 }
 
-async function ask<TAction extends ProjectsRequest['action']>(
-  request: Extract<ProjectsRequest, { action: TAction }>,
-) {
-  const response = await projectsRequest({ data: request })
-  if (response.status !== 'ok')
-    throw new RemoteUnavailableError(response.status)
-  if (response.action !== request.action)
-    throw new Error('The server answered another question')
-  return response as Extract<typeof response, { action: TAction }>
-}
+type Asked<TAction extends ProjectsRequest['action']> = Omit<
+  Extract<ProjectsRequest, { action: TAction }>,
+  'ownerId'
+>
 
-/** Removes every project of the signed-in account from the server, for good. Rejects when that could not be done. */
-export async function purgeAccountProjects(): Promise<void> {
-  await ask({ action: 'purge' })
-}
-
-export const remoteProjects: RemoteProjects = {
-  list: async () => (await ask({ action: 'list' })).projects,
-  get: async (id) => (await ask({ action: 'get', id })).project,
-  put: async (input) => (await ask({ action: 'put', ...input })).result,
-  remove: async (id, baseRevision) =>
-    (await ask({ action: 'remove', id, baseRevision })).result,
+/**
+ * The projects of one account, over the app's server. Every request names that account: when
+ * someone else has signed in meanwhile, the server does nothing and the call rejects.
+ */
+export function remoteProjectsOf(ownerId: string) {
+  const ask = async <TAction extends ProjectsRequest['action']>(
+    request: Asked<TAction> & { action: TAction },
+  ) => {
+    const response = await projectsRequest({
+      data: { ...request, ownerId } as ProjectsRequest,
+    })
+    if (response.status !== 'ok')
+      throw new RemoteUnavailableError(response.status)
+    if (response.action !== request.action)
+      throw new Error('The server answered another question')
+    return response as Extract<typeof response, { action: TAction }>
+  }
+  const remote: RemoteProjects = {
+    list: async () => (await ask({ action: 'list' })).projects,
+    get: async (id) => (await ask({ action: 'get', id })).project,
+    put: async (input) => (await ask({ action: 'put', ...input })).result,
+    remove: async (id, baseRevision) =>
+      (await ask({ action: 'remove', id, baseRevision })).result,
+  }
+  return {
+    remote,
+    /** Removes every project of the account from the server, for good. Rejects when that could not be done. */
+    purge: async () => {
+      await ask({ action: 'purge' })
+    },
+  }
 }
