@@ -12,6 +12,10 @@ export const test = base.extend<{ signedOut: undefined }>({
           ? route.fulfill({ json: null })
           : route.fulfill({ status: 503, json: { code: 'AUTH_UNAVAILABLE' } }),
       )
+      // Nor to Cloudflare's check that a person is at the form: the forms must work without it.
+      await page.route('https://challenges.cloudflare.com/**', (route) =>
+        route.abort(),
+      )
       await use(undefined)
     },
     { auto: true },

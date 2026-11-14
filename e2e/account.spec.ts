@@ -37,11 +37,13 @@ async function fakeAuth(page: Page) {
       state.signedIn = true
       return route.fulfill({ json: { user } })
     }
-    if (path === 'sign-in/email' && body?.email === 'unconfirmed@example.com')
+    if (path === 'sign-in/email' && body?.email === 'unconfirmed@example.com') {
+      state.codesSent += 1
       return route.fulfill({
         status: 403,
         json: { code: 'EMAIL_NOT_VERIFIED' },
       })
+    }
     if (path === 'sign-in/email') {
       if (body?.email === user.email && body.password === state.password) {
         state.signedIn = true
@@ -59,6 +61,8 @@ async function fakeAuth(page: Page) {
           json: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
         })
       // A new account is not signed in until its address is confirmed.
+      // The server sends the code itself.
+      state.codesSent += 1
       return route.fulfill({ json: { user, token: null } })
     }
     if (path === 'forget-password/email-otp')
