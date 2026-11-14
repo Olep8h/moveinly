@@ -147,6 +147,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   (`putProject`, one `UPDATE ... WHERE revision = base`); otherwise "conflict", and nothing is overwritten silently. The server stores only what `parsePlan` accepts. Every query filters by owner.
   In the browser, `createProjectSync` (`src/features/projects/cloud/sync.ts`) keeps the browser database and the account in step: the browser database stays what the editor reads and writes,
   each project has a `SyncState` (table `sync`), and a project changed on both sides becomes a conflict the user settles (take the server's, or keep mine as a copy). Not wired to the interface yet: that needs sign-in.
+  The browser talks to the store through one server function (`cloud/remote.ts` -> `src/server/projects/api.ts`), which checks the shape of the request and asks `currentUserId()` (`src/server/session.ts`) who is asking.
+  `currentUserId` returns null until sign-in is connected, so every such request is answered "signed out". The database is `getDb()` (`src/server/db.ts`): null while `DATABASE_URL` is not set.
   Its rules (the design doc lists them): states belong to one account; deletions are told by the server, never inferred from absence; a project open in an editor is not replaced; local writes go through `replaceIfUnchanged`.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
@@ -180,7 +182,7 @@ Geometry and unit conversion code must be pure functions with unit tests.
 
 - `pnpm dev`: dev server on http://localhost:3000
 - `pnpm build`: production build (`dist/client`, `dist/server`); `pnpm start` serves it locally in the Workers runtime (`vite preview`, port from `PORT`, 3000 by default)
-- `pnpm run deploy`: builds and publishes to Cloudflare Workers (needs `wrangler login` once). `pnpm cf-typegen` regenerates the types of the Worker's bindings
+- `pnpm run deploy`: builds and publishes to Cloudflare Workers (needs `wrangler login` once).
 - `pnpm typecheck`: `tsc --noEmit` (run `pnpm build` or `pnpm dev` once first, it generates `src/paraglide` and `src/routeTree.gen.ts`)
 - `pnpm lint`: ESLint. `pnpm format` / `pnpm format:check`: Prettier
 - `pnpm test`: Vitest unit tests (`src/**/*.test.ts(x)`). `pnpm test:watch` for watch mode

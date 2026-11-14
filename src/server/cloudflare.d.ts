@@ -1,0 +1,7 @@
+// The one thing the app uses from the Workers runtime, typed by hand: the file `wrangler types`
+// generates declares the whole runtime globally, which clashes with the browser's types that
+// the rest of the app is written against.
+declare module 'cloudflare:workers' {
+  /** Variables, secrets and bindings of the Worker. */
+  export const env: Record<string, unknown>
+}
