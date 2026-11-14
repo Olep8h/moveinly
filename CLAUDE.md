@@ -235,3 +235,7 @@ Update this section in the same commit that adds or changes a script.
 - Git flow: every change gets its own branch from `dev` (`feat/...`, `fix/...`, `chore/...`, `docs/...`).
   Merge the branch into `dev`, then merge `dev` into `main`. Never commit directly to `dev` or `main`.
 - Do not add a dependency without stating why and what the alternative was.
+- Component structure (owner's rule, 2026-11-15): one component per file. A screen file only composes; each form, step or dialog
+  (for example `SignInForm`, `ConfirmEmail`, `ResetPassword`) lives in its own file next to it.
+  State, effects and calls to the server go into custom hooks (`useSomething.ts`), so a component is mostly markup; pure helpers go into plain modules with tests.
+  A file that grows past roughly 200-250 lines, or holds a second component, is split before the change is merged.
