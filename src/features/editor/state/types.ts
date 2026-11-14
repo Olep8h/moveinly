@@ -22,6 +22,13 @@ export interface ItemTemplate {
   color: string
   /** A rectangle when absent. */
   shape?: ItemShape
+  /** Height of the bottom above the floor, for things that hang on a wall. On the floor when absent. */
+  elevation?: number
+  /** Free height under it (a table), and the height of its seat (a chair): see the item schema. */
+  clearanceUnder?: number
+  seatHeight?: number
+  /** A thing that is put on other things (a table lamp): dropped onto furniture, it lands on top of it. */
+  standsOnThings?: boolean
 }
 
 export type Tool =
@@ -57,6 +64,15 @@ export type Notice =
   | 'no-room-for-opening'
   /** A side with a door or window in it has to stay a wall. */
   | 'side-has-opening'
+  /** The wall of a door or window has no room for a copy of it. */
+  | 'no-room-for-copy'
+  /** A wall drawn across a room has divided it in two. */
+  | 'room-divided'
+  /** An item cannot be stood on anything: nothing is under it, or there is no room above. */
+  | 'nothing-under'
+
+/** What stands in a doorway: a hinged, sliding or pocket door, or nothing. */
+export type DoorKind = 'swing' | 'sliding' | 'pocket' | 'passage'
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
@@ -188,6 +204,13 @@ export interface RoomsSlice {
   highlightedEdge: { roomId: string; pointId: string } | null
   highlightEdge: (edge: { roomId: string; pointId: string } | null) => void
   deleteRoom: (roomId: string) => void
+  /**
+   * Moves a wall of a room across itself, with the facing walls of the rooms on its other side.
+   * Refused when a room would stop being one or a door or window would no longer fit.
+   */
+  moveRoomEdge: (roomId: string, pointId: string, delta: Point) => void
+  /** Joins a room with the neighbour beyond one of its walls. */
+  mergeRooms: (roomId: string, pointId: string, otherRoomId: string) => boolean
   /** Sets the length of the room edge that starts at `pointId`. */
   setRoomEdgeLength: (
     roomId: string,
@@ -206,7 +229,15 @@ export interface WallsSlice {
 
   setDraftWall: (draft: DraftWall | null) => void
   /** Adds a free wall between two points. Returns its id, or null when it is too short. */
-  addWall: (a: Point, b: Point) => string | null
+  /**
+   * Adds a free wall. With `newRoomName`, a wall that crosses a room from wall to wall then
+   * divides it in two (a second step for undo); the new part gets that name.
+   */
+  addWall: (a: Point, b: Point, newRoomName?: string) => string | null
+  /** True when a free wall crosses a room from wall to wall, so that it can divide it. */
+  canSplitRoomAt: (wallId: string) => boolean
+  /** Divides the room a free wall crosses; the wall becomes the wall the two parts share. */
+  splitRoomAtWall: (wallId: string, newRoomName: string) => boolean
   moveWall: (wallId: string, delta: Point) => void
   moveWallEnd: (wallId: string, end: 'a' | 'b', position: Point) => void
   /** Sets the length of a wall by moving its end `b`. */
@@ -247,7 +278,22 @@ export interface OpeningsSlice {
     size: { width?: number; height?: number; sillHeight?: number },
     offsetMm?: number,
   ) => boolean
+  /**
+   * Moves one end of an opening to a place along its wall; the other end stays. The end stops at
+   * the ends of the wall, at the next opening and at the smallest and largest width.
+   */
+  resizeOpening: (
+    openingId: string,
+    end: 'start' | 'end',
+    alongMm: number,
+  ) => void
+  /** Puts a copy of an opening beside it on the same wall and selects it. Null when the wall has no room. */
+  duplicateOpening: (openingId: string) => string | null
   flipDoor: (openingId: string, what: 'hinge' | 'swing') => void
+  /** Makes a door hinged, sliding or a pocket door, or a passage without a door; and a passage a door again. */
+  setDoorKind: (openingId: string, kind: DoorKind) => void
+  /** True for a sliding or pocket door whose leaf has no free wall to go to. */
+  isDoorLeafBlocked: (openingId: string) => boolean
   deleteOpening: (openingId: string) => void
 }
 
@@ -257,6 +303,8 @@ export interface ItemsSlice {
   collidingItemIds: ReadonlySet<string>
   /** Items that stand where a door opens, kept up to date with the plan. */
   doorBlockedItemIds: ReadonlySet<string>
+  /** Items that cover most of a window they stand in front of, kept up to date with the plan. */
+  windowBlockedItemIds: ReadonlySet<string>
   /**
    * Adds a furniture item and returns its id. Without `at` it goes to the middle of the view,
    * or beside what already stands there; with `at` (plan millimetres) exactly there.
@@ -284,7 +332,22 @@ export interface ItemsSlice {
     /** The item as it was when the drag began: the cut of a corner piece is scaled from it. */
     reference?: Item,
   ) => boolean
-  /** Makes the item a rectangle, an ellipse, or a corner piece (an L with a cut of a default size). */
+  /** Sets the width of the arms or the depth of the back of a U-shaped item. False for another shape, or sizes that leave no notch. */
+  setItemArms: (
+    itemId: string,
+    arms: { armWidth?: number; seatDepth?: number },
+  ) => boolean
+  /**
+   * How the item stacks: the free height under it (0 removes it), and whether overlaps with it
+   * are reported at all.
+   */
+  setItemStacking: (
+    itemId: string,
+    stacking: { clearanceUnder?: number; ignoreOverlap?: boolean },
+  ) => boolean
+  /** Lifts the item onto the highest thing under its centre. False when nothing is there, or it would not fit under the ceiling. */
+  standItemOn: (itemId: string) => boolean
+  /** Makes the item a rectangle, an ellipse, a corner piece (an L) or a U, with a cut of a default size. */
   setItemShape: (itemId: string, kind: ItemShape['kind']) => void
   /** Sets the size or the side of the cut of an L-shaped item. False for another shape, or a cut that does not fit. */
   setItemCut: (

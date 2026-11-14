@@ -284,13 +284,15 @@ test('searches the catalogue in both languages and drops an item on the plan', a
 
   await search.fill('zidle')
   await expect(furniture.getByRole('listitem')).toHaveText([
+    // In the order of the rooms they are listed under: kitchen, dining, work.
+    /Bar stool/,
     /Chair/,
     /Office chair/,
   ])
   await search.fill('spaceship')
   await expect(furniture.getByRole('status')).toContainText('Nothing found')
   await search.fill('couch')
-  await expect(furniture.getByRole('status')).toHaveText('3 found')
+  await expect(furniture.getByRole('status')).toHaveText('4 found')
   await search.fill('wardrobe')
 
   // Drag the wardrobe onto the plan, two metres right of and one metre above the origin.

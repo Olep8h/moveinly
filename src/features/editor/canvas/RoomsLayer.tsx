@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Circle, Group, Layer, Line, Rect, Shape, Text } from 'react-konva'
 import {
   DEFAULT_PARTITION_THICKNESS,
@@ -20,7 +21,14 @@ import {
   wallPolygon,
 } from '#/domain'
 import { canvasTheme } from '../theme'
-import { rectFromCorners, roomEdgeLabels } from './roomView'
+import {
+  captionCoversObstacle,
+  captionObstacles,
+  itemsInDrawOrder,
+  rectFromCorners,
+  roomCaptionPoint,
+  roomEdgeLabels,
+} from './roomView'
 import type {
   Item,
   Opening,
@@ -30,6 +38,7 @@ import type {
   Viewport,
   Wall,
 } from '#/domain'
+import type { CaptionObstacle } from './roomView'
 import type {
   Calibration,
   DraftOpening,
@@ -60,6 +69,7 @@ interface RoomsLayerProps {
   highlightedEdge: { roomId: string; pointId: string } | null
   collidingItemIds: ReadonlySet<string>
   doorBlockedItemIds: ReadonlySet<string>
+  windowBlockedItemIds: ReadonlySet<string>
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
   calibration: Calibration | null
@@ -166,22 +176,16 @@ function CalibrationShape(props: {
   )
 }
 
+/** The walls and the floor of a room. Its labels are drawn later, over the furniture (see RoomLabels). */
 function RoomShape(props: {
   room: Room
   plan: PlanDocument
   viewport: Viewport
   isSelected: boolean
   isTranslucent: boolean
-  locale: string
 }) {
-  const { room, plan, viewport, isSelected, locale } = props
+  const { room, plan, viewport, isSelected } = props
   const walls = roomWalls(room, plan.wallThickness)
-  const box = boundingBox(room.points)
-  const centre = mmToPx(polygonCentroid(room.points), viewport)
-  const hasCaption =
-    box !== null &&
-    (box.maxX - box.minX) * viewport.scale >= MIN_CAPTION_WIDTH_PX &&
-    (box.maxY - box.minY) * viewport.scale >= MIN_CAPTION_HEIGHT_PX
 
   return (
     <Group>
@@ -232,9 +236,89 @@ function RoomShape(props: {
         stroke={isSelected ? canvasTheme.accent : undefined}
         strokeWidth={2}
       />
+    </Group>
+  )
+}
 
-      {hasCaption && (
+let measuringContext: CanvasRenderingContext2D | null | undefined
+
+/** Width of a label in pixels, as the canvas will draw it. */
+function labelWidth(text: string, isBold: boolean): number {
+  measuringContext ??= document.createElement('canvas').getContext('2d')
+  if (!measuringContext) return text.length * LABEL_FONT_SIZE * 0.6
+  measuringContext.font = `${isBold ? '500' : 'normal'} ${LABEL_FONT_SIZE}px ${canvasTheme.fontFamily}`
+  return measuringContext.measureText(text).width
+}
+
+/** Space around the text of a caption inside its backing, in pixels. */
+const CAPTION_PADDING_PX = 5
+const CAPTION_LINE_PX = 18
+
+/**
+ * The name and area of a room and the lengths of its sides. Drawn over the furniture, so that they
+ * can always be read; the caption looks for a free place in the room and, where it has to lie over
+ * something, gets a backing.
+ */
+function RoomLabels(props: {
+  room: Room
+  plan: PlanDocument
+  viewport: Viewport
+  /** The furniture of the plan, prepared once for all rooms (see `captionObstacles`). */
+  obstacles: ReadonlyArray<CaptionObstacle>
+  isSelected: boolean
+  locale: string
+}) {
+  const { room, plan, viewport, isSelected, locale, obstacles } = props
+  const box = boundingBox(room.points)
+  const hasCaption =
+    box !== null &&
+    (box.maxX - box.minX) * viewport.scale >= MIN_CAPTION_WIDTH_PX &&
+    (box.maxY - box.minY) * viewport.scale >= MIN_CAPTION_HEIGHT_PX
+
+  const area = formatArea(polygonArea(room.points), locale)
+  const lines = room.name === '' ? 1 : 2
+  const widthPx = hasCaption
+    ? Math.min(
+        LABEL_BOX_WIDTH,
+        Math.max(labelWidth(room.name, true), labelWidth(area, false)),
+      ) +
+      CAPTION_PADDING_PX * 2
+    : 0
+  const heightPx = lines * CAPTION_LINE_PX + CAPTION_PADDING_PX
+  // In whole centimetres, so that the place does not change with every step of a zoom.
+  const widthMm = Math.ceil(widthPx / viewport.scale / 10) * 10
+  const depthMm = Math.ceil(heightPx / viewport.scale / 10) * 10
+  // Searched again only when the room, the furniture or the size of the caption changes:
+  // not on every frame of a pan.
+  const at = useMemo(
+    () =>
+      hasCaption
+        ? roomCaptionPoint(
+            room,
+            [],
+            { width: widthMm, depth: depthMm },
+            obstacles,
+          )
+        : null,
+    [hasCaption, room, obstacles, widthMm, depthMm],
+  )
+  const size = { width: widthMm, depth: depthMm }
+  const centre = at && mmToPx(at, viewport)
+
+  return (
+    <Group>
+      {at && centre && (
         <>
+          {captionCoversObstacle(at, size, obstacles) && (
+            <Rect
+              x={centre.x - widthPx / 2}
+              y={centre.y - heightPx / 2}
+              width={widthPx}
+              height={heightPx}
+              cornerRadius={4}
+              fill={canvasTheme.captionBacking}
+            />
+          )}
           {room.name !== '' && (
             <CenteredText
               x={centre.x}
@@ -247,7 +331,7 @@ function RoomShape(props: {
           <CenteredText
             x={centre.x}
             y={centre.y + (room.name !== '' ? 9 : 0)}
-            text={formatArea(polygonArea(room.points), locale)}
+            text={area}
             color={canvasTheme.label}
           />
         </>
@@ -327,7 +411,7 @@ function ItemShape(props: {
   viewport: Viewport
   isSelected: boolean
   isColliding: boolean
-  /** In the way of a door: a warning, drawn like an overlap but in its own colour. */
+  /** In the way of a door or a window: a warning, drawn like an overlap but in its own colour. */
   isBlockingDoor: boolean
 }) {
   const { item, viewport, isSelected, isColliding, isBlockingDoor } = props
@@ -422,6 +506,31 @@ function OpeningShape(props: {
           strokeWidth={1}
         />
       )}
+      {symbol.secondGlass && (
+        <Line
+          points={toFlatPx(symbol.secondGlass, viewport)}
+          stroke={color}
+          strokeWidth={1}
+        />
+      )}
+      {symbol.pocket && (
+        // The slot a pocket door slides into, cut out of the wall beside the opening.
+        <Line
+          points={toFlatPx(symbol.pocket, viewport)}
+          closed
+          fill={canvasTheme.roomFill}
+          stroke={color}
+          strokeWidth={1}
+        />
+      )}
+      {symbol.track && (
+        <Line
+          points={toFlatPx(symbol.track, viewport)}
+          stroke={tone === 'plan' ? canvasTheme.label : color}
+          strokeWidth={1}
+          dash={[4, 3]}
+        />
+      )}
       {symbol.arc && (
         <Line
           points={toFlatPx(symbol.arc, viewport)}
@@ -460,7 +569,13 @@ function DraftOpeningShape(props: {
   }
   const opening: Opening =
     draft.type === 'door'
-      ? { ...base, type: 'door', hinge: 'start', swing: inwardSwing(line) }
+      ? {
+          ...base,
+          type: 'door',
+          hinge: 'start',
+          swing: inwardSwing(line),
+          operation: 'swing',
+        }
       : { ...base, type: 'window' }
   return (
     <OpeningShape
@@ -624,12 +739,14 @@ export function RoomsLayer({
   highlightedEdge,
   collidingItemIds,
   doorBlockedItemIds,
+  windowBlockedItemIds,
   draftRect,
   draftPolygon,
   calibration,
   hasUnderlay,
   locale,
 }: RoomsLayerProps) {
+  const obstacles = useMemo(() => captionObstacles(plan.items), [plan.items])
   return (
     <Layer listening={false}>
       {plan.rooms.map((room) => (
@@ -640,7 +757,6 @@ export function RoomsLayer({
           viewport={viewport}
           isSelected={room.id === selectedRoomId}
           isTranslucent={hasUnderlay}
-          locale={locale}
         />
       ))}
       {plan.walls.map((wall) => (
@@ -682,14 +798,29 @@ export function RoomsLayer({
           tone={opening.id === selectedOpeningId ? 'selected' : 'plan'}
         />
       ))}
-      {plan.items.map((item) => (
+      {/* Lower things first: a rug under the table, a lamp on it. */}
+      {itemsInDrawOrder(plan.items).map((item) => (
         <ItemShape
           key={item.id}
           item={item}
           viewport={viewport}
           isSelected={item.id === selectedItemId}
           isColliding={collidingItemIds.has(item.id)}
-          isBlockingDoor={doorBlockedItemIds.has(item.id)}
+          isBlockingDoor={
+            doorBlockedItemIds.has(item.id) || windowBlockedItemIds.has(item.id)
+          }
+        />
+      ))}
+      {/* Labels come after the furniture: they must stay readable whatever stands in the room. */}
+      {plan.rooms.map((room) => (
+        <RoomLabels
+          key={room.id}
+          room={room}
+          plan={plan}
+          viewport={viewport}
+          obstacles={obstacles}
+          isSelected={room.id === selectedRoomId}
+          locale={locale}
         />
       ))}
       {draftOpening && (

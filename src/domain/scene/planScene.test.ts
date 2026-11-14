@@ -174,8 +174,9 @@ describe('planScene', () => {
   })
 
   it('stands furniture and columns on the plan, in their shape and height', () => {
+    // A kind without a model of its own: it is shown as its shape (see itemModels for the rest).
     const sofa = createItem({
-      kind: 'sofa',
+      kind: 'platform',
       name: 'Sofa',
       x: 1000,
       y: 1000,
@@ -198,7 +199,7 @@ describe('planScene', () => {
       items: [sofa, shelf],
       structures: [column],
     })
-    // A corner sofa is two blocks; the shelf hangs between 1500 and 1800.
+    // An L shape is two blocks; the second item hangs between 1500 and 1800.
     expect(scene.items.map((item) => [item.color, item.from, item.to])).toEqual(
       [
         ['#fbc1b8', 0, 850],
@@ -302,6 +303,29 @@ describe('planScene', () => {
     const scene = planScene(plan)
     expect(scene.walls.every((prism) => prism.to <= 800)).toBe(true)
     expect(scene.glass).toEqual([])
+  })
+})
+
+describe('planScene: furniture', () => {
+  it('shows furniture as its model, not as a block', () => {
+    const table = {
+      ...createItem({
+        kind: 'table',
+        name: 'Table',
+        x: 2000,
+        y: 1500,
+        width: 1400,
+        depth: 800,
+        height: 750,
+        color: '#e0cdbf',
+      }),
+      clearanceUnder: 700,
+    }
+    const scene = planScene({ ...base, items: [table] })
+    // A top and four legs.
+    expect(scene.items).toHaveLength(5)
+    expect(scene.items.filter((solid) => solid.from === 0)).toHaveLength(4)
+    expect(scene.bounds?.height).toBe(2600)
   })
 })
 

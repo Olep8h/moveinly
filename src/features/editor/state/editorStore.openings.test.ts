@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parsePlan } from '#/domain'
+import {
+  createEmptyPlan,
+  createOpening,
+  createRectRoom,
+  openingHostLine,
+  parsePlan,
+} from '#/domain'
 import { createEditorStore } from './editorStore'
 
 type Store = ReturnType<typeof createEditorStore>
@@ -268,5 +274,163 @@ describe('openings follow their walls', () => {
     store.getState().deleteWall(wallId)
     expect(store.getState().plan.openings).toEqual([])
     expect(store.getState().selection).toBeNull()
+  })
+})
+
+describe('duplicating an opening', () => {
+  it('puts a copy beside it on the same wall and selects the copy', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().flipDoor(id, 'hinge')
+    const copyId = store.getState().duplicateOpening(id)
+    if (copyId === null) throw new Error('door was not duplicated')
+    // The door spans 600..1400: the copy starts a hand's width further along.
+    expect(openingOf(store, copyId)).toMatchObject({
+      type: 'door',
+      host: openingOf(store, id).host,
+      offset: 1500,
+      width: 800,
+      hinge: 'end',
+    })
+    expect(copyId).not.toBe(id)
+    expect(store.getState().selection).toEqual({ kind: 'opening', id: copyId })
+    expect(() => parsePlan(store.getState().plan)).not.toThrow()
+  })
+
+  it('goes to the other side, or wherever the wall has room', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().setOpeningOffset(id, 3200)
+    const before = store.getState().duplicateOpening(id)
+    expect(before && openingOf(store, before).offset).toBe(2300)
+    // Both sides of the first door are taken now: the nearest free place is used.
+    const third = store.getState().duplicateOpening(before ?? '')
+    expect(third && openingOf(store, third).offset).toBe(1400)
+  })
+
+  it('says so when the wall is full', () => {
+    const { store, id } = storeWithDoor()
+    expect(store.getState().setOpeningSize(id, { width: 3000 })).toBe(true)
+    expect(store.getState().duplicateOpening(id)).toBeNull()
+    expect(store.getState().plan.openings).toHaveLength(1)
+    expect(store.getState().notice).toBe('no-room-for-copy')
+    expect(store.getState().duplicateOpening('missing')).toBeNull()
+  })
+})
+
+describe('resizing an opening by its ends', () => {
+  it('moves one end and keeps the other where it is', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().resizeOpening(id, 'end', 1600)
+    expect(openingOf(store, id)).toMatchObject({ offset: 600, width: 1000 })
+    store.getState().resizeOpening(id, 'start', 400.4)
+    expect(openingOf(store, id)).toMatchObject({ offset: 400, width: 1200 })
+  })
+
+  it('stops at the ends of the wall and at the smallest and largest width', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().resizeOpening(id, 'start', -500)
+    expect(openingOf(store, id)).toMatchObject({ offset: 0, width: 1400 })
+    store.getState().resizeOpening(id, 'end', 9000)
+    expect(openingOf(store, id)).toMatchObject({ offset: 0, width: 4000 })
+    // Pulled past the other end: as narrow as an opening can be, the other end unmoved.
+    store.getState().resizeOpening(id, 'end', -100)
+    expect(openingOf(store, id)).toMatchObject({ offset: 0, width: 300 })
+    store.getState().resizeOpening(id, 'start', 5000)
+    expect(openingOf(store, id)).toMatchObject({ offset: 0, width: 300 })
+  })
+
+  it('stops at the next opening in the wall', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().setTool('window')
+    // A window from 2400 to 3600.
+    store.getState().placeOpening({ x: 3000, y: -75 }, 0)
+    store.getState().resizeOpening(id, 'end', 2900)
+    expect(openingOf(store, id)).toMatchObject({ offset: 600, width: 1800 })
+  })
+})
+
+describe('openings beside each other (review of the first round)', () => {
+  /** A free wall of a given length along X, with an opening of a given span in it. */
+  function wallWithOpening(length: number, from: number, width: number) {
+    const store = createEditorStore()
+    const wallId = store.getState().addWall({ x: 0, y: 0 }, { x: length, y: 0 })
+    if (wallId === null) throw new Error('wall was not added')
+    store.getState().setTool('door')
+    const id = store.getState().placeOpening({ x: length / 2, y: 0 }, 0)
+    if (id === null) throw new Error('door was not placed')
+    expect(store.getState().setOpeningSize(id, { width }, from)).toBe(true)
+    return { store, id }
+  }
+
+  it('finds room for a copy that only fits right against the original', () => {
+    const { store, id } = wallWithOpening(1650, 0, 800)
+    const copy = store.getState().duplicateOpening(id)
+    expect(copy && openingOf(store, copy).offset).toBe(800)
+  })
+
+  it('finds a gap that is not a round distance away', () => {
+    const { store, id } = wallWithOpening(835, 30, 400)
+    const copy = store.getState().duplicateOpening(id)
+    // Right against the original: the only place there is.
+    expect(copy && openingOf(store, copy).offset).toBe(430)
+  })
+
+  it('stops a dragged end at the opening of the room on the other side of the wall', () => {
+    const a = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+    const b = createRectRoom({ x: 0, y: -3150, width: 4000, depth: 3000 })
+    const base = { ...createEmptyPlan(), rooms: [a, b] }
+    // Both in the wall the rooms share. A's top edge runs left to right: its door is at
+    // x 400..1200. B's bottom edge runs right to left: its window is at x 2300..2900.
+    const aTop = {
+      kind: 'roomEdge' as const,
+      roomId: a.id,
+      pointId: a.points[0].id,
+    }
+    const bBottom = {
+      kind: 'roomEdge' as const,
+      roomId: b.id,
+      pointId: b.points[2].id,
+    }
+    const lineOf = (host: typeof aTop) => {
+      const line = openingHostLine(base, host)
+      if (!line) throw new Error('no host line')
+      return line
+    }
+    const door = createOpening('door', aTop, 400, lineOf(aTop))
+    const other = {
+      ...createOpening('window', bBottom, 1100, lineOf(bBottom)),
+      width: 600,
+    }
+    const store = createEditorStore({
+      plan: { ...base, openings: [door, other] },
+    })
+    store.getState().resizeOpening(door.id, 'end', 2700)
+    expect(openingOf(store, door.id)).toMatchObject({
+      offset: 400,
+      width: 1900,
+    })
+    // And a copy of the window does not land on the door.
+    const copy = store.getState().duplicateOpening(other.id)
+    expect(copy).not.toBeNull()
+    expect(() => parsePlan(store.getState().plan)).not.toThrow()
+    const spans = store
+      .getState()
+      .plan.openings.map((opening) => {
+        const line = openingHostLine(store.getState().plan, opening.host)
+        if (!line) throw new Error('no host line')
+        const xs = [opening.offset, opening.offset + opening.width].map(
+          (along) => line.start.x + line.direction.x * along,
+        )
+        return [Math.min(...xs), Math.max(...xs)]
+      })
+      .sort((p, q) => p[0] - q[0])
+    spans.slice(1).forEach((span, index) => {
+      expect(span[0]).toBeGreaterThanOrEqual(spans[index][1])
+    })
+  })
+
+  it('ignores a position that is not a number', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().resizeOpening(id, 'end', Number.NaN)
+    expect(openingOf(store, id)).toMatchObject({ offset: 600, width: 800 })
   })
 })

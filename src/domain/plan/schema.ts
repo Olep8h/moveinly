@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const CURRENT_SCHEMA_VERSION = 3
+export const CURRENT_SCHEMA_VERSION = 4
 export const DEFAULT_CEILING_HEIGHT = 2600
 export const DEFAULT_WALL_THICKNESS = 150
 
@@ -74,11 +74,22 @@ const lShape = z.strictObject({
   cutSide: z.enum(['left', 'right']),
 })
 
+/**
+ * A rectangle with a rectangular notch cut from the middle of its front (a U-shaped sofa):
+ * a back part `seatDepth` deep across the whole width, and an arm `armWidth` wide on each side.
+ */
+const uShape = z.strictObject({
+  kind: z.literal('u'),
+  armWidth: positiveLength,
+  seatDepth: positiveLength,
+})
+
 /** The outline of a furniture item within its width x depth box. */
 export const itemShapeSchema = z.discriminatedUnion('kind', [
   rectShape,
   ellipseShape,
   lShape,
+  uShape,
 ])
 
 /**
@@ -137,6 +148,18 @@ export const doorSchema = z.strictObject({
   hinge: z.enum(['start', 'end']),
   /** The side of the host the door leaf opens to. */
   swing: z.enum(['left', 'right']),
+  /**
+   * How the door opens: a leaf on hinges, a leaf that slides along the wall, or one that slides
+   * into it. A sliding or pocket leaf goes to the `hinge` side of the opening; a sliding leaf
+   * runs along the `swing` face of the wall.
+   */
+  operation: z.enum(['swing', 'sliding', 'pocket']),
+})
+
+/** A gap in a wall to walk through: no leaf, no hinges. */
+export const passageSchema = z.strictObject({
+  ...openingShape,
+  type: z.literal('passage'),
 })
 
 export const windowSchema = z.strictObject({
@@ -147,6 +170,7 @@ export const windowSchema = z.strictObject({
 export const openingSchema = z.discriminatedUnion('type', [
   doorSchema,
   windowSchema,
+  passageSchema,
 ])
 
 export const itemSchema = z.strictObject({
@@ -165,6 +189,12 @@ export const itemSchema = z.strictObject({
   elevation: nonNegativeLength,
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
   shape: itemShapeSchema,
+  /** Free height under the item (a table, a bed on legs): what is lower than this can stand under it. */
+  clearanceUnder: nonNegativeLength.optional(),
+  /** Height of the part that can go under another item: the seat of a chair, without its back. */
+  seatHeight: positiveLength.optional(),
+  /** Set by the user: this item is never reported as being in the way. */
+  ignoreOverlap: z.boolean().optional(),
   /** Reserved for Phase 3 (real store products). */
   productId: id.optional(),
 })
@@ -211,6 +241,26 @@ export const planSchema = z
     checkUniqueIds(plan.structures, ['structures'], ctx)
 
     plan.items.forEach((item, index) => {
+      const tooBig = (key: string, value: number, limit: number) =>
+        ctx.addIssue({
+          code: 'custom',
+          message: `Must be smaller than ${limit} (got ${value})`,
+          path: ['items', index, key],
+        })
+      if (
+        item.clearanceUnder !== undefined &&
+        item.clearanceUnder >= item.height
+      )
+        tooBig('clearanceUnder', item.clearanceUnder, item.height)
+      if (item.seatHeight !== undefined && item.seatHeight > item.height)
+        tooBig('seatHeight', item.seatHeight, item.height + 1)
+      if (item.shape.kind === 'u') {
+        // The arms and the back must leave a notch between them.
+        if (item.shape.armWidth * 2 >= item.width)
+          tooBig('shape', item.shape.armWidth * 2, item.width)
+        if (item.shape.seatDepth >= item.depth)
+          tooBig('shape', item.shape.seatDepth, item.depth)
+      }
       if (item.shape.kind !== 'l') return
       // The notch must leave something of the item on both sides of it.
       const cuts = [

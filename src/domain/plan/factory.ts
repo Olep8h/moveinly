@@ -99,6 +99,8 @@ export function createItem(input: {
   rotation?: number
   elevation?: number
   shape?: ItemShape
+  clearanceUnder?: number
+  seatHeight?: number
 }): Item {
   return {
     id: createId(),
@@ -112,6 +114,8 @@ export function createItem(input: {
     elevation: input.elevation ?? 0,
     color: input.color,
     shape: input.shape ?? { kind: 'rect' },
+    ...(input.clearanceUnder ? { clearanceUnder: input.clearanceUnder } : {}),
+    ...(input.seatHeight ? { seatHeight: input.seatHeight } : {}),
   }
 }
 

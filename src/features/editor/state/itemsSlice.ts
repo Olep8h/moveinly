@@ -1,7 +1,9 @@
 import {
   boundingBox,
   createId,
+  FLAT_ITEM_MAX_HEIGHT,
   createItem,
+  footprintContainsPoint,
   itemPolygon,
   normalizeRotation,
   roundPoint,
@@ -36,19 +38,42 @@ const MAX_ITEM_NAME_LENGTH = 80
  */
 function withFittingCut(before: Item, after: Item): Item {
   const { shape } = before
-  if (shape.kind !== 'l' || after.shape.kind !== 'l') return after
   const scaled = (cut: number, from: number, to: number) =>
     to === from
       ? cut
       : Math.min(to - 1, Math.max(1, Math.round((cut * to) / from / 10) * 10))
-  return {
-    ...after,
-    shape: {
-      ...after.shape,
-      cutWidth: scaled(shape.cutWidth, before.width, after.width),
-      cutDepth: scaled(shape.cutDepth, before.depth, after.depth),
-    },
-  }
+  // What is under the item and its seat never reach above the item itself.
+  const fitted = { ...after }
+  if (
+    fitted.clearanceUnder !== undefined &&
+    fitted.clearanceUnder >= fitted.height
+  )
+    fitted.clearanceUnder = Math.max(0, fitted.height - 50)
+  if (fitted.seatHeight !== undefined && fitted.seatHeight > fitted.height)
+    fitted.seatHeight = fitted.height
+  if (shape.kind === 'l' && fitted.shape.kind === 'l')
+    return {
+      ...fitted,
+      shape: {
+        ...fitted.shape,
+        cutWidth: scaled(shape.cutWidth, before.width, fitted.width),
+        cutDepth: scaled(shape.cutDepth, before.depth, fitted.depth),
+      },
+    }
+  if (shape.kind === 'u' && fitted.shape.kind === 'u')
+    return {
+      ...fitted,
+      shape: {
+        ...fitted.shape,
+        // Two arms and a notch between them: an arm is less than half the width.
+        armWidth: Math.min(
+          Math.ceil(fitted.width / 2) - 1,
+          scaled(shape.armWidth, before.width, fitted.width),
+        ),
+        seatDepth: scaled(shape.seatDepth, before.depth, fitted.depth),
+      },
+    }
+  return fitted
 }
 
 /**
@@ -73,6 +98,7 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
   return {
     collidingItemIds: new Set<string>(),
     doorBlockedItemIds: new Set<string>(),
+    windowBlockedItemIds: new Set<string>(),
 
     addItem: (template, at) => {
       const { canvasSize, viewport } = get()
@@ -84,7 +110,23 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         },
         pickGridSteps(viewport.scale).minor,
       )
-      const item = createItem({ ...template, ...(at ?? centre) })
+      const { standsOnThings, ...sizes } = template
+      const placed = createItem({ ...sizes, ...(at ?? centre) })
+      // A table lamp dropped on a table belongs on it, not under it.
+      const under = standsOnThings
+        ? get()
+            .plan.items.filter(
+              (other) =>
+                other.height > FLAT_ITEM_MAX_HEIGHT &&
+                footprintContainsPoint(other, placed),
+            )
+            .map((other) => other.elevation + other.height)
+            .filter((top) => top + placed.height <= get().plan.ceilingHeight)
+        : []
+      const item =
+        at && under.length > 0
+          ? { ...placed, elevation: Math.max(...under) }
+          : placed
       set((state) => ({
         // Dropped on the plan, the item goes where it was dropped, also onto other things.
         plan: at
@@ -212,10 +254,23 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       set((state) => ({
         plan: updateItem(state.plan, itemId, (item) => {
           if (item.shape.kind === kind) return item
-          if (kind !== 'l') return { ...item, shape: { kind } }
           // A corner piece starts with a cut of about half the item, in whole centimetres.
           const half = (size: number) =>
             Math.min(size - 1, Math.max(1, Math.round(size / 20) * 10))
+          if (kind === 'u')
+            return {
+              ...item,
+              shape: {
+                kind,
+                // Arms of about a third of the width leave a notch of about a third.
+                armWidth: Math.min(
+                  Math.ceil(item.width / 2) - 1,
+                  Math.max(1, Math.round((item.width * 0.3) / 10) * 10),
+                ),
+                seatDepth: half(item.depth),
+              },
+            }
+          if (kind !== 'l') return { ...item, shape: { kind } }
           return {
             ...item,
             shape: {
@@ -242,6 +297,82 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         shape.cutDepth < item.depth
       if (!isValid) return false
       set({ plan: updateItem(plan, itemId, () => ({ ...item, shape })) })
+      return true
+    },
+
+    setItemArms: (itemId, arms) => {
+      const { plan } = get()
+      const item = plan.items.find((candidate) => candidate.id === itemId)
+      if (!item || item.shape.kind !== 'u') return false
+      const shape = { ...item.shape, ...arms }
+      const isValid =
+        Number.isInteger(shape.armWidth) &&
+        Number.isInteger(shape.seatDepth) &&
+        shape.armWidth > 0 &&
+        shape.seatDepth > 0 &&
+        shape.armWidth * 2 < item.width &&
+        shape.seatDepth < item.depth
+      if (!isValid) return false
+      set({ plan: updateItem(plan, itemId, () => ({ ...item, shape })) })
+      return true
+    },
+
+    setItemStacking: (itemId, stacking) => {
+      const { plan } = get()
+      const item = plan.items.find((candidate) => candidate.id === itemId)
+      if (!item) return false
+      const { clearanceUnder, ignoreOverlap } = stacking
+      if (
+        clearanceUnder !== undefined &&
+        !(
+          Number.isInteger(clearanceUnder) &&
+          clearanceUnder >= 0 &&
+          clearanceUnder < item.height
+        )
+      )
+        return false
+      // Absent means "none" for both: the document does not carry zeros and falses around.
+      const next = { ...item }
+      if (clearanceUnder !== undefined) {
+        if (clearanceUnder === 0) delete next.clearanceUnder
+        else next.clearanceUnder = clearanceUnder
+      }
+      if (ignoreOverlap !== undefined) {
+        if (ignoreOverlap) next.ignoreOverlap = true
+        else delete next.ignoreOverlap
+      }
+      set({ plan: updateItem(plan, itemId, () => next) })
+      return true
+    },
+
+    standItemOn: (itemId) => {
+      const { plan } = get()
+      const item = plan.items.find((candidate) => candidate.id === itemId)
+      if (!item) return false
+      // The tops of everything under the middle of the item.
+      // Not a rug, and not what hangs above the item: only what it could be put down on.
+      const tops = plan.items
+        .filter(
+          (other) =>
+            other.id !== itemId &&
+            other.height > FLAT_ITEM_MAX_HEIGHT &&
+            other.elevation <= item.elevation &&
+            other.elevation + other.height + item.height <=
+              plan.ceilingHeight &&
+            footprintContainsPoint(other, item),
+        )
+        .map((other) => other.elevation + other.height)
+      const elevation = Math.max(0, ...tops)
+      if (tops.length === 0 || elevation + item.height > plan.ceilingHeight) {
+        set({ notice: 'nothing-under' })
+        return false
+      }
+      set({
+        plan: updateItem(plan, itemId, (current) => ({
+          ...current,
+          elevation,
+        })),
+      })
       return true
     },
 

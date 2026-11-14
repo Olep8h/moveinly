@@ -31,6 +31,18 @@ export function Hint() {
       state.doorBlockedItemIds.has(state.selection.id),
   )
 
+  const isSelectedItemCoveringWindow = useEditor(
+    (state) =>
+      state.selection?.kind === 'item' &&
+      state.windowBlockedItemIds.has(state.selection.id),
+  )
+  const isPassageSelected = useEditor(
+    (state) =>
+      state.selection?.kind === 'opening' &&
+      state.plan.openings.find((entry) => entry.id === state.selection?.id)
+        ?.type === 'passage',
+  )
+
   const isDraftInvalid = useEditor(
     (state) => state.draftPolygon?.isInvalid === true,
   )
@@ -51,6 +63,9 @@ export function Hint() {
     if (notice === 'no-room-for-opening')
       return m.editor_notice_no_room_for_opening()
     if (notice === 'side-has-opening') return m.editor_notice_side_has_opening()
+    if (notice === 'no-room-for-copy') return m.editor_notice_no_room_for_copy()
+    if (notice === 'room-divided') return m.editor_notice_room_divided()
+    if (notice === 'nothing-under') return m.editor_notice_nothing_under()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {
       return calibration.b
@@ -71,11 +86,15 @@ export function Hint() {
         : m.editor_hint_selected()
     if (selectionKind === 'wall') return m.editor_hint_wall_selected()
     if (selectionKind === 'structure') return m.editor_hint_structure_selected()
-    if (selectionKind === 'opening') return m.editor_hint_opening_selected()
+    if (selectionKind === 'opening')
+      return isPassageSelected
+        ? m.editor_hint_passage_selected()
+        : m.editor_hint_opening_selected()
     if (selectionKind === 'item') {
       if (isSelectedItemColliding) return m.editor_hint_item_colliding()
-      return isSelectedItemBlockingDoor
-        ? m.editor_hint_item_blocks_door()
+      if (isSelectedItemBlockingDoor) return m.editor_hint_item_blocks_door()
+      return isSelectedItemCoveringWindow
+        ? m.editor_hint_item_covers_window()
         : m.editor_hint_item_selected()
     }
     // An image that has just been added is unlocked; calibrating locks it.

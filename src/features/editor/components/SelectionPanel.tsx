@@ -1,15 +1,22 @@
 import {
+  ArrowDownToLine,
+  ArrowUpToLine,
   Copy,
   FlipHorizontal2,
   FlipVertical2,
+  Merge,
   RotateCw,
+  SquareSplitHorizontal,
   Trash2,
 } from 'lucide-react'
 import {
   formatArea,
   isOutdoorKind,
   formatLength,
+  DEFAULT_WINDOW,
   inwardSwing,
+  isFloorLength,
+  mergeableNeighbours,
   openingHostLine,
   polygonArea,
   wallCentreLength,
@@ -139,8 +146,51 @@ function RoomProperties({ room }: { room: Room }) {
         onChange={(kind) => setRoomKind(room.id, kind)}
       />
       {isOutdoorKind(room.kind) && <RoomSides room={room} />}
+      <RoomNeighbours room={room} />
     </PanelFrame>
   )
+}
+
+/** Joining the room with a neighbour: the wall the two share is taken away. */
+function RoomNeighbours({ room }: { room: Room }) {
+  const plan = useEditor((state) => state.plan)
+  const mergeRooms = useEditor((state) => state.mergeRooms)
+  const highlightEdge = useEditor((state) => state.highlightEdge)
+  const neighbours = mergeableNeighbours(plan, room.id)
+  useEffect(() => () => highlightEdge(null), [highlightEdge])
+  if (neighbours.length === 0) return null
+  return (
+    <div className="flex flex-col gap-1">
+      {neighbours.map((neighbour) => {
+        const other = plan.rooms.find((entry) => entry.id === neighbour.roomId)
+        const edge = { roomId: room.id, pointId: neighbour.pointId }
+        return (
+          <Button
+            key={neighbour.roomId}
+            variant="ghost"
+            size="sm"
+            className="h-auto justify-start py-1.5 text-left whitespace-normal"
+            onPointerEnter={() => highlightEdge(edge)}
+            onPointerLeave={() => highlightEdge(null)}
+            onFocus={() => highlightEdge(edge)}
+            onBlur={() => highlightEdge(null)}
+            onClick={() => {
+              highlightEdge(null)
+              mergeRooms(room.id, neighbour.pointId, neighbour.roomId)
+            }}
+          >
+            <Merge />
+            {m.editor_room_merge({ name: roomLabel(other) })}
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** How a room is called in a sentence: by its name, or as a room without one. */
+function roomLabel(room: Room | undefined): string {
+  return room && room.name !== '' ? room.name : m.editor_room_unnamed()
 }
 
 /**
@@ -194,6 +244,12 @@ function RoomSides({ room }: { room: Room }) {
 function WallProperties({ wall }: { wall: Wall }) {
   const setWallLength = useEditor((state) => state.setWallLength)
   const setWallThickness = useEditor((state) => state.setWallThickness)
+  const splitRoomAtWall = useEditor((state) => state.splitRoomAtWall)
+  // This wall runs from one wall of a room to another: it can divide the room in two.
+  const canSplit = useEditor((state) => state.canSplitRoomAt(wall.id))
+  const newRoomName = useEditor((state) =>
+    m.editor_room_default_name({ number: state.roomsCreated + 1 }),
+  )
   return (
     <PanelFrame title={m.editor_wall_title()}>
       <LengthField
@@ -212,6 +268,17 @@ function WallProperties({ wall }: { wall: Wall }) {
         invalidText={m.editor_wall_thickness_invalid()}
         onCommit={(valueMm) => setWallThickness(wall.id, valueMm)}
       />
+      {canSplit && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="justify-start"
+          onClick={() => splitRoomAtWall(wall.id, newRoomName)}
+        >
+          <SquareSplitHorizontal />
+          {m.editor_wall_split_room()}
+        </Button>
+      )}
     </PanelFrame>
   )
 }
@@ -219,6 +286,11 @@ function WallProperties({ wall }: { wall: Wall }) {
 function OpeningProperties({ opening }: { opening: Opening }) {
   const setOpeningSize = useEditor((state) => state.setOpeningSize)
   const setOpeningOffset = useEditor((state) => state.setOpeningOffset)
+  const duplicateOpening = useEditor((state) => state.duplicateOpening)
+  const setDoorKind = useEditor((state) => state.setDoorKind)
+  const isLeafBlocked = useEditor((state) =>
+    state.isDoorLeafBlocked(opening.id),
+  )
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
   const heightInvalid = m.editor_opening_height_invalid({
     ceiling: formatLength(ceilingHeight, { unit: 'cm', locale: getLocale() }),
@@ -229,9 +301,47 @@ function OpeningProperties({ opening }: { opening: Opening }) {
       title={
         opening.type === 'door'
           ? m.editor_door_title()
-          : m.editor_window_title()
+          : opening.type === 'passage'
+            ? m.editor_passage_title()
+            : m.editor_window_title()
       }
     >
+      {opening.type !== 'window' && (
+        <Choice
+          label={m.editor_field_door_kind()}
+          value={opening.type === 'passage' ? 'passage' : opening.operation}
+          columns={2}
+          options={[
+            ['swing', m.editor_door_kind_swing()],
+            ['sliding', m.editor_door_kind_sliding()],
+            ['pocket', m.editor_door_kind_pocket()],
+            ['passage', m.editor_door_kind_passage()],
+          ]}
+          onChange={(kind) => setDoorKind(opening.id, kind)}
+        />
+      )}
+      {opening.type === 'window' && (
+        <Choice
+          label={m.editor_window_presets()}
+          value={isFloorLength(opening) ? 'floor' : 'standard'}
+          options={[
+            ['standard', m.editor_window_standard()],
+            ['floor', m.editor_window_floor()],
+          ]}
+          onChange={(preset) => {
+            // The pressed option is what the window already is: its own sizes are kept.
+            if ((preset === 'floor') === isFloorLength(opening)) return
+            // A window to the floor is a little higher than a door; a standard one has a sill to lean on.
+            const sillHeight =
+              preset === 'floor' ? 0 : DEFAULT_WINDOW.sillHeight
+            const wanted = preset === 'floor' ? 2100 : DEFAULT_WINDOW.height
+            setOpeningSize(opening.id, {
+              sillHeight,
+              height: Math.min(wanted, ceilingHeight - sillHeight),
+            })
+          }}
+        />
+      )}
       <LengthField
         label={m.editor_field_width()}
         testId="opening-width"
@@ -267,6 +377,20 @@ function OpeningProperties({ opening }: { opening: Opening }) {
         onCommit={(offset) => setOpeningOffset(opening.id, offset)}
       />
       {opening.type === 'door' && <DoorSwing door={opening} />}
+      {isLeafBlocked && (
+        <p role="status" className="text-xs text-amber-700">
+          {m.editor_door_leaf_blocked()}
+        </p>
+      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="justify-start"
+        onClick={() => duplicateOpening(opening.id)}
+      >
+        <Copy />
+        {m.editor_item_duplicate()}
+      </Button>
     </PanelFrame>
   )
 }
@@ -276,6 +400,8 @@ function ItemProperties({ item }: { item: Item }) {
   const setItemRotation = useEditor((state) => state.setItemRotation)
   const rotateItem = useEditor((state) => state.rotateItem)
   const duplicateItem = useEditor((state) => state.duplicateItem)
+  const setItemStacking = useEditor((state) => state.setItemStacking)
+  const standItemOn = useEditor((state) => state.standItemOn)
   const renameItem = useEditor((state) => state.renameItem)
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
   const heightInvalid = m.editor_item_height_invalid({
@@ -322,6 +448,16 @@ function ItemProperties({ item }: { item: Item }) {
         onCommit={(elevation) => setItemSize(item.id, { elevation })}
       />
       <LengthField
+        label={m.editor_field_clearance_under()}
+        testId="item-clearance"
+        valueMm={item.clearanceUnder ?? 0}
+        minMm={0}
+        invalidText={m.editor_item_clearance_invalid()}
+        onCommit={(clearanceUnder) =>
+          setItemStacking(item.id, { clearanceUnder })
+        }
+      />
+      <LengthField
         kind="angle"
         label={m.editor_field_rotation()}
         testId="item-rotation"
@@ -331,7 +467,41 @@ function ItemProperties({ item }: { item: Item }) {
       />
       <ShapeField item={item} />
       <ColorField itemId={item.id} color={item.color} />
+      <label className="flex items-center gap-2 text-xs">
+        <input
+          type="checkbox"
+          data-testid="item-ignore-overlap"
+          className="accent-primary size-3.5"
+          checked={item.ignoreOverlap === true}
+          onChange={(event) =>
+            setItemStacking(item.id, {
+              ignoreOverlap: event.currentTarget.checked,
+            })
+          }
+        />
+        {m.editor_item_ignore_overlap()}
+      </label>
       <div className="-mx-2 flex flex-col">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="justify-start"
+          onClick={() => standItemOn(item.id)}
+        >
+          <ArrowUpToLine />
+          {m.editor_item_stand_on()}
+        </Button>
+        {item.elevation > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="justify-start"
+            onClick={() => setItemSize(item.id, { elevation: 0 })}
+          >
+            <ArrowDownToLine />
+            {m.editor_item_to_floor()}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -413,21 +583,39 @@ function DoorSwing({ door }: { door: Door }) {
     return line ? door.swing === inwardSwing(line) : null
   })
 
+  // A sliding leaf has no hinges and does not open into a room: it goes to one side, along
+  // one face of the wall. The same two fields, called what they are for this door.
+  const slides = door.operation !== 'swing'
+  const sideLabel = slides ? m.editor_door_leaf_side() : m.editor_door_opens()
+  const flipLabel = slides
+    ? m.editor_door_flip_slide()
+    : m.editor_door_flip_hinge()
+
   return (
     <>
-      {opensInward !== null && (
+      {opensInward !== null && door.operation !== 'pocket' && (
         <div
           role="group"
-          aria-label={m.editor_door_opens()}
+          aria-label={sideLabel}
           className="flex flex-col gap-1"
         >
           <span className="text-xs" aria-hidden="true">
-            {m.editor_door_opens()}
+            {sideLabel}
           </span>
           <div className="bg-muted grid grid-cols-2 gap-0.5 rounded-md p-0.5">
             {[
-              { isInward: true, label: m.editor_door_opens_in() },
-              { isInward: false, label: m.editor_door_opens_out() },
+              {
+                isInward: true,
+                label: slides
+                  ? m.editor_door_leaf_inside()
+                  : m.editor_door_opens_in(),
+              },
+              {
+                isInward: false,
+                label: slides
+                  ? m.editor_door_leaf_outside()
+                  : m.editor_door_opens_out(),
+              },
             ].map((option) => (
               <button
                 key={option.label}
@@ -447,7 +635,7 @@ function DoorSwing({ door }: { door: Door }) {
         </div>
       )}
       <div className="-mx-2 flex flex-col">
-        {opensInward === null && (
+        {opensInward === null && door.operation !== 'pocket' && (
           <Button
             variant="ghost"
             size="sm"
@@ -465,11 +653,11 @@ function DoorSwing({ door }: { door: Door }) {
           size="sm"
           className="justify-start"
           aria-keyshortcuts="H"
-          title={`${m.editor_door_flip_hinge()} (H)`}
+          title={`${flipLabel} (H)`}
           onClick={() => flipDoor(door.id, 'hinge')}
         >
           <FlipHorizontal2 />
-          {m.editor_door_flip_hinge()}
+          {flipLabel}
         </Button>
       </div>
     </>
@@ -610,6 +798,7 @@ function Choice<T extends string>(props: {
 function ShapeField({ item }: { item: Item }) {
   const setItemShape = useEditor((state) => state.setItemShape)
   const setItemCut = useEditor((state) => state.setItemCut)
+  const setItemArms = useEditor((state) => state.setItemArms)
   const { shape } = item
   return (
     <>
@@ -620,7 +809,9 @@ function ShapeField({ item }: { item: Item }) {
           ['rect', m.editor_shape_item_rect()],
           ['ellipse', m.editor_shape_item_ellipse()],
           ['l', m.editor_shape_item_l()],
+          ['u', m.editor_shape_u()],
         ]}
+        columns={2}
         onChange={(kind) => setItemShape(item.id, kind)}
       />
       {shape.kind === 'l' && (
@@ -647,6 +838,24 @@ function ShapeField({ item }: { item: Item }) {
             valueMm={shape.cutDepth}
             invalidText={m.editor_item_cut_invalid()}
             onCommit={(cutDepth) => setItemCut(item.id, { cutDepth })}
+          />
+        </>
+      )}
+      {shape.kind === 'u' && (
+        <>
+          <LengthField
+            label={m.editor_field_arm_width()}
+            testId="item-arm-width"
+            valueMm={shape.armWidth}
+            invalidText={m.editor_item_arms_invalid()}
+            onCommit={(armWidth) => setItemArms(item.id, { armWidth })}
+          />
+          <LengthField
+            label={m.editor_field_seat_depth()}
+            testId="item-seat-depth"
+            valueMm={shape.seatDepth}
+            invalidText={m.editor_item_arms_invalid()}
+            onCommit={(seatDepth) => setItemArms(item.id, { seatDepth })}
           />
         </>
       )}

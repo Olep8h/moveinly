@@ -5,6 +5,7 @@ import { getLocale } from '#/paraglide/runtime'
 import { pickGridSteps } from '../canvas/grid'
 import { EDGE_LABEL_OFFSET_PX } from '../canvas/roomView'
 import { snapInPlan } from '../canvas/snapping'
+import { wallEndAt } from '../canvas/wallEnds'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { MIN_WALL_LENGTH_MM } from '../state/editorStore'
 import { LengthInput } from './DimensionOverlay'
@@ -85,6 +86,7 @@ export function WallOverlay() {
               )
               if (!current) return
               const planPoint = pxToMm(overlayPoint, state.viewport)
+              const other = end === 'a' ? current.b : current.a
               const offset = snapInPlan(
                 state.plan,
                 state.viewport,
@@ -93,10 +95,25 @@ export function WallOverlay() {
                   disabled: snapOff,
                   excludeWallId: wallId,
                   // Lining up with the other end keeps the wall straight.
-                  ownPoints: [end === 'a' ? current.b : current.a],
+                  ownPoints: [other],
                 },
               )
-              state.moveWallEnd(wallId, end, vec.add(planPoint, offset))
+              const snapped = vec.add(planPoint, offset)
+              state.moveWallEnd(
+                wallId,
+                end,
+                // An end that almost reaches another wall joins it exactly.
+                snapOff
+                  ? snapped
+                  : wallEndAt(
+                      state.plan,
+                      state.viewport,
+                      other,
+                      snapped,
+                      planPoint,
+                      wallId,
+                    ),
+              )
             }}
             onNudge={(dx, dy, isBig) => {
               const state = store.getState()

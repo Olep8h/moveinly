@@ -4,6 +4,8 @@ import {
   createRectRoom,
   edgesAgainstOtherRooms,
   isSimplePolygon,
+  mergeRooms,
+  moveRoomEdge,
   pointsEqual,
   reconcileOpenings,
   roundPoint,
@@ -210,6 +212,28 @@ export function createRoomsSlice(
         }
         return { plan, ...keptSelection(plan, state.selection) }
       }),
+
+    moveRoomEdge: (roomId, pointId, delta) =>
+      set((state) => {
+        if (!isFinitePoint(delta)) return state
+        const moved = moveRoomEdge(state.plan, roomId, pointId, delta)
+        if (!moved || moved === state.plan) return state
+        if (!moved.rooms.every((room) => room.points.every(isOnPlan)))
+          return state
+        // The walls must stay long enough for their doors and windows.
+        const fitted = reconcileOpenings(moved, state.plan)
+        return fitted ? { plan: fitted } : state
+      }),
+
+    mergeRooms: (roomId, pointId, otherRoomId) => {
+      const merged = mergeRooms(get().plan, roomId, pointId, otherRoomId)
+      if (!merged) return false
+      set({
+        plan: merged.plan,
+        ...selected({ kind: 'room', id: merged.roomId }),
+      })
+      return true
+    },
 
     setRoomEdgeLength: (roomId, pointId, lengthMm) => {
       if (!(lengthMm >= MIN_EDGE_LENGTH_MM && lengthMm <= MAX_EDGE_LENGTH_MM))

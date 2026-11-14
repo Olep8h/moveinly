@@ -10,7 +10,7 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
 Still open in Phase 0: Vercel deploy. The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
-Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 3), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
+Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 4), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
 Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. 
 Phase 1, M4 (walls, openings, items) is done: free walls and partitions; doors and windows placed in walls; furniture from a small preset list, with rotation, snapping and an overlap warning. 
 Phase 1, M5 (history and UX) is done: undo/redo, a furniture catalogue with search and drag onto the plan, resize handles, item colours, door swing control, a context menu. 
@@ -20,7 +20,9 @@ Phase 1, M7 (polish) is done except the deploy: the view fits the plan when a pr
 The interface for schema version 3 is done too: columns, round and corner furniture, balconies, loggias and terraces with a wall, a railing or nothing on each side.
 Phase 1 is complete in code.
 The 3D view (Phase 4, the simple viewer) is done: the editor switches between the plan and a model of it that can be turned and zoomed; nothing is edited in 3D.
-Next, with the owner: **the Vercel deploy, then deciding the order of Phases 2, 3 and 5**.
+The second round of manual review (`docs/reviews/2026-11-14-manual-testing.md`, 13 items) is done: opening handles and copies, labels over furniture, shared walls that move together, a wall that divides a room,
+schema version 4 (passages, sliding doors, stacking), kitchen units and a larger catalogue, furniture models in 3D.
+Next, with the owner: **the Vercel deploy, then Phase 2** (plan in `docs/superpowers/specs/`).
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
@@ -110,14 +112,28 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - Everything on the plan must be reachable without a pointer: `N` / `Shift+N` walk the selection (`selectNext`), rooms and items also have lists.
 - Items (`src/domain/geometry/items.ts`): overlaps are a warning, not a rule. `collidingItemIds` flags items that overlap a wall or another item (heights are compared; items up to 50 mm tall, such as rugs, never collide with other items).
   The store keeps the result in `collidingItemIds`. The furniture catalogue (`src/features/editor/items/catalogue.ts`) and the colour palette (`palette.ts`) are plain data; search matches names in both locales.
+- Shared walls are worked out, not stored (decision of 2026-11-14): `linkedEdges` (`src/domain/plan/roomEdges.ts`) finds the edges of other rooms that are the other face of a wall,
+  `moveRoomEdge` moves them together (drag a wall of a room on the canvas, or the arrow keys on its dimension button). `splitRoomByWall` / `mergeRooms` (`roomSplit.ts`) turn a free wall
+  that runs from wall to wall into a wall two rooms share, and back; `addWall` does the split as a second undo step. Openings are re-hosted by their place on the plan.
+  A free wall being drawn is straightened and joined to the face it reaches (`wallJoin.ts`, `canvas/wallEnds.ts`).
+- Draw order on the canvas (`RoomsLayer`): floors and walls, columns, openings, items from the lowest up (`itemsInDrawOrder`), then room labels, so a caption is never hidden by furniture;
+  `roomCaptionPoint` puts a room's name in a free place. A selected door or window has a handle on each end (`OpeningOverlay`, `resizeOpening`).
+- The catalogue (`items/catalogue.ts`) is data: an entry may carry `elevation` (things that hang: wall units, a mirror, a radiator), `clearanceUnder`, `seatHeight` and a shape.
+  Kitchen units are ordinary items in standard widths that snap to each other and to walls; a kitchen run as one object is not built.
 - Every action on the selection is offered three ways: the properties panel, a shortcut, and the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10).
 - Schema version 3 (`docs/superpowers/specs/2026-11-13-schema-v3-design.md`): an item has a `shape` (`rect`, `ellipse`, or `l` with a notch at its front); `width`/`depth` stay the bounding box.
   Use `footprintOutline` to draw, `footprintContainsPoint` to hit-test and `footprintParts` (convex pieces) for overlaps; `itemPolygon` is only the box.
   Columns live in `structures`, not in `items`. A room has a `kind` (`room`, `balcony`, `loggia`, `terrace`; everything but `room` is outdoor area, see `planAreas`),
   and each edge a `boundary` on its start point (`wall` when absent, `railing`, `none`). Only `wall` edges host openings; an open edge has a zero-thickness wall polygon.
+- Schema version 4 (`docs/superpowers/specs/2026-11-14-schema-v4-design.md`): an opening can be a `passage` (a gap, no leaf); a door has an `operation` (`swing`, `sliding`, `pocket`),
+  and for a sliding or pocket door `hinge` is the side the leaf goes to (`slidingLeafSpan`, `isLeafBlocked`). A window is "to the floor" by its sill (`isFloorLength`), not by a field.
+  Items have a `u` shape and optional `clearanceUnder`, `seatHeight`, `ignoreOverlap`: one item is not in another's way when it fits under it (`itemsCollide` in `geometry/items.ts`).
+  `windowBlockingItemIds` (`plan/clearance.ts`) flags furniture covering most of a window, next to `doorBlockingItemIds`.
 - Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
 - 3D: `planScene` (`src/domain/scene/planScene.ts`) turns a plan into prisms (a footprint and two heights): walls cut around openings, floors, railings, columns, glass, furniture.
   The viewer only extrudes them; anything new on the plan gets into 3D by being added to `planScene`, with a test. The model is a view: no editing there.
+  Furniture is built by `itemSolids` (`src/domain/scene/itemModels.ts`): a model per catalogue kind (a top on legs, a seat and a back), made of boxes and round pieces to the item's own sizes;
+  a kind without a model is its footprint raised. A new catalogue kind that should look like something gets a line in `MODELS` there.
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`):
   the browser database for a project, memory in tests. Image size in pixels comes from the stored image, not from the document.
 - Projects (`src/features/projects`): the editor store knows nothing about storage. `ProjectEditor` creates the store from a stored plan, subscribes to it and saves through `createAutosave`.

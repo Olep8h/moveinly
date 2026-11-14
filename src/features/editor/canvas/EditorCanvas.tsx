@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Stage } from 'react-konva'
 import {
   footprintContainsPoint,
@@ -10,7 +10,10 @@ import {
   openingHostLine,
   pointOnHost,
   polygonCentroid,
+  polygonContainsPoint,
   pxToMm,
+  roomWalls,
+  snapToGrid,
   underlayBounds,
   vec,
 } from '#/domain'
@@ -24,8 +27,9 @@ import { GridLayer } from './GridLayer'
 import { RoomsLayer } from './RoomsLayer'
 import { UnderlayLayer } from './UnderlayLayer'
 import { pickGridSteps } from './grid'
-import { findRoomAt } from './roomView'
+import { findRoomAt, itemsInDrawOrder } from './roomView'
 import { snapInPlan } from './snapping'
+import { wallEndAt } from './wallEnds'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import type { Point } from '#/domain'
 import type { EditorState, Selection } from '../state/editorStore'
@@ -60,6 +64,17 @@ type Gesture =
   | { kind: 'pan'; travelledPx: number; deselectOnClick: boolean }
   | { kind: 'draw'; start: Point }
   | { kind: 'drawWall'; start: Point }
+  /** Dragging a wall of a room across itself; the walls facing it in other rooms follow. */
+  | {
+      kind: 'moveEdge'
+      roomId: string
+      pointId: string
+      /** Where the press was (plan millimetres), and where the start of the edge was then. */
+      pressedAt: Point
+      startedAt: Point
+      /** A press that has not travelled is a click on the room, not a pull on its wall. */
+      travelledPx: number
+    }
   /** `grabOffset` goes from the grabbed plan point to the anchor of what is moved (see `movableOf`). */
   | { kind: 'move'; target: Selection; grabOffset: Point }
   /** `grabAlong` is how far from the opening's near side it was grabbed, along its wall. */
@@ -159,7 +174,12 @@ function pickAllAt(state: EditorState, point: Point): Selection[] {
   const wall = findWallAt(plan.walls, point, reach)
   const room = findRoomAt(plan, point)
   return [
-    ...under(plan.items, (item) => footprintContainsPoint(item, point), 'item'),
+    // Items are picked in the order they are seen: what is drawn on top is taken first.
+    ...under(
+      itemsInDrawOrder(plan.items),
+      (item) => footprintContainsPoint(item, point),
+      'item',
+    ),
     ...under(
       plan.structures,
       (structure) => footprintContainsPoint(structure, point),
@@ -169,6 +189,24 @@ function pickAllAt(state: EditorState, point: Point): Selection[] {
     ...(wall ? [{ kind: 'wall' as const, id: wall.id }] : []),
     ...(room ? [{ kind: 'room' as const, id: room.id }] : []),
   ]
+}
+
+/**
+ * The wall of a room under a plan point, as the point its edge starts at; null when the point
+ * is on the floor of the room. A side without a wall cannot be taken hold of.
+ */
+function roomEdgeAt(
+  state: EditorState,
+  roomId: string,
+  point: Point,
+): { pointId: string; start: Point } | null {
+  const room = state.plan.rooms.find((entry) => entry.id === roomId)
+  if (!room) return null
+  const wall = roomWalls(room, state.plan.wallThickness).find(
+    (entry) =>
+      entry.thickness > 0 && polygonContainsPoint(entry.polygon, point),
+  )
+  return wall ? { pointId: wall.pointId, start: wall.polygon[0] } : null
 }
 
 /** What a press at a plan point picks: the thing on top. */
@@ -235,6 +273,7 @@ export default function EditorCanvas() {
   /** Active pointers in canvas coordinates, by pointer id. */
   const pointersRef = useRef(new Map<number, Point>())
   const gestureRef = useRef<Gesture | null>(null)
+  const [isOverRoomWall, setIsOverRoomWall] = useState(false)
   /** Where the current press with the Select tool began, and what was selected before it. */
   const pressRef = useRef<{
     at: Point
@@ -256,6 +295,7 @@ export default function EditorCanvas() {
   const draftOpening = useEditor((state) => state.draftOpening)
   const collidingItemIds = useEditor((state) => state.collidingItemIds)
   const doorBlockedItemIds = useEditor((state) => state.doorBlockedItemIds)
+  const windowBlockedItemIds = useEditor((state) => state.windowBlockedItemIds)
   const highlightedEdge = useEditor((state) => state.highlightedEdge)
   const selection = useEditor((state) => state.selection)
   const isPanKeyHeld = useEditor((state) => state.isPanKeyHeld)
@@ -324,6 +364,19 @@ export default function EditorCanvas() {
     return vec.roundPoint(vec.add(point, offset))
   }
 
+  /** An end of a free wall for a pointer position: on the grid, straightened, joined to the wall it reaches. */
+  const wallEnd = (start: Point | null, point: Point, snapOff: boolean) => {
+    if (snapOff) return vec.roundPoint(point)
+    const { plan: currentPlan, viewport: currentViewport } = store.getState()
+    return wallEndAt(
+      currentPlan,
+      currentViewport,
+      start,
+      snap(point, false, start ? [start] : []),
+      point,
+    )
+  }
+
   /**
    * Where the next corner of the polygon draft goes for a pointer position.
    * Near the first corner it is that corner, so the shape can be closed.
@@ -384,7 +437,7 @@ export default function EditorCanvas() {
       gestureRef.current = { kind: 'draw', start }
       state.setDraftRect({ a: start, b: start })
     } else if (state.tool === 'wall') {
-      const start = snap(planPoint, event.altKey)
+      const start = wallEnd(null, planPoint, event.altKey)
       gestureRef.current = { kind: 'drawWall', start }
       state.setDraftWall({ a: start, b: start })
     } else if (state.tool !== 'select') {
@@ -406,7 +459,20 @@ export default function EditorCanvas() {
       const grabbed =
         opening && locateOnHost(state.plan, opening.host, planPoint)
       const movable = picked && movableOf(state, picked)
-      if (opening && grabbed) {
+      const grabbedEdge =
+        picked?.kind === 'room' ? roomEdgeAt(state, picked.id, planPoint) : null
+      if (picked && grabbedEdge) {
+        // A press on a wall of a room takes hold of that wall, not of the whole room.
+        state.select(picked)
+        gestureRef.current = {
+          kind: 'moveEdge',
+          roomId: picked.id,
+          pointId: grabbedEdge.pointId,
+          pressedAt: planPoint,
+          startedAt: grabbedEdge.start,
+          travelledPx: 0,
+        }
+      } else if (opening && grabbed) {
         state.select(picked)
         gestureRef.current = {
           kind: 'moveOpening',
@@ -475,6 +541,14 @@ export default function EditorCanvas() {
         state.setDraftPolygonCursor(polygonTarget(current, event.altKey).point)
       } else if (state.calibration?.a && !state.calibration.b) {
         state.setCalibrationCursor(pxToMm(current, state.viewport))
+      } else if (state.tool === 'select') {
+        // Over a wall of a room the pointer shows that the wall itself can be dragged.
+        const point = pxToMm(current, state.viewport)
+        const picked = pickAt(state, point)
+        setIsOverRoomWall(
+          picked?.kind === 'room' &&
+            roomEdgeAt(state, picked.id, point) !== null,
+        )
       }
       return
     }
@@ -524,10 +598,36 @@ export default function EditorCanvas() {
         }
         state.setDraftWall({
           a: gesture.start,
-          // The end lines up with the start: a wall drawn nearly straight is straight.
-          b: snap(planPoint, event.altKey, [gesture.start]),
+          b: wallEnd(gesture.start, planPoint, event.altKey),
         })
         break
+      case 'moveEdge': {
+        const room = state.plan.rooms.find(
+          (entry) => entry.id === gesture.roomId,
+        )
+        const corner = room?.points.find(
+          (point) => point.id === gesture.pointId,
+        )
+        if (!corner || state.selection?.id !== gesture.roomId) {
+          gestureRef.current = { kind: 'cancelled' }
+          break
+        }
+        gesture.travelledPx += vec.distance(previous, current)
+        if (gesture.travelledPx < CLICK_TOLERANCE_PX) break
+        // The wall moves by as much as the pointer has, in whole grid steps: a wall that is
+        // not on the grid (the face of a partition) is not pulled onto it by a touch.
+        const pulled = vec.sub(planPoint, gesture.pressedAt)
+        const step = event.altKey
+          ? pulled
+          : snapToGrid(pulled, pickGridSteps(state.viewport.scale).minor)
+        state.moveRoomEdge(
+          gesture.roomId,
+          gesture.pointId,
+          // Only the part across the wall counts; the corner itself slides along its neighbours.
+          vec.sub(vec.add(gesture.startedAt, step), corner),
+        )
+        break
+      }
       case 'move': {
         const movable = movableOf(state, gesture.target)
         // Escape or a tool shortcut during the drag let go of what was being moved.
@@ -615,11 +715,15 @@ export default function EditorCanvas() {
       }
     } else if (gesture.kind === 'drawWall') {
       if (!state.draftWall) return
-      const end = snap(pxToMm(canvasPoint, state.viewport), event.altKey, [
+      // The same place the preview showed: a wall that almost reached another one joins it.
+      const end = wallEnd(
         gesture.start,
-      ])
+        pxToMm(canvasPoint, state.viewport),
+        event.altKey,
+      )
       // Too short to be a wall (for example a plain click): drop the draft, keep the tool.
-      if (state.addWall(gesture.start, end) === null) state.setDraftWall(null)
+      if (state.addWall(gesture.start, end, nextRoomName(state)) === null)
+        state.setDraftWall(null)
     } else if (gesture.kind === 'place') {
       if (gesture.travelledPx >= CLICK_TOLERANCE_PX) return
       if (state.tool === 'calibrate') {
@@ -823,7 +927,9 @@ export default function EditorCanvas() {
   const cursorClass = isPanKeyHeld
     ? 'cursor-grab active:cursor-grabbing'
     : tool === 'select'
-      ? 'cursor-default'
+      ? isOverRoomWall
+        ? 'cursor-move'
+        : 'cursor-default'
       : 'cursor-crosshair'
 
   return (
@@ -887,6 +993,7 @@ export default function EditorCanvas() {
                 highlightedEdge={highlightedEdge}
                 collidingItemIds={collidingItemIds}
                 doorBlockedItemIds={doorBlockedItemIds}
+                windowBlockedItemIds={windowBlockedItemIds}
                 draftRect={draftRect}
                 draftPolygon={draftPolygon}
                 calibration={calibration}

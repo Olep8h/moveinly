@@ -191,3 +191,63 @@ test('reaches a door from the keyboard, and explains a refused corner', async ({
   ).toBeVisible()
   await expect(page.getByTestId('corner-handle')).toHaveCount(4)
 })
+
+test('duplicates a window, and says so when the wall is full', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  await page.getByRole('button', { name: 'Window', exact: true }).click()
+  // The top wall is 5 m: a window 120 cm wide, from 40 to 160 cm.
+  await page.mouse.click(editor.originX - 150, editor.originY - 157)
+  const panel = page.getByRole('region', { name: 'Window' })
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('40')
+
+  await page.keyboard.press('ControlOrMeta+d')
+  // The copy is selected: it starts 10 cm after the first one ends.
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('170')
+
+  await panel.getByRole('button', { name: 'Duplicate' }).click()
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('300')
+  // 40..160, 170..290, 300..420 of 500: no room for a fourth.
+  await panel.getByRole('button', { name: 'Duplicate' }).click()
+  await expect(
+    page.getByText('This wall has no room for a copy.'),
+  ).toBeVisible()
+})
+
+test('changes the width of a door by its ends', async ({ page }) => {
+  const editor = await openEditorWithRoom(page)
+  await page.getByRole('button', { name: 'Door', exact: true }).click()
+  await page.mouse.click(editor.originX - 150, editor.originY - 157)
+  const panel = page.getByRole('region', { name: 'Door' })
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('80')
+  await expect(page.getByTestId('opening-size')).toHaveText('80 cm')
+
+  // The far end of the door is 140 cm from the corner: pull it 40 cm further along the wall.
+  const far = page.getByRole('button', { name: /^Edge 2 of the opening/ })
+  const box = await far.boundingBox()
+  if (!box) throw new Error('handle has no size')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + 20, { steps: 5 })
+  await page.mouse.up()
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('120')
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('60')
+  await expect(page.getByTestId('opening-size')).toHaveText('120 cm')
+
+  // From the keyboard: the near end one centimetre to the left.
+  const near = page.getByRole('button', { name: /^Edge 1 of the opening/ })
+  await near.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('121')
+  await expect(panel.getByLabel('From wall start, cm')).toHaveValue('59')
+  // An arrow across the wall does nothing.
+  await page.keyboard.press('ArrowUp')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('121')
+
+  // The key press and the drag are one step each to undo.
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('120')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('80')
+})

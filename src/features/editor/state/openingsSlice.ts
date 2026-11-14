@@ -1,11 +1,14 @@
 import {
   clampOpeningOffset,
+  createId,
   createOpening,
   findOpeningHostAt,
   inwardSwing,
+  isLeafBlocked,
   isOpeningSpanFree,
   locateOnHost,
   openingHostLine,
+  takenSpans,
 } from '#/domain'
 import {
   MAX_OPENING_WIDTH_MM,
@@ -21,6 +24,8 @@ import {
 import type { Opening } from '#/domain'
 import type { GetState, OpeningsSlice, SetState } from './types'
 
+/** Wall left between an opening and its copy. */
+const COPY_GAP_MM = 100
 /** Step of the search for a free place for an opening placed from the keyboard. */
 const FREE_SPOT_STEP_MM = 50
 
@@ -198,10 +203,108 @@ export function createOpeningsSlice(
       return true
     },
 
+    resizeOpening: (openingId, end, alongMm) =>
+      set((state) => {
+        const { plan } = state
+        const opening = plan.openings.find((entry) => entry.id === openingId)
+        const line = opening && openingHostLine(plan, opening.host)
+        if (!opening || !line || !Number.isFinite(alongMm)) return state
+        // What else is in this wall, also from the room on its other side.
+        const taken = takenSpans(plan, opening.host, opening.id)
+
+        const near = opening.offset
+        const far = opening.offset + opening.width
+        let offset = near
+        let width = opening.width
+        if (end === 'end') {
+          const limit = Math.min(
+            Math.floor(line.length),
+            near + MAX_OPENING_WIDTH_MM,
+            ...taken
+              .filter(([from]) => from >= far - 0.5)
+              .map(([from]) => Math.floor(from)),
+          )
+          width =
+            Math.max(
+              near + MIN_OPENING_WIDTH_MM,
+              Math.min(limit, Math.round(alongMm)),
+            ) - near
+        } else {
+          const limit = Math.max(
+            0,
+            far - MAX_OPENING_WIDTH_MM,
+            ...taken
+              .filter(([, to]) => to <= near + 0.5)
+              .map(([, to]) => Math.ceil(to)),
+          )
+          offset = Math.min(
+            far - MIN_OPENING_WIDTH_MM,
+            Math.max(limit, Math.round(alongMm)),
+          )
+          width = far - offset
+        }
+        if (
+          offset < 0 ||
+          offset + width > line.length ||
+          !isOpeningSpanFree(plan, opening.host, offset, width, opening.id)
+        )
+          return state
+        return {
+          plan: updateOpening(plan, openingId, (current) => ({
+            ...current,
+            offset,
+            width,
+          })),
+        }
+      }),
+
+    duplicateOpening: (openingId) => {
+      const { plan } = get()
+      const opening = plan.openings.find((entry) => entry.id === openingId)
+      const line = opening && openingHostLine(plan, opening.host)
+      if (!opening || !line) return null
+      const { host, width } = opening
+      const last = Math.floor(line.length - width)
+      const isFree = (offset: number) =>
+        offset >= 0 &&
+        offset <= last &&
+        isOpeningSpanFree(plan, host, offset, width)
+
+      // A hand's width after it or before it; failing that, the free place nearest to it:
+      // right against something that is already in the wall, or at an end of the wall.
+      const step = width + COPY_GAP_MM
+      const against = takenSpans(plan, host).flatMap(([from, to]) => [
+        Math.ceil(to),
+        Math.floor(from) - width,
+      ])
+      const offset =
+        [opening.offset + step, opening.offset - step].find(isFree) ??
+        [...against, 0, last]
+          .filter(isFree)
+          .sort(
+            (a, b) =>
+              Math.abs(a - opening.offset) - Math.abs(b - opening.offset),
+          )
+          .at(0)
+      if (offset === undefined) {
+        set({ notice: 'no-room-for-copy' })
+        return null
+      }
+
+      const copy: Opening = { ...opening, id: createId(), offset }
+      set((state) => ({
+        plan: { ...state.plan, openings: [...state.plan.openings, copy] },
+        ...selected({ kind: 'opening', id: copy.id }),
+      }))
+      return copy.id
+    },
+
     flipDoor: (openingId, what) =>
       set((state) => ({
         plan: updateOpening(state.plan, openingId, (opening) => {
           if (opening.type !== 'door') return opening
+          // A pocket door has no side it opens to: there is nothing to flip.
+          if (what === 'swing' && opening.operation === 'pocket') return opening
           return what === 'hinge'
             ? {
                 ...opening,
@@ -213,6 +316,38 @@ export function createOpeningsSlice(
               }
         }),
       })),
+
+    setDoorKind: (openingId, kind) =>
+      set((state) => {
+        const { plan } = state
+        const line = plan.openings
+          .filter((entry) => entry.id === openingId)
+          .map((entry) => openingHostLine(plan, entry.host))
+          .at(0)
+        return {
+          plan: updateOpening(plan, openingId, (opening): Opening => {
+            if (opening.type === 'window') return opening
+            const { id, host, offset, width, height, sillHeight } = opening
+            const base = { id, host, offset, width, height, sillHeight }
+            if (kind === 'passage') return { ...base, type: 'passage' }
+            if (opening.type === 'door') return { ...opening, operation: kind }
+            // A passage gets a door: hinged at its start, opening into the room.
+            return {
+              ...base,
+              type: 'door',
+              hinge: 'start',
+              swing: line ? inwardSwing(line) : 'left',
+              operation: kind,
+            }
+          }),
+        }
+      }),
+
+    isDoorLeafBlocked: (openingId) => {
+      const { plan } = get()
+      const opening = plan.openings.find((entry) => entry.id === openingId)
+      return opening !== undefined && isLeafBlocked(plan, opening)
+    },
 
     deleteOpening: (openingId) =>
       set((state) => {
