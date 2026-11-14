@@ -116,6 +116,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   A free wall being drawn is straightened and joined to the face it reaches (`wallJoin.ts`, `canvas/wallEnds.ts`).
 - Draw order on the canvas (`RoomsLayer`): floors and walls, columns, openings, items from the lowest up (`itemsInDrawOrder`), then room labels, so a caption is never hidden by furniture;
   `roomCaptionPoint` puts a room's name in a free place. A selected door or window has a handle on each end (`OpeningOverlay`, `resizeOpening`).
+- The catalogue (`items/catalogue.ts`) is data: an entry may carry `elevation` (things that hang: wall units, a mirror, a radiator), `clearanceUnder`, `seatHeight` and a shape.
+  Kitchen units are ordinary items in standard widths that snap to each other and to walls; a kitchen run as one object is not built.
 - Every action on the selection is offered three ways: the properties panel, a shortcut, and the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10).
 - Schema version 3 (`docs/superpowers/specs/2026-11-13-schema-v3-design.md`): an item has a `shape` (`rect`, `ellipse`, or `l` with a notch at its front); `width`/`depth` stay the bounding box.
   Use `footprintOutline` to draw, `footprintContainsPoint` to hit-test and `footprintParts` (convex pieces) for overlaps; `itemPolygon` is only the box.
