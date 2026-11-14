@@ -156,6 +156,7 @@ describe('project file', () => {
           sillHeight: 0,
           hinge: 'start',
           swing: 'left',
+          operation: 'swing',
         },
       ],
     })

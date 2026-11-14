@@ -68,6 +68,19 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
       : doc.items,
     structures: doc.structures ?? [],
   }),
+  // Version 4: passages, sliding and pocket doors, U-shaped items, how items stack.
+  // Every door there was is a hinged one.
+  3: (doc) => ({
+    ...doc,
+    schemaVersion: 4,
+    openings: Array.isArray(doc.openings)
+      ? doc.openings.map((opening: unknown) =>
+          isPlainObject(opening) && opening.type === 'door'
+            ? { operation: 'swing', ...opening }
+            : opening,
+        )
+      : doc.openings,
+  }),
 }
 
 function isPlainObject(value: unknown): value is RawDocument {

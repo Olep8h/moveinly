@@ -14,6 +14,7 @@ export function ItemsPanel() {
   )
   const collidingItemIds = useEditor((state) => state.collidingItemIds)
   const doorBlockedItemIds = useEditor((state) => state.doorBlockedItemIds)
+  const windowBlockedItemIds = useEditor((state) => state.windowBlockedItemIds)
   const select = useEditor((state) => state.select)
 
   if (items.length === 0) return null
@@ -39,6 +40,7 @@ export function ItemsPanel() {
           const isSelected = item.id === selectedItemId
           const isColliding = collidingItemIds.has(item.id)
           const isBlockingDoor = doorBlockedItemIds.has(item.id)
+          const isCoveringWindow = windowBlockedItemIds.has(item.id)
           return (
             <li key={item.id}>
               <button
@@ -53,13 +55,15 @@ export function ItemsPanel() {
                   {item.name || m.editor_item_unnamed()}
                 </span>
                 <span
-                  className={`shrink-0 text-xs tabular-nums ${isColliding ? 'text-destructive' : isBlockingDoor ? 'text-[#b86e00]' : 'text-muted-foreground'}`}
+                  className={`shrink-0 text-xs tabular-nums ${isColliding ? 'text-destructive' : isBlockingDoor || isCoveringWindow ? 'text-[#b86e00]' : 'text-muted-foreground'}`}
                 >
                   {isColliding
                     ? m.editor_item_overlaps()
                     : isBlockingDoor
                       ? m.editor_item_blocks_door()
-                      : `${size(item.width)} × ${size(item.depth)}`}
+                      : isCoveringWindow
+                        ? m.editor_item_covers_window()
+                        : `${size(item.width)} × ${size(item.depth)}`}
                 </span>
               </button>
             </li>

@@ -69,6 +69,7 @@ interface RoomsLayerProps {
   highlightedEdge: { roomId: string; pointId: string } | null
   collidingItemIds: ReadonlySet<string>
   doorBlockedItemIds: ReadonlySet<string>
+  windowBlockedItemIds: ReadonlySet<string>
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
   calibration: Calibration | null
@@ -410,7 +411,7 @@ function ItemShape(props: {
   viewport: Viewport
   isSelected: boolean
   isColliding: boolean
-  /** In the way of a door: a warning, drawn like an overlap but in its own colour. */
+  /** In the way of a door or a window: a warning, drawn like an overlap but in its own colour. */
   isBlockingDoor: boolean
 }) {
   const { item, viewport, isSelected, isColliding, isBlockingDoor } = props
@@ -505,6 +506,31 @@ function OpeningShape(props: {
           strokeWidth={1}
         />
       )}
+      {symbol.secondGlass && (
+        <Line
+          points={toFlatPx(symbol.secondGlass, viewport)}
+          stroke={color}
+          strokeWidth={1}
+        />
+      )}
+      {symbol.pocket && (
+        // The slot a pocket door slides into, cut out of the wall beside the opening.
+        <Line
+          points={toFlatPx(symbol.pocket, viewport)}
+          closed
+          fill={canvasTheme.roomFill}
+          stroke={color}
+          strokeWidth={1}
+        />
+      )}
+      {symbol.track && (
+        <Line
+          points={toFlatPx(symbol.track, viewport)}
+          stroke={tone === 'plan' ? canvasTheme.label : color}
+          strokeWidth={1}
+          dash={[4, 3]}
+        />
+      )}
       {symbol.arc && (
         <Line
           points={toFlatPx(symbol.arc, viewport)}
@@ -543,7 +569,13 @@ function DraftOpeningShape(props: {
   }
   const opening: Opening =
     draft.type === 'door'
-      ? { ...base, type: 'door', hinge: 'start', swing: inwardSwing(line) }
+      ? {
+          ...base,
+          type: 'door',
+          hinge: 'start',
+          swing: inwardSwing(line),
+          operation: 'swing',
+        }
       : { ...base, type: 'window' }
   return (
     <OpeningShape
@@ -707,6 +739,7 @@ export function RoomsLayer({
   highlightedEdge,
   collidingItemIds,
   doorBlockedItemIds,
+  windowBlockedItemIds,
   draftRect,
   draftPolygon,
   calibration,
@@ -773,7 +806,9 @@ export function RoomsLayer({
           viewport={viewport}
           isSelected={item.id === selectedItemId}
           isColliding={collidingItemIds.has(item.id)}
-          isBlockingDoor={doorBlockedItemIds.has(item.id)}
+          isBlockingDoor={
+            doorBlockedItemIds.has(item.id) || windowBlockedItemIds.has(item.id)
+          }
         />
       ))}
       {/* Labels come after the furniture: they must stay readable whatever stands in the room. */}

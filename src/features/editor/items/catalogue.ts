@@ -83,6 +83,8 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
     width: 1100,
     depth: 600,
     height: 450,
+    // What is lower than the top can stand under it.
+    clearanceUnder: 400,
     color: '#e0cdbf',
   },
   {
@@ -182,6 +184,8 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
     width: 1400,
     depth: 800,
     height: 750,
+    // What is lower than the top can stand under it.
+    clearanceUnder: 700,
     color: '#e0cdbf',
   },
   {
@@ -192,6 +196,8 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
     width: 1100,
     depth: 1100,
     height: 750,
+    // What is lower than the top can stand under it.
+    clearanceUnder: 700,
     color: '#e0cdbf',
     shape: { kind: 'ellipse' },
   },
@@ -202,6 +208,8 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
     width: 450,
     depth: 500,
     height: 850,
+    // The seat goes under a table; the back stays behind it.
+    seatHeight: 470,
     color: '#e0cdbf',
   },
   {
@@ -251,6 +259,8 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
     width: 1400,
     depth: 700,
     height: 750,
+    // What is lower than the top can stand under it.
+    clearanceUnder: 700,
     color: '#e0cdbf',
   },
   {
@@ -261,6 +271,8 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
     width: 1600,
     depth: 1400,
     height: 750,
+    // What is lower than the top can stand under it.
+    clearanceUnder: 700,
     color: '#e0cdbf',
     shape: { kind: 'l', cutWidth: 900, cutDepth: 700, cutSide: 'left' },
   },
@@ -271,6 +283,8 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
     width: 600,
     depth: 600,
     height: 1000,
+    // The seat goes under a table; the back stays behind it.
+    seatHeight: 470,
     color: '#d3d4e8',
   },
   {

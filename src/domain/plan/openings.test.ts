@@ -9,10 +9,13 @@ import {
   findOpeningAt,
   findOpeningHostAt,
   inwardSwing,
+  isFloorLength,
+  isLeafBlocked,
   isOpeningSpanFree,
   openingHostLine,
   openingSymbol,
   reconcileOpenings,
+  slidingLeafSpan,
 } from './openings'
 import { parsePlan } from './migrations'
 import type { OpeningHost, PlanDocument } from './schema'
@@ -334,5 +337,111 @@ describe('doorSwingArea', () => {
         createOpening('window', onWall, 0, lineOf(onWall)),
       ),
     ).toEqual([])
+  })
+})
+
+describe('doors that do not swing, passages and low windows', () => {
+  const door = createOpening('door', topEdge, 1000, lineOf(topEdge))
+  if (door.type !== 'door') throw new Error('not a door')
+
+  it('draws a sliding door as a leaf beside the opening, on the face it runs along', () => {
+    // Slides to the start side (x 200..1000), on the room side of the top wall (y = 0, down on screen).
+    const symbol = openingSymbol(lineOf(topEdge), {
+      ...door,
+      operation: 'sliding',
+    })
+    expect(symbol.arc).toBeUndefined()
+    expect(symbol.pocket).toBeUndefined()
+    expect(symbol.leaf).toEqual([
+      { x: 200, y: 40 },
+      { x: 1000, y: 40 },
+    ])
+    // The way it travels: from where it is parked across the opening.
+    expect(symbol.track).toEqual([
+      { x: 200, y: 40 },
+      { x: 1800, y: 40 },
+    ])
+    const other = openingSymbol(lineOf(topEdge), {
+      ...door,
+      operation: 'sliding',
+      hinge: 'end',
+      swing: 'left',
+    })
+    expect(other.leaf).toEqual([
+      { x: 1800, y: -190 },
+      { x: 2600, y: -190 },
+    ])
+  })
+
+  it('draws a pocket door as a slot in the wall beside the opening', () => {
+    const symbol = openingSymbol(lineOf(topEdge), {
+      ...door,
+      operation: 'pocket',
+    })
+    expect(symbol.leaf).toBeUndefined()
+    expect(symbol.arc).toBeUndefined()
+    // In the middle of the 150 mm wall, 50 mm thick, from x 200 to 1000.
+    expect(symbol.pocket).toEqual([
+      { x: 200, y: -50 },
+      { x: 1000, y: -50 },
+      { x: 1000, y: -100 },
+      { x: 200, y: -100 },
+    ])
+  })
+
+  it('draws a passage as a gap and nothing else', () => {
+    const passage = createOpening('passage', topEdge, 1000, lineOf(topEdge))
+    const symbol = openingSymbol(lineOf(topEdge), passage)
+    expect(symbol.polygon).toHaveLength(4)
+    expect(Object.keys(symbol)).toEqual(['polygon'])
+  })
+
+  it('draws a window that reaches the floor with two panes', () => {
+    const window = createOpening('window', topEdge, 1000, lineOf(topEdge))
+    expect(openingSymbol(lineOf(topEdge), window).secondGlass).toBeUndefined()
+    const tall = { ...window, sillHeight: 0, height: 2100 }
+    const symbol = openingSymbol(lineOf(topEdge), tall)
+    expect(symbol.glass).toEqual([
+      { x: 1000, y: -50 },
+      { x: 2200, y: -50 },
+    ])
+    expect(symbol.secondGlass).toEqual([
+      { x: 1000, y: -100 },
+      { x: 2200, y: -100 },
+    ])
+    expect(isFloorLength(tall)).toBe(true)
+    expect(isFloorLength(window)).toBe(false)
+  })
+
+  it('sweeps no floor unless it swings', () => {
+    expect(
+      doorSwingArea(lineOf(topEdge), { ...door, operation: 'sliding' }),
+    ).toEqual([])
+    expect(
+      doorSwingArea(lineOf(topEdge), { ...door, operation: 'pocket' }),
+    ).toEqual([])
+    expect(doorSwingArea(lineOf(topEdge), door).length).toBeGreaterThan(3)
+  })
+
+  it('knows when a sliding or pocket leaf has no wall to go to', () => {
+    const sliding = { ...door, operation: 'sliding' as const }
+    const plan = { ...base, openings: [sliding] }
+    expect(slidingLeafSpan(sliding)).toEqual([200, 1000])
+    expect(isLeafBlocked(plan, sliding)).toBe(false)
+    // Too near the corner: the leaf would stick out of the wall.
+    const atCorner = { ...sliding, offset: 300 }
+    expect(isLeafBlocked({ ...base, openings: [atCorner] }, atCorner)).toBe(
+      true,
+    )
+    // To the other side there is wall enough.
+    const toEnd = { ...atCorner, hinge: 'end' as const }
+    expect(slidingLeafSpan(toEnd)).toEqual([1100, 1900])
+    expect(isLeafBlocked({ ...base, openings: [toEnd] }, toEnd)).toBe(false)
+    // A window where the leaf goes.
+    const window = createOpening('window', topEdge, 1400, lineOf(topEdge))
+    expect(isLeafBlocked({ ...base, openings: [toEnd, window] }, toEnd)).toBe(
+      true,
+    )
+    expect(isLeafBlocked(plan, door)).toBe(false)
   })
 })

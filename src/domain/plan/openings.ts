@@ -110,7 +110,7 @@ export function inwardSwing(line: HostLine): Door['swing'] {
   return line.bandFrom >= 0 ? 'right' : 'left'
 }
 
-/** A door or window of the default size at `offset` along its host. */
+/** A door, window or passage of the default size at `offset` along its host. */
 export function createOpening(
   type: Opening['type'],
   host: OpeningHost,
@@ -118,15 +118,17 @@ export function createOpening(
   line: HostLine,
 ): Opening {
   const base = { id: createId(), host, offset: Math.round(offset) }
-  return type === 'door'
-    ? {
-        ...base,
-        type,
-        ...DEFAULT_DOOR,
-        hinge: 'start',
-        swing: inwardSwing(line),
-      }
-    : { ...base, type, ...DEFAULT_WINDOW }
+  if (type === 'window') return { ...base, type, ...DEFAULT_WINDOW }
+  // A passage is as wide and as high as a door.
+  if (type === 'passage') return { ...base, type, ...DEFAULT_DOOR }
+  return {
+    ...base,
+    type,
+    ...DEFAULT_DOOR,
+    hinge: 'start',
+    swing: inwardSwing(line),
+    operation: 'swing',
+  }
 }
 
 /** What an opening looks like on the plan, in plan millimetres. */
@@ -137,8 +139,36 @@ export interface OpeningSymbol {
   leaf?: [Point, Point]
   /** Path of the leaf tip, from the open position to the closed one. */
   arc?: Point[]
-  /** Window pane, along the middle of the wall. */
+  /** Window pane, along the middle of the wall (or a third in, when there are two). */
   glass?: [Point, Point]
+  /** The second pane of a window that reaches the floor: such a window is drawn with two. */
+  secondGlass?: [Point, Point]
+  /** Where a sliding leaf travels: from its parked position across the opening. */
+  track?: [Point, Point]
+  /** The slot in the wall a pocket door slides into. */
+  pocket?: Point[]
+}
+
+/** A sill up to this high (millimetres) is the floor: the window is one to walk up to, or through. */
+const FLOOR_SILL_MAX = 100
+/** How far from the face of the wall a sliding leaf runs, and how thick a pocket slot is drawn. */
+const SLIDING_LEAF_GAP = 40
+const POCKET_THICKNESS = 50
+
+/** True for a window that starts at the floor (a French window, a balcony door). */
+export function isFloorLength(opening: Opening): boolean {
+  return opening.type === 'window' && opening.sillHeight <= FLOOR_SILL_MAX
+}
+
+/**
+ * The stretch of the host a sliding or pocket leaf occupies when the door is open: beside the
+ * opening, on its `hinge` side. Null for anything that does not slide.
+ */
+export function slidingLeafSpan(opening: Opening): [number, number] | null {
+  if (opening.type !== 'door' || opening.operation === 'swing') return null
+  return opening.hinge === 'start'
+    ? [opening.offset - opening.width, opening.offset]
+    : [opening.offset + opening.width, opening.offset + 2 * opening.width]
 }
 
 export function openingSymbol(line: HostLine, opening: Opening): OpeningSymbol {
@@ -151,11 +181,54 @@ export function openingSymbol(line: HostLine, opening: Opening): OpeningSymbol {
     pointOnHost(line, near, line.bandTo),
   ]
 
+  if (opening.type === 'passage') return { polygon }
   if (opening.type === 'window') {
+    const pane = (share: number): [Point, Point] => {
+      // In whole millimetres: thirds of a wall do not need more.
+      const across = Math.round(
+        line.bandFrom + (line.bandTo - line.bandFrom) * share,
+      )
+      return [pointOnHost(line, near, across), pointOnHost(line, far, across)]
+    }
+    const inner = line.bandFrom >= 0 ? 1 / 3 : 2 / 3
+    return isFloorLength(opening)
+      ? { polygon, glass: pane(inner), secondGlass: pane(1 - inner) }
+      : { polygon, glass: pane(1 / 2) }
+  }
+
+  const parked = slidingLeafSpan(opening)
+  if (parked && opening.operation === 'pocket') {
     const middle = (line.bandFrom + line.bandTo) / 2
+    // Listed from the room side of the wall outwards.
+    const way = line.bandFrom >= 0 ? 1 : -1
+    const from = middle - (way * POCKET_THICKNESS) / 2
+    const to = middle + (way * POCKET_THICKNESS) / 2
     return {
       polygon,
-      glass: [pointOnHost(line, near, middle), pointOnHost(line, far, middle)],
+      pocket: [
+        pointOnHost(line, parked[0], from),
+        pointOnHost(line, parked[1], from),
+        pointOnHost(line, parked[1], to),
+        pointOnHost(line, parked[0], to),
+      ],
+    }
+  }
+  if (parked) {
+    // Just off the face of the wall the leaf runs along.
+    const across =
+      opening.swing === 'left'
+        ? line.bandTo + SLIDING_LEAF_GAP
+        : line.bandFrom - SLIDING_LEAF_GAP
+    return {
+      polygon,
+      leaf: [
+        pointOnHost(line, parked[0], across),
+        pointOnHost(line, parked[1], across),
+      ],
+      track: [
+        pointOnHost(line, Math.min(parked[0], near), across),
+        pointOnHost(line, Math.max(parked[1], far), across),
+      ],
     }
   }
 
@@ -183,7 +256,7 @@ export function openingSymbol(line: HostLine, opening: Opening): OpeningSymbol {
 
 /**
  * The floor a door leaf sweeps when it opens: the hinge, then the arc from fully open to closed.
- * A convex shape, so it can be tested for overlap as it is. Empty for a window.
+ * A convex shape, so it can be tested for overlap as it is. Empty for anything but a hinged door.
  */
 export function doorSwingArea(line: HostLine, opening: Opening): Point[] {
   const symbol = openingSymbol(line, opening)
@@ -416,4 +489,18 @@ export function reconcileOpenings(
     ),
   )
   return isClear ? fitted : null
+}
+
+/**
+ * True when a sliding or pocket door cannot open: the wall beside it, where its leaf goes, ends
+ * too soon or has another opening in it.
+ */
+export function isLeafBlocked(plan: PlanDocument, opening: Opening): boolean {
+  const span = slidingLeafSpan(opening)
+  const line = span && openingHostLine(plan, opening.host)
+  if (!span || !line) return false
+  if (span[0] < 0 || span[1] > line.length) return true
+  return takenSpans(plan, opening.host, opening.id).some(
+    ([from, to]) => from < span[1] && to > span[0],
+  )
 }
