@@ -1,10 +1,10 @@
+import { getRequestHeader } from '@tanstack/react-start/server'
+import { userIdFromCookies } from './auth'
+
 /**
- * The id of the signed-in user of the current request, or null.
- *
- * Sign-in is not connected yet: it waits for the Neon project (the owner's decision of
- * 2026-11-14 is to try Neon's built-in auth first). Until then nobody is signed in, and every
- * request about an account's projects is answered "signed out". This is the one place that changes.
+ * The id of the signed-in user of the current request, or null. Asked of the auth service for
+ * every request that touches an account: the app keeps no sessions of its own.
  */
 export function currentUserId(): Promise<string | null> {
-  return Promise.resolve(null)
+  return userIdFromCookies(getRequestHeader('cookie') ?? null)
 }
