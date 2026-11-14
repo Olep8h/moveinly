@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 /** Opens the editor and draws a 6 x 4 m room around the plan origin (100 px is 1 m). */

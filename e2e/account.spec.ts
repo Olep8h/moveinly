@@ -1,0 +1,120 @@
+import { expect, test } from './fixtures'
+import type { Page } from '@playwright/test'
+
+/**
+ * Stands in for the auth service: the tests must not create accounts in the real one.
+ * One known user; the session lives in this object, as the cookie would in the browser.
+ */
+async function fakeAuth(page: Page) {
+  const state = { signedIn: false }
+  const user = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
+  await page.route('**/api/auth/**', async (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.replace(/^.*\/api\/auth\//, '')
+    const body = route.request().postDataJSON() as Record<string, string> | null
+    if (path === 'get-session')
+      return route.fulfill({
+        json: state.signedIn ? { user, session: {} } : null,
+      })
+    if (path === 'sign-in/email') {
+      if (body?.email === user.email && body.password === 'correct horse') {
+        state.signedIn = true
+        return route.fulfill({ json: { user } })
+      }
+      return route.fulfill({
+        status: 401,
+        json: { code: 'INVALID_EMAIL_OR_PASSWORD' },
+      })
+    }
+    if (path === 'sign-up/email') {
+      if (body?.email === user.email)
+        return route.fulfill({
+          status: 422,
+          json: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
+        })
+      state.signedIn = true
+      return route.fulfill({ json: { user } })
+    }
+    if (path === 'sign-out') {
+      state.signedIn = false
+      return route.fulfill({ json: { success: true } })
+    }
+    return route.fulfill({ status: 404, json: {} })
+  })
+  return state
+}
+
+test('signs in, shows who is signed in on the projects page, and signs out', async ({
+  page,
+}) => {
+  await fakeAuth(page)
+  await page.goto('/projects')
+  // A click made while the page is still starting up can be lost: try until it takes.
+  await expect(async () => {
+    await page.getByRole('link', { name: 'Sign in' }).click()
+    await expect(page).toHaveURL(/\/account$/, { timeout: 2000 })
+  }).toPass()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account')
+
+  await page.getByLabel('E-mail').fill('ann@example.com')
+  await page.getByLabel('Password').fill('wrong')
+  await page
+    .getByRole('button', { name: 'Sign in', exact: true })
+    .last()
+    .click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'The e-mail or the password is not right.',
+  )
+
+  await page.getByLabel('Password').fill('correct horse')
+  await page.getByLabel('Password').press('Enter')
+  await expect(
+    page.getByText('You are signed in as ann@example.com.'),
+  ).toBeVisible()
+
+  await page.getByRole('link', { name: 'My projects' }).click()
+  await expect(
+    page.getByRole('link', { name: 'ann@example.com' }),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'ann@example.com' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
+})
+
+test('creates an account, and says so when the e-mail is taken', async ({
+  page,
+}) => {
+  await fakeAuth(page)
+  await page.goto('/account')
+  const mode = page.getByRole('group', { name: 'Sign in or create an account' })
+  await expect(async () => {
+    await mode.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByLabel('Name')).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await page.getByLabel('Name').fill('Ann')
+  await page.getByLabel('E-mail').fill('ann@example.com')
+  await page.getByLabel('Password').fill('long enough password')
+  await page.getByLabel('Password').press('Enter')
+  await expect(page.getByRole('alert')).toHaveText(
+    'There is already an account with this e-mail. Sign in instead.',
+  )
+  await page.getByLabel('E-mail').fill('new@example.com')
+  await page.getByLabel('Password').press('Enter')
+  await expect(page.getByText('You are signed in as')).toBeVisible()
+})
+
+test('works in Czech, and without the service the planner is not affected', async ({
+  page,
+}) => {
+  await page.route('**/api/auth/**', (route) => route.abort())
+  await page.goto('/cs/account')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Účet')
+  await page.getByLabel('E-mail').fill('ann@example.com')
+  await page.getByLabel('Heslo').fill('cokoliv')
+  await page.getByLabel('Heslo').press('Enter')
+  await expect(page.getByRole('alert')).toContainText(
+    'Přihlášení teď není dostupné',
+  )
+  await page.goto('/cs/projects')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})
