@@ -15,6 +15,7 @@ export * from './plan/adjacency'
 export * from './plan/roomEdges'
 export * from './plan/roomSplit'
 export * from './plan/wallJoin'
+export * from './scene/itemModels'
 export * from './scene/planScene'
 
 // Vector helpers have generic names (add, scale, length...), so they live under a namespace.
