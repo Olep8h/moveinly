@@ -25,7 +25,8 @@ function shade(color: string, factor: number): string {
   return `#${channel(0)}${channel(1)}${channel(2)}`
 }
 
-const ROUND_SIDES = 16
+/** As many sides as a round footprint has on the plan: the faces are then too close to a curve to be outlined one by one. */
+const ROUND_SIDES = 32
 
 /**
  * Builds solids in the item's own axes: x along its width from the left edge, y from its back
@@ -239,7 +240,8 @@ function bunkBed(build: Build, item: Item) {
 
 function cabinet(build: Build, item: Item) {
   const { width: w, depth: d, height: h } = item
-  const plinth = h > 600 ? Math.min(80, h / 10) : 0
+  // What hangs on a wall has no plinth to stand on.
+  const plinth = h > 600 && item.elevation === 0 ? Math.min(80, h / 10) : 0
   build.box(20, 0, w - 20, d - 30, 0, plinth, shade(item.color, 0.7))
   build.box(0, 0, w, d, plinth, h)
   // Doors: a hair proud of the body, with a gap between them.
@@ -272,10 +274,20 @@ function shelves(build: Build, item: Item) {
 
 function kitchenUnit(build: Build, item: Item) {
   const { width: w, depth: d, height: h } = item
-  const worktop = 40
-  build.box(0, 0, w, d - 50, 0, 100, shade(item.color, 0.6))
-  build.box(0, 0, w, d - 20, 100, h - worktop)
-  build.box(0, 0, w, d, h - worktop, h, shade(item.color, 0.78))
+  const worktop = Math.min(40, h / 4)
+  const plinth = Math.min(100, h / 4)
+  const dark = shade(item.color, 0.6)
+  const top = shade(item.color, 0.78)
+  if (item.shape.kind !== 'rect') {
+    // A corner unit: the same three layers, in the shape of the item.
+    build.outline(0, plinth, dark)
+    build.outline(plinth, h - worktop)
+    build.outline(h - worktop, h, top)
+    return
+  }
+  build.box(0, 0, w, d - 50, 0, plinth, dark)
+  build.box(0, 0, w, d - 20, plinth, h - worktop)
+  build.box(0, 0, w, d, h - worktop, h, top)
 }
 
 function plant(build: Build, item: Item) {
@@ -330,8 +342,14 @@ function toilet(build: Build, item: Item) {
 function washbasin(build: Build, item: Item) {
   const { width: w, depth: d, height: h } = item
   build.box(w * 0.3, 0, w * 0.7, d * 0.5, 0, h - 150, shade(item.color, 0.9))
-  build.box(0, 0, w, d, h - 150, h)
-  build.round(w / 2, d * 0.55, w * 0.35, d * 0.3, h - 5, h, '#cfe6fa')
+  // The bowl is a rim around the water, a little below its edge.
+  build.box(0, 0, w, d, h - 150, h - 20)
+  const rim = Math.min(60, Math.min(w, d) / 6)
+  build.box(0, 0, w, rim, h - 20, h)
+  build.box(0, d - rim, w, d, h - 20, h)
+  build.box(0, rim, rim, d - rim, h - 20, h)
+  build.box(w - rim, rim, w, d - rim, h - 20, h)
+  build.box(rim, rim, w - rim, d - rim, h - 20, h - 10, '#cfe6fa')
 }
 
 const MODELS: Readonly<
@@ -375,6 +393,7 @@ const MODELS: Readonly<
   kitchen_sink: kitchenUnit,
   kitchen_hob: kitchenUnit,
   kitchen_island: kitchenUnit,
+  kitchen_corner: kitchenUnit,
   cooker: kitchenUnit,
   dishwasher: kitchenUnit,
   washing_machine: kitchenUnit,
@@ -386,6 +405,10 @@ const MODELS: Readonly<
   washbasin,
 }
 
+/** Models that follow whatever shape the item has, and those that are round themselves. */
+const ANY_SHAPE = new Set<unknown>([table, kitchenUnit])
+const ROUND = new Set<unknown>([lamp, plant, officeChair])
+
 /**
  * The solids an item is shown as in 3D. A model is picked by the kind of the item; an item of
  * an unknown kind is a table when it has room under it, a chair when it has a seat height, and
@@ -396,7 +419,14 @@ export function itemSolids(item: Item): ItemSolid[] {
     MODELS[item.kind] ??
     (item.clearanceUnder ? table : item.seatHeight ? chair : undefined)
   const build = builder(item)
-  if (model) model(build, item)
+  // A model made of boxes would fill the whole box of an item that is round, an L or a U on
+  // the plan: such an item is shown as its own shape instead.
+  const fitsShape =
+    item.shape.kind === 'rect' ||
+    (model !== undefined && ANY_SHAPE.has(model)) ||
+    (model === sofa && item.shape.kind !== 'ellipse') ||
+    (ROUND.has(model) && item.shape.kind === 'ellipse')
+  if (model && fitsShape) model(build, item)
   // A model that came out empty (an item a few millimetres high) falls back to the plain shape.
   if (build.solids.length === 0) build.outline(0, item.height)
   return build.solids

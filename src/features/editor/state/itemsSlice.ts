@@ -110,7 +110,23 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         },
         pickGridSteps(viewport.scale).minor,
       )
-      const item = createItem({ ...template, ...(at ?? centre) })
+      const { standsOnThings, ...sizes } = template
+      const placed = createItem({ ...sizes, ...(at ?? centre) })
+      // A table lamp dropped on a table belongs on it, not under it.
+      const under = standsOnThings
+        ? get()
+            .plan.items.filter(
+              (other) =>
+                other.height > FLAT_ITEM_MAX_HEIGHT &&
+                footprintContainsPoint(other, placed),
+            )
+            .map((other) => other.elevation + other.height)
+            .filter((top) => top + placed.height <= get().plan.ceilingHeight)
+        : []
+      const item =
+        at && under.length > 0
+          ? { ...placed, elevation: Math.max(...under) }
+          : placed
       set((state) => ({
         // Dropped on the plan, the item goes where it was dropped, also onto other things.
         plan: at

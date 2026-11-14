@@ -145,3 +145,92 @@ describe('itemSolids', () => {
     }
   })
 })
+
+describe('itemSolids: cases from the review', () => {
+  const inside = (item: Item) => {
+    // Every corner of every solid lies on the item's own shape (a millimetre of slack).
+    const parts = footprintParts(item)
+    const isIn = (
+      point: { x: number; y: number },
+      part: Array<{ x: number; y: number }>,
+    ) => {
+      const signs = part.map((a, index) => {
+        const b = part[(index + 1) % part.length]
+        return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)
+      })
+      return (
+        signs.every((sign) => sign >= -1500) ||
+        signs.every((sign) => sign <= 1500)
+      )
+    }
+    return itemSolids(item).every((solid) =>
+      solid.footprint.every((point) => parts.some((part) => isIn(point, part))),
+    )
+  }
+
+  it('keeps to the shape of the item when its model is made for another shape', () => {
+    const l = {
+      kind: 'l' as const,
+      cutWidth: 700,
+      cutDepth: 400,
+      cutSide: 'right' as const,
+    }
+    const u = { kind: 'u' as const, armWidth: 300, seatDepth: 300 }
+    for (const kind of [
+      'wardrobe',
+      'bed',
+      'bookshelf',
+      'counter',
+      'chair',
+      'bathtub',
+      'kitchen_corner',
+    ])
+      for (const shape of [l, u, { kind: 'ellipse' as const }])
+        expect(
+          inside(make(kind, { shape, height: 900 })),
+          `${kind} ${shape.kind}`,
+        ).toBe(true)
+  })
+
+  it('puts the front of things at the front', () => {
+    // Unturned, the back is the low-y side: y from 1600 to 2400 for these items.
+    const ys = (solid: { footprint: Array<{ y: number }> }) =>
+      solid.footprint.map((p) => p.y)
+    const sofaBack = itemSolids(make('sofa', { height: 850 })).find(
+      (solid) => solid.to === 850 && Math.max(...ys(solid)) < 2000,
+    )
+    expect(sofaBack).toBeDefined()
+    const headboard = itemSolids(make('bed', { height: 450 })).find(
+      (solid) =>
+        solid.to === 450 &&
+        Math.max(...ys(solid)) - Math.min(...ys(solid)) < 100,
+    )
+    expect(
+      Math.max(...ys(headboard ?? { footprint: [{ y: 9999 }] })),
+    ).toBeLessThan(1700)
+    // A worktop overhangs the body at the front.
+    const [, body, worktop] = itemSolids(
+      make('kitchen_base_60', { height: 900 }),
+    )
+    expect(Math.max(...ys(worktop))).toBeGreaterThan(Math.max(...ys(body)))
+    expect(Math.min(...ys(worktop))).toBe(Math.min(...ys(body)))
+  })
+
+  it('hangs a wall unit without a plinth', () => {
+    const solids = itemSolids(
+      make('kitchen_wall_60', { height: 720, elevation: 1400 }),
+    )
+    expect(Math.min(...solids.map((solid) => solid.from))).toBe(1400)
+    expect(solids.filter((solid) => solid.to - solid.from < 100)).toEqual([])
+  })
+
+  it('never has two tops of different colours in one plane', () => {
+    const solids = itemSolids(
+      make('washbasin', { width: 600, depth: 450, height: 850 }),
+    )
+    const tops = solids
+      .filter((solid) => solid.to === 850)
+      .map((solid) => solid.color)
+    expect(new Set(tops).size).toBe(1)
+  })
+})
