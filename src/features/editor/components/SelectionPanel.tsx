@@ -2,7 +2,9 @@ import {
   Copy,
   FlipHorizontal2,
   FlipVertical2,
+  Merge,
   RotateCw,
+  SquareSplitHorizontal,
   Trash2,
 } from 'lucide-react'
 import {
@@ -10,6 +12,7 @@ import {
   isOutdoorKind,
   formatLength,
   inwardSwing,
+  mergeableNeighbours,
   openingHostLine,
   polygonArea,
   wallCentreLength,
@@ -139,8 +142,51 @@ function RoomProperties({ room }: { room: Room }) {
         onChange={(kind) => setRoomKind(room.id, kind)}
       />
       {isOutdoorKind(room.kind) && <RoomSides room={room} />}
+      <RoomNeighbours room={room} />
     </PanelFrame>
   )
+}
+
+/** Joining the room with a neighbour: the wall the two share is taken away. */
+function RoomNeighbours({ room }: { room: Room }) {
+  const plan = useEditor((state) => state.plan)
+  const mergeRooms = useEditor((state) => state.mergeRooms)
+  const highlightEdge = useEditor((state) => state.highlightEdge)
+  const neighbours = mergeableNeighbours(plan, room.id)
+  useEffect(() => () => highlightEdge(null), [highlightEdge])
+  if (neighbours.length === 0) return null
+  return (
+    <div className="flex flex-col gap-1">
+      {neighbours.map((neighbour) => {
+        const other = plan.rooms.find((entry) => entry.id === neighbour.roomId)
+        const edge = { roomId: room.id, pointId: neighbour.pointId }
+        return (
+          <Button
+            key={neighbour.roomId}
+            variant="ghost"
+            size="sm"
+            className="h-auto justify-start py-1.5 text-left whitespace-normal"
+            onPointerEnter={() => highlightEdge(edge)}
+            onPointerLeave={() => highlightEdge(null)}
+            onFocus={() => highlightEdge(edge)}
+            onBlur={() => highlightEdge(null)}
+            onClick={() => {
+              highlightEdge(null)
+              mergeRooms(room.id, neighbour.pointId, neighbour.roomId)
+            }}
+          >
+            <Merge />
+            {m.editor_room_merge({ name: roomLabel(other) })}
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** How a room is called in a sentence: by its name, or as a room without one. */
+function roomLabel(room: Room | undefined): string {
+  return room && room.name !== '' ? room.name : m.editor_room_unnamed()
 }
 
 /**
@@ -194,6 +240,12 @@ function RoomSides({ room }: { room: Room }) {
 function WallProperties({ wall }: { wall: Wall }) {
   const setWallLength = useEditor((state) => state.setWallLength)
   const setWallThickness = useEditor((state) => state.setWallThickness)
+  const splitRoomAtWall = useEditor((state) => state.splitRoomAtWall)
+  // This wall runs from one wall of a room to another: it can divide the room in two.
+  const canSplit = useEditor((state) => state.canSplitRoomAt(wall.id))
+  const newRoomName = useEditor((state) =>
+    m.editor_room_default_name({ number: state.roomsCreated + 1 }),
+  )
   return (
     <PanelFrame title={m.editor_wall_title()}>
       <LengthField
@@ -212,6 +264,17 @@ function WallProperties({ wall }: { wall: Wall }) {
         invalidText={m.editor_wall_thickness_invalid()}
         onCommit={(valueMm) => setWallThickness(wall.id, valueMm)}
       />
+      {canSplit && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="justify-start"
+          onClick={() => splitRoomAtWall(wall.id, newRoomName)}
+        >
+          <SquareSplitHorizontal />
+          {m.editor_wall_split_room()}
+        </Button>
+      )}
     </PanelFrame>
   )
 }

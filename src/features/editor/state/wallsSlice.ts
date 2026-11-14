@@ -3,6 +3,7 @@ import {
   reconcileOpenings,
   resizeWall,
   roundPoint,
+  splitRoomByWall,
   wallCentreLength,
 } from '#/domain'
 import {
@@ -26,7 +27,7 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
 
     setDraftWall: (draftWall) => set({ draftWall }),
 
-    addWall: (a, b) => {
+    addWall: (a, b, newRoomName) => {
       const wall = createWall({ a, b })
       if (wallCentreLength(wall) < MIN_WALL_LENGTH_MM) return null
       set((state) => ({
@@ -35,7 +36,28 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
         tool: 'select',
         draftWall: null,
       }))
+      // A wall from wall to wall makes two rooms of one. It is a step of its own: one undo
+      // leaves the wall as a partition in the room it crossed.
+      if (
+        newRoomName !== undefined &&
+        get().splitRoomAtWall(wall.id, newRoomName)
+      )
+        set({ notice: 'room-divided' })
       return wall.id
+    },
+
+    canSplitRoomAt: (wallId) =>
+      splitRoomByWall(get().plan, wallId, '') !== null,
+
+    splitRoomAtWall: (wallId, newRoomName) => {
+      const split = splitRoomByWall(get().plan, wallId, newRoomName)
+      if (!split) return false
+      set((state) => ({
+        plan: split.plan,
+        ...selected({ kind: 'room', id: split.newRoomId }),
+        roomsCreated: state.roomsCreated + 1,
+      }))
+      return true
     },
 
     moveWall: (wallId, delta) =>

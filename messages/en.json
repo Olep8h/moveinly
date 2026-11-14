@@ -22,8 +22,8 @@
   "editor_rooms_label": "Rooms",
   "editor_hint_empty": "Add a plan image to trace, or choose Room to draw your first room.",
   "editor_hint_rect": "Drag on the plan to draw a room. Enter adds a 4 × 3 m room.",
-  "editor_hint_selected": "Drag the room or its corners. Click a dimension to type an exact length.",
-  "editor_edit_length": "Wall {number}, {length}. Edit length",
+  "editor_hint_selected": "Drag the room, a wall of it or its corners. Click a dimension to type an exact length; with the focus on it, the arrow keys move that wall.",
+  "editor_edit_length": "Wall {number}, {length}. Enter to edit the length, arrow keys to move the wall",
   "editor_length_input_label": "Length in centimetres",
   "editor_tool_polygon": "Room by points",
   "editor_hint_polygon": "Click to place corners. Click the first corner or press Enter to finish.",
@@ -54,7 +54,7 @@
   "editor_calibrate_title": "Set scale",
   "editor_tool_wall": "Wall",
   "editor_delete_wall": "Delete wall",
-  "editor_hint_wall": "Drag on the plan to draw a wall or partition. Enter adds a 3 m wall.",
+  "editor_hint_wall": "Drag on the plan to draw a wall or partition; it joins the walls it reaches, and from wall to wall it divides the room. Enter adds a 3 m wall.",
   "editor_hint_wall_selected": "Drag the wall or its ends. Set the exact length and thickness in the panel.",
   "editor_wall_title": "Wall",
   "editor_field_length": "Length, cm",
@@ -304,5 +304,9 @@
   "view3d_failed": "The 3D view could not be opened. Check the connection and try again.",
   "view3d_back": "Back to the plan",
   "editor_opening_end_handle": "Edge {number} of the opening. Drag, or use the arrow keys, to change the width.",
-  "editor_notice_no_room_for_copy": "This wall has no room for a copy."
+  "editor_notice_no_room_for_copy": "This wall has no room for a copy.",
+  "editor_room_merge": "Join with {name}",
+  "editor_room_unnamed": "the room next door",
+  "editor_wall_split_room": "Divide the room here",
+  "editor_notice_room_divided": "The wall divided the room in two. Undo once to keep it as a partition in one room."
 }

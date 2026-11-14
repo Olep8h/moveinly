@@ -3,12 +3,21 @@ import { formatLength, parseLengthToMm } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { roomEdgeLabels } from '../canvas/roomView'
+import { pickGridSteps } from '../canvas/grid'
 import { useEditor } from '../state/EditorStoreProvider'
 import { MAX_EDGE_LENGTH_MM, MIN_EDGE_LENGTH_MM } from '../state/editorStore'
+
+const ARROWS: Record<string, [number, number] | undefined> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+}
 
 /**
  * Dimensions of the selected room as HTML controls over the canvas:
  * a button per wall that turns into an input for typing the exact length in centimetres.
+ * With the focus on a button, the arrow keys move that wall.
  */
 export function DimensionOverlay() {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -21,6 +30,7 @@ export function DimensionOverlay() {
   const wallThickness = useEditor((state) => state.plan.wallThickness)
   const viewport = useEditor((state) => state.viewport)
   const setRoomEdgeLength = useEditor((state) => state.setRoomEdgeLength)
+  const moveRoomEdge = useEditor((state) => state.moveRoomEdge)
   /** Which edge is being typed into, as "roomId/pointId". */
   const [editingKey, setEditingKey] = useState<string | null>(null)
   /** The edge whose input has just closed: its button gets the focus back. */
@@ -79,6 +89,23 @@ export function DimensionOverlay() {
                 title={name}
                 className="bg-card text-primary hover:bg-secondary focus-visible:ring-ring rounded-sm border px-1.5 py-0.5 text-xs leading-none font-medium whitespace-nowrap tabular-nums outline-none focus-visible:ring-2"
                 onClick={() => setEditingKey(key)}
+                onKeyDown={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.altKey) return
+                  const arrow = ARROWS[event.key]
+                  if (!arrow) return
+                  // The arrow that points across the wall moves it, and the walls of the
+                  // neighbouring rooms that face it; an arrow along the wall does nothing.
+                  const step =
+                    pickGridSteps(viewport.scale).minor *
+                    (event.shiftKey ? 10 : 1)
+                  moveRoomEdge(room.id, label.pointId, {
+                    x: arrow[0] * step,
+                    y: arrow[1] * step,
+                  })
+                  // Handled here: the editor-wide arrows must not also move the room.
+                  event.preventDefault()
+                  event.stopPropagation()
+                }}
               >
                 {text} cm
               </button>

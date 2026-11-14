@@ -2,8 +2,10 @@ import {
   Copy,
   FlipHorizontal2,
   FlipVertical2,
+  Merge,
   Palette,
   RotateCw,
+  SquareSplitHorizontal,
   Trash2,
 } from 'lucide-react'
 import {
@@ -17,6 +19,7 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from '#/components/ui/context-menu'
+import { mergeableNeighbours } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../canvas/focus'
 import { ITEM_COLORS } from '../items/palette'
@@ -51,6 +54,17 @@ export function SelectionMenu() {
     if (column) state.setStructureRotation(structureId, column.rotation + 90)
   }
   const deleteSelection = useEditor((state) => state.deleteSelection)
+  const plan = useEditor((state) => state.plan)
+  const mergeRooms = useEditor((state) => state.mergeRooms)
+  const splitRoomAtWall = useEditor((state) => state.splitRoomAtWall)
+  const canSplit = useEditor(
+    (state) =>
+      state.selection?.kind === 'wall' &&
+      state.canSplitRoomAt(state.selection.id),
+  )
+  const newRoomName = useEditor((state) =>
+    m.editor_room_default_name({ number: state.roomsCreated + 1 }),
+  )
 
   if (!selection || !kind) return null
   const { id } = selection
@@ -116,6 +130,40 @@ export function SelectionMenu() {
             <RotateCw />
             {m.editor_item_rotate_90()}
             <ContextMenuShortcut>Shift+E</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+        </>
+      )}
+      {kind === 'room' &&
+        mergeableNeighbours(plan, id).map((neighbour) => {
+          const other = plan.rooms.find(
+            (entry) => entry.id === neighbour.roomId,
+          )
+          return (
+            <ContextMenuItem
+              key={neighbour.roomId}
+              onSelect={() =>
+                mergeRooms(id, neighbour.pointId, neighbour.roomId)
+              }
+            >
+              <Merge />
+              {m.editor_room_merge({
+                name:
+                  other && other.name !== ''
+                    ? other.name
+                    : m.editor_room_unnamed(),
+              })}
+            </ContextMenuItem>
+          )
+        })}
+      {kind === 'room' && mergeableNeighbours(plan, id).length > 0 && (
+        <ContextMenuSeparator />
+      )}
+      {kind === 'wall' && canSplit && (
+        <>
+          <ContextMenuItem onSelect={() => splitRoomAtWall(id, newRoomName)}>
+            <SquareSplitHorizontal />
+            {m.editor_wall_split_room()}
           </ContextMenuItem>
           <ContextMenuSeparator />
         </>
