@@ -117,3 +117,26 @@ test('drags a wall and one of its ends', async ({ page }) => {
   await expect(panel.getByLabel('Length, cm')).toHaveValue('141.4')
   await expect(page.getByText('Drag the wall or its ends.')).toBeVisible()
 })
+
+test('a wall drawn nearly straight comes out straight', async ({ page }) => {
+  const editor = await openEditor(page)
+  // Zoom in twice: the grid gets finer than the wobble of the hand, so only lining up
+  // with the start of the wall can make it straight.
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await page.getByRole('button', { name: 'Wall', exact: true }).click()
+  await page.mouse.move(editor.originX - 150, editor.originY + 3)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 163, editor.originY + 6, { steps: 6 })
+  await page.mouse.up()
+
+  // Straight along X: its length is a whole number of grid steps, with no diagonal part.
+  const length = await page
+    .getByRole('region', { name: 'Wall' })
+    .getByLabel('Length, cm')
+    .inputValue()
+  expect(Number.isInteger(Number(length) / 5)).toBe(true)
+  await expect(page.getByTestId('wall-length-button')).toHaveText(
+    `${length} cm`,
+  )
+})

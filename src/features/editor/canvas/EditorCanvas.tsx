@@ -269,10 +269,16 @@ export default function EditorCanvas() {
   }
 
   /** Snaps a plan point to other rooms' corners or the grid; with snapping off it is only rounded. */
-  const snap = (point: Point, snapOff: boolean): Point => {
+  const snap = (
+    point: Point,
+    snapOff: boolean,
+    /** Points of what is being drawn: lining up with them keeps its walls square. */
+    ownPoints: ReadonlyArray<Point> = [],
+  ): Point => {
     const { plan: currentPlan, viewport: currentViewport } = store.getState()
     const offset = snapInPlan(currentPlan, currentViewport, [point], {
       disabled: snapOff,
+      ownPoints,
     })
     return vec.roundPoint(vec.add(point, offset))
   }
@@ -294,7 +300,12 @@ export default function EditorCanvas() {
       return { point: first, closes: true }
     }
     return {
-      point: snap(pxToMm(canvasPoint, state.viewport), snapOff),
+      // A new corner lines up with the corners already placed: tracing a plan gives square rooms.
+      point: snap(
+        pxToMm(canvasPoint, state.viewport),
+        snapOff,
+        state.draftPolygon?.points,
+      ),
       closes: false,
     }
   }
@@ -465,7 +476,8 @@ export default function EditorCanvas() {
         }
         state.setDraftWall({
           a: gesture.start,
-          b: snap(planPoint, event.altKey),
+          // The end lines up with the start: a wall drawn nearly straight is straight.
+          b: snap(planPoint, event.altKey, [gesture.start]),
         })
         break
       case 'move': {
@@ -541,7 +553,9 @@ export default function EditorCanvas() {
       }
     } else if (gesture.kind === 'drawWall') {
       if (!state.draftWall) return
-      const end = snap(pxToMm(canvasPoint, state.viewport), event.altKey)
+      const end = snap(pxToMm(canvasPoint, state.viewport), event.altKey, [
+        gesture.start,
+      ])
       // Too short to be a wall (for example a plain click): drop the draft, keep the tool.
       if (state.addWall(gesture.start, end) === null) state.setDraftWall(null)
     } else if (gesture.kind === 'place') {
