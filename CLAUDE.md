@@ -83,6 +83,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   `src/router.tsx` (rewrite) and `src/server.ts` (middleware) handle localization. Every new message key must exist in both files (a unit test checks it).
 - The app is built for the Workers runtime with `@cloudflare/vite-plugin` (`wrangler.jsonc`; the entry is `src/server.ts`). `pnpm dev` and `pnpm start` run it in the same runtime locally (workerd),
   so server code must not rely on Node-only APIs beyond what `nodejs_compat` gives.
+- The home page (`/` and `/cs`) is prerendered at build time (`prerender` and `pages` in `vite.config.ts`) and served as a file, without running the Worker.
+  A page goes on that list only if it shows the same thing to everyone (nothing from the session or the browser database in its first HTML); each language is its own entry.
 - Scaffolded with `@tanstack/cli` (`.cta.json` records the add-ons). Pinned for now: TypeScript 6, ESLint 9, Paraglide 2.x, as shipped by the CLI.
 
 ## Domain rules
