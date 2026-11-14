@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand/vanilla'
 import type {
   EdgeBoundary,
   Item,
+  Product,
   ItemShape,
   Opening,
   OpeningHost,
@@ -410,6 +411,29 @@ export interface StructuresSlice {
   deleteStructure: (structureId: string) => void
 }
 
+/** What a product is made from: everything a product has but its id. `undefined` clears a field. */
+export type ProductInput = { name: string } & {
+  [Key in Exclude<keyof Product, 'id' | 'name'>]?: Product[Key] | undefined
+}
+
+/** Real products: what the things on the plan are going to be, and what they cost. */
+export interface ProductsSlice {
+  /**
+   * Adds a product, linked to an item when one is given. Returns its id, or null when it is
+   * not something the plan can hold (no name, not a web address, a price without a currency).
+   */
+  addProduct: (input: ProductInput, itemId?: string) => string | null
+  /** Changes fields of a product; a field given as `undefined` is cleared. False when the result would not be a sound product. */
+  updateProduct: (productId: string, changes: Partial<ProductInput>) => boolean
+  setProductBought: (productId: string, bought: boolean) => void
+  /** Removes a product; the items that were it stay on the plan. */
+  deleteProduct: (productId: string) => void
+  /** Says which product an item is (null: none). False for an item or a product that is not there. */
+  setItemProduct: (itemId: string, productId: string | null) => boolean
+  /** Gives an item the size its product states. False when there is none, or it does not fit under the ceiling. */
+  applyProductSize: (itemId: string) => boolean
+}
+
 export type EditorState = HistorySlice &
   ViewSlice &
   ToolsSlice &
@@ -418,6 +442,7 @@ export type EditorState = HistorySlice &
   StructuresSlice &
   OpeningsSlice &
   ItemsSlice &
+  ProductsSlice &
   UnderlaySlice
 
 /** What every slice gets to read and change the whole editor state. */

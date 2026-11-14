@@ -1,0 +1,144 @@
+import { MAX_PRODUCTS, createProduct, productSchema } from '#/domain'
+import type { PlanDocument, Product } from '#/domain'
+import type { GetState, ProductInput, ProductsSlice, SetState } from './types'
+
+/** A product as the plan may hold it, or null: names are trimmed, fields given as undefined are left out. */
+function soundProduct(product: Record<string, unknown>): Product | null {
+  const cleaned = Object.fromEntries(
+    Object.entries(product)
+      .map(([key, value]) => [
+        key,
+        typeof value === 'string' ? value.trim() : value,
+      ])
+      .filter(
+        ([key, value]) =>
+          value !== undefined && (value !== '' || key === 'name'),
+      ),
+  )
+  const result = productSchema.safeParse(cleaned)
+  return result.success ? result.data : null
+}
+
+/** Returns a plan with one item's product set or removed; the same plan when nothing changes. */
+function withItemProduct(
+  plan: PlanDocument,
+  itemId: string,
+  productId: string | null,
+): PlanDocument {
+  return {
+    ...plan,
+    items: plan.items.map((item) => {
+      if (item.id !== itemId) return item
+      const { productId: _linked, ...rest } = item
+      return productId === null ? rest : { ...rest, productId }
+    }),
+  }
+}
+
+/** Real products: what the things on the plan are going to be, and what they cost. */
+export function createProductsSlice(
+  set: SetState,
+  get: GetState,
+): ProductsSlice {
+  const replaceProduct = (id: string, next: Product) =>
+    set((state) => ({
+      plan: {
+        ...state.plan,
+        products: state.plan.products.map((product) =>
+          product.id === id ? next : product,
+        ),
+      },
+    }))
+
+  return {
+    addProduct: (input: ProductInput, itemId) => {
+      const { plan } = get()
+      if (plan.products.length >= MAX_PRODUCTS) return null
+      if (
+        itemId !== undefined &&
+        !plan.items.some((item) => item.id === itemId)
+      )
+        return null
+      const product = soundProduct(createProduct(input))
+      if (!product) return null
+      const withProduct = { ...plan, products: [...plan.products, product] }
+      set({
+        plan:
+          itemId === undefined
+            ? withProduct
+            : withItemProduct(withProduct, itemId, product.id),
+      })
+      return product.id
+    },
+
+    updateProduct: (productId, changes) => {
+      const product = get().plan.products.find(
+        (entry) => entry.id === productId,
+      )
+      if (!product) return false
+      const next = soundProduct({ ...product, ...changes, id: product.id })
+      if (!next) return false
+      replaceProduct(productId, next)
+      return true
+    },
+
+    setProductBought: (productId, bought) => {
+      const product = get().plan.products.find(
+        (entry) => entry.id === productId,
+      )
+      if (!product || Boolean(product.bought) === bought) return
+      const { bought: _was, ...rest } = product
+      replaceProduct(productId, bought ? { ...rest, bought: true } : rest)
+    },
+
+    deleteProduct: (productId) =>
+      set((state) => {
+        if (!state.plan.products.some((entry) => entry.id === productId))
+          return state
+        return {
+          plan: {
+            ...state.plan,
+            products: state.plan.products.filter(
+              (entry) => entry.id !== productId,
+            ),
+            items: state.plan.items.map((item) => {
+              if (item.productId !== productId) return item
+              const { productId: _gone, ...rest } = item
+              return rest
+            }),
+          },
+        }
+      }),
+
+    setItemProduct: (itemId, productId) => {
+      const { plan } = get()
+      const item = plan.items.find((entry) => entry.id === itemId)
+      if (!item) return false
+      if (
+        productId !== null &&
+        !plan.products.some((entry) => entry.id === productId)
+      )
+        return false
+      if ((item.productId ?? null) !== productId)
+        set({ plan: withItemProduct(plan, itemId, productId) })
+      return true
+    },
+
+    applyProductSize: (itemId) => {
+      const { plan, setItemSize } = get()
+      const item = plan.items.find((entry) => entry.id === itemId)
+      const product = plan.products.find(
+        (entry) => entry.id === item?.productId,
+      )
+      if (!item || !product) return false
+      const { width, depth, height } = product
+      if (width === undefined && depth === undefined && height === undefined)
+        return false
+      return setItemSize(itemId, {
+        ...(width === undefined ? {} : { width }),
+        ...(depth === undefined ? {} : { depth }),
+        ...(height === undefined ? {} : { height }),
+      })
+    },
+  }
+}

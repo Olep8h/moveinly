@@ -10,6 +10,7 @@ import { createHistory } from './history'
 import { createHistorySlice } from './historySlice'
 import { createItemsSlice } from './itemsSlice'
 import { createOpeningsSlice } from './openingsSlice'
+import { createProductsSlice } from './productsSlice'
 import { differOnlyInUnderlay, keptSelection, sameIds } from './planEdits'
 import { createRoomsSlice } from './roomsSlice'
 import { createStructuresSlice } from './structuresSlice'
@@ -47,6 +48,7 @@ export type {
   EditorState,
   ItemTemplate,
   Notice,
+  ProductInput,
   Selection,
   Tool,
 } from './types'
@@ -106,6 +108,7 @@ export function createEditorStore(
       ...createStructuresSlice(set, get),
       ...createOpeningsSlice(set, get),
       ...createItemsSlice(set, get),
+      ...createProductsSlice(set, get),
       ...createUnderlaySlice(set, get, images),
     }
   })
