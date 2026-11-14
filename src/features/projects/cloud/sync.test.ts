@@ -1,0 +1,601 @@
+import 'fake-indexeddb/auto'
+import { PGlite } from '@electric-sql/pglite'
+import { drizzle } from 'drizzle-orm/pglite'
+import { migrate } from 'drizzle-orm/pglite/migrator'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createEmptyPlan, createRectRoom } from '#/domain'
+import {
+  MAX_PROJECTS_PER_OWNER,
+  getProject,
+  listProjects,
+  putProject,
+  removeProject,
+} from '#/server/projects/store'
+import { createProjectDatabase } from '../database'
+import { createDexieRepository } from '../dexieRepository'
+import { createDexieSyncStateStore } from './dexieSyncStateStore'
+import { createProjectSync } from './sync'
+import type { PlanDocument } from '#/domain'
+import type { ProjectsDb } from '#/server/projects/store'
+import type { RemoteProjects } from './sync'
+
+let databases = 0
+let server: ProjectsDb
+let isOnline: boolean
+/** Set to make the next answer of `put` get lost on its way back, after the server has acted. */
+let loseNextAnswer: boolean
+
+/** The account of one user, served by the real store; `isOnline` false makes every call fail like a dead network. */
+function remoteFor(owner: string): RemoteProjects {
+  const reach = <T>(call: () => Promise<T>) =>
+    isOnline ? call() : Promise.reject(new Error('offline'))
+  return {
+    list: () => reach(() => listProjects(server, owner)),
+    get: (id) => reach(() => getProject(server, owner, id)),
+    put: (input) =>
+      reach(async () => {
+        const result = await putProject(server, owner, input)
+        if (loseNextAnswer) {
+          loseNextAnswer = false
+          throw new Error('answer lost')
+        }
+        return result
+      }),
+    remove: (id, baseRevision) =>
+      reach(() => removeProject(server, owner, id, baseRevision)),
+  }
+}
+
+/** A browser: its own local database. `signIn` gives the sync of an account over that same database. */
+function browser() {
+  const database = createProjectDatabase(`sync-${++databases}`)
+  const local = createDexieRepository(database)
+  const open = new Set<string>()
+  const unsaved = new Set<string>()
+  const signIn = (owner: string) =>
+    createProjectSync({
+      ownerId: owner,
+      local,
+      remote: remoteFor(owner),
+      // The real store, in (fake) IndexedDB beside the projects.
+      states: createDexieSyncStateStore(database),
+      copyName: (name) => `${name} (copy)`,
+      isOpen: (id) => open.has(id),
+      hasUnsavedWork: (id) => unsaved.has(id),
+    })
+  return { database, local, open, unsaved, signIn, sync: signIn('ann') }
+}
+
+const withRoom = (width: number): PlanDocument => ({
+  ...createEmptyPlan(),
+  rooms: [createRectRoom({ x: 0, y: 0, width, depth: 3000 })],
+})
+/** The width of the room of a plan made with `withRoom`: two such plans differ in their ids. */
+const widthOf = (plan: PlanDocument | null | undefined) =>
+  plan?.rooms.at(0)?.points.at(1)?.x
+const names = async (repository: {
+  list: () => Promise<Array<{ name: string }>>
+}) => (await repository.list()).map((project) => project.name).sort()
+/** What the account holds: name and room width of every live project. */
+const onServer = async (owner = 'ann') => {
+  const live = (await listProjects(server, owner)).filter((p) => !p.isDeleted)
+  const full = await Promise.all(
+    live.map((p) => getProject(server, owner, p.id)),
+  )
+  return full
+    .map((project) => `${project?.name}:${widthOf(project?.plan)}`)
+    .sort()
+}
+
+beforeEach(async () => {
+  const database = drizzle(new PGlite())
+  await migrate(database, { migrationsFolder: './drizzle' })
+  server = database
+  isOnline = true
+  loseNextAnswer = false
+})
+
+describe('project sync', () => {
+  it('sends a new project to the account, and another device gets it', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    expect(await laptop.sync.statusOf(flat.id)).toBe('local')
+    expect(await laptop.sync.push(flat.id)).toBe('synced')
+    expect(await laptop.sync.statusOf(flat.id)).toBe('synced')
+
+    expect(await tablet.sync.pull()).toBe('done')
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(4000)
+    expect(await tablet.sync.statusOf(flat.id)).toBe('synced')
+    // Nothing changed: nothing is sent again.
+    expect(await tablet.sync.push(flat.id)).toBe('synced')
+    expect((await listProjects(server, 'ann'))[0].revision).toBe(1)
+  })
+
+  it('carries an edit and a rename from one device to the other', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.push(flat.id)
+    await tablet.sync.pull()
+
+    await tablet.local.save({ ...flat, plan: withRoom(5000) })
+    expect(await tablet.sync.statusOf(flat.id)).toBe('pending')
+    await tablet.sync.pull()
+    await laptop.sync.pull()
+    expect(widthOf((await laptop.local.get(flat.id))?.plan)).toBe(5000)
+    await laptop.local.rename(flat.id, 'Home')
+    expect(await laptop.sync.statusOf(flat.id)).toBe('pending')
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    expect(await names(tablet.local)).toEqual(['Home'])
+  })
+
+  it('marks a conflict when both devices changed the project, and loses nothing either way', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.push(flat.id)
+    await tablet.sync.pull()
+
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    await tablet.local.save({ ...flat, plan: withRoom(6000) })
+    expect(await laptop.sync.push(flat.id)).toBe('synced')
+    expect(await tablet.sync.push(flat.id)).toBe('conflict')
+    expect(await tablet.sync.statusOf(flat.id)).toBe('conflict')
+    // Nothing was overwritten on either side, and nothing more is sent until the user decides.
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(6000)
+    expect(await tablet.sync.pull()).toBe('done')
+    expect(await onServer()).toEqual(['Flat:5000'])
+
+    expect(await tablet.sync.resolve(flat.id, 'keep-mine-as-copy')).toBe(true)
+    expect(await names(tablet.local)).toEqual(['Flat', 'Flat (copy)'])
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(5000)
+    await tablet.sync.pull()
+    expect(await onServer()).toEqual(['Flat (copy):6000', 'Flat:5000'])
+  })
+
+  it("takes the server's version as it is now, when the user says so", async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.push(flat.id)
+    await tablet.sync.pull()
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    await tablet.local.save({ ...flat, plan: withRoom(6000) })
+    await laptop.sync.push(flat.id)
+    // Found out while bringing in changes, not while sending.
+    await tablet.sync.pull()
+    expect(await tablet.sync.conflictOf(flat.id)).toEqual({ kind: 'changed' })
+    // The laptop goes on working while the tablet's question waits.
+    await laptop.local.save({ ...flat, plan: withRoom(5500) })
+    await laptop.sync.push(flat.id)
+    expect(await tablet.sync.resolve(flat.id, 'take-theirs')).toBe(true)
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(5500)
+    expect(await tablet.sync.statusOf(flat.id)).toBe('synced')
+    expect(await names(tablet.local)).toEqual(['Flat'])
+    expect(await tablet.sync.resolve(flat.id, 'take-theirs')).toBe(false)
+  })
+
+  it('removes a project deleted on another device, unless it was changed here', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    const house = await laptop.local.create({
+      name: 'House',
+      plan: withRoom(7000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+
+    await tablet.local.save({ ...house, plan: withRoom(8000) })
+    await laptop.sync.remove(flat.id)
+    await laptop.sync.remove(house.id)
+    await tablet.sync.pull()
+    expect(await tablet.local.get(flat.id)).toBeNull()
+    // The changed one is not thrown away without asking.
+    expect(await tablet.sync.conflictOf(house.id)).toEqual({ kind: 'deleted' })
+    expect(await tablet.sync.resolve(house.id, 'keep-mine-as-copy')).toBe(true)
+    expect(await names(tablet.local)).toEqual(['House (copy)'])
+    await tablet.sync.pull()
+    expect(await onServer()).toEqual(['House (copy):8000'])
+  })
+
+  it('does not delete on the server what another device has changed since', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    await tablet.local.save({ ...flat, plan: withRoom(6000) })
+    await tablet.sync.pull()
+    // The laptop still has the first revision, and deletes.
+    await laptop.sync.remove(flat.id)
+    expect(await onServer()).toEqual(['Flat:6000'])
+    await tablet.sync.pull()
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(6000)
+    // The laptop gets the newer version back with its next sync.
+    await laptop.sync.pull()
+    expect(widthOf((await laptop.local.get(flat.id))?.plan)).toBe(6000)
+  })
+
+  it('waits for the network: changes and deletions made offline arrive later', async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    const house = await laptop.local.create({
+      name: 'House',
+      plan: withRoom(7000),
+    })
+    await laptop.sync.pull()
+
+    isOnline = false
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    expect(await laptop.sync.push(flat.id)).toBe('offline')
+    expect(await laptop.sync.pull()).toBe('offline')
+    await laptop.sync.remove(house.id)
+    expect(await laptop.sync.statusOf(flat.id)).toBe('pending')
+    isOnline = true
+    expect(await onServer()).toEqual(['Flat:4000', 'House:7000'])
+
+    expect(await laptop.sync.pull()).toBe('done')
+    expect(await onServer()).toEqual(['Flat:5000'])
+    // The deleted project did not come back from the server.
+    expect(await names(laptop.local)).toEqual(['Flat'])
+  })
+
+  it('does not take its own write for a conflict when the answer was lost', async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    loseNextAnswer = true
+    expect(await laptop.sync.push(flat.id)).toBe('offline')
+    expect(await onServer()).toEqual(['Flat:4000'])
+    expect(await laptop.sync.push(flat.id)).toBe('synced')
+    // And the same when it is found out while bringing in changes.
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    loseNextAnswer = true
+    await laptop.sync.push(flat.id)
+    expect(await laptop.sync.pull()).toBe('done')
+    expect(await laptop.sync.statusOf(flat.id)).toBe('synced')
+    expect((await listProjects(server, 'ann'))[0].revision).toBe(2)
+  })
+
+  it('moves the projects made before signing in into the account, up to its limit', async () => {
+    const laptop = browser()
+    for (let index = 0; index < 3; index++)
+      await laptop.local.create({ name: `Flat ${index}`, plan: withRoom(4000) })
+    expect(await laptop.sync.pull()).toBe('done')
+    expect(await onServer()).toHaveLength(3)
+
+    // The account is nearly full from elsewhere: one more fits, the next does not.
+    for (let index = 3; index < MAX_PROJECTS_PER_OWNER - 1; index++)
+      await putProject(server, 'ann', {
+        id: `1b7e1c1e-6d0b-4d0f-9d38-${String(index).padStart(12, '0')}`,
+        name: `Elsewhere ${index}`,
+        plan: createEmptyPlan(),
+        baseRevision: null,
+      })
+    const fits = await laptop.local.create({
+      name: 'Fits',
+      plan: withRoom(4000),
+    })
+    const tooMany = await laptop.local.create({
+      name: 'Too many',
+      plan: withRoom(4000),
+    })
+    expect(await laptop.sync.push(fits.id)).toBe('synced')
+    expect(await laptop.sync.push(tooMany.id)).toBe('problem')
+    expect(await laptop.sync.statusOf(tooMany.id)).toBe('problem')
+    // It stays in the browser, unharmed, and goes up once there is room.
+    expect((await laptop.local.get(tooMany.id))?.name).toBe('Too many')
+    await laptop.sync.remove(fits.id)
+    expect(await laptop.sync.push(tooMany.id)).toBe('synced')
+  })
+
+  it('does not let one project that cannot be sent hold up the others', async () => {
+    const laptop = browser()
+    await laptop.local.create({ name: 'Good', plan: withRoom(4000) })
+    const bad = withRoom(5000)
+    // A character the database cannot keep; the browser has no objection to it.
+    await laptop.local.create({
+      name: 'Bad',
+      plan: { ...bad, rooms: [{ ...bad.rooms[0], name: 'a\u0000b' }] },
+    })
+    expect(await laptop.sync.pull()).toBe('done')
+    expect(await onServer()).toEqual(['Good:4000'])
+  })
+})
+
+describe('project sync: what must never happen', () => {
+  it("keeps one account's projects out of another account signed in on the same browser", async () => {
+    const shared = browser()
+    const ann = shared.signIn('ann')
+    const synced = await shared.local.create({
+      name: "Ann's flat",
+      plan: withRoom(4000),
+    })
+    await ann.pull()
+    await shared.local.create({ name: "Ann's draft", plan: withRoom(5000) })
+    await putProject(server, 'bob', {
+      id: '2b7e1c1e-6d0b-4d0f-9d38-000000000001',
+      name: "Bob's flat",
+      plan: withRoom(9000),
+      baseRevision: null,
+    })
+
+    const bob = shared.signIn('bob')
+    expect(await bob.holdsOtherAccount()).toBe(true)
+    expect(await bob.pull()).toBe('other-account')
+    expect(await bob.pushAll()).toBe('other-account')
+    expect(await bob.push(synced.id)).toBe('other-account')
+    // Nothing of Ann's went to Bob, nothing of Bob's came in, nothing of Ann's was deleted.
+    expect(await onServer('bob')).toEqual(["Bob's flat:9000"])
+    expect(await names(shared.local)).toEqual(["Ann's draft", "Ann's flat"])
+
+    // Only once the user has said the projects here are theirs to keep do they go to the new account.
+    await bob.detach()
+    expect(await bob.pull()).toBe('done')
+    expect(await onServer('bob')).toEqual([
+      "Ann's draft:5000",
+      "Bob's flat:9000",
+    ])
+    // The one that is in Ann's account cannot be had under the same id: Bob keeps it as a copy.
+    expect(await bob.conflictOf(synced.id)).toEqual({ kind: 'deleted' })
+    expect(await bob.resolve(synced.id, 'keep-mine-as-copy')).toBe(true)
+    await bob.pull()
+    expect(await onServer('bob')).toHaveLength(3)
+    expect(await onServer('ann')).toEqual(["Ann's flat:4000"])
+  })
+
+  it('does not replace a project underneath an open editor', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    tablet.open.add(flat.id)
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    await laptop.sync.pull()
+
+    await tablet.sync.pull()
+    // Left alone: the editor still shows, and will save, what it has.
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(4000)
+    // Its next save meets the newer revision: a conflict, not an overwrite.
+    await tablet.local.save({ ...flat, plan: withRoom(4100) })
+    expect(await tablet.sync.push(flat.id)).toBe('conflict')
+    expect(await onServer()).toEqual(['Flat:5000'])
+  })
+
+  it('treats work put aside when a page was left as a change of its own', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    tablet.unsaved.add(flat.id)
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    expect(await tablet.sync.conflictOf(flat.id)).toEqual({ kind: 'changed' })
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(4000)
+  })
+
+  it('does not write over a save that lands while the server was being asked', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    await laptop.sync.pull()
+
+    // The tablet's editor saves in the very moment the newer version is being fetched.
+    const slow = createProjectSync({
+      ownerId: 'ann',
+      local: tablet.local,
+      states: createDexieSyncStateStore(tablet.database),
+      copyName: (name) => `${name} (copy)`,
+      remote: {
+        ...remoteFor('ann'),
+        get: async (id) => {
+          const theirs = await getProject(server, 'ann', id)
+          await tablet.local.save({ ...flat, plan: withRoom(7777) })
+          return theirs
+        },
+      },
+    })
+    await slow.pull()
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(7777)
+    expect(await slow.statusOf(flat.id)).not.toBe('synced')
+    // Sent next, it is a conflict: both sides are still whole.
+    expect(await slow.push(flat.id)).toBe('conflict')
+    expect(await onServer()).toEqual(['Flat:5000'])
+  })
+
+  it('runs one thing at a time: two pushes of a new project are not a conflict', async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    expect(
+      await Promise.all([laptop.sync.push(flat.id), laptop.sync.push(flat.id)]),
+    ).toEqual(['synced', 'synced'])
+    await Promise.all([laptop.sync.pull(), laptop.sync.pull()])
+    expect(await laptop.sync.statusOf(flat.id)).toBe('synced')
+  })
+
+  it('tells the server of a deletion made while the project was on its way there', async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    const sync = createProjectSync({
+      ownerId: 'ann',
+      local: laptop.local,
+      states: createDexieSyncStateStore(laptop.database),
+      copyName: (name) => `${name} (copy)`,
+      remote: {
+        ...remoteFor('ann'),
+        put: async (input) => {
+          const result = await putProject(server, 'ann', input)
+          // The user deletes the project before the answer is back.
+          await laptop.local.remove(flat.id)
+          return result
+        },
+      },
+    })
+    await sync.push(flat.id)
+    await sync.pull()
+    expect(await onServer()).toEqual([])
+    expect(await names(laptop.local)).toEqual([])
+  })
+
+  it('keeps going past a project of the account that this version of the app cannot read', async () => {
+    const laptop = browser()
+    await laptop.local.create({ name: 'Mine', plan: withRoom(4000) })
+    const sync = createProjectSync({
+      ownerId: 'ann',
+      local: laptop.local,
+      states: createDexieSyncStateStore(laptop.database),
+      copyName: (name) => `${name} (copy)`,
+      remote: {
+        ...remoteFor('ann'),
+        list: async () => [
+          {
+            id: '3b7e1c1e-6d0b-4d0f-9d38-000000000001',
+            name: 'From the future',
+            revision: 4,
+            updatedAt: 1,
+            isDeleted: false,
+          },
+          ...(await listProjects(server, 'ann')),
+        ],
+        get: async (id) =>
+          id.startsWith('3b7e')
+            ? {
+                id,
+                name: 'From the future',
+                revision: 4,
+                createdAt: 1,
+                updatedAt: 1,
+                plan: {
+                  ...createEmptyPlan(),
+                  schemaVersion: 99,
+                } as unknown as PlanDocument,
+              }
+            : getProject(server, 'ann', id),
+      },
+    })
+    expect(await sync.pull()).toBe('done')
+    expect(await onServer()).toEqual(['Mine:4000'])
+    expect(await sync.statusOf('3b7e1c1e-6d0b-4d0f-9d38-000000000001')).toBe(
+      'problem',
+    )
+    expect(await names(laptop.local)).toEqual(['Mine'])
+  })
+
+  it('keeps the plan image with the copy when a conflict is settled by keeping a copy', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const plan: PlanDocument = {
+      ...withRoom(4000),
+      underlay: {
+        imageId: 'image-1',
+        x: 0,
+        y: 0,
+        mmPerPixel: 10,
+        opacity: 0.5,
+        locked: true,
+      },
+    }
+    await tablet.database.images.add({
+      id: 'image-1',
+      name: 'plan.png',
+      width: 10,
+      height: 10,
+      data: new ArrayBuffer(4),
+      type: 'image/png',
+    })
+    const flat = await tablet.local.create({ name: 'Flat', plan })
+    await tablet.sync.pull()
+    await laptop.sync.pull()
+    // The image stays in the browser it was added in: it is not part of what is sent.
+    expect((await laptop.local.get(flat.id))?.plan?.underlay).toBeUndefined()
+    expect((await tablet.local.get(flat.id))?.plan?.underlay?.imageId).toBe(
+      'image-1',
+    )
+
+    await tablet.local.save({
+      ...flat,
+      plan: { ...plan, rooms: withRoom(6000).rooms },
+    })
+    await laptop.sync.remove(flat.id)
+    await tablet.sync.pull()
+    expect(await tablet.sync.resolve(flat.id, 'keep-mine-as-copy')).toBe(true)
+    const [copy] = await tablet.local.list()
+    expect(copy.name).toBe('Flat (copy)')
+    // The copy has an image of its own, which outlives the original.
+    const imageId = copy.plan?.underlay?.imageId
+    expect(imageId).toBeDefined()
+    expect(imageId).not.toBe('image-1')
+    expect(await tablet.database.images.get(imageId ?? '')).toBeDefined()
+  })
+
+  it('refuses to settle a conflict by a copy when there is nothing readable to copy', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    await laptop.sync.pull()
+    // The tablet's copy was written by a newer version of the app, and changed.
+    await tablet.database.projects.update(flat.id, {
+      plan: { schemaVersion: 99 },
+      updatedAt: Date.now() + 5000,
+    })
+    await tablet.sync.pull()
+    expect(await tablet.sync.conflictOf(flat.id)).toEqual({ kind: 'changed' })
+    expect(await tablet.sync.resolve(flat.id, 'keep-mine-as-copy')).toBe(false)
+    expect((await tablet.database.projects.get(flat.id))?.plan).toEqual({
+      schemaVersion: 99,
+    })
+  })
+})

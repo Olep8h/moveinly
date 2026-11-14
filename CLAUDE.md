@@ -9,7 +9,7 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 ## Status
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
-Still open in Phase 0: Vercel deploy. The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
+Still open in Phase 0: the first deploy (Cloudflare Workers, waiting for the owner's login). The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
 Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 4), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
 Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. 
 Phase 1, M4 (walls, openings, items) is done: free walls and partitions; doors and windows placed in walls; furniture from a small preset list, with rotation, snapping and an overlap warning. 
@@ -22,7 +22,7 @@ Phase 1 is complete in code.
 The 3D view (Phase 4, the simple viewer) is done: the editor switches between the plan and a model of it that can be turned and zoomed; nothing is edited in 3D.
 The second round of manual review (`docs/reviews/2026-11-14-manual-testing.md`, 13 items) is done: opening handles and copies, labels over furniture, shared walls that move together, a wall that divides a room,
 schema version 4 (passages, sliding doors, stacking), kitchen units and a larger catalogue, furniture models in 3D.
-Next, with the owner: **the Vercel deploy, then Phase 2** (plan in `docs/superpowers/specs/`).
+Phase 2 (accounts and cloud) has started: decisions in `docs/PLAN.md`, the plan in `docs/plans/2026-11-14-phase-2-preparation.md`.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
@@ -53,7 +53,7 @@ Decided:
 - Editor state: Zustand (with undo/redo history)
 - Phase 1 persistence: IndexedDB in the browser, behind a `ProjectRepository` interface so a server implementation can replace it in Phase 2
 - ESLint + Prettier
-- Hosting: Vercel (may change later, avoid Vercel-only APIs)
+- Hosting: Cloudflare Workers (free plan: 10 ms of CPU per request, so anything heavy on the server needs a second thought). Decided 2026-11-14; Vercel was dropped
 - Units: metric only in Phase 1
 - Locales: `en` (default), `cs`
 - UI: Tailwind CSS v4 + shadcn/ui
@@ -81,7 +81,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - i18n: messages in `messages/{en,cs}.json`, compiled by the Paraglide Vite plugin into `src/paraglide` (git-ignored).
   Locale comes from the URL: `en` has no prefix, `cs` lives under `/cs`. Routes are declared without a prefix;
   `src/router.tsx` (rewrite) and `src/server.ts` (middleware) handle localization. Every new message key must exist in both files (a unit test checks it).
-- Deployment goes through Nitro (`nitro/vite`), so the build is not tied to Vercel.
+- The app is built for the Workers runtime with `@cloudflare/vite-plugin` (`wrangler.jsonc`; the entry is `src/server.ts`). `pnpm dev` and `pnpm start` run it in the same runtime locally (workerd),
+  so server code must not rely on Node-only APIs beyond what `nodejs_compat` gives.
 - Scaffolded with `@tanstack/cli` (`.cta.json` records the add-ons). Pinned for now: TypeScript 6, ESLint 9, Paraglide 2.x, as shipped by the CLI.
 
 ## Domain rules
@@ -142,6 +143,11 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Saving rules: `repository.save` is one write and refuses a plan that fails `parsePlan`; `createAutosave` retries a failed save; on leaving the page the unsaved state
   also goes to `localStorage` (`pendingSave.ts`) because an IndexedDB write may not finish; image files are never deleted on the spot (`sweepImages` removes unreferenced ones later).
   A plan from storage or from a file goes through `repairPlan` (`src/domain/plan/repair.ts`) before the editor opens it.
+- Cloud projects (Phase 2, `docs/superpowers/specs/2026-11-14-phase-2-projects-in-the-cloud-design.md`): a write names the revision it was made from and is accepted only if that is still current
+  (`putProject`, one `UPDATE ... WHERE revision = base`); otherwise "conflict", and nothing is overwritten silently. The server stores only what `parsePlan` accepts. Every query filters by owner.
+  In the browser, `createProjectSync` (`src/features/projects/cloud/sync.ts`) keeps the browser database and the account in step: the browser database stays what the editor reads and writes,
+  each project has a `SyncState` (table `sync`), and a project changed on both sides becomes a conflict the user settles (take the server's, or keep mine as a copy). Not wired to the interface yet: that needs sign-in.
+  Its rules (the design doc lists them): states belong to one account; deletions are told by the server, never inferred from absence; a project open in an editor is not replaced; local writes go through `replaceIfUnchanged`.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
@@ -160,8 +166,8 @@ src/
                      # autosave.ts, projectFile.ts (export/import), components/ (ProjectsScreen, ProjectEditor, EditorEntry)
   domain/            # plan document schema, geometry, units, scene/ (the plan as solids): pure TS, no React, no canvas or 3D library
   lib/               # shared utils (i18n, storage helpers)
-  server/            # Phase 2+: server functions, db access
-  db/                # Phase 2+: Drizzle schema and migrations
+  server/            # server-side code: projects/store.ts (projects of signed-in users in Postgres; plain functions, tested on PGlite)
+  db/                # Drizzle schema (schema.ts); migrations are generated into /drizzle
   components/ui/     # shadcn/ui components
 docs/
   PLAN.md            # phases, decisions, open questions
@@ -173,7 +179,8 @@ Geometry and unit conversion code must be pure functions with unit tests.
 ## Commands
 
 - `pnpm dev`: dev server on http://localhost:3000
-- `pnpm build`: production build (Nitro output in `.output`); `pnpm start` runs it
+- `pnpm build`: production build (`dist/client`, `dist/server`); `pnpm start` serves it locally in the Workers runtime (`vite preview`, port from `PORT`, 3000 by default)
+- `pnpm run deploy`: builds and publishes to Cloudflare Workers (needs `wrangler login` once). `pnpm cf-typegen` regenerates the types of the Worker's bindings
 - `pnpm typecheck`: `tsc --noEmit` (run `pnpm build` or `pnpm dev` once first, it generates `src/paraglide` and `src/routeTree.gen.ts`)
 - `pnpm lint`: ESLint. `pnpm format` / `pnpm format:check`: Prettier
 - `pnpm test`: Vitest unit tests (`src/**/*.test.ts(x)`). `pnpm test:watch` for watch mode
@@ -181,6 +188,8 @@ Geometry and unit conversion code must be pure functions with unit tests.
   It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
   `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
 - CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, one for e2e against the production build
+
+- `pnpm db:generate`: writes a migration into `drizzle/` after `src/db/schema.ts` changed (no database needed). `pnpm db:migrate`: applies migrations to the database in `DATABASE_URL`
 
 Update this section in the same commit that adds or changes a script.
 
