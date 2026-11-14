@@ -32,6 +32,7 @@ export function createEmptyPlan(): PlanDocument {
     structures: [],
     openings: [],
     items: [],
+    products: [],
   }
 }
 

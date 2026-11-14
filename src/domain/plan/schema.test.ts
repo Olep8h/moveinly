@@ -4,7 +4,7 @@ import type { PlanDocument } from './schema'
 
 function fullPlan(): PlanDocument {
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     units: 'mm',
     ceilingHeight: 2600,
     wallThickness: 150,
@@ -89,6 +89,15 @@ function fullPlan(): PlanDocument {
         depth: 400,
       },
     ],
+    products: [
+      {
+        id: 'product-1',
+        name: 'Sofa',
+        url: 'https://shop.example/sofa',
+        price: 1299900,
+        currency: 'CZK',
+      },
+    ],
   }
 }
 
@@ -113,7 +122,7 @@ describe('planSchema', () => {
 
   it('accepts a minimal document', () => {
     const minimal = {
-      schemaVersion: 4,
+      schemaVersion: 5,
       units: 'mm',
       ceilingHeight: 2600,
       wallThickness: 150,
@@ -122,6 +131,7 @@ describe('planSchema', () => {
       structures: [],
       openings: [],
       items: [],
+      products: [],
     }
     expect(planSchema.parse(minimal)).toEqual(minimal)
   })

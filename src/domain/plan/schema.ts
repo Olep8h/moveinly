@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const CURRENT_SCHEMA_VERSION = 4
+export const CURRENT_SCHEMA_VERSION = 5
 export const DEFAULT_CEILING_HEIGHT = 2600
 export const DEFAULT_WALL_THICKNESS = 150
 
@@ -195,9 +195,61 @@ export const itemSchema = z.strictObject({
   seatHeight: positiveLength.optional(),
   /** Set by the user: this item is never reported as being in the way. */
   ignoreOverlap: z.boolean().optional(),
-  /** Reserved for Phase 3 (real store products). */
+  /** The real product this item is going to be (one of the plan's `products`). */
   productId: id.optional(),
 })
+
+/** How many products one plan can hold. */
+export const MAX_PRODUCTS = 500
+/** The largest price, in the smallest unit of its currency: a hundred million of the whole unit. */
+export const MAX_PRICE = 10_000_000_000
+
+/** An address on the web: http or https, nothing else (no scripts, no data). */
+const webAddress = (protocols: ReadonlyArray<string>) =>
+  z
+    .string()
+    .max(2000)
+    .refine((value) => {
+      try {
+        return protocols.includes(new URL(value).protocol)
+      } catch {
+        return false
+      }
+    }, 'Must be a web address')
+
+/**
+ * A real product of a real shop (schema version 5). Everything but the name is optional: a
+ * product is often known by its link first, and its price or size is filled in later.
+ */
+export const productSchema = z
+  .strictObject({
+    id,
+    name: z.string().min(1).max(200),
+    /** The product's page in the shop. */
+    url: webAddress(['http:', 'https:']).optional(),
+    /** The shop, as shown in the shopping list (usually the site's address). */
+    store: z.string().min(1).max(100).optional(),
+    /** In the smallest unit of `currency` (haléře, cents): an integer, like every dimension. */
+    price: z.int().nonnegative().max(MAX_PRICE).optional(),
+    /** ISO 4217 code. */
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
+    /** A picture of the product on the shop's site. It is linked, not copied. */
+    imageUrl: webAddress(['https:']).optional(),
+    /** The size the shop states, in millimetres. */
+    width: positiveLength.optional(),
+    depth: positiveLength.optional(),
+    height: positiveLength.optional(),
+    note: z.string().max(1000).optional(),
+    /** Ticked off in the shopping list. */
+    bought: z.boolean().optional(),
+  })
+  .refine(
+    (product) => product.price === undefined || product.currency !== undefined,
+    { message: 'A price needs a currency', path: ['currency'] },
+  )
 
 type IssueContext = z.core.$RefinementCtx
 
@@ -232,6 +284,7 @@ export const planSchema = z
     structures: z.array(structureSchema).max(MAX_ENTITIES),
     openings: z.array(openingSchema).max(MAX_ENTITIES),
     items: z.array(itemSchema).max(MAX_ENTITIES),
+    products: z.array(productSchema).max(MAX_PRODUCTS),
   })
   .superRefine((plan, ctx) => {
     checkUniqueIds(plan.rooms, ['rooms'], ctx)
@@ -239,6 +292,17 @@ export const planSchema = z
     checkUniqueIds(plan.openings, ['openings'], ctx)
     checkUniqueIds(plan.items, ['items'], ctx)
     checkUniqueIds(plan.structures, ['structures'], ctx)
+    checkUniqueIds(plan.products, ['products'], ctx)
+
+    const productIds = new Set(plan.products.map((product) => product.id))
+    plan.items.forEach((item, index) => {
+      if (item.productId !== undefined && !productIds.has(item.productId))
+        ctx.addIssue({
+          code: 'custom',
+          message: `Unknown product "${item.productId}"`,
+          path: ['items', index, 'productId'],
+        })
+    })
 
     plan.items.forEach((item, index) => {
       const tooBig = (key: string, value: number, limit: number) =>
@@ -327,5 +391,6 @@ export type OpeningHost = z.infer<typeof openingHostSchema>
 export type Item = z.infer<typeof itemSchema>
 export type ItemShape = z.infer<typeof itemShapeSchema>
 export type Structure = z.infer<typeof structureSchema>
+export type Product = z.infer<typeof productSchema>
 export type RoomKind = Room['kind']
 export type EdgeBoundary = NonNullable<RoomPoint['boundary']>
