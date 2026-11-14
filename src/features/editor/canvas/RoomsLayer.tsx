@@ -59,6 +59,7 @@ interface RoomsLayerProps {
   /** The side of a room pointed at in the properties panel. */
   highlightedEdge: { roomId: string; pointId: string } | null
   collidingItemIds: ReadonlySet<string>
+  doorBlockedItemIds: ReadonlySet<string>
   draftRect: DraftRect | null
   draftPolygon: DraftPolygon | null
   calibration: Calibration | null
@@ -326,8 +327,11 @@ function ItemShape(props: {
   viewport: Viewport
   isSelected: boolean
   isColliding: boolean
+  /** In the way of a door: a warning, drawn like an overlap but in its own colour. */
+  isBlockingDoor: boolean
 }) {
-  const { item, viewport, isSelected, isColliding } = props
+  const { item, viewport, isSelected, isColliding, isBlockingDoor } = props
+  const isFlagged = isColliding || isBlockingDoor
   // The outline is the item's real shape; the box around it is what names and sizes go by.
   const outline = footprintOutline(item)
   const box = boundingBox(itemPolygon(item))
@@ -338,9 +342,11 @@ function ItemShape(props: {
   )
   const stroke = isColliding
     ? canvasTheme.invalid
-    : isSelected
-      ? canvasTheme.accent
-      : canvasTheme.itemOutline
+    : isBlockingDoor
+      ? canvasTheme.warning
+      : isSelected
+        ? canvasTheme.accent
+        : canvasTheme.itemOutline
   const hasLabel =
     item.name !== '' &&
     box !== null &&
@@ -354,8 +360,8 @@ function ItemShape(props: {
         closed
         fill={item.color}
         stroke={stroke}
-        strokeWidth={isSelected || isColliding ? 2 : 1}
-        dash={isColliding ? [5, 3] : undefined}
+        strokeWidth={isSelected || isFlagged ? 2 : 1}
+        dash={isFlagged ? [5, 3] : undefined}
       />
       {/* The back of the item (a headboard, a sofa back): shows which way it faces. */}
       {item.shape.kind !== 'ellipse' && (
@@ -617,6 +623,7 @@ export function RoomsLayer({
   selectedStructureId,
   highlightedEdge,
   collidingItemIds,
+  doorBlockedItemIds,
   draftRect,
   draftPolygon,
   calibration,
@@ -682,6 +689,7 @@ export function RoomsLayer({
           viewport={viewport}
           isSelected={item.id === selectedItemId}
           isColliding={collidingItemIds.has(item.id)}
+          isBlockingDoor={doorBlockedItemIds.has(item.id)}
         />
       ))}
       {draftOpening && (

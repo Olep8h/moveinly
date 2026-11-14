@@ -242,4 +242,29 @@ describe('items', () => {
     if (wallId) store.getState().moveWall(wallId, { x: 3000, y: 0 })
     expect([...store.getState().collidingItemIds]).toEqual([id])
   })
+
+  it('knows which items stand where a door opens, and does not put new ones there', () => {
+    const store = createEditorStore()
+    store.getState().setCanvasSize({ width: 800, height: 600 })
+    // A room around the origin; its top wall is at y = -1500, with a door in the middle of it.
+    store
+      .getState()
+      .addRectRoom({ x: -2000, y: -1500 }, { x: 2000, y: 1500 }, 'Room')
+    store.getState().setTool('door')
+    expect(store.getState().placeOpening({ x: 0, y: -1575 }, 0)).not.toBeNull()
+
+    const chair = {
+      ...SOFA,
+      kind: 'chair',
+      name: 'Chair',
+      width: 450,
+      depth: 500,
+    }
+    const dropped = store.getState().addItem(chair, { x: 0, y: -1200 })
+    expect([...store.getState().doorBlockedItemIds]).toEqual([dropped])
+    expect(store.getState().collidingItemIds.size).toBe(0)
+
+    store.getState().moveItem(dropped, { x: 0, y: 1500 })
+    expect(store.getState().doorBlockedItemIds.size).toBe(0)
+  })
 })

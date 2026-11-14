@@ -1,5 +1,9 @@
 import { createStore } from 'zustand/vanilla'
-import { collidingItemIds, createEmptyPlan } from '#/domain'
+import {
+  collidingItemIds,
+  createEmptyPlan,
+  doorBlockingItemIds,
+} from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createHistory } from './history'
 import { createHistorySlice } from './historySlice'
@@ -115,6 +119,9 @@ export function createEditorStore(
     const colliding = collidingItemIds(state.plan)
     if (!sameIds(colliding, state.collidingItemIds))
       store.setState({ collidingItemIds: colliding })
+    const blocking = doorBlockingItemIds(state.plan)
+    if (!sameIds(blocking, state.doorBlockedItemIds))
+      store.setState({ doorBlockedItemIds: blocking })
     // A notice explains a refusal; once the plan has changed it is out of date.
     if (state.notice !== null && state.notice === previous.notice)
       store.setState({ notice: null })

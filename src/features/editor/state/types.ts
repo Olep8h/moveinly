@@ -255,6 +255,8 @@ export interface OpeningsSlice {
 export interface ItemsSlice {
   /** Items that overlap a wall or another item, kept up to date with the plan. */
   collidingItemIds: ReadonlySet<string>
+  /** Items that stand where a door opens, kept up to date with the plan. */
+  doorBlockedItemIds: ReadonlySet<string>
   /**
    * Adds a furniture item and returns its id. Without `at` it goes to the middle of the view,
    * or beside what already stands there; with `at` (plan millimetres) exactly there.

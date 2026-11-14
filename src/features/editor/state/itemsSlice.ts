@@ -72,6 +72,7 @@ function openViewArea(state: EditorState): PlanArea | undefined {
 export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
   return {
     collidingItemIds: new Set<string>(),
+    doorBlockedItemIds: new Set<string>(),
 
     addItem: (template, at) => {
       const { canvasSize, viewport } = get()

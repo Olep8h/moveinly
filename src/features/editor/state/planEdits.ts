@@ -5,6 +5,7 @@ import {
   boundingBox,
   clampOpeningOffset,
   collidingItemIds,
+  doorBlockingItemIds,
   findOpeningHostAt,
   isOpeningSpanFree,
   isSimplePolygon,
@@ -207,7 +208,12 @@ export function withPlacedItem(
         candidate.y + depth / 2 <= area.maxY)
     if (!isInView) continue
     const placed = { ...plan, items: [...plan.items, candidate] }
-    if (!collidingItemIds(placed).has(item.id)) return placed
+    // Free means: on nothing, and not where a door opens.
+    if (
+      !collidingItemIds(placed).has(item.id) &&
+      !doorBlockingItemIds(placed).has(item.id)
+    )
+      return placed
   }
   return { ...plan, items: [...plan.items, item] }
 }
