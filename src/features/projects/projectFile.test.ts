@@ -35,6 +35,28 @@ describe('project file', () => {
     })
   })
 
+  it('round-trips a project with its plan image, keeping where the image is and its scale', () => {
+    const image = { name: 'plan.png', type: 'image/png', data: 'aGVsbG8=' }
+    const parsed = parseProjectFile(
+      serializeProject(project, 1_700_000_000_000, image),
+    )
+    expect(parsed).toEqual({
+      ok: true,
+      project: { name: 'Our flat', plan, image },
+    })
+  })
+
+  it('does not carry an image for a plan that has none', () => {
+    const { underlay: _underlay, ...bare } = plan
+    const image = { name: 'plan.png', type: 'image/png', data: 'aGVsbG8=' }
+    const text = serializeProject({ name: 'Bare', plan: bare }, 0, image)
+    expect(JSON.parse(text)).not.toHaveProperty('image')
+    expect(parseProjectFile(text)).toEqual({
+      ok: true,
+      project: { name: 'Bare', plan: bare },
+    })
+  })
+
   it('is readable JSON that says what it is', () => {
     const file = JSON.parse(serializeProject(project, 1_700_000_000_000))
     expect(file).toMatchObject({

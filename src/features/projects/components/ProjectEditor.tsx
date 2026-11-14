@@ -391,7 +391,9 @@ function OpenProject(props: { project: Project }) {
               variant="ghost"
               size="sm"
               title={m.projects_export_note()}
-              onClick={() => downloadProject(name, store.getState().plan)}
+              onClick={() =>
+                void downloadProject(name, store.getState().plan, images)
+              }
             >
               <Download />
               {m.projects_export()}

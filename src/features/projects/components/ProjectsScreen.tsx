@@ -33,12 +33,13 @@ import {
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { browserStorage, requestPersistentStorage } from '../browserStorage'
-import { downloadProject, downloadRawProject } from '../download'
+import { downloadProject, downloadRawProject, imageFileOf } from '../download'
 import { createPendingSaves } from '../pendingSave'
 import { MAX_PROJECT_FILE_BYTES, parseProjectFile } from '../projectFile'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { PlanThumbnail } from './PlanThumbnail'
-import type { ProjectFileRejection } from '../projectFile'
+import type { PlanDocument } from '#/domain'
+import type { ProjectFileImage, ProjectFileRejection } from '../projectFile'
 import type { StoredProject } from '../repository'
 
 /** Query key of the project list: invalidated after every change to it. */
@@ -57,7 +58,7 @@ const IMPORT_ERROR: Record<ProjectFileRejection, () => string> = {
  * Browser only (it reads IndexedDB): render it inside `ClientOnly`.
  */
 export function ProjectsScreen() {
-  const { repository } = browserStorage()
+  const { repository, images } = browserStorage()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -106,6 +107,26 @@ export function ProjectsScreen() {
     await open(project.id)
   }
 
+  /**
+   * The plan of an imported project, with its image stored in this browser. If the image cannot
+   * be stored (not an image after all, no room), the plan comes in without it.
+   */
+  const withImportedImage = async (project: {
+    plan: PlanDocument
+    image?: ProjectFileImage
+  }): Promise<PlanDocument> => {
+    const { underlay, ...plan } = project.plan
+    if (!underlay || !project.image) return plan
+    try {
+      const added = await images.add(imageFileOf(project.image))
+      return added.ok
+        ? { ...plan, underlay: { ...underlay, imageId: added.image.id } }
+        : plan
+    } catch {
+      return plan
+    }
+  }
+
   const importFile = async (file: File) => {
     // Checked before the file is read: something huge is not a plan.
     const parsed =
@@ -122,7 +143,7 @@ export function ProjectsScreen() {
         parsed.project.name ||
         file.name.replace(/(\.moveinly)?\.json$/i, '') ||
         m.projects_default_name(),
-      plan: parsed.project.plan,
+      plan: await withImportedImage(parsed.project),
     })
     requestPersistentStorage()
     await open(project.id)
@@ -245,6 +266,10 @@ export function ProjectsScreen() {
                       await refresh()
                     })
                   }
+                  onExport={() => {
+                    if (project.plan)
+                      void downloadProject(project.name, project.plan, images)
+                  }}
                   onDelete={() => setDeleting(project)}
                   onDownloadRaw={() =>
                     run(async () => {
@@ -301,6 +326,7 @@ function ProjectCard(props: {
   onStartRename: () => void
   onRename: (name: string) => void
   onDuplicate: () => void
+  onExport: () => void
   onDelete: () => void
   onDownloadRaw: () => void
 }) {
@@ -369,18 +395,9 @@ function ProjectCard(props: {
                     <Copy />
                     {m.projects_duplicate()}
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => downloadProject(project.name, plan)}
-                  >
+                  <DropdownMenuItem onSelect={props.onExport}>
                     <Download />
-                    <span className="flex flex-col">
-                      {m.projects_export()}
-                      {plan.underlay && (
-                        <span className="text-muted-foreground text-xs">
-                          {m.projects_export_without_image()}
-                        </span>
-                      )}
-                    </span>
+                    <span className="flex flex-col">{m.projects_export()}</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                 </>
