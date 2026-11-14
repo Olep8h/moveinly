@@ -6,6 +6,7 @@ import {
   createRectRoom,
 } from '#/domain'
 import {
+  captionCoversItem,
   findRoomAt,
   itemsInDrawOrder,
   rectFromCorners,
@@ -233,5 +234,24 @@ describe('itemsInDrawOrder', () => {
       item('rug', 0, 20),
     ]).map((entry) => entry.name)
     expect(order).toEqual(['rug', 'table', 'lamp', 'shelf'])
+  })
+})
+
+describe('captionCoversItem', () => {
+  it('is true only where the caption box and the item really overlap', () => {
+    const table = createItem({
+      kind: 'table',
+      name: 'Table',
+      x: 2000,
+      y: 1500,
+      width: 1200,
+      depth: 800,
+      height: 750,
+      color: '#eee',
+    })
+    const size = { width: 800, depth: 400 }
+    expect(captionCoversItem({ x: 2000, y: 1500 }, size, [table])).toBe(true)
+    expect(captionCoversItem({ x: 3100, y: 1500 }, size, [table])).toBe(false)
+    expect(captionCoversItem({ x: 2000, y: 2200 }, size, [table])).toBe(false)
   })
 })

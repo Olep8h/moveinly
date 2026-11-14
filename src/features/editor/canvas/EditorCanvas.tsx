@@ -27,7 +27,7 @@ import { GridLayer } from './GridLayer'
 import { RoomsLayer } from './RoomsLayer'
 import { UnderlayLayer } from './UnderlayLayer'
 import { pickGridSteps } from './grid'
-import { findRoomAt } from './roomView'
+import { findRoomAt, itemsInDrawOrder } from './roomView'
 import { snapInPlan } from './snapping'
 import { wallEndAt } from './wallEnds'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
@@ -165,7 +165,12 @@ function pickAllAt(state: EditorState, point: Point): Selection[] {
   const wall = findWallAt(plan.walls, point, reach)
   const room = findRoomAt(plan, point)
   return [
-    ...under(plan.items, (item) => footprintContainsPoint(item, point), 'item'),
+    // Items are picked in the order they are seen: what is drawn on top is taken first.
+    ...under(
+      itemsInDrawOrder(plan.items),
+      (item) => footprintContainsPoint(item, point),
+      'item',
+    ),
     ...under(
       plan.structures,
       (structure) => footprintContainsPoint(structure, point),

@@ -9,7 +9,7 @@ import {
 } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
-import { snapInPlan } from '../canvas/snapping'
+import { pickGridSteps } from '../canvas/grid'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { DragHandle } from './DragHandle'
 
@@ -17,7 +17,7 @@ const ENDS = ['start', 'end'] as const
 /** Arrow keys on a handle change the width by a centimetre, or ten with Shift. */
 const NUDGE_MM = 10
 /** How far from the wall the width is shown, in pixels. */
-const BADGE_GAP_PX = 16
+const BADGE_GAP_PX = 34
 
 /**
  * The selected door or window as HTML controls over the canvas: a handle on each of its ends
@@ -53,16 +53,14 @@ export function OpeningOverlay() {
     return entry && host ? { state, entry, host } : null
   }
 
-  // The width goes on the outer side of the wall, away from the swing of a door.
+  // The width goes outside the wall (for a room: away from the room), beyond the length of
+  // the wall that is written there.
+  const isBandBehind = line.bandFrom < 0
+  const face = isBandBehind ? line.bandFrom : line.bandTo
+  const outward = vec.scale(line.normal, isBandBehind ? -1 : 1)
   const badgeAt = mmToPx(
-    pointOnHost(line, opening.offset + opening.width / 2, line.bandTo),
+    pointOnHost(line, opening.offset + opening.width / 2, face),
     viewport,
-  )
-  const outward = vec.normalize(
-    vec.sub(
-      pointOnHost(line, 0, line.bandTo + 1),
-      pointOnHost(line, 0, line.bandTo),
-    ),
   )
   const width = formatLength(opening.width, { unit: 'cm', locale: getLocale() })
 
@@ -97,22 +95,22 @@ export function OpeningOverlay() {
             onDrag={(overlayPoint, snapOff) => {
               const now = current()
               if (!now) return
-              const point = pxToMm(overlayPoint, now.state.viewport)
-              const offset = snapInPlan(
-                now.state.plan,
-                now.state.viewport,
-                [point],
-                { disabled: snapOff },
-              )
+              // Only the place along the wall matters, so that is what is put on the grid:
+              // snapping the point itself would pull the end towards furniture across the room.
               const along = vec.dot(
-                vec.sub(vec.add(point, offset), now.host.start),
+                vec.sub(
+                  pxToMm(overlayPoint, now.state.viewport),
+                  now.host.start,
+                ),
                 now.host.direction,
               )
-              // Whole centimetres, unless snapping is off.
+              const step = snapOff
+                ? 1
+                : pickGridSteps(now.state.viewport.scale).minor
               now.state.resizeOpening(
                 openingId,
                 end,
-                snapOff ? along : Math.round(along / 10) * 10,
+                Math.round(along / step) * step,
               )
             }}
             onNudge={(dx, dy, isBig) => {

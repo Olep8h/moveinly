@@ -7,6 +7,7 @@ import {
   isOpeningSpanFree,
   locateOnHost,
   openingHostLine,
+  takenSpans,
 } from '#/domain'
 import {
   MAX_OPENING_WIDTH_MM,
@@ -206,11 +207,9 @@ export function createOpeningsSlice(
         const { plan } = state
         const opening = plan.openings.find((entry) => entry.id === openingId)
         const line = opening && openingHostLine(plan, opening.host)
-        if (!opening || !line) return state
-        const isSameHost = (other: Opening) =>
-          other.id !== opening.id &&
-          JSON.stringify(other.host) === JSON.stringify(opening.host)
-        const neighbours = plan.openings.filter(isSameHost)
+        if (!opening || !line || !Number.isFinite(alongMm)) return state
+        // What else is in this wall, also from the room on its other side.
+        const taken = takenSpans(plan, opening.host, opening.id)
 
         const near = opening.offset
         const far = opening.offset + opening.width
@@ -220,9 +219,9 @@ export function createOpeningsSlice(
           const limit = Math.min(
             Math.floor(line.length),
             near + MAX_OPENING_WIDTH_MM,
-            ...neighbours
-              .filter((other) => other.offset >= far)
-              .map((other) => other.offset),
+            ...taken
+              .filter(([from]) => from >= far - 0.5)
+              .map(([from]) => Math.floor(from)),
           )
           width =
             Math.max(
@@ -233,9 +232,9 @@ export function createOpeningsSlice(
           const limit = Math.max(
             0,
             far - MAX_OPENING_WIDTH_MM,
-            ...neighbours
-              .filter((other) => other.offset + other.width <= near)
-              .map((other) => other.offset + other.width),
+            ...taken
+              .filter(([, to]) => to <= near + 0.5)
+              .map(([, to]) => Math.ceil(to)),
           )
           offset = Math.min(
             far - MIN_OPENING_WIDTH_MM,
@@ -246,7 +245,6 @@ export function createOpeningsSlice(
         if (
           offset < 0 ||
           offset + width > line.length ||
-          // An opening of another room in the same wall is also in the way.
           !isOpeningSpanFree(plan, opening.host, offset, width, opening.id)
         )
           return state
@@ -271,15 +269,22 @@ export function createOpeningsSlice(
         offset <= last &&
         isOpeningSpanFree(plan, host, offset, width)
 
-      // Right after it, right before it, then the free place nearest to it.
+      // A hand's width after it or before it; failing that, the free place nearest to it:
+      // right against something that is already in the wall, or at an end of the wall.
       const step = width + COPY_GAP_MM
-      let offset = [opening.offset + step, opening.offset - step].find(isFree)
-      for (
-        let reach = step;
-        offset === undefined && reach <= line.length;
-        reach += FREE_SPOT_STEP_MM
-      )
-        offset = [opening.offset + reach, opening.offset - reach].find(isFree)
+      const against = takenSpans(plan, host).flatMap(([from, to]) => [
+        Math.ceil(to),
+        Math.floor(from) - width,
+      ])
+      const offset =
+        [opening.offset + step, opening.offset - step].find(isFree) ??
+        [...against, 0, last]
+          .filter(isFree)
+          .sort(
+            (a, b) =>
+              Math.abs(a - opening.offset) - Math.abs(b - opening.offset),
+          )
+          .at(0)
       if (offset === undefined) {
         set({ notice: 'no-room-for-copy' })
         return null
