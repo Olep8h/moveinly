@@ -7,6 +7,7 @@ import { roomWalls } from '../geometry/walls'
 import { dot, sub } from '../geometry/vec'
 import { isOutdoorKind } from '../plan/areas'
 import { openingHostLine, pointOnHost, sameHost } from '../plan/openings'
+import { itemSolids } from './itemModels'
 import type { Point } from '../geometry/vec'
 import type { HostLine } from '../plan/openings'
 import type { Opening, OpeningHost, PlanDocument } from '../plan/schema'
@@ -32,7 +33,7 @@ export interface PlanScene {
   columns: Prism[]
   /** Window panes. */
   glass: Prism[]
-  /** Furniture: one or more blocks per item, in the item's colour. */
+  /** Furniture: the solids each item is made of (see `itemSolids`), each in its colour. */
   items: Array<Prism & { color: string }>
   /** The box around everything, and how high the tallest thing reaches. Null for an empty plan. */
   bounds: {
@@ -288,14 +289,7 @@ export function planScene(plan: PlanDocument): PlanScene {
       to: structure.height ?? plan.ceilingHeight,
     })),
   )
-  const items = plan.items.flatMap((item) =>
-    footprintParts(item).map((footprint) => ({
-      footprint,
-      from: item.elevation,
-      to: item.elevation + item.height,
-      color: item.color,
-    })),
-  )
+  const items = plan.items.flatMap(itemSolids)
 
   const solids = [...walls, ...railings, ...columns, ...glass, ...items]
   const box = boundingBox([

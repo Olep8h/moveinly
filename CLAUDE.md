@@ -20,7 +20,9 @@ Phase 1, M7 (polish) is done except the deploy: the view fits the plan when a pr
 The interface for schema version 3 is done too: columns, round and corner furniture, balconies, loggias and terraces with a wall, a railing or nothing on each side.
 Phase 1 is complete in code.
 The 3D view (Phase 4, the simple viewer) is done: the editor switches between the plan and a model of it that can be turned and zoomed; nothing is edited in 3D.
-Next, with the owner: **the Vercel deploy, then deciding the order of Phases 2, 3 and 5**.
+The second round of manual review (`docs/reviews/2026-11-14-manual-testing.md`, 13 items) is done: opening handles and copies, labels over furniture, shared walls that move together, a wall that divides a room,
+schema version 4 (passages, sliding doors, stacking), kitchen units and a larger catalogue, furniture models in 3D.
+Next, with the owner: **the Vercel deploy, then Phase 2** (plan in `docs/superpowers/specs/`).
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
@@ -130,6 +132,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
 - 3D: `planScene` (`src/domain/scene/planScene.ts`) turns a plan into prisms (a footprint and two heights): walls cut around openings, floors, railings, columns, glass, furniture.
   The viewer only extrudes them; anything new on the plan gets into 3D by being added to `planScene`, with a test. The model is a view: no editing there.
+  Furniture is built by `itemSolids` (`src/domain/scene/itemModels.ts`): a model per catalogue kind (a top on legs, a seat and a back), made of boxes and round pieces to the item's own sizes;
+  a kind without a model is its footprint raised. A new catalogue kind that should look like something gets a line in `MODELS` there.
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`):
   the browser database for a project, memory in tests. Image size in pixels comes from the stored image, not from the document.
 - Projects (`src/features/projects`): the editor store knows nothing about storage. `ProjectEditor` creates the store from a stored plan, subscribes to it and saves through `createAutosave`.
