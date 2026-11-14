@@ -37,6 +37,11 @@ async function ask<TAction extends ProjectsRequest['action']>(
   return response as Extract<typeof response, { action: TAction }>
 }
 
+/** Removes every project of the signed-in account from the server, for good. Rejects when that could not be done. */
+export async function purgeAccountProjects(): Promise<void> {
+  await ask({ action: 'purge' })
+}
+
 export const remoteProjects: RemoteProjects = {
   list: async () => (await ask({ action: 'list' })).projects,
   get: async (id) => (await ask({ action: 'get', id })).project,

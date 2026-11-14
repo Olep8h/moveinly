@@ -413,5 +413,18 @@
   "account_code_resent": "Nový kód je na cestě.",
   "account_other_email": "Použít jiný e-mail",
   "account_error_not_verified": "Tato e-mailová adresa ještě není potvrzená.",
-  "account_error_wrong_code": "Kód nesouhlasí, nebo je už starý. Zkontrolujte ho, nebo si nechte poslat nový."
+  "account_error_wrong_code": "Kód nesouhlasí, nebo je už starý. Zkontrolujte ho, nebo si nechte poslat nový.",
+  "account_forgot": "Zapomněli jste heslo?",
+  "account_reset_intro": "Pokud k adrese {email} existuje účet, poslali jsme na ni kód. Zadejte kód a nové heslo.",
+  "account_field_new_password": "Nové heslo",
+  "account_reset_submit": "Nastavit nové heslo",
+  "account_reset_done": "Heslo je změněno. Přihlaste se novým heslem.",
+  "account_back_to_sign_in": "Zpět k přihlášení",
+  "account_data_title": "Vaše data",
+  "account_download": "Stáhnout všechny moje projekty",
+  "account_delete": "Smazat můj účet",
+  "account_delete_title": "Smazat váš účet?",
+  "account_delete_text": "Účet {email} a projekty v něm uložené se z našich serverů natrvalo odstraní. Projekty zůstanou v tomto prohlížeči jako projekty bez účtu. Na ostatních zařízeních zůstanou jen tam, kde byly otevřené.",
+  "account_delete_confirm": "Smazat účet",
+  "account_delete_failed": "Účet se teď nepodařilo smazat. Z tohoto prohlížeče se nic neodstranilo. Zkuste to za chvíli."
 }

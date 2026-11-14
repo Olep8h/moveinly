@@ -159,3 +159,14 @@ export async function completeRedirectSignIn(): Promise<boolean> {
   window.history.replaceState(window.history.state, '', url)
   return true
 }
+
+/** Sends a code for setting a new password to the address, if an account has it. */
+export const requestPasswordReset = (email: string) =>
+  post('forget-password/email-otp', { email })
+
+/** Sets a new password with the code from the e-mail. */
+export const resetPassword = (email: string, code: string, password: string) =>
+  post('email-otp/reset-password', { email, otp: code.trim(), password })
+
+/** Deletes the signed-in account at the auth service. The projects in the account are removed separately, first. */
+export const deleteAccount = () => post('delete-user', {})
