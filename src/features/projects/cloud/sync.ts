@@ -132,8 +132,9 @@ export interface ProjectSync {
   /** True when this browser holds projects in step with an account other than this one. */
   holdsOtherAccount: () => Promise<boolean>
   /**
-   * Forgets what the server has: every project here becomes a local one again. For the moment
-   * someone signs in to another account and has said the projects here are theirs to keep.
+   * Forgets what the server has: every project here becomes a local one again, under a new id
+   * if it was in an account. For the moment someone signs in to another account and has said
+   * the projects here are theirs to keep, and for a closed account.
    */
   detach: () => Promise<void>
 }
@@ -165,8 +166,11 @@ export function createProjectSync(options: {
   states: SyncStateStore
   /** The name of the copy kept when a conflict is settled that way. */
   copyName: (name: string) => string
-  /** True while an editor has the project open: its plan is then not replaced underneath it. */
-  isOpen?: (id: string) => boolean
+  /**
+   * True while an editor has the project open, in this tab or another: its plan is then not
+   * replaced underneath it.
+   */
+  isOpen?: (id: string) => boolean | Promise<boolean>
   /** True when unsaved work for the project is put aside (a page that was left mid-edit). */
   hasUnsavedWork?: (id: string) => boolean
   /** Called after a project was replaced by the server's version, or removed because the server said so. */
@@ -353,7 +357,7 @@ export function createProjectSync(options: {
       // Deleted on another device. Only a project this browser had in step is let go of.
       if (!state || state.revision === null) return
       if (!mine) await states.delete(id)
-      else if (isDirty(mine, state) || isOpen(id))
+      else if (isDirty(mine, state) || (await isOpen(id)))
         await states.put({ ...state, conflict: { kind: 'deleted' } })
       else {
         await local.remove(id)
@@ -385,7 +389,7 @@ export function createProjectSync(options: {
         })
       // An open editor holds the plan in memory: replacing it underneath would be undone, silently,
       // by the editor's next save. Left as it is, that save meets the newer revision and is a conflict.
-      else if (!isOpen(id)) await adopt(theirs, mine)
+      else if (!(await isOpen(id))) await adopt(theirs, mine)
     } catch {
       // The server's copy is not a plan this version of the app can read (a newer app wrote it).
       await states.put({ ...(state ?? blank(id)), problem: 'unreadable' })
@@ -400,7 +404,17 @@ export function createProjectSync(options: {
 
     detach: () =>
       exclusive(async () => {
-        for (const state of await states.all()) await states.delete(state.id)
+        for (const state of await states.all()) {
+          // A project that is in one account cannot be had under the same id in another: here
+          // it becomes a project of its own (a copy with its own plan image, the original gone),
+          // which the next sync sends to whoever is signed in.
+          const mine = state.removed ? null : await local.get(state.id)
+          if (mine && mine.plan !== null && state.revision !== null) {
+            const copy = await local.duplicate(state.id, mine.name)
+            if (copy) await local.remove(state.id)
+          }
+          await states.delete(state.id)
+        }
       }),
 
     push: (id) => guarded(() => pushOne(id), 'other-account'),

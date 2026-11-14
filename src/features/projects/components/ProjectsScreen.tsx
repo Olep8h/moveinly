@@ -42,6 +42,7 @@ import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { PlanThumbnail } from './PlanThumbnail'
 import type { PlanDocument } from '#/domain'
 import type { ProjectFileImage, ProjectFileRejection } from '../projectFile'
+import { removeProjectSignedOut } from '../cloud/accountSync'
 import { useAccountSync } from '../cloud/useAccountSync'
 import type { SyncStatus } from '../cloud/sync'
 import type { StoredProject } from '../repository'
@@ -105,7 +106,11 @@ export function ProjectsScreen() {
     await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY })
     if (account.sync) void account.syncNow()
   }
-  const [resolving, setResolving] = useState<StoredProject | null>(null)
+  /** The project whose conflict is being settled, and what kind of conflict it is. */
+  const [resolving, setResolving] = useState<{
+    project: StoredProject
+    kind: 'changed' | 'deleted'
+  } | null>(null)
 
   const open = (id: string) =>
     navigate({ to: '/projects/$projectId', params: { projectId: id } })
@@ -291,7 +296,10 @@ export function ProjectsScreen() {
                       ? (account.view?.statuses[project.id] ?? null)
                       : null
                   }
-                  onResolve={() => setResolving(project)}
+                  onResolve={async () => {
+                    const conflict = await account.sync?.conflictOf(project.id)
+                    if (conflict) setResolving({ project, kind: conflict.kind })
+                  }}
                   isRenaming={renamingId === project.id}
                   onRename={(name) => {
                     setRenamingId(null)
@@ -343,10 +351,14 @@ export function ProjectsScreen() {
       >
         <AlertDialogContent>
           <AlertDialogTitle>
-            {m.sync_resolve_title({ name: resolving?.name ?? '' })}
+            {resolving?.kind === 'deleted'
+              ? m.sync_resolve_deleted_title({ name: resolving.project.name })
+              : m.sync_resolve_title({ name: resolving?.project.name ?? '' })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {m.sync_resolve_text()}
+            {resolving?.kind === 'deleted'
+              ? m.sync_resolve_deleted_text()
+              : m.sync_resolve_text()}
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>{m.editor_cancel()}</AlertDialogCancel>
@@ -355,7 +367,7 @@ export function ProjectsScreen() {
                 key={choice}
                 onClick={() => {
                   if (!resolving) return
-                  const { id } = resolving
+                  const { id } = resolving.project
                   void run(async () => {
                     const isDone = await account.sync?.resolve(id, choice)
                     if (!isDone) throw new Error('not resolved')
@@ -363,9 +375,13 @@ export function ProjectsScreen() {
                   })
                 }}
               >
-                {choice === 'take-theirs'
-                  ? m.sync_resolve_theirs()
-                  : m.sync_resolve_copy()}
+                {resolving?.kind === 'deleted'
+                  ? choice === 'take-theirs'
+                    ? m.sync_resolve_deleted_delete()
+                    : m.sync_resolve_deleted_keep()
+                  : choice === 'take-theirs'
+                    ? m.sync_resolve_theirs()
+                    : m.sync_resolve_copy()}
               </AlertDialogAction>
             ))}
           </AlertDialogFooter>
@@ -394,7 +410,7 @@ export function ProjectsScreen() {
                 void run(async () => {
                   // With an account the deletion is told to the server too.
                   if (account.sync) await account.sync.remove(id)
-                  else await repository.remove(id)
+                  else await removeProjectSignedOut(id)
                   // Unsaved work put aside for the project goes with it.
                   createPendingSaves(window.localStorage).clear(id)
                   await refresh()

@@ -6,6 +6,8 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { m } from '#/paraglide/messages'
+import { resetAccountSync } from '#/features/projects/cloud/accountSync'
+import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
 import { AccountManage } from './AccountManage'
 import {
   SESSION_QUERY_KEY,
@@ -47,8 +49,12 @@ export function AccountScreen() {
       return fetchSession()
     },
   })
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })
+  const refresh = () => {
+    // Whoever was signed in a moment ago is not who is now: nothing may go on in their name.
+    resetAccountSync()
+    resetPushSession()
+    return queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">

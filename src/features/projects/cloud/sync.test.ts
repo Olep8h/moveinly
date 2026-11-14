@@ -355,19 +355,47 @@ describe('project sync: what must never happen', () => {
     expect(await onServer('bob')).toEqual(["Bob's flat:9000"])
     expect(await names(shared.local)).toEqual(["Ann's draft", "Ann's flat"])
 
-    // Only once the user has said the projects here are theirs to keep do they go to the new account.
+    // Only once the user has said the projects here are theirs to keep do they go to the new
+    // account: as projects of their own, since the ids they had belong to Ann's account.
     await bob.detach()
     expect(await bob.pull()).toBe('done')
     expect(await onServer('bob')).toEqual([
       "Ann's draft:5000",
+      "Ann's flat:4000",
       "Bob's flat:9000",
     ])
-    // The one that is in Ann's account cannot be had under the same id: Bob keeps it as a copy.
-    expect(await bob.conflictOf(synced.id)).toEqual({ kind: 'deleted' })
-    expect(await bob.resolve(synced.id, 'keep-mine-as-copy')).toBe(true)
-    await bob.pull()
-    expect(await onServer('bob')).toHaveLength(3)
+    expect(await shared.local.get(synced.id)).toBeNull()
+    expect(await names(shared.local)).toEqual([
+      "Ann's draft",
+      "Ann's flat",
+      "Bob's flat",
+    ])
+    // Ann's account is as it was.
     expect(await onServer('ann')).toEqual(["Ann's flat:4000"])
+  })
+
+  it('counts a project open in another tab as open', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    await laptop.sync.pull()
+    // The answer comes from asking the browser, which takes a moment.
+    const sync = createProjectSync({
+      ownerId: 'ann',
+      local: tablet.local,
+      remote: remoteFor('ann'),
+      states: createDexieSyncStateStore(tablet.database),
+      copyName: (name) => `${name} (copy)`,
+      isOpen: (id) => Promise.resolve(id === flat.id),
+    })
+    await sync.pull()
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(4000)
   })
 
   it('does not replace a project underneath an open editor', async () => {

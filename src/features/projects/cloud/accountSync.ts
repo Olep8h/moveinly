@@ -4,7 +4,7 @@ import { m } from '#/paraglide/messages'
 import { browserStorage } from '../browserStorage'
 import { createPendingSaves } from '../pendingSave'
 import { createDexieSyncStateStore } from './dexieSyncStateStore'
-import { remoteProjects } from './remote'
+import { remoteProjectsOf } from './remote'
 import { createProjectSync } from './sync'
 import type { ProjectSync } from './sync'
 
@@ -17,7 +17,37 @@ export function markProjectOpen(id: string): () => void {
   return () => openProjects.delete(id)
 }
 
+/** The name of the lock an editor holds on its project while it is open (see ProjectEditor). */
+export const projectLockName = (id: string) => `moveinly-project-${id}`
+
+/** True while an editor has the project open, in this tab or in another one. */
+async function isProjectOpen(id: string): Promise<boolean> {
+  if (openProjects.has(id)) return true
+  if (!('locks' in navigator)) return false
+  const { held } = await navigator.locks.query()
+  return (held ?? []).some((lock) => lock.name === projectLockName(id))
+}
+
 let current: { ownerId: string; sync: ProjectSync } | null = null
+
+/** Forgets the engine of whoever was signed in: called when someone signs in or out. */
+export function resetAccountSync(): void {
+  current = null
+}
+
+/**
+ * Deletes a project in this browser when nobody is signed in. If the project is in an account,
+ * that is noted, so that the account hears of the deletion the next time its owner syncs here.
+ */
+export async function removeProjectSignedOut(id: string): Promise<void> {
+  const { repository, database } = browserStorage()
+  const states = createDexieSyncStateStore(database)
+  const state = await states.get(id)
+  await repository.remove(id)
+  if (state && state.revision !== null)
+    await states.put({ ...state, conflict: undefined, removed: true })
+  else if (state) await states.delete(id)
+}
 
 /** The sync engine for an account. Browser only. */
 export function accountSync(ownerId: string): ProjectSync {
@@ -27,10 +57,10 @@ export function accountSync(ownerId: string): ProjectSync {
   const sync = createProjectSync({
     ownerId,
     local: repository,
-    remote: remoteProjects,
+    remote: remoteProjectsOf(ownerId).remote,
     states: createDexieSyncStateStore(database),
     copyName: (name) => m.projects_copy_name({ name }),
-    isOpen: (id) => openProjects.has(id),
+    isOpen: (id) => isProjectOpen(id),
     hasUnsavedWork: (id) => pending.has(id),
     // One tab at a time: two would take each other's writes for someone else's.
     withLock: (work) =>

@@ -40,6 +40,9 @@ export function useAccountSync(onSynced: () => void) {
     queryFn: async (): Promise<AccountSyncView> => {
       if (!sync) return { outcome: 'done', statuses: {} }
       const outcome = await sync.pull()
+      // Not reached: perhaps nobody, or somebody else, is signed in by now. Ask again who is.
+      if (outcome === 'offline')
+        void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })
       const statuses: Record<string, SyncStatus> = {}
       for (const project of await browserStorage().repository.list())
         statuses[project.id] = await sync.statusOf(project.id)

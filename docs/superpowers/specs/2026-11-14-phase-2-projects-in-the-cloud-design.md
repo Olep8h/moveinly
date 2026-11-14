@@ -80,3 +80,15 @@ The first version was reviewed before anything used it; four ways of losing work
 
 Still open, for the step that wires this to the interface: what the user is asked when another account signs in on the same browser; renames on two devices are a full conflict.
 
+## After the review of sign-in and the interface (2026-11-14)
+
+- **A request names its account.** The browser's idea of who is signed in can be a minute old; the server's is per request. Every request carries the account it is for, and the server does nothing when that is not who is signed in.
+- **Leaving an account gives projects new ids.** An id belongs to one account for good, so `detach` turns each project that was in an account into a copy of its own.
+- **"Open" means open in any tab.** The editor's Web Lock on its project is what a sync in another tab checks.
+- **A deletion made while signed out is noted** and told to the account at the next sync.
+- **The editor pulls before it opens a project** (with a short time limit), and says so when a save could not go into the account.
+- **The conflict dialog says which conflict it is:** changed on two devices, or deleted on another.
+- A plan may be at most 500 KB: larger ones would not fit the 10 ms of CPU a request has on the free plan.
+
+Not done yet, known: the same "no connection" text covers a session that ran out; a sign-out leaves the account's projects in the browser without saying so; attempts are limited only by the auth service itself (Turnstile is the next step); an unconfirmed sign-up followed by a Google sign-in with the same address has to be checked against the live service.
+

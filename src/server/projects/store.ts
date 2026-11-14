@@ -14,7 +14,7 @@ export type ProjectsDb = PgDatabase<PgQueryResultHKT, Record<string, unknown>>
 /** An account holds at most this many projects. A technical ceiling, not a pricing plan. */
 export const MAX_PROJECTS_PER_OWNER = 50
 /** A plan document may be this large as JSON (bytes of UTF-8). A large flat with furniture is a few hundred kilobytes. */
-export const MAX_PLAN_JSON_BYTES = 2_000_000
+export const MAX_PLAN_JSON_BYTES = 500_000
 const MAX_NAME_LENGTH = 80
 const DEFAULT_NAME = 'Untitled'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
