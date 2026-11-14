@@ -60,3 +60,35 @@ test('shows the plan as a 3D model and goes back to the plan', async ({
     'false',
   )
 })
+
+test('switching views leaves nothing half done behind', async ({ page }) => {
+  await page.goto('/editor')
+  const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
+  await expect(page.locator('canvas').first()).toBeVisible()
+  await expect(page).toHaveURL(/\/projects\//)
+  await canvas.focus()
+  await page.keyboard.press('r')
+  await page.keyboard.press('Enter')
+
+  // To the model with the key: the model has the keyboard, so its arrows work at once.
+  await page.keyboard.press('3')
+  const model = page.getByRole('application', { name: '3D view of the plan' })
+  await expect(model).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+
+  // Back with the mouse; the plan has the keyboard again.
+  await page
+    .getByRole('group', { name: 'View' })
+    .getByRole('button', { name: 'Plan' })
+    .click()
+  await expect(canvas).toBeFocused()
+
+  // Two things added after coming back are two steps to undo, not one.
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  await furniture.getByRole('button', { name: 'Add: Chair' }).click()
+  await furniture.getByRole('button', { name: 'Add: Sofa' }).click()
+  const placed = page.getByRole('region', { name: 'Furniture on the plan' })
+  await expect(placed.getByRole('button')).toHaveCount(2)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(placed.getByRole('button')).toHaveCount(1)
+})

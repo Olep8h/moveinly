@@ -129,8 +129,7 @@ export function ItemOverlay() {
       step,
     })
     const state = store.getState()
-    if ('kind' in from && from.kind === 'column')
-      state.setStructureFootprint(itemId, footprint)
+    if (isStructure) state.setStructureFootprint(itemId, footprint)
     // The cut of a corner piece is scaled from the same item the sizes are.
     else state.setItemFootprint(itemId, footprint, from as Item)
   }

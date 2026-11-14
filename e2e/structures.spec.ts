@@ -133,4 +133,16 @@ test('reaches a column hidden under furniture with Alt + click', async ({
   // A plain click picks the wardrobe on top again.
   await page.mouse.click(editor.originX, editor.originY)
   await expect(item).toBeVisible()
+
+  // Alt + drag is still "move without snapping", and it moves the thing on top:
+  // the wardrobe goes, the column stays where it was.
+  await page.keyboard.down('Alt')
+  await page.mouse.move(editor.originX, editor.originY)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 203, editor.originY + 7, { steps: 6 })
+  await page.mouse.up()
+  await page.keyboard.up('Alt')
+  await expect(item).toBeVisible()
+  await page.mouse.click(editor.originX, editor.originY)
+  await expect(column).toBeVisible()
 })

@@ -249,7 +249,7 @@
   "editor_tool_column": "Column",
   "editor_delete_structure": "Delete column",
   "editor_hint_column": "Click where the column stands. Enter adds one in the middle of the view.",
-  "editor_hint_structure_selected": "Drag the column, or use the arrow keys. Its size and shape are in the panel.",
+  "editor_hint_structure_selected": "Drag the column, or its handles to resize and turn it. Q and E turn it too.",
   "editor_structure_title": "Column",
   "editor_field_shape": "Shape",
   "editor_shape_rect": "Rectangular",
@@ -300,5 +300,7 @@
   "view3d_unavailable": "The 3D view is not available in this browser: it needs WebGL.",
   "view3d_empty": "Nothing to show yet. Draw a room on the plan first.",
   "shortcuts_views": "Show the plan / the 3D view",
-  "view3d_low_walls": "Lower the walls"
+  "view3d_low_walls": "Lower the walls",
+  "view3d_failed": "The 3D view could not be opened. Check the connection and try again.",
+  "view3d_back": "Back to the plan"
 }

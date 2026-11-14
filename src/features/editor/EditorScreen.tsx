@@ -1,6 +1,7 @@
 import { ClientOnly, Link } from '@tanstack/react-router'
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { Button } from '#/components/ui/button'
 import { pxToMm } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { EDITOR_CANVAS_ID, focusEditorCanvas } from './canvas/focus'
@@ -48,6 +49,17 @@ export function EditorScreen(props: {
 }) {
   /** The plan to draw on, or the model to look at. The model is a view of the same plan, never edited. */
   const [view, setView] = useState<'plan' | 'model'>('plan')
+  // Coming back from the model, the plan gets the keyboard focus again, so that arrows and
+  // shortcuts act on it at once. (The model takes the focus itself when it appears.)
+  const hasSwitchedRef = useRef(false)
+  useEffect(() => {
+    if (view === 'model') hasSwitchedRef.current = true
+    else if (hasSwitchedRef.current) {
+      // The canvas is mounted a moment after the switch.
+      const timer = setTimeout(focusEditorCanvas, 50)
+      return () => clearTimeout(timer)
+    }
+  }, [view])
 
   return (
     <EditorStoreProvider store={props.store}>
@@ -81,7 +93,9 @@ export function EditorScreen(props: {
                   </p>
                 }
               >
-                <ModelView />
+                <ModelErrorBoundary onBack={() => setView('plan')}>
+                  <ModelView />
+                </ModelErrorBoundary>
               </Suspense>
             </ClientOnly>
           </main>
@@ -118,6 +132,35 @@ export function EditorScreen(props: {
   )
 }
 
+/**
+ * Keeps a failure of the 3D view (its code could not be fetched, the graphics card refused)
+ * from taking the editor down with it: the plan is one click away.
+ */
+class ModelErrorBoundary extends Component<
+  { onBack: () => void; children: ReactNode },
+  { hasFailed: boolean }
+> {
+  state = { hasFailed: false }
+
+  static getDerivedStateFromError() {
+    return { hasFailed: true }
+  }
+
+  render() {
+    if (!this.state.hasFailed) return this.props.children
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
+        <p role="alert" className="text-muted-foreground text-pretty">
+          {m.view3d_failed()}
+        </p>
+        <Button variant="secondary" onClick={this.props.onBack}>
+          {m.view3d_back()}
+        </Button>
+      </div>
+    )
+  }
+}
+
 /** The model of the plan that is being edited. */
 function ModelView() {
   const plan = useEditor((state) => state.plan)
@@ -138,8 +181,11 @@ function ViewSwitch(props: {
       if (event.defaultPrevented) return
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (isTyping(event.target)) return
-      if (event.key === '2') onChange('plan')
-      else if (event.key === '3') onChange('model')
+      // By position as well as by character: on a Czech keyboard the digit row types letters.
+      if (event.key === '2' || event.code === 'Digit2') onChange('plan')
+      else if (event.key === '3' || event.code === 'Digit3') onChange('model')
+      else return
+      event.preventDefault()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -411,6 +457,11 @@ function Workspace({ children }: { children: ReactNode }) {
     document.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', releasePanKey)
     return () => {
+      // The workspace goes away (the 3D view is shown): nothing may stay half done behind it.
+      // A key or a button released after this is never seen here.
+      endAllGroups()
+      releasePanKey()
+      store.getState().clearDraft()
       window.removeEventListener('dragover', blockFileNavigation)
       window.removeEventListener('drop', blockFileNavigation)
       document.removeEventListener('pointermove', onPointerMove, true)

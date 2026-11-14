@@ -173,13 +173,21 @@ function framing(bounds: NonNullable<PlanScene['bounds']>) {
   }
 }
 
+/** Asked once per page: every probe takes one of the few graphics contexts a browser hands out. */
+let isWebGLAvailable: boolean | null = null
+
 function hasWebGL(): boolean {
-  try {
-    const canvas = document.createElement('canvas')
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'))
-  } catch {
-    return false
+  if (isWebGLAvailable === null) {
+    try {
+      const canvas = document.createElement('canvas')
+      isWebGLAvailable = Boolean(
+        canvas.getContext('webgl2') ?? canvas.getContext('webgl'),
+      )
+    } catch {
+      isWebGLAvailable = false
+    }
   }
+  return isWebGLAvailable
 }
 
 /**
@@ -189,6 +197,11 @@ function hasWebGL(): boolean {
 export default function PlanView3D({ plan }: { plan: PlanDocument }) {
   const scene = useMemo(() => planScene(plan), [plan])
   const controlsRef = useRef<Controls>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  // The view appears because the user asked for it: give it the keyboard, so the arrows turn the model.
+  useEffect(() => {
+    containerRef.current?.focus({ preventScroll: true })
+  }, [])
   const [isSupported] = useState(hasWebGL)
   const [areWallsLow, setAreWallsLow] = useState(false)
   const frame = useMemo(
@@ -268,6 +281,7 @@ export default function PlanView3D({ plan }: { plan: PlanDocument }) {
   return (
     <>
       <div
+        ref={containerRef}
         role="application"
         aria-label={m.view3d_label()}
         aria-describedby="view3d-help"
@@ -289,7 +303,8 @@ export default function PlanView3D({ plan }: { plan: PlanDocument }) {
           camera={{
             fov: 45,
             near: 0.05,
-            far: 1000,
+            // Far enough for the whole model from as far out as the controls let the camera go.
+            far: frame.size * 12 + 100,
             position: frame.position.toArray(),
           }}
         >
@@ -350,7 +365,8 @@ export default function PlanView3D({ plan }: { plan: PlanDocument }) {
         </Button>
       </div>
 
-      <p className="bg-card text-muted-foreground pointer-events-none absolute bottom-4 left-1/2 max-w-[min(36rem,calc(100%-44rem))] -translate-x-1/2 rounded-2xl border px-4 py-1.5 text-center text-sm text-pretty shadow-sm">
+      {/* Only where there is room for it beside the controls. */}
+      <p className="bg-card text-muted-foreground pointer-events-none absolute bottom-4 left-1/2 hidden max-w-[min(36rem,calc(100%-44rem))] xl:block -translate-x-1/2 rounded-2xl border px-4 py-1.5 text-center text-sm text-pretty shadow-sm">
         {m.view3d_hint()}
       </p>
     </>

@@ -108,6 +108,12 @@ export function createEditorStore(
     }
   })
 
+  // An opened plan is checked at once: what is in the way must not wait for the first change to show.
+  store.setState({
+    collidingItemIds: collidingItemIds(store.getState().plan),
+    doorBlockedItemIds: doorBlockingItemIds(store.getState().plan),
+  })
+
   // Whatever changed the plan, the list of items that are in the way follows it.
   store.subscribe((state, previous) => {
     if (state.plan === previous.plan) return

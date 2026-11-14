@@ -249,7 +249,7 @@
   "editor_tool_column": "Sloup",
   "editor_delete_structure": "Smazat sloup",
   "editor_hint_column": "Klikněte tam, kde sloup stojí. Enter jej přidá doprostřed pohledu.",
-  "editor_hint_structure_selected": "Sloup přesunete tažením nebo šipkami. Rozměry a tvar jsou v panelu.",
+  "editor_hint_structure_selected": "Sloup přesunete tažením, úchyty mění velikost a otáčejí. Otáčejí i klávesy Q a E.",
   "editor_structure_title": "Sloup",
   "editor_field_shape": "Tvar",
   "editor_shape_rect": "Hranatý",
@@ -300,5 +300,7 @@
   "view3d_unavailable": "3D pohled není v tomto prohlížeči dostupný: vyžaduje WebGL.",
   "view3d_empty": "Zatím není co zobrazit. Nejprve nakreslete místnost v půdorysu.",
   "shortcuts_views": "Zobrazit půdorys / 3D pohled",
-  "view3d_low_walls": "Snížit stěny"
+  "view3d_low_walls": "Snížit stěny",
+  "view3d_failed": "3D pohled se nepodařilo otevřít. Zkontrolujte připojení a zkuste to znovu.",
+  "view3d_back": "Zpět na půdorys"
 }

@@ -44,16 +44,17 @@ export interface PlanScene {
   } | null
 }
 
-/** One wall as it stands on the plan: the line openings are measured along, its outline and its height. */
+/** One wall or railing as it stands on the plan: the line openings are measured along, its outline and its height. */
 interface WallBand {
   host: OpeningHost
   line: HostLine
-  /** [start inner, end inner, end outer, start outer]: the outline, with its corners as drawn. */
+  /** The outline as drawn, corners included: a convex polygon. */
   outline: Point[]
-  /** Where the two faces are, across the line. */
-  inner: number
-  outer: number
+  /** How far the outline reaches along the line: past its ends where the corners are mitred. */
+  alongFrom: number
+  alongTo: number
   height: number
+  isRailing: boolean
 }
 
 /** A piece taken out of a wall: from `a` to `b` along it, between two heights. */
@@ -62,6 +63,70 @@ interface Cut {
   b: number
   from: number
   to: number
+}
+
+/** Pieces thinner than this (millimetres) are slivers left by rounding, not walls. */
+const MIN_PIECE = 0.5
+
+function alongOf(line: HostLine, point: Point): number {
+  return dot(sub(point, line.start), line.direction)
+}
+
+function bandOf(
+  host: OpeningHost,
+  line: HostLine,
+  outline: Point[],
+  height: number,
+  isRailing: boolean,
+): WallBand {
+  const along = outline.map((point) => alongOf(line, point))
+  return {
+    host,
+    line,
+    outline,
+    alongFrom: Math.min(...along),
+    alongTo: Math.max(...along),
+    height,
+    isRailing,
+  }
+}
+
+/**
+ * The part of a convex outline that lies between two places along a line.
+ * Cutting the real outline, rather than building a rectangle, keeps mitred and bevelled corners
+ * exact and can never produce a shape that folds over itself.
+ */
+function sliceAlong(
+  outline: ReadonlyArray<Point>,
+  line: HostLine,
+  from: number,
+  to: number,
+): Point[] {
+  /** Keeps what is on the wanted side of the place `at` along the line. */
+  const clip = (
+    points: ReadonlyArray<Point>,
+    at: number,
+    keepAbove: boolean,
+  ) => {
+    const result: Point[] = []
+    points.forEach((current, index) => {
+      const next = points[(index + 1) % points.length]
+      const a = alongOf(line, current) - at
+      const b = alongOf(line, next) - at
+      const isInside = keepAbove ? a >= 0 : a <= 0
+      const isNextInside = keepAbove ? b >= 0 : b <= 0
+      if (isInside) result.push(current)
+      if (isInside !== isNextInside) {
+        const share = a / (a - b)
+        result.push({
+          x: current.x + (next.x - current.x) * share,
+          y: current.y + (next.y - current.y) * share,
+        })
+      }
+    })
+    return result
+  }
+  return clip(clip(outline, from, true), to, false)
 }
 
 /** The cut an opening makes, as a footprint: the whole band of its own wall, for its width. */
@@ -90,17 +155,16 @@ function cutsFor(
       b = opening.offset + opening.width
     } else if (convexPolygonsOverlap(footprint, band.outline)) {
       // Another room's opening in the band the two rooms share.
-      const along = footprint.map((point) =>
-        dot(sub(point, band.line.start), band.line.direction),
-      )
-      a = Math.max(0, Math.min(...along))
-      b = Math.min(band.line.length, Math.max(...along))
+      const along = footprint.map((point) => alongOf(band.line, point))
+      a = Math.max(band.alongFrom, Math.min(...along))
+      b = Math.min(band.alongTo, Math.max(...along))
     } else continue
-    if (b <= a) continue
+    if (b - a < MIN_PIECE) continue
     cuts.push({
       a,
       b,
-      from: opening.sillHeight,
+      // Never past the top of the wall: nothing is built higher than it.
+      from: Math.min(band.height, opening.sillHeight),
       to: Math.min(band.height, opening.sillHeight + opening.height),
     })
   }
@@ -109,31 +173,25 @@ function cutsFor(
 
 /** The solid pieces of a wall once its openings are cut out. */
 function wallPrisms(band: WallBand, cuts: ReadonlyArray<Cut>): Prism[] {
-  const { line, outline, inner, outer, height } = band
-  const [startInner, endInner, endOuter, startOuter] = outline
-  /** The footprint of the wall between two places along it; at its very ends, its real corners. */
-  const piece = (u: number, v: number): Point[] => [
-    u <= 0 ? startInner : pointOnHost(line, u, inner),
-    v >= line.length ? endInner : pointOnHost(line, v, inner),
-    v >= line.length ? endOuter : pointOnHost(line, v, outer),
-    u <= 0 ? startOuter : pointOnHost(line, u, outer),
-  ]
-
+  const { line, outline, height } = band
   const prisms: Prism[] = []
-  let cursor = 0
+  const add = (u: number, v: number, from: number, to: number) => {
+    if (v - u < MIN_PIECE || to - from < MIN_PIECE) return
+    const footprint = sliceAlong(outline, line, u, v)
+    if (footprint.length >= 3) prisms.push({ footprint, from, to })
+  }
+
+  let cursor = band.alongFrom
   for (const cut of cuts) {
     // Openings do not overlap; if two ever do, the second starts where the first ended.
     const a = Math.max(cursor, cut.a)
-    if (a > cursor)
-      prisms.push({ footprint: piece(cursor, a), from: 0, to: height })
+    add(cursor, a, 0, height)
     if (cut.b <= a) continue
-    const footprint = piece(a, cut.b)
-    if (cut.from > 0) prisms.push({ footprint, from: 0, to: cut.from })
-    if (cut.to < height) prisms.push({ footprint, from: cut.to, to: height })
+    add(a, cut.b, 0, cut.from)
+    add(a, cut.b, cut.to, height)
     cursor = cut.b
   }
-  if (cursor < line.length)
-    prisms.push({ footprint: piece(cursor, line.length), from: 0, to: height })
+  add(cursor, band.alongTo, 0, height)
   return prisms
 }
 
@@ -150,15 +208,10 @@ export function planScene(plan: PlanDocument): PlanScene {
   })
 
   const bands: WallBand[] = []
-  const railings: Prism[] = []
   for (const room of plan.rooms) {
     const height = room.ceilingHeight ?? plan.ceilingHeight
     for (const wall of roomWalls(room, plan.wallThickness)) {
       if (wall.thickness === 0) continue
-      if (wall.boundary === 'railing') {
-        railings.push({ footprint: wall.polygon, from: 0, to: RAILING_HEIGHT })
-        continue
-      }
       const host: OpeningHost = {
         kind: 'roomEdge',
         roomId: room.id,
@@ -166,15 +219,16 @@ export function planScene(plan: PlanDocument): PlanScene {
       }
       const line = openingHostLine(plan, host)
       if (!line) continue
-      bands.push({
-        host,
-        line,
-        outline: wall.polygon,
-        // The room's own edge is one face; the wall is on the other side of it.
-        inner: 0,
-        outer: line.bandFrom === 0 ? line.bandTo : line.bandFrom,
-        height,
-      })
+      const isRailing = wall.boundary === 'railing'
+      bands.push(
+        bandOf(
+          host,
+          line,
+          wall.polygon,
+          isRailing ? RAILING_HEIGHT : height,
+          isRailing,
+        ),
+      )
     }
   }
   for (const wall of plan.walls) {
@@ -182,22 +236,30 @@ export function planScene(plan: PlanDocument): PlanScene {
     const line = openingHostLine(plan, host)
     const outline = wallPolygon(wall)
     if (!line || outline.length === 0) continue
-    bands.push({
-      host,
-      line,
-      // `wallPolygon` starts on the left of the wall's direction, which is `bandTo`.
-      outline,
-      inner: line.bandTo,
-      outer: line.bandFrom,
-      height: wall.height ?? plan.ceilingHeight,
-    })
+    bands.push(
+      bandOf(host, line, outline, wall.height ?? plan.ceilingHeight, false),
+    )
   }
 
-  const walls = bands.flatMap((band) =>
-    wallPrisms(band, cutsFor(band, openings)),
+  // A railing is cut like a wall: a door of the room behind it must not open onto a fence.
+  const built = bands.map((band) => ({
+    band,
+    prisms: wallPrisms(band, cutsFor(band, openings)),
+  }))
+  const walls = built.flatMap(({ band, prisms }) =>
+    band.isRailing ? [] : prisms,
   )
+  const railings = built.flatMap(({ band, prisms }) =>
+    band.isRailing ? prisms : [],
+  )
+
   const glass = openings.flatMap(({ opening, line }): Prism[] => {
     if (opening.type !== 'window') return []
+    // The pane ends where its wall does.
+    const top = bands.find((band) => sameHost(band.host, opening.host))?.height
+    const from = opening.sillHeight
+    const to = Math.min(top ?? Infinity, opening.sillHeight + opening.height)
+    if (to - from < MIN_PIECE) return []
     const middle = (line.bandFrom + line.bandTo) / 2
     const near = opening.offset
     const far = opening.offset + opening.width
@@ -209,8 +271,8 @@ export function planScene(plan: PlanDocument): PlanScene {
           pointOnHost(line, far, middle + GLASS_THICKNESS / 2),
           pointOnHost(line, near, middle + GLASS_THICKNESS / 2),
         ],
-        from: opening.sillHeight,
-        to: opening.sillHeight + opening.height,
+        from,
+        to,
       },
     ]
   })

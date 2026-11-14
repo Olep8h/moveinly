@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   createEmptyPlan,
   createItem,
+  createPolygonRoom,
   createRectRoom,
   createStructure,
   createWall,
 } from '../plan/factory'
+import { signedArea } from '../geometry/polygon'
 import { createOpening, openingHostLine } from '../plan/openings'
 import { RAILING_HEIGHT, planScene } from './planScene'
 import type { OpeningHost, PlanDocument } from '../plan/schema'
@@ -208,4 +210,112 @@ describe('planScene', () => {
       expect.objectContaining({ from: 0, to: 2600 }),
     ])
   })
+
+  it('cuts a railing where a door of the room behind it opens onto the balcony', () => {
+    // A balcony under the room, fenced all round, as older plans have it; the room's door leads onto it.
+    const balcony = {
+      ...createRectRoom({ x: 0, y: 3150, width: 4000, depth: 1200 }),
+      kind: 'balcony' as const,
+    }
+    const fenced = {
+      ...balcony,
+      points: balcony.points.map((point) => ({
+        ...point,
+        boundary: 'railing' as const,
+      })),
+    }
+    const bottomEdge: OpeningHost = {
+      kind: 'roomEdge',
+      roomId: room.id,
+      pointId: room.points[2].id,
+    }
+    // The bottom edge runs right to left: offset 1000 puts the door at x 2200..3000.
+    const plan = withOpening(
+      { ...base, rooms: [room, fenced] },
+      'door',
+      bottomEdge,
+      1000,
+    )
+    const across = planScene(plan).railings.filter((railing) =>
+      railing.footprint.every((p) => p.y <= 3150.001),
+    )
+    for (const railing of across) {
+      const xs = railing.footprint.map((p) => Math.round(p.x))
+      const overlapsDoor = Math.min(...xs) < 3000 && Math.max(...xs) > 2200
+      expect(overlapsDoor).toBe(false)
+    }
+    expect(across.length).toBe(2)
+  })
+
+  it('keeps the corner of the wall when a door starts right at it', () => {
+    // A door from the very start of the top wall, as high as the room: only the corner is left there.
+    let plan = withOpening(base, 'door', topEdge, 0)
+    plan = {
+      ...plan,
+      openings: plan.openings.map((opening) => ({ ...opening, height: 2600 })),
+    }
+    expect(topWall(plan)).toEqual([
+      { x: [-150, 0], z: [0, 2600] },
+      { x: [800, 4150], z: [0, 2600] },
+    ])
+  })
+
+  it('makes only convex pieces with an area, also beside an inner corner', () => {
+    const lShaped = createPolygonRoom({
+      points: [
+        { x: 0, y: 0 },
+        { x: 4000, y: 0 },
+        { x: 4000, y: 2000 },
+        { x: 2000, y: 2000 },
+        { x: 2000, y: 4000 },
+        { x: 0, y: 4000 },
+      ],
+    })
+    // The edge that ends in the inner corner at (2000, 2000), with a door right up to it.
+    const host: OpeningHost = {
+      kind: 'roomEdge',
+      roomId: lShaped.id,
+      pointId: lShaped.points[2].id,
+    }
+    const plan = withOpening(
+      { ...createEmptyPlan(), rooms: [lShaped] },
+      'door',
+      host,
+      1150,
+    )
+    for (const prism of planScene(plan).walls) {
+      expect(isConvex(prism.footprint)).toBe(true)
+      expect(Math.abs(signedArea(prism.footprint))).toBeGreaterThan(1)
+      expect(prism.to).toBeGreaterThan(prism.from)
+    }
+  })
+
+  it('never builds higher than the wall, nor puts glass above it', () => {
+    const wall = createWall({ a: { x: 0, y: 5000 }, b: { x: 3000, y: 5000 } })
+    const low = { ...wall, height: 800 }
+    const plan = withOpening(
+      { ...createEmptyPlan(), walls: [low] },
+      'window',
+      { kind: 'wall', wallId: low.id },
+      500,
+    )
+    const scene = planScene(plan)
+    expect(scene.walls.every((prism) => prism.to <= 800)).toBe(true)
+    expect(scene.glass).toEqual([])
+  })
 })
+
+/** True when a polygon turns the same way at every corner. */
+function isConvex(points: ReadonlyArray<{ x: number; y: number }>): boolean {
+  let sign = 0
+  for (let index = 0; index < points.length; index++) {
+    const a = points[index]
+    const b = points[(index + 1) % points.length]
+    const c = points[(index + 2) % points.length]
+    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+    if (Math.abs(cross) < 1e-6) continue
+    if (sign !== 0 && Math.sign(cross) !== sign) return false
+    sign = Math.sign(cross)
+  }
+  return true
+}
