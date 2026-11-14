@@ -59,6 +59,8 @@ export type Notice =
   | 'side-has-opening'
   /** The wall of a door or window has no room for a copy of it. */
   | 'no-room-for-copy'
+  /** A wall drawn across a room has divided it in two. */
+  | 'room-divided'
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
@@ -190,6 +192,13 @@ export interface RoomsSlice {
   highlightedEdge: { roomId: string; pointId: string } | null
   highlightEdge: (edge: { roomId: string; pointId: string } | null) => void
   deleteRoom: (roomId: string) => void
+  /**
+   * Moves a wall of a room across itself, with the facing walls of the rooms on its other side.
+   * Refused when a room would stop being one or a door or window would no longer fit.
+   */
+  moveRoomEdge: (roomId: string, pointId: string, delta: Point) => void
+  /** Joins a room with the neighbour beyond one of its walls. */
+  mergeRooms: (roomId: string, pointId: string, otherRoomId: string) => boolean
   /** Sets the length of the room edge that starts at `pointId`. */
   setRoomEdgeLength: (
     roomId: string,
@@ -208,7 +217,15 @@ export interface WallsSlice {
 
   setDraftWall: (draft: DraftWall | null) => void
   /** Adds a free wall between two points. Returns its id, or null when it is too short. */
-  addWall: (a: Point, b: Point) => string | null
+  /**
+   * Adds a free wall. With `newRoomName`, a wall that crosses a room from wall to wall then
+   * divides it in two (a second step for undo); the new part gets that name.
+   */
+  addWall: (a: Point, b: Point, newRoomName?: string) => string | null
+  /** True when a free wall crosses a room from wall to wall, so that it can divide it. */
+  canSplitRoomAt: (wallId: string) => boolean
+  /** Divides the room a free wall crosses; the wall becomes the wall the two parts share. */
+  splitRoomAtWall: (wallId: string, newRoomName: string) => boolean
   moveWall: (wallId: string, delta: Point) => void
   moveWallEnd: (wallId: string, end: 'a' | 'b', position: Point) => void
   /** Sets the length of a wall by moving its end `b`. */

@@ -110,6 +110,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - Everything on the plan must be reachable without a pointer: `N` / `Shift+N` walk the selection (`selectNext`), rooms and items also have lists.
 - Items (`src/domain/geometry/items.ts`): overlaps are a warning, not a rule. `collidingItemIds` flags items that overlap a wall or another item (heights are compared; items up to 50 mm tall, such as rugs, never collide with other items).
   The store keeps the result in `collidingItemIds`. The furniture catalogue (`src/features/editor/items/catalogue.ts`) and the colour palette (`palette.ts`) are plain data; search matches names in both locales.
+- Shared walls are worked out, not stored (decision of 2026-11-14): `linkedEdges` (`src/domain/plan/roomEdges.ts`) finds the edges of other rooms that are the other face of a wall,
+  `moveRoomEdge` moves them together (drag a wall of a room on the canvas, or the arrow keys on its dimension button). `splitRoomByWall` / `mergeRooms` (`roomSplit.ts`) turn a free wall
+  that runs from wall to wall into a wall two rooms share, and back; `addWall` does the split as a second undo step. Openings are re-hosted by their place on the plan.
+  A free wall being drawn is straightened and joined to the face it reaches (`wallJoin.ts`, `canvas/wallEnds.ts`).
 - Draw order on the canvas (`RoomsLayer`): floors and walls, columns, openings, items from the lowest up (`itemsInDrawOrder`), then room labels, so a caption is never hidden by furniture;
   `roomCaptionPoint` puts a room's name in a free place. A selected door or window has a handle on each end (`OpeningOverlay`, `resizeOpening`).
 - Every action on the selection is offered three ways: the properties panel, a shortcut, and the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10).

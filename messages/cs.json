@@ -22,8 +22,8 @@
   "editor_rooms_label": "Místnosti",
   "editor_hint_empty": "Přidejte obrázek půdorysu k obkreslení, nebo zvolte Místnost a nakreslete první místnost.",
   "editor_hint_rect": "Tažením na půdorysu nakreslíte místnost. Enter přidá místnost 4 × 3 m.",
-  "editor_hint_selected": "Místnost nebo její rohy přesunete tažením. Kliknutím na rozměr zadáte přesnou délku.",
-  "editor_edit_length": "Stěna {number}, {length}. Upravit délku",
+  "editor_hint_selected": "Přesuňte místnost, její stěnu nebo rohy. Kliknutím na rozměr zadáte přesnou délku; je-li rozměr vybrán, šipky posouvají stěnu.",
+  "editor_edit_length": "Stěna {number}, {length}. Enter upraví délku, šipky stěnu posunou",
   "editor_length_input_label": "Délka v centimetrech",
   "editor_tool_polygon": "Místnost po bodech",
   "editor_hint_polygon": "Klikáním umístíte rohy. Dokončíte kliknutím na první roh nebo klávesou Enter.",
@@ -54,7 +54,7 @@
   "editor_calibrate_title": "Nastavit měřítko",
   "editor_tool_wall": "Stěna",
   "editor_delete_wall": "Smazat stěnu",
-  "editor_hint_wall": "Tažením na půdorysu nakreslíte stěnu nebo příčku. Enter přidá stěnu dlouhou 3 m.",
+  "editor_hint_wall": "Tažením nakreslíte stěnu nebo příčku; napojí se na stěny, ke kterým dojde, a od stěny ke stěně místnost rozdělí. Enter přidá stěnu 3 m.",
   "editor_hint_wall_selected": "Stěnu nebo její konce přesunete tažením. Přesnou délku a tloušťku nastavíte v panelu.",
   "editor_wall_title": "Stěna",
   "editor_field_length": "Délka, cm",
@@ -304,5 +304,9 @@
   "view3d_failed": "3D pohled se nepodařilo otevřít. Zkontrolujte připojení a zkuste to znovu.",
   "view3d_back": "Zpět na půdorys",
   "editor_opening_end_handle": "Okraj {number} otvoru. Tažením nebo šipkami změníte šířku.",
-  "editor_notice_no_room_for_copy": "V této stěně není pro kopii místo."
+  "editor_notice_no_room_for_copy": "V této stěně není pro kopii místo.",
+  "editor_room_merge": "Spojit s místností {name}",
+  "editor_room_unnamed": "vedle",
+  "editor_wall_split_room": "Rozdělit místnost zde",
+  "editor_notice_room_divided": "Stěna rozdělila místnost na dvě. Jedním krokem zpět z ní uděláte příčku v jedné místnosti."
 }
