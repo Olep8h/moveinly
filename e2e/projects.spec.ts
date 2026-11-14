@@ -46,8 +46,11 @@ test('keeps the plan across a reload, and comes back to it from the home page', 
   )
 
   await page.goto('/')
-  await page.getByRole('link', { name: 'Start planning' }).click()
-  await expect(page).toHaveURL(url)
+  // A click that lands while the page is still starting up can be lost: try until it takes.
+  await expect(async () => {
+    await page.getByRole('link', { name: 'Start planning' }).click()
+    await expect(page).toHaveURL(url, { timeout: 2000 })
+  }).toPass()
   await expect(rooms(page)).toContainText('12.00 m²')
 })
 
@@ -282,6 +285,8 @@ test('goes to a project that can be opened when the latest one is damaged', asyn
 
   await page.goto('/editor')
   await expect(page).toHaveURL(good)
+  // Let the redirect settle before going elsewhere.
+  await expect(page.locator('canvas').first()).toBeVisible()
 
   await page.goto('/projects')
   const broken = page.getByRole('article').filter({ hasText: 'Broken' })

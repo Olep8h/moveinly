@@ -113,21 +113,15 @@ test('reaches a column hidden under furniture with Alt + click', async ({
   page,
 }) => {
   const editor = await openEditor(page)
-  await editor.canvas.focus()
-  await page.keyboard.press('c')
-  await page.keyboard.press('Enter')
-  const box = await editor.canvas.boundingBox()
-  if (!box) throw new Error('canvas has no size')
-  // A wardrobe dropped right on top of the column covers it.
+  // A wardrobe in the middle of the view, then a column added in the same place:
+  // furniture is drawn over the building, so the wardrobe covers the column.
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Add: Wardrobe' })
-    .dragTo(editor.canvas, {
-      targetPosition: {
-        x: editor.originX - box.x,
-        y: editor.originY - box.y,
-      },
-    })
+    .click()
+  await page.keyboard.press('c')
+  await page.keyboard.press('Enter')
+  await page.mouse.click(editor.originX, editor.originY)
   const item = page.getByRole('region', { name: 'Item' })
   const column = page.getByRole('region', { name: 'Column' })
   await expect(item).toBeVisible()
