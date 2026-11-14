@@ -132,6 +132,9 @@ describe('columns', () => {
       kind: 'structure',
       id: copyId,
     })
+    // A second copy of the same column goes past the first one, not on top of it.
+    const second = state.duplicateStructure(id)
+    expect(second && columnOf(store, second).x).toBe(3850)
     expect(state.duplicateStructure('missing')).toBeNull()
   })
 })

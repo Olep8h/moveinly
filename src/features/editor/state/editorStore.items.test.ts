@@ -267,4 +267,15 @@ describe('items', () => {
     store.getState().moveItem(dropped, { x: 0, y: 1500 })
     expect(store.getState().doorBlockedItemIds.size).toBe(0)
   })
+
+  it('checks an opened plan at once, before anything is changed', () => {
+    const first = createEditorStore()
+    first.getState().addWall({ x: 0, y: -2000 }, { x: 0, y: 2000 })
+    const id = first.getState().addItem(SOFA, { x: 0, y: 0 })
+    expect(first.getState().collidingItemIds.has(id)).toBe(true)
+
+    const reopened = createEditorStore({ plan: first.getState().plan })
+    expect([...reopened.getState().collidingItemIds]).toEqual([id])
+    expect(reopened.getState().canUndo).toBe(false)
+  })
 })

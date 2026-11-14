@@ -3,6 +3,9 @@ import { roomWalls } from '../geometry/walls'
 import { add, normalize, scale, sub } from '../geometry/vec'
 import type { PlanDocument } from './schema'
 
+/** How far outside a side it is checked (millimetres): closer than any wall is thin. */
+const PROBE_DISTANCE = 10
+
 /** Where along a side it is checked: a side counts when most of these places are against a wall. */
 const SAMPLES = [0.2, 0.5, 0.8]
 
@@ -33,8 +36,9 @@ export function edgesAgainstOtherRooms(
     const direction = normalize(sub(end, start))
     const outward = scale(
       { x: direction.y, y: -direction.x },
-      // Half a wall out: inside the neighbour's wall when the rooms are one wall apart.
-      (outwardSign * plan.wallThickness) / 2,
+      // Just outside the side: inside the neighbour's wall when the side lies against it,
+      // however thin that wall is.
+      outwardSign * PROBE_DISTANCE,
     )
     const hits = SAMPLES.filter((share) => {
       const probe = add(add(start, scale(sub(end, start), share)), outward)

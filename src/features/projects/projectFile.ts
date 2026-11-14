@@ -23,9 +23,11 @@ const projectFileSchema = z.object({
   formatVersion: z.number().int().positive(),
   name: z.string().optional(),
   plan: z.unknown().optional(),
+  // A broken image is no reason to refuse the plan: the file is then read as one without an image.
   image: z
     .object({ name: z.string(), type: z.string(), data: z.string().min(1) })
-    .optional(),
+    .optional()
+    .catch(undefined),
 })
 
 export type ProjectFileRejection =

@@ -48,6 +48,15 @@ describe('project file', () => {
     })
   })
 
+  it('reads the plan of a file whose image is broken, without the image', () => {
+    const file = JSON.parse(serializeProject(project, 0))
+    for (const image of [null, 'plan.png', { name: 'p.png', data: '' }]) {
+      const parsed = parseProjectFile(JSON.stringify({ ...file, image }))
+      expect(parsed.ok && parsed.project.image).toBeUndefined()
+      expect(parsed.ok && parsed.project.plan.rooms).toHaveLength(1)
+    }
+  })
+
   it('does not carry an image for a plan that has none', () => {
     const { underlay: _underlay, ...bare } = plan
     const image = { name: 'plan.png', type: 'image/png', data: 'aGVsbG8=' }

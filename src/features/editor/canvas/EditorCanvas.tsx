@@ -177,17 +177,17 @@ function pickAt(state: EditorState, point: Point): Selection | null {
 }
 
 /**
- * What an Alt + press picks: the thing under the one that is selected, so that something
+ * What an Alt + click picks: the thing under the one that was selected, so that something
  * covered (a column under a wardrobe, a rug under a table) can still be reached.
  */
-function pickBelowSelection(
+function pickBelow(
   state: EditorState,
   point: Point,
+  selected: Selection | null,
 ): Selection | null {
   const all = pickAllAt(state, point)
   const current = all.findIndex(
-    (entry) =>
-      entry.kind === state.selection?.kind && entry.id === state.selection.id,
+    (entry) => entry.kind === selected?.kind && entry.id === selected.id,
   )
   return all.at((current + 1) % Math.max(1, all.length)) ?? null
 }
@@ -235,6 +235,12 @@ export default function EditorCanvas() {
   /** Active pointers in canvas coordinates, by pointer id. */
   const pointersRef = useRef(new Map<number, Point>())
   const gestureRef = useRef<Gesture | null>(null)
+  /** Where the current press with the Select tool began, and what was selected before it. */
+  const pressRef = useRef<{
+    at: Point
+    selection: Selection | null
+    isAltHeld: boolean
+  } | null>(null)
   /** When and where the last polygon corner was placed, to tell a double click from two clicks. */
   const lastPlacementRef = useRef<{ time: number; at: Point } | null>(null)
 
@@ -385,9 +391,14 @@ export default function EditorCanvas() {
       // Points, scale marks, doors and windows are placed with a click.
       gestureRef.current = { kind: 'place', travelledPx: 0 }
     } else {
-      const picked = event.altKey
-        ? pickBelowSelection(state, planPoint)
-        : pickAt(state, planPoint)
+      // Remembered for Alt + click (see onPointerUp): a press always takes hold of the thing on top,
+      // so that Alt + drag still moves it without snapping.
+      pressRef.current = {
+        at: canvasPoint,
+        selection: state.selection,
+        isAltHeld: event.altKey,
+      }
+      const picked = pickAt(state, planPoint)
       const opening =
         picked?.kind === 'opening'
           ? state.plan.openings.find((entry) => entry.id === picked.id)
@@ -579,6 +590,20 @@ export default function EditorCanvas() {
     const state = store.getState()
 
     const canvasPoint = toCanvasPoint(event)
+
+    // Alt + click, without a drag: step down to what lies under the thing that was selected.
+    const press = pressRef.current
+    pressRef.current = null
+    if (
+      press?.isAltHeld &&
+      state.tool === 'select' &&
+      vec.distance(press.at, canvasPoint) < CLICK_TOLERANCE_PX
+    ) {
+      state.select(
+        pickBelow(state, pxToMm(canvasPoint, state.viewport), press.selection),
+      )
+      return
+    }
 
     if (gesture.kind === 'draw') {
       // The draft is gone if Escape or a tool change cancelled the drag.
