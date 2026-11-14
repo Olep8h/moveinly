@@ -282,3 +282,20 @@ export async function purgeProjects(
     .returning({ id: projects.id })
   return gone.length
 }
+
+/** The ids of the plan images the live projects of an owner point at. */
+export async function referencedImageIds(
+  db: ProjectsDb,
+  ownerId: string,
+): Promise<Set<string>> {
+  if (ownerId === '') return new Set()
+  const rows = await db
+    .select({
+      imageId: sql<string | null>`${projects.plan}->'underlay'->>'imageId'`,
+    })
+    .from(projects)
+    .where(and(eq(projects.ownerId, ownerId), isNull(projects.deletedAt)))
+  return new Set(
+    rows.flatMap((row) => (row.imageId ? [row.imageId.toLowerCase()] : [])),
+  )
+}

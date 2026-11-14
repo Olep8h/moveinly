@@ -41,7 +41,7 @@ export interface UnderlayImageStore {
 }
 
 /** Decodes the image far enough to learn its size. Browser only. */
-async function readImageSize(blob: Blob): Promise<ImageSize> {
+export async function readImageSize(blob: Blob): Promise<ImageSize> {
   const bitmap = await createImageBitmap(blob)
   const size = { width: bitmap.width, height: bitmap.height }
   bitmap.close()

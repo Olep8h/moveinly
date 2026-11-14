@@ -32,8 +32,8 @@ A floor plan can say something about your home. We treat projects as private: on
 
 | Provider | What for | Where |
 |---|---|---|
-| Cloudflare, Inc. | Hosting the application, protection against automated abuse (Turnstile), storing uploaded plan images | Plan images in the European Union; requests are served from the location nearest to you |
-| Neon, Inc. | The database with accounts and projects, and the sign-in service | Frankfurt, Germany |
+| Cloudflare, Inc. | Hosting the application, protection against automated abuse (Turnstile) | Requests are served from the location nearest to you |
+| Neon, Inc. | The database with accounts and projects, the sign-in service, storing uploaded plan images | Frankfurt, Germany |
 | Google Ireland Ltd. | Signing in with Google, only if you choose it | See Google's own policy |
 | [[Resend, Inc., once e-mail is switched on]] | Sending account e-mails (confirming an address, resetting a password) | [[region]] |
 
