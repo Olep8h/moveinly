@@ -431,5 +431,7 @@
   "sync_resolve_deleted_text": "Ve vašem účtu byl smazán, ale v tomto prohlížeči změněn. Smažte ho i zde, nebo si ho ponechte jako samostatný projekt.",
   "sync_resolve_deleted_delete": "Smazat i zde",
   "sync_resolve_deleted_keep": "Ponechat",
-  "sync_editor_not_in_account": "Uloženo v tomto prohlížeči, ale ne ve vašem účtu. Důvod najdete na stránce projektů."
+  "sync_editor_not_in_account": "Uloženo v tomto prohlížeči, ale ne ve vašem účtu. Důvod najdete na stránce projektů.",
+  "account_google_not_linked": "Účet s tímto e-mailem už existuje, byl vytvořen s heslem a jeho adresa ještě není potvrzená. Přihlaste se níže heslem a zadejte kód, který vám pošleme; potom bude pro tento účet fungovat i Google.",
+  "account_google_failed": "Přihlášení přes Google se nepodařilo. Zkuste to znovu, nebo se přihlaste e-mailem a heslem."
 }
