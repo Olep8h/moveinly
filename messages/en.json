@@ -71,7 +71,7 @@
   "editor_hint_door": "Click a wall to place a door. Enter places it on the wall nearest to the middle of the view.",
   "editor_hint_window": "Click a wall to place a window. Enter places it on the wall nearest to the middle of the view.",
   "editor_hint_opening_no_walls": "Draw a room or a wall first: doors and windows go into walls.",
-  "editor_hint_opening_selected": "Drag it along the wall or use the arrow keys. Exact sizes are in the panel.",
+  "editor_hint_opening_selected": "Drag it along the wall or use the arrow keys; drag its ends to change the width. Exact sizes are in the panel.",
   "editor_door_title": "Door",
   "editor_window_title": "Window",
   "editor_field_width": "Width, cm",
@@ -218,7 +218,7 @@
   "shortcuts_undo": "Undo",
   "shortcuts_redo": "Redo",
   "shortcuts_delete": "Delete the selection",
-  "shortcuts_duplicate": "Duplicate the selected item",
+  "shortcuts_duplicate": "Duplicate the selected item, column, door or window",
   "shortcuts_rotate": "Rotate the selected item (a quarter turn with Shift)",
   "shortcuts_door": "Flip the hinges / the opening side of a door",
   "shortcuts_move": "Move the selection (ten steps with Shift)",
@@ -302,5 +302,7 @@
   "shortcuts_views": "Show the plan / the 3D view",
   "view3d_low_walls": "Lower the walls",
   "view3d_failed": "The 3D view could not be opened. Check the connection and try again.",
-  "view3d_back": "Back to the plan"
+  "view3d_back": "Back to the plan",
+  "editor_opening_end_handle": "Edge {number} of the opening. Drag, or use the arrow keys, to change the width.",
+  "editor_notice_no_room_for_copy": "This wall has no room for a copy."
 }

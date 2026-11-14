@@ -71,7 +71,7 @@
   "editor_hint_door": "Kliknutím na stěnu umístíte dveře. Enter je umístí na stěnu nejblíže středu pohledu.",
   "editor_hint_window": "Kliknutím na stěnu umístíte okno. Enter je umístí na stěnu nejblíže středu pohledu.",
   "editor_hint_opening_no_walls": "Nejprve nakreslete místnost nebo stěnu: dveře a okna se vkládají do stěn.",
-  "editor_hint_opening_selected": "Posouvejte tažením podél stěny nebo šipkami. Přesné rozměry jsou v panelu.",
+  "editor_hint_opening_selected": "Posouvejte tažením podél stěny nebo šipkami; tažením za okraje měníte šířku. Přesné rozměry jsou v panelu.",
   "editor_door_title": "Dveře",
   "editor_window_title": "Okno",
   "editor_field_width": "Šířka, cm",
@@ -218,7 +218,7 @@
   "shortcuts_undo": "Zpět",
   "shortcuts_redo": "Znovu",
   "shortcuts_delete": "Smazat výběr",
-  "shortcuts_duplicate": "Duplikovat vybraný předmět",
+  "shortcuts_duplicate": "Duplikovat vybraný předmět, sloup, dveře nebo okno",
   "shortcuts_rotate": "Otočit vybraný předmět (se Shiftem o čtvrt otáčky)",
   "shortcuts_door": "Přehodit panty / stranu otevírání dveří",
   "shortcuts_move": "Posunout výběr (se Shiftem o deset kroků)",
@@ -302,5 +302,7 @@
   "shortcuts_views": "Zobrazit půdorys / 3D pohled",
   "view3d_low_walls": "Snížit stěny",
   "view3d_failed": "3D pohled se nepodařilo otevřít. Zkontrolujte připojení a zkuste to znovu.",
-  "view3d_back": "Zpět na půdorys"
+  "view3d_back": "Zpět na půdorys",
+  "editor_opening_end_handle": "Okraj {number} otvoru. Tažením nebo šipkami změníte šířku.",
+  "editor_notice_no_room_for_copy": "V této stěně není pro kopii místo."
 }

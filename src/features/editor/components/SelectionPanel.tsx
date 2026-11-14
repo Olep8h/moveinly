@@ -219,6 +219,7 @@ function WallProperties({ wall }: { wall: Wall }) {
 function OpeningProperties({ opening }: { opening: Opening }) {
   const setOpeningSize = useEditor((state) => state.setOpeningSize)
   const setOpeningOffset = useEditor((state) => state.setOpeningOffset)
+  const duplicateOpening = useEditor((state) => state.duplicateOpening)
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
   const heightInvalid = m.editor_opening_height_invalid({
     ceiling: formatLength(ceilingHeight, { unit: 'cm', locale: getLocale() }),
@@ -267,6 +268,15 @@ function OpeningProperties({ opening }: { opening: Opening }) {
         onCommit={(offset) => setOpeningOffset(opening.id, offset)}
       />
       {opening.type === 'door' && <DoorSwing door={opening} />}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="justify-start"
+        onClick={() => duplicateOpening(opening.id)}
+      >
+        <Copy />
+        {m.editor_item_duplicate()}
+      </Button>
     </PanelFrame>
   )
 }

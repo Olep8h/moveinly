@@ -51,6 +51,7 @@ export function Hint() {
     if (notice === 'no-room-for-opening')
       return m.editor_notice_no_room_for_opening()
     if (notice === 'side-has-opening') return m.editor_notice_side_has_opening()
+    if (notice === 'no-room-for-copy') return m.editor_notice_no_room_for_copy()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {
       return calibration.b

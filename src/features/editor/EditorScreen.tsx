@@ -13,6 +13,7 @@ import {
 } from './components/CataloguePanel'
 import { DimensionOverlay } from './components/DimensionOverlay'
 import { ItemOverlay } from './components/ItemOverlay'
+import { OpeningOverlay } from './components/OpeningOverlay'
 import { ItemsPanel } from './components/ItemsPanel'
 import { Hint } from './components/Hint'
 import { RoomsPanel } from './components/RoomsPanel'
@@ -110,6 +111,7 @@ export function EditorScreen(props: {
             <DimensionOverlay />
             <VertexOverlay />
             <WallOverlay />
+            <OpeningOverlay />
             <ItemOverlay />
             <Toolbar />
             <CataloguePanel />
@@ -326,6 +328,8 @@ function Workspace({ children }: { children: ReactNode }) {
             state.duplicateItem(state.selection.id)
           else if (state.selection?.kind === 'structure')
             state.duplicateStructure(state.selection.id)
+          else if (state.selection?.kind === 'opening')
+            state.duplicateOpening(state.selection.id)
         } else if (key === 'z' && event.shiftKey) state.redo()
         else if (key === 'z') state.undo()
         else if (key === 'y' && !event.shiftKey) state.redo()

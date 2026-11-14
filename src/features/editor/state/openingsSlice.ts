@@ -1,5 +1,6 @@
 import {
   clampOpeningOffset,
+  createId,
   createOpening,
   findOpeningHostAt,
   inwardSwing,
@@ -21,6 +22,8 @@ import {
 import type { Opening } from '#/domain'
 import type { GetState, OpeningsSlice, SetState } from './types'
 
+/** Wall left between an opening and its copy. */
+const COPY_GAP_MM = 100
 /** Step of the search for a free place for an opening placed from the keyboard. */
 const FREE_SPOT_STEP_MM = 50
 
@@ -196,6 +199,98 @@ export function createOpeningsSlice(
         plan: updateOpening(plan, openingId, () => ({ ...next, offset })),
       })
       return true
+    },
+
+    resizeOpening: (openingId, end, alongMm) =>
+      set((state) => {
+        const { plan } = state
+        const opening = plan.openings.find((entry) => entry.id === openingId)
+        const line = opening && openingHostLine(plan, opening.host)
+        if (!opening || !line) return state
+        const isSameHost = (other: Opening) =>
+          other.id !== opening.id &&
+          JSON.stringify(other.host) === JSON.stringify(opening.host)
+        const neighbours = plan.openings.filter(isSameHost)
+
+        const near = opening.offset
+        const far = opening.offset + opening.width
+        let offset = near
+        let width = opening.width
+        if (end === 'end') {
+          const limit = Math.min(
+            Math.floor(line.length),
+            near + MAX_OPENING_WIDTH_MM,
+            ...neighbours
+              .filter((other) => other.offset >= far)
+              .map((other) => other.offset),
+          )
+          width =
+            Math.max(
+              near + MIN_OPENING_WIDTH_MM,
+              Math.min(limit, Math.round(alongMm)),
+            ) - near
+        } else {
+          const limit = Math.max(
+            0,
+            far - MAX_OPENING_WIDTH_MM,
+            ...neighbours
+              .filter((other) => other.offset + other.width <= near)
+              .map((other) => other.offset + other.width),
+          )
+          offset = Math.min(
+            far - MIN_OPENING_WIDTH_MM,
+            Math.max(limit, Math.round(alongMm)),
+          )
+          width = far - offset
+        }
+        if (
+          offset < 0 ||
+          offset + width > line.length ||
+          // An opening of another room in the same wall is also in the way.
+          !isOpeningSpanFree(plan, opening.host, offset, width, opening.id)
+        )
+          return state
+        return {
+          plan: updateOpening(plan, openingId, (current) => ({
+            ...current,
+            offset,
+            width,
+          })),
+        }
+      }),
+
+    duplicateOpening: (openingId) => {
+      const { plan } = get()
+      const opening = plan.openings.find((entry) => entry.id === openingId)
+      const line = opening && openingHostLine(plan, opening.host)
+      if (!opening || !line) return null
+      const { host, width } = opening
+      const last = Math.floor(line.length - width)
+      const isFree = (offset: number) =>
+        offset >= 0 &&
+        offset <= last &&
+        isOpeningSpanFree(plan, host, offset, width)
+
+      // Right after it, right before it, then the free place nearest to it.
+      const step = width + COPY_GAP_MM
+      let offset = [opening.offset + step, opening.offset - step].find(isFree)
+      for (
+        let reach = step;
+        offset === undefined && reach <= line.length;
+        reach += FREE_SPOT_STEP_MM
+      )
+        offset = [opening.offset + reach, opening.offset - reach].find(isFree)
+      if (offset === undefined) {
+        set({ notice: 'no-room-for-copy' })
+        return null
+      }
+
+      const copy: Opening = { ...opening, id: createId(), offset }
+      set((state) => ({
+        plan: { ...state.plan, openings: [...state.plan.openings, copy] },
+        ...selected({ kind: 'opening', id: copy.id }),
+      }))
+      return copy.id
     },
 
     flipDoor: (openingId, what) =>

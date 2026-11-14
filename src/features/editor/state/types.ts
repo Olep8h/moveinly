@@ -57,6 +57,8 @@ export type Notice =
   | 'no-room-for-opening'
   /** A side with a door or window in it has to stay a wall. */
   | 'side-has-opening'
+  /** The wall of a door or window has no room for a copy of it. */
+  | 'no-room-for-copy'
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {
@@ -247,6 +249,17 @@ export interface OpeningsSlice {
     size: { width?: number; height?: number; sillHeight?: number },
     offsetMm?: number,
   ) => boolean
+  /**
+   * Moves one end of an opening to a place along its wall; the other end stays. The end stops at
+   * the ends of the wall, at the next opening and at the smallest and largest width.
+   */
+  resizeOpening: (
+    openingId: string,
+    end: 'start' | 'end',
+    alongMm: number,
+  ) => void
+  /** Puts a copy of an opening beside it on the same wall and selects it. Null when the wall has no room. */
+  duplicateOpening: (openingId: string) => string | null
   flipDoor: (openingId: string, what: 'hinge' | 'swing') => void
   deleteOpening: (openingId: string) => void
 }
