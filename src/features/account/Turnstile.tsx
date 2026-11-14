@@ -37,17 +37,26 @@ function loadTurnstile(): Promise<TurnstileApi | null> {
     script.src = SCRIPT_URL
     script.async = true
     script.onload = () => resolve(window.turnstile ?? null)
-    script.onerror = () => resolve(null)
+    script.onerror = () => {
+      // Not remembered: the next form that needs it tries again (the network may be back).
+      loading = null
+      script.remove()
+      resolve(null)
+    }
     document.head.append(script)
   })
   return loading
 }
 
+/** How long a form waits for the check to finish before it sends without a proof (and is told why it failed). */
+const TOKEN_WAIT_MS = 8000
+
 export interface TurnstileHandle {
-  /** The current proof that a person is at the form; null when there is none (yet). */
-  token: () => string | null
-  /** Asks for a new proof: each one is good for a single request. */
-  reset: () => void
+  /**
+   * The proof that a person is at the form, for one request: it is used up by being taken.
+   * Waits a few seconds when the check has not finished; null when there is still none.
+   */
+  take: () => Promise<string | null>
 }
 
 /**
@@ -58,14 +67,26 @@ export interface TurnstileHandle {
 export function Turnstile(props: { ref: Ref<TurnstileHandle> }) {
   const elementRef = useRef<HTMLDivElement>(null)
   const tokenRef = useRef<string | null>(null)
+  /** Those waiting for the next proof. */
+  const waitingRef = useRef<Array<(token: string | null) => void>>([])
+  /** True when the check cannot run at all (its script is blocked): nothing to wait for then. */
+  const hasFailedRef = useRef(false)
   const widgetRef = useRef<{ api: TurnstileApi; id: string } | null>(null)
 
   useImperativeHandle(props.ref, () => ({
-    token: () => tokenRef.current,
-    reset: () => {
+    take: async () => {
+      if (hasFailedRef.current) return null
+      const token =
+        tokenRef.current ??
+        (await new Promise<string | null>((resolve) => {
+          waitingRef.current.push(resolve)
+          setTimeout(() => resolve(null), TOKEN_WAIT_MS)
+        }))
+      // Each proof is good for a single request: the next one is asked for at once.
       tokenRef.current = null
       const widget = widgetRef.current
       if (widget) widget.api.reset(widget.id)
+      return token
     },
   }))
 
@@ -73,12 +94,21 @@ export function Turnstile(props: { ref: Ref<TurnstileHandle> }) {
     let isGone = false
     void loadTurnstile().then((api) => {
       const element = elementRef.current
-      if (isGone || !api || !element) return
+      if (isGone) return
+      if (!api || !element) {
+        hasFailedRef.current = true
+        for (const waiting of waitingRef.current.splice(0)) waiting(null)
+        return
+      }
       const forget = () => (tokenRef.current = null)
       const id = api.render(element, {
         sitekey: SITE_KEY,
         size: 'flexible',
-        callback: (token) => (tokenRef.current = token),
+        callback: (token) => {
+          const waiting = waitingRef.current.shift()
+          if (waiting) waiting(token)
+          else tokenRef.current = token
+        },
         'expired-callback': forget,
         'error-callback': forget,
       })

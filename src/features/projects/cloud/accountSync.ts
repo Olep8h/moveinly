@@ -3,7 +3,10 @@
 import { m } from '#/paraglide/messages'
 import { browserStorage } from '../browserStorage'
 import { createPendingSaves } from '../pendingSave'
+import { readImageSize } from '#/features/editor/underlay/imageStore'
 import { createDexieSyncStateStore } from './dexieSyncStateStore'
+import { createImageSync } from './imageSync'
+import { remoteImagesOf } from './remoteImages'
 import { remoteProjectsOf } from './remote'
 import { createProjectSync } from './sync'
 import type { ProjectSync } from './sync'
@@ -59,6 +62,12 @@ export function accountSync(ownerId: string): ProjectSync {
     local: repository,
     remote: remoteProjectsOf(ownerId).remote,
     states: createDexieSyncStateStore(database),
+    images: createImageSync({
+      ownerId,
+      database,
+      remote: remoteImagesOf(ownerId),
+      readSize: readImageSize,
+    }),
     copyName: (name) => m.projects_copy_name({ name }),
     isOpen: (id) => isProjectOpen(id),
     hasUnsavedWork: (id) => pending.has(id),

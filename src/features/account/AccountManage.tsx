@@ -62,7 +62,8 @@ export function AccountManage({ user }: { user: SessionUser }) {
     try {
       const sync = accountSync(user.id)
       // First everything the account has comes down, so that nothing is only on the server.
-      await sync.pull()
+      // If some of it could not be fetched (a plan image, say), nothing is deleted.
+      if ((await sync.pull()) !== 'done') throw new Error('not in step')
       await remoteProjectsOf(user.id).purge()
       if ((await deleteAccount()) !== null) throw new Error('not deleted')
       // The projects here are projects of this browser again.

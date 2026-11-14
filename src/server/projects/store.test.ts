@@ -8,6 +8,7 @@ import {
   getProject,
   listProjects,
   putProject,
+  referencedImageIds,
   removeProject,
 } from './store'
 import type { ProjectsDb } from './store'
@@ -364,5 +365,36 @@ describe('whose project it is', () => {
         baseRevision: null,
       }),
     ).toEqual({ ok: false, reason: 'too-large' })
+  })
+})
+
+describe('referencedImageIds', () => {
+  it('lists the plan images of the live projects of one owner', async () => {
+    const withImage = (imageId: string) => ({
+      ...createEmptyPlan(),
+      underlay: {
+        imageId,
+        x: 0,
+        y: 0,
+        mmPerPixel: 10,
+        opacity: 1,
+        locked: true,
+      },
+    })
+    const id = (n: number) => `0b7e1c1e-6d0b-4d0f-9d38-3b1f7f5f0b0${n}`
+    const put = (owner: string, n: number, document: unknown) =>
+      putProject(db, owner, {
+        id: id(n),
+        name: 'Flat',
+        plan: document,
+        baseRevision: null,
+      })
+    await put('ann', 1, withImage('Image-A'))
+    await put('ann', 2, createEmptyPlan())
+    await put('ann', 3, withImage('image-gone'))
+    await put('bob', 4, withImage('image-bob'))
+    await removeProject(db, 'ann', id(3), 1)
+    expect(await referencedImageIds(db, 'ann')).toEqual(new Set(['image-a']))
+    expect(await referencedImageIds(db, '')).toEqual(new Set())
   })
 })
