@@ -8,7 +8,7 @@ import type { UnderlayImageStore } from '#/features/editor/underlay/imageStore'
 import type { ProjectFileImage } from './projectFile'
 
 /** Hands a text to the browser as a file to download. Browser only. */
-function downloadText(fileName: string, text: string): void {
+export function downloadText(fileName: string, text: string): void {
   const url = URL.createObjectURL(
     new Blob([text], { type: 'application/json' }),
   )

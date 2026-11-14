@@ -6,10 +6,13 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { m } from '#/paraglide/messages'
+import { AccountManage } from './AccountManage'
 import {
   SESSION_QUERY_KEY,
   completeRedirectSignIn,
   fetchSession,
+  requestPasswordReset,
+  resetPassword,
   sendVerificationCode,
   signIn,
   signInWithGoogle,
@@ -86,6 +89,7 @@ export function AccountScreen() {
                 {m.account_sign_out()}
               </Button>
             </div>
+            <AccountManage user={session.data} />
           </div>
         ) : (
           <SignInForm onDone={refresh} />
@@ -104,6 +108,9 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
   const [isBusy, setIsBusy] = useState(false)
   /** The address a code was sent to, while the form waits for that code. */
   const [confirming, setConfirming] = useState<string | null>(null)
+  /** The address a password-reset code was sent to, while a new password is being set. */
+  const [resetting, setResetting] = useState<string | null>(null)
+  const [wasReset, setWasReset] = useState(false)
   const nameId = useId()
   const emailId = useId()
   const passwordId = useId()
@@ -130,6 +137,18 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
     else await props.onDone()
   }
 
+  if (resetting !== null)
+    return (
+      <ResetPassword
+        email={resetting}
+        onBack={() => setResetting(null)}
+        onDone={() => {
+          setResetting(null)
+          setPassword('')
+          setWasReset(true)
+        }}
+      />
+    )
   if (confirming !== null)
     return (
       <ConfirmEmail
@@ -215,9 +234,35 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
           {FAILURE_TEXT[failure]()}
         </p>
       )}
+      {wasReset && !failure && (
+        <p role="status" className="text-sm">
+          {m.account_reset_done()}
+        </p>
+      )}
       <Button type="submit" disabled={isBusy}>
         {isSignUp ? m.account_sign_up_submit() : m.account_sign_in()}
       </Button>
+      {!isSignUp && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          disabled={isBusy}
+          onClick={async () => {
+            const address = email.trim()
+            // The address the code goes to is the one in the form.
+            if (address === '') return setFailure('invalid-email')
+            setIsBusy(true)
+            const result = await requestPasswordReset(address)
+            setIsBusy(false)
+            if (result) setFailure(result)
+            else setResetting(address)
+          }}
+        >
+          {m.account_forgot()}
+        </Button>
+      )}
       <div className="text-muted-foreground flex items-center gap-3 text-xs">
         <span className="bg-border h-px flex-1" aria-hidden="true" />
         {m.account_or()}
@@ -317,6 +362,87 @@ function ConfirmEmail(props: {
           {m.account_other_email()}
         </Button>
       </div>
+    </form>
+  )
+}
+
+/** Setting a new password with the code sent to the address. */
+function ResetPassword(props: {
+  email: string
+  onBack: () => void
+  onDone: () => void
+}) {
+  const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [failure, setFailure] = useState<AuthFailure | null>(null)
+  const [isBusy, setIsBusy] = useState(false)
+  const codeId = useId()
+  const passwordId = useId()
+  const errorId = useId()
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (isBusy) return
+    setIsBusy(true)
+    setFailure(null)
+    const result = await resetPassword(props.email, code, password)
+    setIsBusy(false)
+    if (result) setFailure(result)
+    else props.onDone()
+  }
+
+  return (
+    <form className="flex flex-col gap-4" onSubmit={submit}>
+      <p className="text-pretty">
+        {m.account_reset_intro({ email: props.email })}
+      </p>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={codeId}>{m.account_field_code()}</Label>
+        <Input
+          id={codeId}
+          autoFocus
+          required
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={8}
+          className="tracking-widest tabular-nums"
+          value={code}
+          onChange={(event) => setCode(event.currentTarget.value)}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={passwordId}>{m.account_field_new_password()}</Label>
+        <Input
+          id={passwordId}
+          type="password"
+          required
+          minLength={MIN_PASSWORD_LENGTH}
+          autoComplete="new-password"
+          aria-describedby={failure ? errorId : undefined}
+          value={password}
+          onChange={(event) => setPassword(event.currentTarget.value)}
+        />
+        <p className="text-muted-foreground text-xs">
+          {m.account_password_hint({ count: MIN_PASSWORD_LENGTH })}
+        </p>
+      </div>
+      {failure && (
+        <p id={errorId} role="alert" className="text-destructive text-sm">
+          {FAILURE_TEXT[failure]()}
+        </p>
+      )}
+      <Button type="submit" disabled={isBusy}>
+        {m.account_reset_submit()}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="self-start"
+        onClick={props.onBack}
+      >
+        {m.account_back_to_sign_in()}
+      </Button>
     </form>
   )
 }

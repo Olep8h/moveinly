@@ -413,5 +413,18 @@
   "account_code_resent": "A new code is on its way.",
   "account_other_email": "Use another e-mail",
   "account_error_not_verified": "This e-mail address is not confirmed yet.",
-  "account_error_wrong_code": "The code is not right, or it is too old. Check it, or ask for a new one."
+  "account_error_wrong_code": "The code is not right, or it is too old. Check it, or ask for a new one.",
+  "account_forgot": "Forgot the password?",
+  "account_reset_intro": "If there is an account for {email}, we have sent it a code. Enter the code and a new password.",
+  "account_field_new_password": "New password",
+  "account_reset_submit": "Set the new password",
+  "account_reset_done": "The password is changed. Sign in with the new one.",
+  "account_back_to_sign_in": "Back to signing in",
+  "account_data_title": "Your data",
+  "account_download": "Download all my projects",
+  "account_delete": "Delete my account",
+  "account_delete_title": "Delete your account?",
+  "account_delete_text": "The account {email} and the projects stored in it are removed from our servers for good. The projects stay in this browser, as projects without an account. On your other devices they stay only if they were open there.",
+  "account_delete_confirm": "Delete the account",
+  "account_delete_failed": "The account could not be deleted right now. Nothing was removed from this browser. Try again in a moment."
 }
