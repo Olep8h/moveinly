@@ -6,14 +6,26 @@ import type { PlanDocument } from '#/domain'
 
 const PROJECT_FILE_FORMAT = 'moveinly-project'
 const PROJECT_FILE_VERSION = 1
-/** A plan is a few hundred kilobytes at most; anything much larger is some other file. */
+/** A plan is a few hundred kilobytes; with its image in it, a file can reach several megabytes. */
 export const MAX_PROJECT_FILE_BYTES = 10 * 1024 * 1024
+/** A plan image larger than this is left out of the file: as text it would be a third larger still. */
+export const MAX_EMBEDDED_IMAGE_BYTES = 5 * 1024 * 1024
+
+/** The plan image inside a project file: its name, its media type and its bytes in base64. */
+export interface ProjectFileImage {
+  name: string
+  type: string
+  data: string
+}
 
 const projectFileSchema = z.object({
   format: z.literal(PROJECT_FILE_FORMAT),
   formatVersion: z.number().int().positive(),
   name: z.string().optional(),
   plan: z.unknown().optional(),
+  image: z
+    .object({ name: z.string(), type: z.string(), data: z.string().min(1) })
+    .optional(),
 })
 
 export type ProjectFileRejection =
@@ -25,18 +37,27 @@ export type ProjectFileRejection =
   | 'invalid-plan'
 
 export type ParsedProjectFile =
-  | { ok: true; project: { name: string; plan: PlanDocument } }
+  | {
+      ok: true
+      /** `image` is there when the file carries the plan image; only then does the plan keep its `underlay`. */
+      project: { name: string; plan: PlanDocument; image?: ProjectFileImage }
+      /** How many things the file described that cannot be on a plan, and were left out. */
+      removed: number
+    }
   | { ok: false; reason: ProjectFileRejection }
 
 /**
- * The text of a project file. The plan image is left out: it is a picture the user already has,
- * and it would make the file many times larger. `exportedAt` is milliseconds since the epoch.
+ * The text of a project file. With `image` the file is a complete copy: the plan keeps the placement
+ * and scale of its image. Without it (no image, or one too large to embed) the plan is written
+ * without its `underlay`. `exportedAt` is milliseconds since the epoch.
  */
 export function serializeProject(
   project: { name: string; plan: PlanDocument },
   exportedAt: number,
+  image?: ProjectFileImage,
 ): string {
-  const { underlay: _underlay, ...plan } = project.plan
+  const { underlay, ...rest } = project.plan
+  const plan = image && underlay ? project.plan : rest
   return JSON.stringify(
     {
       format: PROJECT_FILE_FORMAT,
@@ -44,18 +65,23 @@ export function serializeProject(
       name: project.name,
       exportedAt: new Date(exportedAt).toISOString(),
       plan,
+      ...(image && underlay ? { image } : {}),
     },
     null,
     2,
   )
 }
 
-function readPlan(input: unknown): PlanDocument | ProjectFileRejection {
+function readPlan(
+  input: unknown,
+  keepUnderlay: boolean,
+): { plan: PlanDocument; removed: number } | ProjectFileRejection {
   try {
-    const { underlay: _underlay, ...plan } = parsePlan(input)
+    const parsed = parsePlan(input)
+    const { underlay: _underlay, ...withoutImage } = parsed
     // A file can describe things that cannot be (a door wider than its wall, walls that cross):
     // take those out rather than open a plan that does not work.
-    return repairPlan(plan).plan
+    return repairPlan(keepUnderlay ? parsed : withoutImage)
   } catch (error) {
     if (!(error instanceof PlanParseError)) throw error
     return error.code === 'unsupported-version'
@@ -91,13 +117,21 @@ export function parseProjectFile(
   if (file.success && file.data.formatVersion > PROJECT_FILE_VERSION)
     return { ok: false, reason: 'newer-version' }
 
-  const plan = readPlan(file.success ? file.data.plan : json)
-  if (typeof plan === 'string') return { ok: false, reason: plan }
+  const image = file.success ? file.data.image : undefined
+  const read = readPlan(
+    file.success ? file.data.plan : json,
+    image !== undefined,
+  )
+  if (typeof read === 'string') return { ok: false, reason: read }
+  const { plan, removed } = read
   return {
     ok: true,
+    removed,
     project: {
       name: cleanProjectName(file.success ? (file.data.name ?? '') : ''),
       plan,
+      // Only an image the plan actually uses is of any interest.
+      ...(image && plan.underlay ? { image } : {}),
     },
   }
 }

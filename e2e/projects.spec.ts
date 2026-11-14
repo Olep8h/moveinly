@@ -179,7 +179,32 @@ test('explains why a file cannot be imported', async ({ page }) => {
     ),
   })
   await expect(page.getByRole('alert')).toContainText('newer version')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+
+  // A file with something impossible in it is imported without that thing, and says so.
+  await input.setInputFiles({
+    name: 'odd.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        schemaVersion: 3,
+        units: 'mm',
+        ceilingHeight: 2600,
+        wallThickness: 150,
+        rooms: [],
+        walls: [
+          { id: 'w', a: { x: 0, y: 0 }, b: { x: 0, y: 0 }, thickness: 100 },
+        ],
+        structures: [],
+        openings: [],
+        items: [],
+      }),
+    ),
+  })
+  await expect(
+    page.getByText(/could not be on a plan and were left out: 1/),
+  ).toBeVisible()
+  await page.goto('/projects')
+  await expect(page.getByRole('article')).toHaveCount(1)
 })
 
 test('says so when a project does not exist', async ({ page }) => {
@@ -337,4 +362,40 @@ test('says what was removed from a plan that held something impossible, and save
   await page.reload()
   await expect(rooms(page)).toContainText('12.00 m²')
   await expect(notice).toBeHidden()
+})
+
+test('exports a project together with its plan image and imports both back', async ({
+  page,
+}) => {
+  await page.goto('/editor')
+  await expect(page.locator('canvas').first()).toBeVisible()
+  await page.getByTestId('underlay-file-input').setInputFiles({
+    name: 'developer-plan.png',
+    mimeType: 'image/png',
+    buffer: makePlanPng(400, 200),
+  })
+  const image = page.getByRole('region', { name: 'Plan image' })
+  await image.getByLabel('Width on plan, m').fill('8')
+  await image.getByLabel('Width on plan, m').press('Enter')
+  await expect(page.getByTestId('save-status')).toHaveText('Saved')
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export to file' }).click()
+  const text = await readFile(await (await download).path(), 'utf8')
+  expect(JSON.parse(text).image).toMatchObject({
+    name: 'developer-plan.png',
+    type: 'image/png',
+  })
+
+  await page.goto('/projects')
+  await page.getByTestId('project-file-input').setInputFiles({
+    name: 'copy.moveinly.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(text),
+  })
+  // The copy opens with the image, at the scale that was set.
+  await expect(image.getByText('developer-plan.png')).toBeVisible()
+  await expect(image.getByLabel('Width on plan, m')).toHaveValue('8')
+  await page.getByRole('link', { name: 'All projects' }).click()
+  await expect(page.getByRole('article')).toHaveCount(2)
 })

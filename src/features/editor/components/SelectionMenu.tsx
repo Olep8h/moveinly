@@ -20,7 +20,7 @@ import {
 import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../canvas/focus'
 import { ITEM_COLORS } from '../items/palette'
-import { useEditor } from '../state/EditorStoreProvider'
+import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { DELETE_LABEL, deletableKind } from './selectionKind'
 
 /**
@@ -39,6 +39,16 @@ export function SelectionMenu() {
   const rotateItem = useEditor((state) => state.rotateItem)
   const setItemColor = useEditor((state) => state.setItemColor)
   const flipDoor = useEditor((state) => state.flipDoor)
+  const duplicateStructure = useEditor((state) => state.duplicateStructure)
+  const store = useEditorStore()
+  /** A quarter turn clockwise. */
+  const turnStructure = (structureId: string) => {
+    const state = store.getState()
+    const column = state.plan.structures.find(
+      (entry) => entry.id === structureId,
+    )
+    if (column) state.setStructureRotation(structureId, column.rotation + 90)
+  }
   const deleteSelection = useEditor((state) => state.deleteSelection)
 
   if (!selection || !kind) return null
@@ -91,6 +101,21 @@ export function SelectionMenu() {
               </ContextMenuRadioGroup>
             </ContextMenuSubContent>
           </ContextMenuSub>
+          <ContextMenuSeparator />
+        </>
+      )}
+      {kind === 'structure' && (
+        <>
+          <ContextMenuItem onSelect={() => duplicateStructure(id)}>
+            <Copy />
+            {m.editor_item_duplicate()}
+            <ContextMenuShortcut>Ctrl+D</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => turnStructure(id)}>
+            <RotateCw />
+            {m.editor_item_rotate_90()}
+            <ContextMenuShortcut>Shift+E</ContextMenuShortcut>
+          </ContextMenuItem>
           <ContextMenuSeparator />
         </>
       )}
