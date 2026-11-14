@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 /** Opens the editor and returns the screen position of the plan origin (the canvas centre). */
