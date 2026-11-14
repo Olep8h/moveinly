@@ -282,5 +282,7 @@
   "editor_area_indoor": "Rooms",
   "editor_area_outdoor": "Outdoor",
   "projects_repaired": "Some things on this plan could not be where they were (a door wider than its wall, for example) and were removed: {count}.",
-  "projects_dismiss": "Dismiss"
+  "projects_dismiss": "Dismiss",
+  "editor_item_blocks_door": "blocks a door",
+  "editor_hint_item_blocks_door": "This item stands where a door opens."
 }
