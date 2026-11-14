@@ -266,3 +266,19 @@ export async function removeProject(
   if (removed.length > 0) return 'removed'
   return (await getProject(db, ownerId, id)) ? 'conflict' : 'not-found'
 }
+
+/**
+ * Removes every project of an owner for good, deleted ones included: the account is being
+ * closed. Resolves to how many rows went.
+ */
+export async function purgeProjects(
+  db: ProjectsDb,
+  ownerId: string,
+): Promise<number> {
+  if (ownerId === '') return 0
+  const gone = await db
+    .delete(projects)
+    .where(eq(projects.ownerId, ownerId))
+    .returning({ id: projects.id })
+  return gone.length
+}

@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test'
  * One known user; the session lives in this object, as the cookie would in the browser.
  */
 async function fakeAuth(page: Page) {
-  const state = { signedIn: false, codesSent: 0 }
+  const state = { signedIn: false, codesSent: 0, password: 'correct horse' }
   const user = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
   await page.route('**/api/auth/**', async (route) => {
     const url = new URL(route.request().url())
@@ -43,7 +43,7 @@ async function fakeAuth(page: Page) {
         json: { code: 'EMAIL_NOT_VERIFIED' },
       })
     if (path === 'sign-in/email') {
-      if (body?.email === user.email && body.password === 'correct horse') {
+      if (body?.email === user.email && body.password === state.password) {
         state.signedIn = true
         return route.fulfill({ json: { user } })
       }
@@ -60,6 +60,14 @@ async function fakeAuth(page: Page) {
         })
       // A new account is not signed in until its address is confirmed.
       return route.fulfill({ json: { user, token: null } })
+    }
+    if (path === 'forget-password/email-otp')
+      return route.fulfill({ json: { success: true } })
+    if (path === 'email-otp/reset-password') {
+      if (body?.otp !== '123456')
+        return route.fulfill({ status: 400, json: { code: 'INVALID_OTP' } })
+      state.password = body.password
+      return route.fulfill({ json: { success: true } })
     }
     if (path === 'sign-out') {
       state.signedIn = false
@@ -189,4 +197,64 @@ test('works in Czech, and without the service the planner is not affected', asyn
   )
   await page.goto('/cs/projects')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})
+
+test('sets a new password with a code, then signs in with it', async ({
+  page,
+}) => {
+  await fakeAuth(page)
+  await page.goto('/account')
+  await page.getByLabel('E-mail').fill('ann@example.com')
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Forgot the password?' }).click()
+    await expect(page.getByLabel('New password')).toBeVisible({ timeout: 2000 })
+  }).toPass()
+  await page.getByLabel('Code from the e-mail').fill('000000')
+  await page.getByLabel('New password').fill('a brand new password')
+  await page.getByLabel('New password').press('Enter')
+  await expect(page.getByRole('alert')).toContainText('The code is not right')
+  await page.getByLabel('Code from the e-mail').fill('123456')
+  await page.getByLabel('New password').press('Enter')
+  await expect(
+    page.getByText('The password is changed. Sign in with the new one.'),
+  ).toBeVisible()
+
+  await page.getByLabel('Password').fill('a brand new password')
+  await page.getByLabel('Password').press('Enter')
+  await expect(page.getByText('You are signed in as')).toBeVisible()
+})
+
+test('offers a copy of the data and asks before deleting the account', async ({
+  page,
+}) => {
+  const state = await fakeAuth(page)
+  state.signedIn = true
+  await page.goto('/account')
+  const data = page.getByRole('region', { name: 'Your data' })
+  await expect(data).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await expect(async () => {
+    await data.getByRole('button', { name: 'Download all my projects' }).click()
+    await expect(download).resolves.toBeTruthy()
+  }).toPass()
+  expect((await download).suggestedFilename()).toBe('moveinly-export.json')
+
+  await data.getByRole('button', { name: 'Delete my account' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('ann@example.com')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('You are signed in as')).toBeVisible()
+
+  // The server of the test run has no account to close: the failure is said, nothing is lost.
+  await data.getByRole('button', { name: 'Delete my account' }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete the account' })
+    .click()
+  await expect(page.getByRole('alert')).toContainText(
+    'The account could not be deleted right now.',
+  )
+  await expect(page.getByText('You are signed in as')).toBeVisible()
 })

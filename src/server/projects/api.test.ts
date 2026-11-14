@@ -59,6 +59,39 @@ describe('requests about projects', () => {
     ).toEqual({ status: 'ok', action: 'remove', result: 'removed' })
   })
 
+  it('removes everything of one account when it is closed, and nothing of another', async () => {
+    const other = '0b7e1c1e-6d0b-4d0f-9d38-3b1f7f5f0a02'
+    for (const [owner, id] of [
+      ['ann', ID],
+      ['bob', other],
+    ] as const)
+      await answerProjectsRequest(db, owner, {
+        action: 'put',
+        id,
+        name: 'Flat',
+        plan: createEmptyPlan(),
+        baseRevision: null,
+      })
+    await answerProjectsRequest(db, 'ann', {
+      action: 'remove',
+      id: ID,
+      baseRevision: 1,
+    })
+    // The deleted one goes for good as well.
+    expect(await answerProjectsRequest(db, 'ann', { action: 'purge' })).toEqual(
+      { status: 'ok', action: 'purge', removed: 1 },
+    )
+    expect(
+      await answerProjectsRequest(db, 'ann', { action: 'list' }),
+    ).toMatchObject({ projects: [] })
+    expect(
+      await answerProjectsRequest(db, 'bob', { action: 'list' }),
+    ).toMatchObject({ projects: [{ id: other }] })
+    expect(await answerProjectsRequest(db, null, { action: 'purge' })).toEqual({
+      status: 'signed-out',
+    })
+  })
+
   it('accepts only requests of a known shape', () => {
     const ok = (value: unknown) =>
       projectsRequestSchema.safeParse(value).success

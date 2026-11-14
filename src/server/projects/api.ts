@@ -2,7 +2,13 @@
 // through: who is asking, and whether what was sent has the right shape. The store behind it
 // (`store.ts`) does the rest. No HTTP here: a server function hands the request over.
 import { z } from 'zod'
-import { getProject, listProjects, putProject, removeProject } from './store'
+import {
+  getProject,
+  listProjects,
+  purgeProjects,
+  putProject,
+  removeProject,
+} from './store'
 import type {
   CloudProject,
   CloudProjectSummary,
@@ -30,6 +36,8 @@ export const projectsRequestSchema = z.discriminatedUnion('action', [
     id: projectId,
     baseRevision: revision,
   }),
+  /** Everything of the account, for good: the first half of closing it. */
+  z.strictObject({ action: z.literal('purge') }),
 ])
 
 export type ProjectsRequest = z.infer<typeof projectsRequestSchema>
@@ -43,6 +51,7 @@ export type ProjectsResponse =
   | { status: 'ok'; action: 'get'; project: CloudProject | null }
   | { status: 'ok'; action: 'put'; result: PutResult }
   | { status: 'ok'; action: 'remove'; result: RemoveResult }
+  | { status: 'ok'; action: 'purge'; removed: number }
 
 /**
  * Answers one request about the projects of the signed-in user. `userId` is null when nobody
@@ -79,6 +88,12 @@ export async function answerProjectsRequest(
           plan: request.plan,
           baseRevision: request.baseRevision,
         }),
+      }
+    case 'purge':
+      return {
+        status: 'ok',
+        action: 'purge',
+        removed: await purgeProjects(db, userId),
       }
     case 'remove':
       return {
