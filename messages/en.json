@@ -392,7 +392,7 @@
   "account_link_signed_out": "Sign in",
   "sync_status_synced": "In your account",
   "sync_status_pending": "Not in your account yet",
-  "sync_status_conflict": "Changed on another device too.",
+  "sync_status_conflict": "Needs your decision.",
   "sync_status_problem": "Could not be put into your account. It stays in this browser.",
   "sync_resolve": "Choose a version",
   "sync_resolve_title": "\"{name}\" was changed on two devices",
@@ -426,5 +426,10 @@
   "account_delete_title": "Delete your account?",
   "account_delete_text": "The account {email} and the projects stored in it are removed from our servers for good. The projects stay in this browser, as projects without an account. On your other devices they stay only if they were open there.",
   "account_delete_confirm": "Delete the account",
-  "account_delete_failed": "The account could not be deleted right now. Nothing was removed from this browser. Try again in a moment."
+  "account_delete_failed": "The account could not be deleted right now. Nothing was removed from this browser. Try again in a moment.",
+  "sync_resolve_deleted_title": "\"{name}\" was deleted on another device",
+  "sync_resolve_deleted_text": "It was deleted in your account, but changed in this browser. Delete it here too, or keep it as a project of its own.",
+  "sync_resolve_deleted_delete": "Delete it here too",
+  "sync_resolve_deleted_keep": "Keep it",
+  "sync_editor_not_in_account": "Saved in this browser, but not in your account. The projects page says why."
 }

@@ -16,8 +16,8 @@ import { EditorScreen } from '#/features/editor/EditorScreen'
 import { createEditorStore } from '#/features/editor/state/editorStore'
 import { m } from '#/paraglide/messages'
 import { createAutosave } from '../autosave'
-import { markProjectOpen } from '../cloud/accountSync'
-import { pushToAccount } from '../cloud/pushToAccount'
+import { markProjectOpen, projectLockName } from '../cloud/accountSync'
+import { pullBeforeOpening, pushToAccount } from '../cloud/pushToAccount'
 import { browserStorage } from '../browserStorage'
 import { downloadProject, downloadRawProject } from '../download'
 import { takeImportNotice } from '../importNotice'
@@ -46,7 +46,11 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
   const { repository } = browserStorage()
   const project = useQuery({
     queryKey: ['project', projectId],
-    queryFn: () => repository.get(projectId),
+    // Signed in: the newest version of the account first, so that the editor does not start from a stale copy.
+    queryFn: async () => {
+      await pullBeforeOpening()
+      return repository.get(projectId)
+    },
     // The editor is the owner of the plan while it is open: read once, never from a cache.
     staleTime: Infinity,
     gcTime: 0,
@@ -165,6 +169,7 @@ function OpenProject(props: { project: Project }) {
   const [name, setName] = useState(project.name)
   const [isOpenElsewhere, setIsOpenElsewhere] = useState(false)
   const [hasConflict, setHasConflict] = useState(false)
+  const [isNotInAccount, setIsNotInAccount] = useState(false)
   // While this editor has the project, a sync does not replace its plan underneath it.
   useEffect(() => markProjectOpen(project.id), [project.id])
   /** The name as it will be saved: the last one that was not blank. */
@@ -188,9 +193,16 @@ function OpenProject(props: { project: Project }) {
         })
         // Signed in: what was just stored goes on to the account. A conflict with another
         // device is not settled here: the projects page asks the user.
-        void pushToAccount(project.id).then(
-          (outcome) => outcome === 'conflict' && setHasConflict(true),
-        )
+        void pushToAccount(project.id)
+          .then((outcome) => {
+            setHasConflict(outcome === 'conflict')
+            // The account cannot take it (it is full, the plan is too large, or another account
+            // is signed in): said here, since "Saved" alone would promise more than is true.
+            setIsNotInAccount(
+              outcome === 'problem' || outcome === 'other-account',
+            )
+          })
+          .catch(() => {})
         // In storage for good: the copy put aside on the way out is not needed, unless something
         // newer than what was just stored is already waiting (it may have been put aside meanwhile).
         if (
@@ -263,7 +275,7 @@ function OpenProject(props: { project: Project }) {
   useEffect(() => {
     if (!('locks' in navigator)) return
     const closing = new AbortController()
-    const lockName = `moveinly-project-${project.id}`
+    const lockName = projectLockName(project.id)
     /** Holds the lock until this editor closes. */
     const hold = () =>
       new Promise<void>((resolve) => {
@@ -328,6 +340,17 @@ function OpenProject(props: { project: Project }) {
       store={store}
       banner={
         <>
+          {isNotInAccount && !hasConflict && (
+            <p
+              role="status"
+              className="flex items-center justify-center gap-3 border-b bg-[#fff4d6] px-4 py-1.5 text-center text-sm"
+            >
+              {m.sync_editor_not_in_account()}
+              <Button asChild variant="outline" size="xs">
+                <Link to="/projects">{m.projects_title()}</Link>
+              </Button>
+            </p>
+          )}
           {hasConflict && (
             <p
               role="alert"

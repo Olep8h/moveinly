@@ -13,7 +13,7 @@ import {
 import { Button } from '#/components/ui/button'
 import { browserStorage } from '#/features/projects/browserStorage'
 import { accountSync } from '#/features/projects/cloud/accountSync'
-import { purgeAccountProjects } from '#/features/projects/cloud/remote'
+import { remoteProjectsOf } from '#/features/projects/cloud/remote'
 import { downloadText } from '#/features/projects/download'
 import { m } from '#/paraglide/messages'
 import { SESSION_QUERY_KEY, deleteAccount } from './session'
@@ -63,7 +63,7 @@ export function AccountManage({ user }: { user: SessionUser }) {
       const sync = accountSync(user.id)
       // First everything the account has comes down, so that nothing is only on the server.
       await sync.pull()
-      await purgeAccountProjects()
+      await remoteProjectsOf(user.id).purge()
       if ((await deleteAccount()) !== null) throw new Error('not deleted')
       // The projects here are projects of this browser again.
       await sync.detach()
