@@ -326,11 +326,16 @@
   "editor_item_arms_invalid": "The arms and the back must leave a gap between them.",
   "editor_field_clearance_under": "Free under it, cm",
   "editor_item_clearance_invalid": "Must be less than the height of the item.",
-  "editor_item_ignore_overlap": "Do not warn about overlaps",
+  "editor_item_ignore_overlap": "Do not warn about this item",
   "editor_item_stand_on": "Stand on what is under it",
   "editor_item_to_floor": "Put on the floor",
   "editor_notice_nothing_under": "Nothing stands under the middle of this item, or there is no room above it.",
   "editor_item_covers_window": "covers a window",
   "editor_hint_item_covers_window": "This item covers most of a window. Move it, or tell it not to warn in the panel.",
-  "editor_hint_passage_selected": "Drag it along the wall or use the arrow keys; drag its ends to change the width. In the panel it can get a door."
+  "editor_hint_passage_selected": "Drag it along the wall or use the arrow keys; drag its ends to change the width. In the panel it can get a door.",
+  "editor_door_leaf_side": "Leaf runs",
+  "editor_door_leaf_inside": "Inside",
+  "editor_door_leaf_outside": "Outside",
+  "editor_door_flip_slide": "Slide to the other side",
+  "editor_door_flip_face": "Run on the other face of the wall"
 }

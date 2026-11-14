@@ -303,6 +303,8 @@ export function createOpeningsSlice(
       set((state) => ({
         plan: updateOpening(state.plan, openingId, (opening) => {
           if (opening.type !== 'door') return opening
+          // A pocket door has no side it opens to: there is nothing to flip.
+          if (what === 'swing' && opening.operation === 'pocket') return opening
           return what === 'hinge'
             ? {
                 ...opening,

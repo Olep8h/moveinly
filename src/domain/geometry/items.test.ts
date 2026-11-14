@@ -616,3 +616,83 @@ describe('windowBlockingItemIds', () => {
     )
   })
 })
+
+describe('stacking and windows: cases from the review of schema version 4', () => {
+  const ids = (items: Item[]) => [
+    ...collidingItemIds({ ...createEmptyPlan(), items }),
+  ]
+  const table = item({
+    id: 'table',
+    width: 1600,
+    depth: 900,
+    height: 750,
+    clearanceUnder: 700,
+  })
+  const chair = item({
+    id: 'chair',
+    width: 450,
+    depth: 450,
+    height: 850,
+    seatHeight: 470,
+  })
+
+  it('counts the back of a chair against what hangs over its seat', () => {
+    const shelf = item({ id: 'shelf', height: 300, elevation: 500 })
+    expect(ids([chair, shelf])).toEqual(['chair', 'shelf'])
+    expect(ids([chair, { ...shelf, elevation: 850 }])).toEqual([])
+  })
+
+  it('does not let a bed or a bath hide under a desk', () => {
+    const bed = item({
+      id: 'bed',
+      x: 1500,
+      width: 1600,
+      depth: 2000,
+      height: 450,
+    })
+    expect(ids([table, bed])).toEqual(['table', 'bed'])
+    // A pedestal is small enough to belong there.
+    const pedestal = item({
+      id: 'pedestal',
+      width: 400,
+      depth: 500,
+      height: 600,
+    })
+    expect(ids([table, pedestal])).toEqual([])
+  })
+
+  const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+  const base = { ...createEmptyPlan(), rooms: [room] }
+  const host = {
+    kind: 'roomEdge' as const,
+    roomId: room.id,
+    pointId: room.points[0].id,
+  }
+  const line = openingHostLine(base, host)
+  if (!line) throw new Error('no host line')
+  // A window in the top wall from x 1000 to 2200, glass from 900 to 2300.
+  const window = createOpening('window', host, 1000, line)
+  const covering = (items: Item[]) => [
+    ...windowBlockingItemIds({ ...base, openings: [window], items }),
+  ]
+  const wardrobe = item({
+    id: 'wardrobe',
+    x: 1600,
+    y: 300,
+    width: 1000,
+    depth: 600,
+    height: 2000,
+  })
+
+  it('needs more than half of the window covered, sideways and in height', () => {
+    expect(covering([wardrobe])).toEqual(['wardrobe'])
+    // Only 100 mm of it is in front of the window.
+    expect(covering([{ ...wardrobe, x: 2600 }])).toEqual([])
+    // A thin shelf across the glass.
+    expect(covering([{ ...wardrobe, height: 30, elevation: 1700 }])).toEqual([])
+  })
+
+  it('looks on the room side of the wall only', () => {
+    expect(covering([{ ...wardrobe, y: -450 }])).toEqual([])
+  })
+})

@@ -499,7 +499,8 @@ export function isLeafBlocked(plan: PlanDocument, opening: Opening): boolean {
   const span = slidingLeafSpan(opening)
   const line = span && openingHostLine(plan, opening.host)
   if (!span || !line) return false
-  if (span[0] < 0 || span[1] > line.length) return true
+  // Half a millimetre of slack: wall lengths are not whole numbers.
+  if (span[0] < -0.5 || span[1] > line.length + 0.5) return true
   return takenSpans(plan, opening.host, opening.id).some(
     ([from, to]) => from < span[1] && to > span[0],
   )

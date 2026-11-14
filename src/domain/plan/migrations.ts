@@ -76,7 +76,7 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
     openings: Array.isArray(doc.openings)
       ? doc.openings.map((opening: unknown) =>
           isPlainObject(opening) && opening.type === 'door'
-            ? { operation: 'swing', ...opening }
+            ? { ...opening, operation: 'swing' }
             : opening,
         )
       : doc.openings,

@@ -219,3 +219,49 @@ describe('furniture in front of a window', () => {
     expect(store.getState().windowBlockedItemIds.size).toBe(0)
   })
 })
+
+describe('cases from the review of schema version 4', () => {
+  it('stands a lamp on the desk, not on the shelf above it or the rug under it', () => {
+    const store = createEditorStore()
+    store.getState().addItem({ ...TABLE, name: 'Desk' }, { x: 0, y: 0 })
+    store.getState().addItem(
+      {
+        kind: 'rug',
+        name: 'Rug',
+        width: 2000,
+        depth: 1400,
+        height: 10,
+        color: '#fde8b0',
+      },
+      { x: 0, y: 0 },
+    )
+    store.getState().addItem(
+      {
+        kind: 'shelf',
+        name: 'Shelf',
+        width: 1000,
+        depth: 250,
+        height: 300,
+        color: '#fde8b0',
+        elevation: 1800,
+      },
+      { x: 0, y: 0 },
+    )
+    const lamp = store.getState().addItem(LAMP, { x: 0, y: 0 })
+    expect(store.getState().standItemOn(lamp)).toBe(true)
+    expect(itemOf(store, lamp).elevation).toBe(750)
+    // Asked again, it stays where it is.
+    expect(store.getState().standItemOn(lamp)).toBe(true)
+    expect(itemOf(store, lamp).elevation).toBe(750)
+  })
+
+  it('does not flip a side a pocket door does not have', () => {
+    const { store, id, openingOf } = storeWithDoor()
+    store.getState().setDoorKind(id, 'pocket')
+    const before = store.getState().plan
+    store.getState().flipDoor(id, 'swing')
+    expect(store.getState().plan).toBe(before)
+    store.getState().flipDoor(id, 'hinge')
+    expect(openingOf()).toMatchObject({ hinge: 'end' })
+  })
+})

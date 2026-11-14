@@ -1,6 +1,7 @@
 import {
   boundingBox,
   createId,
+  FLAT_ITEM_MAX_HEIGHT,
   createItem,
   footprintContainsPoint,
   itemPolygon,
@@ -333,9 +334,16 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       const item = plan.items.find((candidate) => candidate.id === itemId)
       if (!item) return false
       // The tops of everything under the middle of the item.
+      // Not a rug, and not what hangs above the item: only what it could be put down on.
       const tops = plan.items
         .filter(
-          (other) => other.id !== itemId && footprintContainsPoint(other, item),
+          (other) =>
+            other.id !== itemId &&
+            other.height > FLAT_ITEM_MAX_HEIGHT &&
+            other.elevation <= item.elevation &&
+            other.elevation + other.height + item.height <=
+              plan.ceilingHeight &&
+            footprintContainsPoint(other, item),
         )
         .map((other) => other.elevation + other.height)
       const elevation = Math.max(0, ...tops)
