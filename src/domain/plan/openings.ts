@@ -245,6 +245,37 @@ export function isOpeningSpanFree(
   })
 }
 
+/**
+ * The stretches of a host that other openings take, as [from, to] along it, sorted. Openings
+ * of other hosts in the same wall band count too (two rooms that share a wall).
+ */
+export function takenSpans(
+  plan: PlanDocument,
+  host: OpeningHost,
+  ignoreOpeningId?: string,
+): Array<[number, number]> {
+  const line = openingHostLine(plan, host)
+  if (!line) return []
+  const band = spanPolygon(line, 0, line.length)
+  const spans: Array<[number, number]> = []
+  for (const other of plan.openings) {
+    if (other.id === ignoreOpeningId) continue
+    if (sameHost(other.host, host)) {
+      spans.push([other.offset, other.offset + other.width])
+      continue
+    }
+    const otherLine = openingHostLine(plan, other.host)
+    if (!otherLine) continue
+    const cut = spanPolygon(otherLine, other.offset, other.width)
+    if (!convexPolygonsOverlap(band, cut)) continue
+    const along = cut.map((point) =>
+      dot(sub(point, line.start), line.direction),
+    )
+    spans.push([Math.min(...along), Math.max(...along)])
+  }
+  return spans.sort((a, b) => a[0] - b[0])
+}
+
 /** Where a plan point is relative to a host: along it, across it, and how far outside its band. */
 function locate(line: HostLine, point: Point) {
   const offset = sub(point, line.start)

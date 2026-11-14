@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Circle, Group, Layer, Line, Rect, Shape, Text } from 'react-konva'
 import {
   DEFAULT_PARTITION_THICKNESS,
@@ -21,7 +22,8 @@ import {
 } from '#/domain'
 import { canvasTheme } from '../theme'
 import {
-  captionCoversItem,
+  captionCoversObstacle,
+  captionObstacles,
   itemsInDrawOrder,
   rectFromCorners,
   roomCaptionPoint,
@@ -36,6 +38,7 @@ import type {
   Viewport,
   Wall,
 } from '#/domain'
+import type { CaptionObstacle } from './roomView'
 import type {
   Calibration,
   DraftOpening,
@@ -259,10 +262,12 @@ function RoomLabels(props: {
   room: Room
   plan: PlanDocument
   viewport: Viewport
+  /** The furniture of the plan, prepared once for all rooms (see `captionObstacles`). */
+  obstacles: ReadonlyArray<CaptionObstacle>
   isSelected: boolean
   locale: string
 }) {
-  const { room, plan, viewport, isSelected, locale } = props
+  const { room, plan, viewport, isSelected, locale, obstacles } = props
   const box = boundingBox(room.points)
   const hasCaption =
     box !== null &&
@@ -271,25 +276,39 @@ function RoomLabels(props: {
 
   const area = formatArea(polygonArea(room.points), locale)
   const lines = room.name === '' ? 1 : 2
-  const widthPx =
-    Math.min(
-      LABEL_BOX_WIDTH,
-      Math.max(labelWidth(room.name, true), labelWidth(area, false)),
-    ) +
-    CAPTION_PADDING_PX * 2
+  const widthPx = hasCaption
+    ? Math.min(
+        LABEL_BOX_WIDTH,
+        Math.max(labelWidth(room.name, true), labelWidth(area, false)),
+      ) +
+      CAPTION_PADDING_PX * 2
+    : 0
   const heightPx = lines * CAPTION_LINE_PX + CAPTION_PADDING_PX
-  const size = {
-    width: widthPx / viewport.scale,
-    depth: heightPx / viewport.scale,
-  }
-  const at = hasCaption ? roomCaptionPoint(room, plan.items, size) : null
+  // In whole centimetres, so that the place does not change with every step of a zoom.
+  const widthMm = Math.ceil(widthPx / viewport.scale / 10) * 10
+  const depthMm = Math.ceil(heightPx / viewport.scale / 10) * 10
+  // Searched again only when the room, the furniture or the size of the caption changes:
+  // not on every frame of a pan.
+  const at = useMemo(
+    () =>
+      hasCaption
+        ? roomCaptionPoint(
+            room,
+            [],
+            { width: widthMm, depth: depthMm },
+            obstacles,
+          )
+        : null,
+    [hasCaption, room, obstacles, widthMm, depthMm],
+  )
+  const size = { width: widthMm, depth: depthMm }
   const centre = at && mmToPx(at, viewport)
 
   return (
     <Group>
       {at && centre && (
         <>
-          {captionCoversItem(at, size, plan.items) && (
+          {captionCoversObstacle(at, size, obstacles) && (
             <Rect
               x={centre.x - widthPx / 2}
               y={centre.y - heightPx / 2}
@@ -694,6 +713,7 @@ export function RoomsLayer({
   hasUnderlay,
   locale,
 }: RoomsLayerProps) {
+  const obstacles = useMemo(() => captionObstacles(plan.items), [plan.items])
   return (
     <Layer listening={false}>
       {plan.rooms.map((room) => (
@@ -763,6 +783,7 @@ export function RoomsLayer({
           room={room}
           plan={plan}
           viewport={viewport}
+          obstacles={obstacles}
           isSelected={room.id === selectedRoomId}
           locale={locale}
         />

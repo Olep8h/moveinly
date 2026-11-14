@@ -235,7 +235,7 @@ test('changes the width of a door by its ends', async ({ page }) => {
   await expect(panel.getByLabel('From wall start, cm')).toHaveValue('60')
   await expect(page.getByTestId('opening-size')).toHaveText('120 cm')
 
-  // From the keyboard: the near end one centimetre to the left, then one undo for the whole drag.
+  // From the keyboard: the near end one centimetre to the left.
   const near = page.getByRole('button', { name: /^Edge 1 of the opening/ })
   await near.focus()
   await page.keyboard.press('ArrowLeft')
@@ -244,4 +244,10 @@ test('changes the width of a door by its ends', async ({ page }) => {
   // An arrow across the wall does nothing.
   await page.keyboard.press('ArrowUp')
   await expect(panel.getByLabel('Width, cm')).toHaveValue('121')
+
+  // The key press and the drag are one step each to undo.
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('120')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('80')
 })
