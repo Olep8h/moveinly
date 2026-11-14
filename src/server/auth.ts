@@ -24,6 +24,44 @@ const ALLOWED_PATHS = new Set([
   'forget-password/email-otp',
   'delete-user',
 ])
+/**
+ * What a bot would hammer: guessing passwords, making accounts, having e-mails sent. These need
+ * a fresh proof from Cloudflare Turnstile that a person is at the form (the `x-turnstile-token`
+ * header), when the Worker has the secret to check it with.
+ */
+const GUARDED_PATHS = new Set([
+  'sign-in/email',
+  'sign-up/email',
+  'email-otp/send-verification-otp',
+  'forget-password/email-otp',
+])
+const TURNSTILE_VERIFY_URL =
+  'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+
+/** True when Turnstile confirms the token, or when no secret is set (local development, tests). */
+async function isPerson(request: Request): Promise<boolean> {
+  const secret = env.TURNSTILE_SECRET
+  if (typeof secret !== 'string' || secret === '') return true
+  const token = request.headers.get('x-turnstile-token')
+  if (!token || token.length > 2048) return false
+  try {
+    const answer = await fetch(TURNSTILE_VERIFY_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        secret,
+        response: token,
+        remoteip: request.headers.get('cf-connecting-ip') ?? undefined,
+      }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    })
+    const result: unknown = await answer.json()
+    return (result as { success?: unknown } | null)?.success === true
+  } catch {
+    return false
+  }
+}
+
 /** Sign-in requests are a few hundred bytes. */
 const MAX_BODY_BYTES = 16_384
 /** The service answers in well under a second; a hanging request must not hold a sync up. */
@@ -51,6 +89,17 @@ function ownSetCookie(cookie: string): string {
     (attribute) => !/^(?:domain|samesite|path)\b/i.test(attribute),
   )
   return [pair, ...kept, 'Path=/', 'SameSite=Lax'].join('; ')
+}
+
+/** The e-mail address in a sign-in or sign-up request. */
+function emailOf(body: ArrayBuffer | undefined): string | null {
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(body))
+    const email = (parsed as { email?: unknown } | null)?.email
+    return typeof email === 'string' && email !== '' ? email : null
+  } catch {
+    return null
+  }
 }
 
 function refuse(status: number, code: string): Response {
@@ -85,6 +134,8 @@ export async function forwardToAuth(
     body = await request.arrayBuffer()
     if (body.byteLength > MAX_BODY_BYTES) return refuse(413, 'TOO_LARGE')
   }
+  if (GUARDED_PATHS.has(path) && !(await isPerson(request)))
+    return refuse(403, 'CAPTCHA_FAILED')
 
   const headers = new Headers()
   for (const name of ['content-type', 'origin', 'user-agent', 'accept']) {
@@ -110,13 +161,36 @@ export async function forwardToAuth(
     return refuse(503, 'AUTH_UNAVAILABLE')
   }
 
+  // The code that confirms an address is sent from here, not by a second request of the browser:
+  // the proof that a person is at the form is good for one request only.
+  const needsCode =
+    (path === 'sign-up/email' && answer.ok) ||
+    (path === 'sign-in/email' && answer.status === 403)
+  let text: string | null = null
+  if (needsCode) {
+    text = await answer.text()
+    const isUnverified =
+      path === 'sign-up/email' || text.includes('EMAIL_NOT_VERIFIED')
+    const email = isUnverified ? emailOf(body) : null
+    if (email)
+      await fetch(`${base}/email-otp/send-verification-otp`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email, type: 'email-verification' }),
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      }).catch(() => undefined)
+  }
+
   // A fresh response: the body as it came, the status, and only the headers the browser needs.
   const passed = new Headers({ 'cache-control': 'no-store' })
   const type = answer.headers.get('content-type')
   if (type !== null) passed.set('content-type', type)
   for (const cookie of answer.headers.getSetCookie())
     passed.append('set-cookie', ownSetCookie(cookie))
-  return new Response(answer.body, { status: answer.status, headers: passed })
+  return new Response(text ?? answer.body, {
+    status: answer.status,
+    headers: passed,
+  })
 }
 
 /** Who a cookie header belongs to, as the auth service sees it; null for nobody, or when it cannot be asked. */
