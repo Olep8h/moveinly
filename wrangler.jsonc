@@ -6,4 +6,8 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
+  "vars": {
+    "NEON_AUTH_URL": "https://ep-fragrant-dew-b99iks39.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
+  },
 }

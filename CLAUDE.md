@@ -148,7 +148,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   In the browser, `createProjectSync` (`src/features/projects/cloud/sync.ts`) keeps the browser database and the account in step: the browser database stays what the editor reads and writes,
   each project has a `SyncState` (table `sync`), and a project changed on both sides becomes a conflict the user settles (take the server's, or keep mine as a copy). Not wired to the interface yet: that needs sign-in.
   The browser talks to the store through one server function (`cloud/remote.ts` -> `src/server/projects/api.ts`), which checks the shape of the request and asks `currentUserId()` (`src/server/session.ts`) who is asking.
-  `currentUserId` returns null until sign-in is connected, so every such request is answered "signed out". The database is `getDb()` (`src/server/db.ts`): null while `DATABASE_URL` is not set.
+  Sign-in is Neon's hosted Better Auth (`src/server/auth.ts`): the browser reaches it only through the app's own `/api/auth/*` (a proxy route), so the session cookie is the app's; `currentUserId` asks the service who a cookie belongs to.
+  The database is `getDb()` (`src/server/db.ts`): null while `DATABASE_URL` is not set (a Worker secret; `.env` locally). `NEON_AUTH_URL` is public and lives in `wrangler.jsonc`.
   Its rules (the design doc lists them): states belong to one account; deletions are told by the server, never inferred from absence; a project open in an editor is not replaced; local writes go through `replaceIfUnchanged`.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
