@@ -112,6 +112,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Use `footprintOutline` to draw, `footprintContainsPoint` to hit-test and `footprintParts` (convex pieces) for overlaps; `itemPolygon` is only the box.
   Columns live in `structures`, not in `items`. A room has a `kind` (`room`, `balcony`, `loggia`, `terrace`; everything but `room` is outdoor area, see `planAreas`),
   and each edge a `boundary` on its start point (`wall` when absent, `railing`, `none`). Only `wall` edges host openings; an open edge has a zero-thickness wall polygon.
+- Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`):
   the browser database for a project, memory in tests. Image size in pixels comes from the stored image, not from the document.
 - Projects (`src/features/projects`): the editor store knows nothing about storage. `ProjectEditor` creates the store from a stored plan, subscribes to it and saves through `createAutosave`.
@@ -154,7 +155,8 @@ Geometry and unit conversion code must be pure functions with unit tests.
 - `pnpm typecheck`: `tsc --noEmit` (run `pnpm build` or `pnpm dev` once first, it generates `src/paraglide` and `src/routeTree.gen.ts`)
 - `pnpm lint`: ESLint. `pnpm format` / `pnpm format:check`: Prettier
 - `pnpm test`: Vitest unit tests (`src/**/*.test.ts(x)`). `pnpm test:watch` for watch mode
-- `pnpm test:e2e`: Playwright (`e2e/`), starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
+- `pnpm test:e2e`: Playwright (`e2e/`) in Chromium, Firefox and WebKit (`--project=chromium` runs one; `pnpm exec playwright install` once to get the browsers).
+  It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
   `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
 - CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, one for e2e against the production build
 

@@ -10,10 +10,17 @@ export interface ProjectRecord {
   plan: unknown
 }
 
-/** A plan image (underlay) as stored. */
+/**
+ * A plan image (underlay) as stored: its bytes and its media type.
+ * Bytes rather than a Blob, because Safari refuses to put a Blob into IndexedDB in some
+ * modes (private windows among them). `blob` is how the first version stored it; such
+ * records are still read.
+ */
 export interface ImageRecord {
   id: string
-  blob: Blob
+  data?: ArrayBuffer
+  type?: string
+  blob?: Blob
   /** File name, shown to the user. */
   name: string
   width: number

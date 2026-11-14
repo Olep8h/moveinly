@@ -39,4 +39,27 @@ describe('plan images in IndexedDB', () => {
       await store.add(new File(['x'], 'plan.pdf', { type: 'application/pdf' })),
     ).toEqual({ ok: false, reason: 'unsupported-type' })
   })
+
+  it('stores the bytes of the image, not a Blob, and still reads the older records', async () => {
+    const database = createProjectDatabase('images-bytes')
+    const store = createDexieImageStore(database, { readSize })
+    const added = await store.add(
+      new File(['plan'], 'plan.png', { type: 'image/png' }),
+    )
+    if (!added.ok) throw new Error('not stored')
+    const record = await database.images.get(added.image.id)
+    expect(record?.blob).toBeUndefined()
+    expect(record?.type).toBe('image/png')
+    expect(record?.data?.byteLength).toBe(4)
+    expect((await store.get(added.image.id))?.blob.type).toBe('image/png')
+
+    await database.images.put({
+      id: 'old',
+      blob: new Blob(['old'], { type: 'image/jpeg' }),
+      name: 'old.jpg',
+      width: 1,
+      height: 1,
+    })
+    expect(await (await store.get('old'))?.blob.text()).toBe('old')
+  })
 })

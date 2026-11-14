@@ -20,13 +20,22 @@ export function createDexieImageStore(
   return createImageStore(
     {
       put: async (image) => {
-        await database.images.put({ ...image, addedAt: now() })
+        const { blob, ...rest } = image
+        await database.images.put({
+          ...rest,
+          data: await blob.arrayBuffer(),
+          type: blob.type,
+          addedAt: now(),
+        })
       },
       get: async (id) => {
         const record = await database.images.get(id)
         if (!record) return null
-        const { addedAt: _addedAt, ...image } = record
-        return image
+        const { id: imageId, name, width, height } = record
+        const blob =
+          record.blob ??
+          new Blob(record.data ? [record.data] : [], { type: record.type })
+        return { id: imageId, name, width, height, blob }
       },
       remove: async () => {},
     },
