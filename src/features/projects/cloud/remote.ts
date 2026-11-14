@@ -5,6 +5,8 @@ import {
   projectsRequestSchema,
 } from '#/server/projects/api'
 import { getDb } from '#/server/db'
+import { imagePrefix } from '#/server/images/api'
+import { imageStorage } from '#/server/images/storage'
 import { currentUserId } from '#/server/session'
 import type { ProjectsRequest } from '#/server/projects/api'
 import type { RemoteProjects } from './sync'
@@ -12,9 +14,20 @@ import type { RemoteProjects } from './sync'
 /** One endpoint for everything about an account's projects. Who is asking is decided on the server, per request. */
 const projectsRequest = createServerFn({ method: 'POST' })
   .validator(projectsRequestSchema)
-  .handler(async ({ data }) =>
-    answerProjectsRequest(getDb(), await currentUserId(), data),
-  )
+  .handler(async ({ data }) => {
+    const userId = await currentUserId()
+    const response = await answerProjectsRequest(getDb(), userId, data)
+    // Closing an account takes its plan images too. If they cannot be removed now, the purge
+    // has not happened as far as the browser is concerned: it asks again.
+    if (response.status === 'ok' && response.action === 'purge' && userId) {
+      try {
+        await imageStorage()?.removeAll(imagePrefix(userId))
+      } catch {
+        return { status: 'unavailable' as const }
+      }
+    }
+    return response
+  })
 
 /** Thrown when the server answered, but not with projects: the sync engine waits and tries again. */
 export class RemoteUnavailableError extends Error {

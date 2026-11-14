@@ -150,6 +150,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   The browser talks to the store through one server function (`cloud/remote.ts` -> `src/server/projects/api.ts`), which checks the shape of the request and asks `currentUserId()` (`src/server/session.ts`) who is asking.
   Sign-in is Neon's hosted Better Auth (`src/server/auth.ts`): the browser reaches it only through the app's own `/api/auth/*` (a proxy route), so the session cookie is the app's; `currentUserId` asks the service who a cookie belongs to.
   The database is `getDb()` (`src/server/db.ts`): null while `DATABASE_URL` is not set (a Worker secret; `.env` locally). `NEON_AUTH_URL` is public and lives in `wrangler.jsonc`.
+  Plan images travel too (2026-11-15): a plan is sent with its `underlay`; the image file goes first (`cloud/imageSync.ts`, `PUT /api/images/<id>`) and is fetched before a server version is taken in.
+  Images are immutable files in Neon object storage (bucket `plan-images`, key `<owner>/<image id>`, Worker secrets `STORAGE_*`); `src/server/images/api.ts` checks owner, origin, type by first bytes, size and a per-account limit.
   Its rules (the design doc lists them): states belong to one account; deletions are told by the server, never inferred from absence; a project open in an editor is not replaced; local writes go through `replaceIfUnchanged`.
 - Sync in the interface: `useAccountSync` (projects page: sync on arrival, on focus and when the network returns; status per project, the conflict dialog, the other-account warning) and `pushToAccount` (the editor, after every stored save).
   `accountSync` is the one engine per page; an editor marks its project open (`markProjectOpen`) so a sync does not replace it.

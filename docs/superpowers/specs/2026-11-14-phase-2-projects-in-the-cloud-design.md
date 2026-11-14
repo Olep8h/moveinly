@@ -92,3 +92,13 @@ Still open, for the step that wires this to the interface: what the user is aske
 
 Not done yet, known: the same "no connection" text covers a session that ran out; a sign-out leaves the account's projects in the browser without saying so; attempts are limited only by the auth service itself (Turnstile is the next step); an unconfirmed sign-up followed by a Google sign-in with the same address has to be checked against the live service.
 
+## Plan images (added 2026-11-15)
+
+- Storage: Neon object storage (S3 protocol), one private bucket `plan-images`; key `<owner id>/<image id>`. The browser never talks to it: `GET`/`PUT /api/images/<id>` on the app's server, which signs the request.
+- An image is immutable: a replaced plan image is a new id. So there is nothing to merge and a `PUT` of an id the account has changes nothing.
+- The plan now travels with its `underlay` (it used to be stripped). Order: the image is sent before the plan that points at it; a server version is taken in only after its image is in the browser. Offline for the image means "not yet", never a plan without its image.
+- An image the server does not have (lost, or never sent) does not block the plan: the editor already drops a reference to a missing image.
+- A project that was in step before this change and has a local image counts as "something to send" until the image is in the account (`uploadedBy` on the image record).
+- Server checks: signed in, the account named in `x-owner-id` is the one signed in, the write comes from the app's origin, the id is a UUID, the type is PNG/JPEG/WebP by its first bytes, at most 25 MB, at most 60 images per account.
+- Closing an account removes its images (`purge`). Images of deleted projects are not removed from storage yet: a later sweep.
+

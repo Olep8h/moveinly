@@ -14,9 +14,11 @@ import {
 import { createProjectDatabase } from '../database'
 import { createDexieRepository } from '../dexieRepository'
 import { createDexieSyncStateStore } from './dexieSyncStateStore'
+import { createImageSync } from './imageSync'
 import { createProjectSync } from './sync'
 import type { PlanDocument } from '#/domain'
 import type { ProjectsDb } from '#/server/projects/store'
+import type { ImageFile, RemoteImages } from './imageSync'
 import type { RemoteProjects } from './sync'
 
 let databases = 0
@@ -46,6 +48,25 @@ function remoteFor(owner: string): RemoteProjects {
   }
 }
 
+/** The plan images the accounts hold, by owner and id. */
+let serverImages: Map<string, ImageFile>
+/** Ids the server will not take (too large, say). */
+let refusedImages: Set<string>
+
+function remoteImagesFor(owner: string): RemoteImages {
+  const reach = <T>(call: () => T) =>
+    isOnline ? Promise.resolve(call()) : Promise.reject(new Error('offline'))
+  return {
+    put: (id, file) =>
+      reach(() => {
+        if (refusedImages.has(id)) return 'refused' as const
+        serverImages.set(`${owner}/${id}`, file)
+        return 'ok' as const
+      }),
+    get: (id) => reach(() => serverImages.get(`${owner}/${id}`) ?? null),
+  }
+}
+
 /** A browser: its own local database. `signIn` gives the sync of an account over that same database. */
 function browser() {
   const database = createProjectDatabase(`sync-${++databases}`)
@@ -59,6 +80,12 @@ function browser() {
       remote: remoteFor(owner),
       // The real store, in (fake) IndexedDB beside the projects.
       states: createDexieSyncStateStore(database),
+      images: createImageSync({
+        ownerId: owner,
+        database,
+        remote: remoteImagesFor(owner),
+        readSize: () => Promise.resolve({ width: 10, height: 10 }),
+      }),
       copyName: (name) => `${name} (copy)`,
       isOpen: (id) => open.has(id),
       hasUnsavedWork: (id) => unsaved.has(id),
@@ -93,6 +120,8 @@ beforeEach(async () => {
   server = database
   isOnline = true
   loseNextAnswer = false
+  serverImages = new Map()
+  refusedImages = new Set()
 })
 
 describe('project sync', () => {
@@ -581,9 +610,7 @@ describe('project sync: what must never happen', () => {
     const flat = await tablet.local.create({ name: 'Flat', plan })
     await tablet.sync.pull()
     await laptop.sync.pull()
-    // The image stays in the browser it was added in: it is not part of what is sent.
-    expect((await laptop.local.get(flat.id))?.plan?.underlay).toBeUndefined()
-    expect((await tablet.local.get(flat.id))?.plan?.underlay?.imageId).toBe(
+    expect((await laptop.local.get(flat.id))?.plan?.underlay?.imageId).toBe(
       'image-1',
     )
 
@@ -625,5 +652,204 @@ describe('project sync: what must never happen', () => {
     expect((await tablet.database.projects.get(flat.id))?.plan).toEqual({
       schemaVersion: 99,
     })
+  })
+})
+
+describe('createProjectSync: plan images', () => {
+  const underlay = (imageId: string) => ({
+    imageId,
+    x: 0,
+    y: 0,
+    mmPerPixel: 10,
+    opacity: 0.5,
+    locked: true,
+  })
+  const addImage = (device: ReturnType<typeof browser>, id: string) =>
+    device.database.images.add({
+      id,
+      name: 'plan.png',
+      width: 10,
+      height: 10,
+      data: new Uint8Array([1, 2, 3, 4]).buffer,
+      type: 'image/png',
+    })
+  /** A project with a plan image, made on `device`. */
+  const withImage = async (
+    device: ReturnType<typeof browser>,
+    id = 'image-1',
+  ) => {
+    await addImage(device, id)
+    return device.local.create({
+      name: 'Flat',
+      plan: { ...withRoom(4000), underlay: underlay(id) },
+    })
+  }
+
+  it('sends the image with the project, and another device gets both', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await withImage(laptop)
+    await laptop.sync.pull()
+    expect([...serverImages.keys()]).toEqual(['ann/image-1'])
+
+    await tablet.sync.pull()
+    expect((await tablet.local.get(flat.id))?.plan?.underlay).toEqual(
+      underlay('image-1'),
+    )
+    const image = await tablet.database.images.get('image-1')
+    expect(image).toMatchObject({
+      name: 'plan.png',
+      type: 'image/png',
+      width: 10,
+    })
+    expect(new Uint8Array(image?.data ?? new ArrayBuffer(0))).toEqual(
+      new Uint8Array([1, 2, 3, 4]),
+    )
+    expect(await tablet.sync.statusOf(flat.id)).toBe('synced')
+  })
+
+  it('sends an image once', async () => {
+    const laptop = browser()
+    const flat = await withImage(laptop)
+    await laptop.sync.pull()
+    serverImages.clear()
+    await laptop.local.save({
+      ...flat,
+      plan: { ...withRoom(5000), underlay: underlay('image-1') },
+    })
+    await laptop.sync.pull()
+    expect(serverImages.size).toBe(0)
+    expect(await onServer()).toEqual(['Flat:5000'])
+  })
+
+  it('does not send the plan before its image is on the server', async () => {
+    const laptop = browser()
+    const flat = await withImage(laptop)
+    refusedImages.add('image-1')
+    expect(await laptop.sync.push(flat.id)).toBe('problem')
+    expect(await laptop.sync.statusOf(flat.id)).toBe('problem')
+    expect(await onServer()).toEqual([])
+    // The image is replaced by one the server takes: the project goes.
+    await addImage(laptop, 'image-2')
+    await laptop.local.save({
+      ...flat,
+      plan: { ...withRoom(4000), underlay: underlay('image-2') },
+    })
+    expect(await laptop.sync.push(flat.id)).toBe('synced')
+    expect(await laptop.sync.statusOf(flat.id)).toBe('synced')
+  })
+
+  it('sends the image of a project that was in step before images travelled', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    // In step, as an earlier version of the app left it: the server's plan has no image.
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await addImage(laptop, 'image-1')
+    const state = await laptop.database.sync.get(flat.id)
+    await laptop.local.save({
+      ...flat,
+      plan: { ...withRoom(4000), underlay: underlay('image-1') },
+    })
+    await laptop.database.sync.put({
+      ...(state ?? {
+        id: flat.id,
+        ownerId: 'ann',
+        revision: 1,
+        syncedName: 'Flat',
+      }),
+      syncedUpdatedAt: (await laptop.local.get(flat.id))?.updatedAt ?? null,
+    })
+    expect(await laptop.sync.statusOf(flat.id)).toBe('pending')
+    await laptop.sync.pull()
+    expect(await laptop.sync.statusOf(flat.id)).toBe('synced')
+    await tablet.sync.pull()
+    expect(await tablet.database.images.get('image-1')).toBeDefined()
+  })
+
+  it("waits with the server's version while its image cannot be fetched", async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    await addImage(laptop, 'image-1')
+    await laptop.local.save({
+      ...flat,
+      plan: { ...withRoom(6000), underlay: underlay('image-1') },
+    })
+    await laptop.sync.pull()
+
+    // The tablet hears of the new version, but the image does not come through.
+    const images = remoteImagesFor('ann')
+    const flaky = createProjectSync({
+      ownerId: 'ann',
+      local: tablet.local,
+      remote: remoteFor('ann'),
+      states: createDexieSyncStateStore(tablet.database),
+      images: createImageSync({
+        ownerId: 'ann',
+        database: tablet.database,
+        remote: { ...images, get: () => Promise.reject(new Error('offline')) },
+        readSize: () => Promise.resolve({ width: 10, height: 10 }),
+      }),
+      copyName: (name) => name,
+    })
+    expect(await flaky.pull()).toBe('offline')
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(4000)
+    // Next time it does.
+    expect(await tablet.sync.pull()).toBe('done')
+    const mine = await tablet.local.get(flat.id)
+    expect(widthOf(mine?.plan)).toBe(6000)
+    expect(mine?.plan?.underlay?.imageId).toBe('image-1')
+  })
+
+  it('takes the plan in when the server has lost its image', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await withImage(laptop)
+    await laptop.sync.pull()
+    serverImages.clear()
+    expect(await tablet.sync.pull()).toBe('done')
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(4000)
+  })
+
+  it('lets a removed plan image go on the other device too', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await withImage(laptop)
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    await laptop.local.save({ ...flat, plan: withRoom(4000) })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    expect((await tablet.local.get(flat.id))?.plan?.underlay).toBeUndefined()
+  })
+
+  it('sends the image of a copy as an image of its own', async () => {
+    const laptop = browser()
+    const flat = await withImage(laptop)
+    await laptop.sync.pull()
+    const copy = await laptop.local.duplicate(flat.id, 'Copy')
+    await laptop.sync.pull()
+    const copyImage = copy.plan?.underlay?.imageId
+    expect([...serverImages.keys()].sort()).toEqual(
+      ['ann/image-1', `ann/${copyImage}`].sort(),
+    )
+  })
+
+  it('keeps the images of two accounts apart', async () => {
+    const laptop = browser()
+    await withImage(laptop)
+    await laptop.sync.pull()
+    const bobs = browser()
+    await bobs.signIn('bob').pull()
+    expect(await bobs.database.images.count()).toBe(0)
   })
 })

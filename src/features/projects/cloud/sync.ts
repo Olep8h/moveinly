@@ -4,7 +4,6 @@
 // when both sides changed, the project is marked as in conflict and the user decides.
 // Design: docs/superpowers/specs/2026-11-14-phase-2-projects-in-the-cloud-design.md
 import { parsePlan } from '#/domain'
-import type { PlanDocument } from '#/domain'
 import type {
   CloudProject,
   CloudProjectSummary,
@@ -12,6 +11,7 @@ import type {
   RemoveResult,
 } from '#/server/projects/store'
 import type { ProjectRepository, StoredProject } from '../repository'
+import type { ImageSync } from './imageSync'
 
 /** The account's projects, as the server offers them. Calls reject when the server cannot be reached. */
 export interface RemoteProjects {
@@ -47,9 +47,10 @@ export interface SyncState {
   conflict?: SyncConflict
   /**
    * Something sending again will not cure: the account is full, the server refuses the plan,
-   * or the server's copy cannot be read by this version of the app.
+   * the server's copy cannot be read by this version of the app, or the server will not have
+   * the plan image.
    */
-  problem?: 'limit' | 'invalid' | 'too-large' | 'unreadable'
+  problem?: 'limit' | 'invalid' | 'too-large' | 'unreadable' | 'image'
   /** Deleted here; the server has not been told yet. */
   removed?: boolean
 }
@@ -139,12 +140,6 @@ export interface ProjectSync {
   detach: () => Promise<void>
 }
 
-/** The plan as it is sent and compared: without the plan image, which lives only in this browser so far. */
-function shared(plan: PlanDocument): PlanDocument {
-  const { underlay: _underlay, ...rest } = plan
-  return rest
-}
-
 /** JSON with the keys of every object in order: two equal documents give equal text, whoever wrote them. */
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_key, inner: unknown) =>
@@ -164,6 +159,12 @@ export function createProjectSync(options: {
   local: ProjectRepository
   remote: RemoteProjects
   states: SyncStateStore
+  /**
+   * Plan images of the account. A plan travels with the reference to its image, so the image
+   * is sent before the plan and fetched before the server's plan is taken in. Without it,
+   * plans are sent as they are and images stay where they were added.
+   */
+  images?: ImageSync
   /** The name of the copy kept when a conflict is settled that way. */
   copyName: (name: string) => string
   /**
@@ -178,7 +179,7 @@ export function createProjectSync(options: {
   /** Runs a piece of work while no other tab runs one (Web Locks in the browser). */
   withLock?: <T>(work: () => Promise<T>) => Promise<T>
 }): ProjectSync {
-  const { ownerId, local, remote, states } = options
+  const { ownerId, local, remote, states, images } = options
   const isOpen = options.isOpen ?? (() => false)
   const hasUnsavedWork = options.hasUnsavedWork ?? (() => false)
 
@@ -208,7 +209,7 @@ export function createProjectSync(options: {
   const isSameContent = (mine: StoredProject, theirs: CloudProject) =>
     mine.plan !== null &&
     mine.name === theirs.name &&
-    canonical(shared(mine.plan)) === canonical(shared(parsePlan(theirs.plan)))
+    canonical(mine.plan) === canonical(parsePlan(theirs.plan))
 
   const blank = (id: string): SyncState => ({
     id,
@@ -218,24 +219,42 @@ export function createProjectSync(options: {
     syncedName: null,
   })
 
+  /** True when the plan image of a local project has not reached the account yet. */
+  const hasUnsentImage = async (project: StoredProject | null) => {
+    const imageId = project?.plan?.underlay?.imageId
+    return (
+      imageId !== undefined &&
+      images !== undefined &&
+      !(await images.isUploaded(imageId))
+    )
+  }
+
+  /**
+   * Brings the plan image of the server's version into this browser. False when the server
+   * could not be reached for it: the version is then not taken in yet. An image the server
+   * does not have is no reason to wait. Throws when the plan cannot be read.
+   */
+  const fetchImageOf = async (theirs: CloudProject): Promise<boolean> => {
+    const imageId = parsePlan(theirs.plan).underlay?.imageId
+    if (imageId === undefined || !images) return true
+    return (await images.fetch(imageId)) !== 'offline'
+  }
+
   /**
    * Writes the server's version over the local one, if the local one is still what the caller
-   * looked at (`mine`), and remembers it as in step. The plan image of the local copy is kept.
-   * False when the local copy changed in the meantime: nothing is written then.
+   * looked at (`mine`), and remembers it as in step. Its plan image must be here already (see
+   * `fetchImageOf`). False when the local copy changed in the meantime: nothing is written then.
    */
   const adopt = async (
     theirs: CloudProject,
     mine: StoredProject | null,
   ): Promise<boolean> => {
-    const plan = shared(parsePlan(theirs.plan))
     const written = await local.replaceIfUnchanged(
       {
         id: theirs.id,
         name: theirs.name,
         createdAt: mine?.createdAt ?? theirs.createdAt,
-        plan: mine?.plan?.underlay
-          ? { ...plan, underlay: mine.plan.underlay }
-          : plan,
+        plan: parsePlan(theirs.plan),
       },
       mine?.updatedAt ?? null,
     )
@@ -256,7 +275,8 @@ export function createProjectSync(options: {
     if (state?.conflict) return 'conflict'
     const project = await local.get(id)
     if (!project) return 'nothing-to-send'
-    if (!isDirty(project, state)) return 'synced'
+    if (!isDirty(project, state) && !(await hasUnsentImage(project)))
+      return 'synced'
     const base = state ?? blank(id)
     // A plan this browser cannot read is not sent: the server would refuse it too.
     if (project.plan === null) {
@@ -264,12 +284,23 @@ export function createProjectSync(options: {
       return 'problem'
     }
 
+    // The image first: a plan on the server never points at an image the server has not got.
+    const imageId = project.plan.underlay?.imageId
+    if (imageId !== undefined && images) {
+      const sent = await images.upload(imageId)
+      if (sent === 'offline') return 'offline'
+      if (sent === 'refused') {
+        await states.put({ ...base, problem: 'image' })
+        return 'problem'
+      }
+    }
+
     let result: PutResult
     try {
       result = await remote.put({
         id,
         name: project.name,
-        plan: shared(project.plan),
+        plan: project.plan,
         baseRevision: base.revision,
       })
     } catch {
@@ -372,6 +403,18 @@ export function createProjectSync(options: {
 
     const theirs = await remote.get(id)
     if (!theirs) return
+    const isMineDirty =
+      mine !== null && (isDirty(mine, state) || (await hasUnsentImage(mine)))
+    let hasImage = true
+    try {
+      // Only a version that is about to be taken in needs its image here.
+      if (!mine || (!isSameContent(mine, theirs) && !isMineDirty))
+        hasImage = await fetchImageOf(theirs)
+    } catch {
+      await states.put({ ...(state ?? blank(id)), problem: 'unreadable' })
+      return
+    }
+    if (!hasImage) throw new Error('The plan image could not be fetched')
     try {
       if (!mine) await adopt(theirs, null)
       else if (isSameContent(mine, theirs))
@@ -381,7 +424,7 @@ export function createProjectSync(options: {
           syncedUpdatedAt: mine.updatedAt,
           syncedName: mine.name,
         })
-      else if (isDirty(mine, state))
+      else if (isMineDirty)
         await states.put({
           ...(state ?? blank(id)),
           problem: undefined,
@@ -482,6 +525,7 @@ export function createProjectSync(options: {
         }
         if (theirs) {
           try {
+            if (!(await fetchImageOf(theirs))) return false
             return await adopt(theirs, mine)
           } catch {
             await states.put({
@@ -505,7 +549,11 @@ export function createProjectSync(options: {
       if (state.conflict) return 'conflict'
       if (state.problem) return 'problem'
       const project = await local.get(id)
-      return project && !isDirty(project, state) ? 'synced' : 'pending'
+      return project &&
+        !isDirty(project, state) &&
+        !(await hasUnsentImage(project))
+        ? 'synced'
+        : 'pending'
     },
 
     conflictOf: async (id) => (await states.get(id))?.conflict ?? null,

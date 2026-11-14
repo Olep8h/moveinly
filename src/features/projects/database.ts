@@ -28,6 +28,8 @@ export interface ImageRecord {
   height: number
   /** When the image was stored, in milliseconds since the epoch. Absent on the oldest records. */
   addedAt?: number
+  /** The account this image has been sent to (see cloud/imageSync.ts). A copy of an image starts without it. */
+  uploadedBy?: string
 }
 
 export type ProjectDatabase = Dexie & {
