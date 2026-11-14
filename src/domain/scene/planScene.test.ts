@@ -1,0 +1,211 @@
+import { describe, expect, it } from 'vitest'
+import {
+  createEmptyPlan,
+  createItem,
+  createRectRoom,
+  createStructure,
+  createWall,
+} from '../plan/factory'
+import { createOpening, openingHostLine } from '../plan/openings'
+import { RAILING_HEIGHT, planScene } from './planScene'
+import type { OpeningHost, PlanDocument } from '../plan/schema'
+import type { Prism } from './planScene'
+
+// A 4 x 3 m room with its corner at the origin; walls 150 mm thick, ceiling at 2600 mm.
+const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+const base: PlanDocument = { ...createEmptyPlan(), rooms: [room] }
+const topEdge: OpeningHost = {
+  kind: 'roomEdge',
+  roomId: room.id,
+  pointId: room.points[0].id,
+}
+
+function withOpening(
+  plan: PlanDocument,
+  type: 'door' | 'window',
+  host: OpeningHost,
+  offset: number,
+): PlanDocument {
+  const line = openingHostLine(plan, host)
+  if (!line) throw new Error('no host line')
+  return {
+    ...plan,
+    openings: [...plan.openings, createOpening(type, host, offset, line)],
+  }
+}
+
+/** The extent of a prism along X, and its heights: enough to tell the pieces of a wall apart. */
+const span = (prism: Prism) => ({
+  x: [
+    Math.min(...prism.footprint.map((p) => Math.round(p.x))),
+    Math.max(...prism.footprint.map((p) => Math.round(p.x))),
+  ],
+  z: [prism.from, prism.to],
+})
+
+/** Pieces of the walls above y = 0 (the top wall of the room), left to right, bottom to top. */
+function topWall(plan: PlanDocument) {
+  return planScene(plan)
+    .walls.filter((prism) => prism.footprint.every((p) => p.y <= 0.001))
+    .map(span)
+    .sort((a, b) => a.x[0] - b.x[0] || a.z[0] - b.z[0])
+}
+
+describe('planScene', () => {
+  it('is empty for an empty plan', () => {
+    const scene = planScene(createEmptyPlan())
+    expect(scene.walls).toEqual([])
+    expect(scene.floors).toEqual([])
+    expect(scene.bounds).toBeNull()
+  })
+
+  it('gives a room a floor and four walls up to the ceiling', () => {
+    const scene = planScene(base)
+    expect(scene.floors).toEqual([
+      {
+        footprint: room.points.map(({ x, y }) => ({ x, y })),
+        isOutdoor: false,
+      },
+    ])
+    expect(scene.walls).toHaveLength(4)
+    expect(
+      scene.walls.every((wall) => wall.from === 0 && wall.to === 2600),
+    ).toBe(true)
+    // The top wall keeps its mitred corners.
+    expect(topWall(base)).toEqual([{ x: [-150, 4150], z: [0, 2600] }])
+    expect(scene.bounds).toEqual({
+      minX: -150,
+      minY: -150,
+      maxX: 4150,
+      maxY: 3150,
+      height: 2600,
+    })
+  })
+
+  it('uses the height of the room when it has its own', () => {
+    const tall = { ...room, ceilingHeight: 3000 }
+    expect(planScene({ ...base, rooms: [tall] }).walls[0].to).toBe(3000)
+  })
+
+  it('cuts a door out of a wall, leaving a lintel over it', () => {
+    // A door 800 wide and 2000 high, from x = 1000.
+    expect(topWall(withOpening(base, 'door', topEdge, 1000))).toEqual([
+      { x: [-150, 1000], z: [0, 2600] },
+      { x: [1000, 1800], z: [2000, 2600] },
+      { x: [1800, 4150], z: [0, 2600] },
+    ])
+  })
+
+  it('cuts a window out of a wall, leaving the wall under and over it, and puts glass in', () => {
+    // A window 1200 wide, from 900 to 2300 above the floor, from x = 2000.
+    const plan = withOpening(base, 'window', topEdge, 2000)
+    expect(topWall(plan)).toEqual([
+      { x: [-150, 2000], z: [0, 2600] },
+      { x: [2000, 3200], z: [0, 900] },
+      { x: [2000, 3200], z: [2300, 2600] },
+      { x: [3200, 4150], z: [0, 2600] },
+    ])
+    const [glass] = planScene(plan).glass
+    expect(span(glass)).toEqual({ x: [2000, 3200], z: [900, 2300] })
+  })
+
+  it('handles two openings in one wall, and one that reaches the ceiling', () => {
+    let plan = withOpening(base, 'door', topEdge, 500)
+    plan = withOpening(plan, 'door', topEdge, 2500)
+    plan = {
+      ...plan,
+      openings: plan.openings.map((opening, index) =>
+        index === 1 ? { ...opening, height: 2600 } : opening,
+      ),
+    }
+    expect(topWall(plan)).toEqual([
+      { x: [-150, 500], z: [0, 2600] },
+      { x: [500, 1300], z: [2000, 2600] },
+      { x: [1300, 2500], z: [0, 2600] },
+      // No lintel over the second door: it is as high as the room.
+      { x: [3300, 4150], z: [0, 2600] },
+    ])
+  })
+
+  it('cuts the wall of the neighbouring room that lies in the same band', () => {
+    const above = createRectRoom({ x: 0, y: -3150, width: 4000, depth: 3000 })
+    const plan = withOpening(
+      { ...base, rooms: [room, above] },
+      'door',
+      topEdge,
+      1000,
+    )
+    // Both rooms have a wall between y = -150 and y = 0: each has the door cut out.
+    const pieces = topWall(plan).filter(
+      (piece) => piece.x[0] === 1000 && piece.x[1] === 1800,
+    )
+    expect(pieces).toEqual([
+      { x: [1000, 1800], z: [2000, 2600] },
+      { x: [1000, 1800], z: [2000, 2600] },
+    ])
+  })
+
+  it('builds free walls, with their own height when set', () => {
+    const wall = createWall({ a: { x: 0, y: 5000 }, b: { x: 2000, y: 5000 } })
+    const scene = planScene({
+      ...createEmptyPlan(),
+      walls: [{ ...wall, height: 1200 }],
+    })
+    expect(scene.walls).toHaveLength(1)
+    expect(scene.walls[0]).toMatchObject({ from: 0, to: 1200 })
+  })
+
+  it('makes a railing low, and leaves an open side empty', () => {
+    const balcony = {
+      ...room,
+      kind: 'balcony' as const,
+      points: room.points.map((point, index) => ({
+        ...point,
+        boundary: index === 0 ? ('none' as const) : ('railing' as const),
+      })),
+    }
+    const scene = planScene({ ...base, rooms: [balcony] })
+    expect(scene.walls).toEqual([])
+    expect(scene.railings).toHaveLength(3)
+    expect(scene.railings.every((r) => r.to === RAILING_HEIGHT)).toBe(true)
+    expect(scene.floors[0].isOutdoor).toBe(true)
+  })
+
+  it('stands furniture and columns on the plan, in their shape and height', () => {
+    const sofa = createItem({
+      kind: 'sofa',
+      name: 'Sofa',
+      x: 1000,
+      y: 1000,
+      width: 2600,
+      depth: 1700,
+      height: 850,
+      color: '#fbc1b8',
+      shape: { kind: 'l', cutWidth: 1650, cutDepth: 800, cutSide: 'right' },
+    })
+    const shelf = {
+      ...sofa,
+      id: 'shelf',
+      shape: { kind: 'rect' as const },
+      elevation: 1500,
+      height: 300,
+    }
+    const column = createStructure({ x: 3000, y: 2000, width: 300, depth: 300 })
+    const scene = planScene({
+      ...base,
+      items: [sofa, shelf],
+      structures: [column],
+    })
+    // A corner sofa is two blocks; the shelf hangs between 1500 and 1800.
+    expect(scene.items.map((item) => [item.color, item.from, item.to])).toEqual(
+      [
+        ['#fbc1b8', 0, 850],
+        ['#fbc1b8', 0, 850],
+        ['#fbc1b8', 1500, 1800],
+      ],
+    )
+    expect(scene.columns).toEqual([
+      expect.objectContaining({ from: 0, to: 2600 }),
+    ])
+  })
+})
