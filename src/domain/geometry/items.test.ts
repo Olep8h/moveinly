@@ -435,6 +435,22 @@ describe('doorBlockingItemIds', () => {
     ).toEqual([])
   })
 
+  it('measures the top of the door from the floor, sill included', () => {
+    const raised = { ...door, sillHeight: 300 }
+    const shelf = item({
+      id: 'shelf',
+      x: 900,
+      y: 400,
+      width: 400,
+      depth: 400,
+      elevation: 2100,
+      height: 200,
+    })
+    expect([
+      ...doorBlockingItemIds({ ...base, openings: [raised], items: [shelf] }),
+    ]).toEqual(['shelf'])
+  })
+
   it('ignores windows', () => {
     const window = createOpening('window', host, 500, line)
     expect([

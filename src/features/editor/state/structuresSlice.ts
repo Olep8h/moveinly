@@ -129,16 +129,18 @@ export function createStructuresSlice(
       )
       if (!original) return null
       const box = boundingBox(itemPolygon(original))
-      // Columns often stand in a row: the copy goes one column and one metre along.
-      const copy = {
-        ...original,
-        id: createId(),
-        x: Math.round(
-          original.x +
-            (box ? box.maxX - box.minX : original.width) +
-            COLUMN_COPY_GAP_MM,
-        ),
-      }
+      // Columns often stand in a row: the copy goes one column and one metre along,
+      // and further still while another column already stands there.
+      const step =
+        (box ? box.maxX - box.minX : original.width) + COLUMN_COPY_GAP_MM
+      const { structures } = get().plan
+      let x = Math.round(original.x + step)
+      while (
+        structures.some((entry) => entry.x === x && entry.y === original.y)
+      )
+        x = Math.round(x + step)
+      if (!isOnPlan({ x, y: original.y })) return null
+      const copy = { ...original, id: createId(), x }
       set((state) => ({
         plan: {
           ...state.plan,

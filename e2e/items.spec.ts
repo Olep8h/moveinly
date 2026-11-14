@@ -401,4 +401,11 @@ test('warns when an item stands where a door opens', async ({ page }) => {
   await expect(
     page.getByText('This item stands where a door opens.'),
   ).toBeVisible()
+
+  // The warning is there as soon as the project is opened again, before anything is changed.
+  await expect(page.getByTestId('save-status')).toHaveText('Saved')
+  await page.reload()
+  await expect(placedIn(page).getByRole('button')).toContainText(
+    'blocks a door',
+  )
 })

@@ -17,7 +17,10 @@ export function doorBlockingItemIds(plan: PlanDocument): Set<string> {
     if (opening.type !== 'door') return []
     const line = openingHostLine(plan, opening.host)
     const area = line ? doorSwingArea(line, opening) : []
-    return area.length >= 3 ? [{ area, height: opening.height }] : []
+    // The top of the door, above the floor.
+    return area.length >= 3
+      ? [{ area, height: opening.sillHeight + opening.height }]
+      : []
   })
   const blocking = new Set<string>()
   if (swings.length === 0) return blocking

@@ -49,4 +49,18 @@ describe('edgesAgainstOtherRooms', () => {
         .size,
     ).toBe(0)
   })
+
+  it('finds the side against a thin wall too', () => {
+    // The room's bottom wall is 60 mm on that edge; the balcony sits right under it.
+    const thin = {
+      ...room,
+      points: room.points.map((point, index) =>
+        index === 2 ? { ...point, wallThickness: 60 } : point,
+      ),
+    }
+    const close = createRectRoom({ x: 0, y: 3060, width: 4000, depth: 1200 })
+    expect([
+      ...edgesAgainstOtherRooms({ ...plan, rooms: [thin, close] }, close.id),
+    ]).toEqual([close.points[0].id])
+  })
 })
