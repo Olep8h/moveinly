@@ -8,10 +8,14 @@ import { Label } from '#/components/ui/label'
 import { m } from '#/paraglide/messages'
 import {
   SESSION_QUERY_KEY,
+  completeRedirectSignIn,
   fetchSession,
+  sendVerificationCode,
   signIn,
+  signInWithGoogle,
   signOut,
   signUp,
+  verifyEmail,
 } from './session'
 import type { AuthFailure } from './session'
 import type { FormEvent } from 'react'
@@ -23,6 +27,8 @@ const FAILURE_TEXT: Record<AuthFailure, () => string> = {
   'email-taken': m.account_error_email_taken,
   'weak-password': m.account_error_weak_password,
   'invalid-email': m.account_error_invalid_email,
+  'email-not-verified': m.account_error_not_verified,
+  'wrong-code': m.account_error_wrong_code,
   'slow-down': m.account_error_slow_down,
   unavailable: m.account_error_unavailable,
 }
@@ -32,7 +38,11 @@ export function AccountScreen() {
   const queryClient = useQueryClient()
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
-    queryFn: fetchSession,
+    // Back from Google: the one-time token in the address becomes the session first.
+    queryFn: async () => {
+      await completeRedirectSignIn()
+      return fetchSession()
+    },
   })
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })
@@ -92,6 +102,8 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
   const [password, setPassword] = useState('')
   const [failure, setFailure] = useState<AuthFailure | null>(null)
   const [isBusy, setIsBusy] = useState(false)
+  /** The address a code was sent to, while the form waits for that code. */
+  const [confirming, setConfirming] = useState<string | null>(null)
   const nameId = useId()
   const emailId = useId()
   const passwordId = useId()
@@ -103,13 +115,29 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
     if (isBusy) return
     setIsBusy(true)
     setFailure(null)
+    const address = email.trim()
     const result = isSignUp
-      ? await signUp(name.trim() || email.split('@')[0], email.trim(), password)
-      : await signIn(email.trim(), password)
+      ? await signUp(name.trim() || address.split('@')[0], address, password)
+      : await signIn(address, password)
     setIsBusy(false)
+    if (isSignUp && result === null) return setConfirming(address)
+    if (result === 'email-not-verified') {
+      // The account is there, the address was never confirmed: a fresh code, and the same step.
+      await sendVerificationCode(address)
+      return setConfirming(address)
+    }
     if (result) setFailure(result)
     else await props.onDone()
   }
+
+  if (confirming !== null)
+    return (
+      <ConfirmEmail
+        email={confirming}
+        onBack={() => setConfirming(null)}
+        onDone={props.onDone}
+      />
+    )
 
   return (
     <form className="flex flex-col gap-4" onSubmit={submit} noValidate={false}>
@@ -190,6 +218,105 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
       <Button type="submit" disabled={isBusy}>
         {isSignUp ? m.account_sign_up_submit() : m.account_sign_in()}
       </Button>
+      <div className="text-muted-foreground flex items-center gap-3 text-xs">
+        <span className="bg-border h-px flex-1" aria-hidden="true" />
+        {m.account_or()}
+        <span className="bg-border h-px flex-1" aria-hidden="true" />
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={isBusy}
+        onClick={async () => {
+          setIsBusy(true)
+          setFailure(null)
+          setFailure(await signInWithGoogle('/account'))
+          setIsBusy(false)
+        }}
+      >
+        {m.account_google()}
+      </Button>
+    </form>
+  )
+}
+
+/** The step after creating an account: the code sent to the address confirms it and signs the user in. */
+function ConfirmEmail(props: {
+  email: string
+  onBack: () => void
+  onDone: () => Promise<unknown>
+}) {
+  const [code, setCode] = useState('')
+  const [failure, setFailure] = useState<AuthFailure | null>(null)
+  const [isBusy, setIsBusy] = useState(false)
+  const [wasResent, setWasResent] = useState(false)
+  const codeId = useId()
+  const errorId = useId()
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (isBusy) return
+    setIsBusy(true)
+    setFailure(null)
+    const result = await verifyEmail(props.email, code)
+    setIsBusy(false)
+    if (result) setFailure(result)
+    else await props.onDone()
+  }
+
+  return (
+    <form className="flex flex-col gap-4" onSubmit={submit}>
+      <p className="text-pretty">
+        {m.account_confirm_intro({ email: props.email })}
+      </p>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={codeId}>{m.account_field_code()}</Label>
+        <Input
+          id={codeId}
+          // The field appears because the user asked for the code.
+          autoFocus
+          required
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={8}
+          className="tracking-widest tabular-nums"
+          aria-describedby={failure ? errorId : undefined}
+          value={code}
+          onChange={(event) => setCode(event.currentTarget.value)}
+        />
+      </div>
+      {failure && (
+        <p id={errorId} role="alert" className="text-destructive text-sm">
+          {FAILURE_TEXT[failure]()}
+        </p>
+      )}
+      {wasResent && !failure && (
+        <p role="status" className="text-muted-foreground text-sm">
+          {m.account_code_resent()}
+        </p>
+      )}
+      <Button type="submit" disabled={isBusy}>
+        {m.account_confirm_submit()}
+      </Button>
+      <div className="flex justify-between">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={isBusy}
+          onClick={async () => {
+            setFailure(null)
+            const result = await sendVerificationCode(props.email)
+            if (result) setFailure(result)
+            else setWasResent(true)
+          }}
+        >
+          {m.account_resend_code()}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={props.onBack}>
+          {m.account_other_email()}
+        </Button>
+      </div>
     </form>
   )
 }

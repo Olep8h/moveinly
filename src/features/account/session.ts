@@ -15,6 +15,10 @@ export type AuthFailure =
   | 'email-taken'
   | 'weak-password'
   | 'invalid-email'
+  /** The account exists, but its e-mail address has not been confirmed with the code yet. */
+  | 'email-not-verified'
+  /** The code from the e-mail is wrong, or too old. */
+  | 'wrong-code'
   /** Too many attempts in a short time. */
   | 'slow-down'
   /** The service did not answer, or answered something else. */
@@ -23,7 +27,9 @@ export type AuthFailure =
 /** What an answer of the auth service means for the form. `status` 0 stands for "no answer". */
 export function authFailureOf(status: number, code: unknown): AuthFailure {
   const text = typeof code === 'string' ? code : ''
-  if (status === 429) return 'slow-down'
+  if (status === 429 || /TOO_MANY/.test(text)) return 'slow-down'
+  if (/EMAIL_NOT_VERIFIED/.test(text)) return 'email-not-verified'
+  if (/OTP/.test(text)) return 'wrong-code'
   if (/ALREADY_EXISTS/.test(text)) return 'email-taken'
   if (/PASSWORD_TOO_(SHORT|LONG)|WEAK_PASSWORD/.test(text))
     return 'weak-password'
@@ -75,7 +81,81 @@ export async function fetchSession(): Promise<SessionUser | null> {
 export const signIn = (email: string, password: string) =>
   post('sign-in/email', { email, password })
 
-export const signUp = (name: string, email: string, password: string) =>
-  post('sign-up/email', { name, email, password })
+/**
+ * Creates an account. The address has to be confirmed before the account can be used: a code
+ * is sent to it right away (see `verifyEmail`).
+ */
+export async function signUp(
+  name: string,
+  email: string,
+  password: string,
+): Promise<AuthFailure | null> {
+  const failure = await post('sign-up/email', { name, email, password })
+  if (failure) return failure
+  await sendVerificationCode(email)
+  return null
+}
+
+/** Sends a new code to an address that is waiting to be confirmed. */
+export const sendVerificationCode = (email: string) =>
+  post('email-otp/send-verification-otp', { email, type: 'email-verification' })
+
+/** Confirms an address with the code from the e-mail. That also signs the user in. */
+export const verifyEmail = (email: string, code: string) =>
+  post('email-otp/verify-email', { email, otp: code.trim() })
 
 export const signOut = () => post('sign-out', {})
+
+/** The name of the address parameter the auth service adds when it sends the user back after Google. */
+const VERIFIER_PARAM = 'neon_auth_session_verifier'
+
+/**
+ * Starts signing in with Google: the browser leaves for Google and comes back to `returnTo`
+ * (a path of this app). Resolves only when it could not be started.
+ */
+export async function signInWithGoogle(returnTo: string): Promise<AuthFailure> {
+  try {
+    const answer = await fetch('/api/auth/sign-in/social', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        provider: 'google',
+        callbackURL: new URL(returnTo, window.location.origin).href,
+      }),
+    })
+    const details: unknown = await answer.json().catch(() => null)
+    const url = (details as { url?: unknown } | null)?.url
+    if (answer.ok && typeof url === 'string') {
+      window.location.assign(url)
+      // The page is on its way out; nothing more happens here.
+      return await new Promise<AuthFailure>(() => {})
+    }
+    return authFailureOf(
+      answer.status,
+      (details as { code?: unknown } | null)?.code,
+    )
+  } catch {
+    return 'unavailable'
+  }
+}
+
+/**
+ * Finishes a sign-in that went through another site: the auth service sends the user back with
+ * a one-time token in the address, which is exchanged here for the session cookie. True when
+ * there was such a token (whether or not the exchange worked); the token is taken out of the address.
+ */
+export async function completeRedirectSignIn(): Promise<boolean> {
+  const url = new URL(window.location.href)
+  const verifier = url.searchParams.get(VERIFIER_PARAM)
+  if (verifier === null) return false
+  try {
+    await fetch(
+      `/api/auth/get-session?${VERIFIER_PARAM}=${encodeURIComponent(verifier)}`,
+    )
+  } catch {
+    // The session query that follows shows whether anyone is signed in.
+  }
+  url.searchParams.delete(VERIFIER_PARAM)
+  window.history.replaceState(window.history.state, '', url)
+  return true
+}

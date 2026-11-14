@@ -403,5 +403,15 @@
   "sync_other_account": "Projekty v tomto prohlížeči patří k jinému účtu. Jste přihlášeni jako {email}. Dokud se nerozhodnete, nic se neodesílá ani nestahuje.",
   "sync_other_account_keep": "Přidat je do tohoto účtu",
   "sync_other_account_leave": "Odhlásit se",
-  "sync_editor_conflict": "Tento projekt byl změněn i na jiném zařízení. Vaše práce je uložena v tomto prohlížeči."
+  "sync_editor_conflict": "Tento projekt byl změněn i na jiném zařízení. Vaše práce je uložena v tomto prohlížeči.",
+  "account_or": "nebo",
+  "account_google": "Pokračovat přes Google",
+  "account_confirm_intro": "Na adresu {email} jsme poslali kód. Zadejte ho, tím adresu potvrdíte a účet bude hotový.",
+  "account_field_code": "Kód z e-mailu",
+  "account_confirm_submit": "Potvrdit",
+  "account_resend_code": "Poslat kód znovu",
+  "account_code_resent": "Nový kód je na cestě.",
+  "account_other_email": "Použít jiný e-mail",
+  "account_error_not_verified": "Tato e-mailová adresa ještě není potvrzená.",
+  "account_error_wrong_code": "Kód nesouhlasí, nebo je už starý. Zkontrolujte ho, nebo si nechte poslat nový."
 }

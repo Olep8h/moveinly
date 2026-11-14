@@ -153,7 +153,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Its rules (the design doc lists them): states belong to one account; deletions are told by the server, never inferred from absence; a project open in an editor is not replaced; local writes go through `replaceIfUnchanged`.
 - Sync in the interface: `useAccountSync` (projects page: sync on arrival, on focus and when the network returns; status per project, the conflict dialog, the other-account warning) and `pushToAccount` (the editor, after every stored save).
   `accountSync` is the one engine per page; an editor marks its project open (`markProjectOpen`) so a sync does not replace it.
-- Account (`src/features/account`): `/account` signs in, creates an account and signs out through `/api/auth/*`; `AccountLink` shows who is signed in. An account is optional.
+- Account (`src/features/account`): `/account` signs in (e-mail and password, or Google), creates an account (the address is confirmed with a code from an e-mail) and signs out through `/api/auth/*`; `AccountLink` shows who is signed in. An account is optional.
   Browser tests import `test` from `e2e/fixtures.ts`, which answers every `/api/auth/**` request itself: no test may reach the real auth service.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
