@@ -403,5 +403,15 @@
   "sync_other_account": "The projects in this browser belong to another account. You are signed in as {email}. Nothing is sent or fetched until you decide.",
   "sync_other_account_keep": "Put them into this account",
   "sync_other_account_leave": "Sign out",
-  "sync_editor_conflict": "This project was also changed on another device. Your work here is saved in this browser."
+  "sync_editor_conflict": "This project was also changed on another device. Your work here is saved in this browser.",
+  "account_or": "or",
+  "account_google": "Continue with Google",
+  "account_confirm_intro": "We sent a code to {email}. Enter it to confirm the address and finish creating your account.",
+  "account_field_code": "Code from the e-mail",
+  "account_confirm_submit": "Confirm",
+  "account_resend_code": "Send the code again",
+  "account_code_resent": "A new code is on its way.",
+  "account_other_email": "Use another e-mail",
+  "account_error_not_verified": "This e-mail address is not confirmed yet.",
+  "account_error_wrong_code": "The code is not right, or it is too old. Check it, or ask for a new one."
 }

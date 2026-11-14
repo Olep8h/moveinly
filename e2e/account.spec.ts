@@ -6,15 +6,41 @@ import type { Page } from '@playwright/test'
  * One known user; the session lives in this object, as the cookie would in the browser.
  */
 async function fakeAuth(page: Page) {
-  const state = { signedIn: false }
+  const state = { signedIn: false, codesSent: 0 }
   const user = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
   await page.route('**/api/auth/**', async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(/^.*\/api\/auth\//, '')
     const body = route.request().postDataJSON() as Record<string, string> | null
-    if (path === 'get-session')
+    if (path === 'get-session') {
+      // Back from Google: the one-time token in the address becomes the session.
+      if (url.searchParams.get('neon_auth_session_verifier') === 'from-google')
+        state.signedIn = true
       return route.fulfill({
         json: state.signedIn ? { user, session: {} } : null,
+      })
+    }
+    if (path === 'sign-in/social')
+      return route.fulfill({
+        json: {
+          url: `${url.origin}/account?neon_auth_session_verifier=from-google`,
+          redirect: true,
+        },
+      })
+    if (path === 'email-otp/send-verification-otp') {
+      state.codesSent += 1
+      return route.fulfill({ json: { success: true } })
+    }
+    if (path === 'email-otp/verify-email') {
+      if (body?.otp !== '123456')
+        return route.fulfill({ status: 400, json: { code: 'INVALID_OTP' } })
+      state.signedIn = true
+      return route.fulfill({ json: { user } })
+    }
+    if (path === 'sign-in/email' && body?.email === 'unconfirmed@example.com')
+      return route.fulfill({
+        status: 403,
+        json: { code: 'EMAIL_NOT_VERIFIED' },
       })
     if (path === 'sign-in/email') {
       if (body?.email === user.email && body.password === 'correct horse') {
@@ -32,8 +58,8 @@ async function fakeAuth(page: Page) {
           status: 422,
           json: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
         })
-      state.signedIn = true
-      return route.fulfill({ json: { user } })
+      // A new account is not signed in until its address is confirmed.
+      return route.fulfill({ json: { user, token: null } })
     }
     if (path === 'sign-out') {
       state.signedIn = false
@@ -81,10 +107,10 @@ test('signs in, shows who is signed in on the projects page, and signs out', asy
   await expect(page.getByLabel('E-mail')).toBeVisible()
 })
 
-test('creates an account, and says so when the e-mail is taken', async ({
+test('creates an account, confirming the address with the code from the e-mail', async ({
   page,
 }) => {
-  await fakeAuth(page)
+  const state = await fakeAuth(page)
   await page.goto('/account')
   const mode = page.getByRole('group', { name: 'Sign in or create an account' })
   await expect(async () => {
@@ -98,9 +124,55 @@ test('creates an account, and says so when the e-mail is taken', async ({
   await expect(page.getByRole('alert')).toHaveText(
     'There is already an account with this e-mail. Sign in instead.',
   )
+
   await page.getByLabel('E-mail').fill('new@example.com')
   await page.getByLabel('Password').press('Enter')
+  await expect(
+    page.getByText('We sent a code to new@example.com.'),
+  ).toBeVisible()
+  expect(state.codesSent).toBe(1)
+  const code = page.getByLabel('Code from the e-mail')
+  await expect(code).toBeFocused()
+  await code.fill('111111')
+  await code.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('The code is not right')
+  await page.getByRole('button', { name: 'Send the code again' }).click()
+  await expect(page.getByText('A new code is on its way.')).toBeVisible()
+  expect(state.codesSent).toBe(2)
+  await code.fill('123456')
+  await code.press('Enter')
   await expect(page.getByText('You are signed in as')).toBeVisible()
+})
+
+test('asks for the code when an account with an unconfirmed address signs in', async ({
+  page,
+}) => {
+  const state = await fakeAuth(page)
+  await page.goto('/account')
+  await page.getByLabel('E-mail').fill('unconfirmed@example.com')
+  await page.getByLabel('Password').fill('whatever it was')
+  await expect(async () => {
+    await page.getByLabel('Password').press('Enter')
+    await expect(page.getByLabel('Code from the e-mail')).toBeVisible({
+      timeout: 2000,
+    })
+  }).toPass()
+  expect(state.codesSent).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Use another e-mail' }).click()
+  await expect(page.getByLabel('Password')).toBeVisible()
+})
+
+test('signs in with Google and comes back signed in', async ({ page }) => {
+  await fakeAuth(page)
+  await page.goto('/account')
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await expect(page.getByText('You are signed in as')).toBeVisible({
+      timeout: 3000,
+    })
+  }).toPass()
+  // The one-time token does not stay in the address.
+  await expect(page).toHaveURL(/\/account$/)
 })
 
 test('works in Czech, and without the service the planner is not affected', async ({
