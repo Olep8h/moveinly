@@ -16,6 +16,8 @@ import { EditorScreen } from '#/features/editor/EditorScreen'
 import { createEditorStore } from '#/features/editor/state/editorStore'
 import { m } from '#/paraglide/messages'
 import { createAutosave } from '../autosave'
+import { markProjectOpen } from '../cloud/accountSync'
+import { pushToAccount } from '../cloud/pushToAccount'
 import { browserStorage } from '../browserStorage'
 import { downloadProject, downloadRawProject } from '../download'
 import { takeImportNotice } from '../importNotice'
@@ -162,6 +164,9 @@ function OpenProject(props: { project: Project }) {
   const [status, setStatus] = useState<SaveStatus>('saved')
   const [name, setName] = useState(project.name)
   const [isOpenElsewhere, setIsOpenElsewhere] = useState(false)
+  const [hasConflict, setHasConflict] = useState(false)
+  // While this editor has the project, a sync does not replace its plan underneath it.
+  useEffect(() => markProjectOpen(project.id), [project.id])
   /** The name as it will be saved: the last one that was not blank. */
   const savedNameRef = useRef(project.name)
   const autosaveRef = useRef<ReturnType<
@@ -181,6 +186,11 @@ function OpenProject(props: { project: Project }) {
           createdAt: project.createdAt,
           ...snapshot,
         })
+        // Signed in: what was just stored goes on to the account. A conflict with another
+        // device is not settled here: the projects page asks the user.
+        void pushToAccount(project.id).then(
+          (outcome) => outcome === 'conflict' && setHasConflict(true),
+        )
         // In storage for good: the copy put aside on the way out is not needed, unless something
         // newer than what was just stored is already waiting (it may have been put aside meanwhile).
         if (
@@ -318,6 +328,17 @@ function OpenProject(props: { project: Project }) {
       store={store}
       banner={
         <>
+          {hasConflict && (
+            <p
+              role="alert"
+              className="flex items-center justify-center gap-3 border-b bg-[#fff4d6] px-4 py-1.5 text-center text-sm"
+            >
+              {m.sync_editor_conflict()}
+              <Button asChild variant="outline" size="xs">
+                <Link to="/projects">{m.sync_resolve()}</Link>
+              </Button>
+            </p>
+          )}
           {isRepairNoticeOpen && (
             <p
               role="status"
