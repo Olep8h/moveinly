@@ -143,6 +143,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Saving rules: `repository.save` is one write and refuses a plan that fails `parsePlan`; `createAutosave` retries a failed save; on leaving the page the unsaved state
   also goes to `localStorage` (`pendingSave.ts`) because an IndexedDB write may not finish; image files are never deleted on the spot (`sweepImages` removes unreferenced ones later).
   A plan from storage or from a file goes through `repairPlan` (`src/domain/plan/repair.ts`) before the editor opens it.
+- Cloud projects (Phase 2, `docs/superpowers/specs/2026-11-14-phase-2-projects-in-the-cloud-design.md`): a write names the revision it was made from and is accepted only if that is still current
+  (`putProject`, one `UPDATE ... WHERE revision = base`); otherwise "conflict", and nothing is overwritten silently. The server stores only what `parsePlan` accepts. Every query filters by owner.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
@@ -161,8 +163,8 @@ src/
                      # autosave.ts, projectFile.ts (export/import), components/ (ProjectsScreen, ProjectEditor, EditorEntry)
   domain/            # plan document schema, geometry, units, scene/ (the plan as solids): pure TS, no React, no canvas or 3D library
   lib/               # shared utils (i18n, storage helpers)
-  server/            # Phase 2+: server functions, db access
-  db/                # Phase 2+: Drizzle schema and migrations
+  server/            # server-side code: projects/store.ts (projects of signed-in users in Postgres; plain functions, tested on PGlite)
+  db/                # Drizzle schema (schema.ts); migrations are generated into /drizzle
   components/ui/     # shadcn/ui components
 docs/
   PLAN.md            # phases, decisions, open questions
@@ -183,6 +185,8 @@ Geometry and unit conversion code must be pure functions with unit tests.
   It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
   `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
 - CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, one for e2e against the production build
+
+- `pnpm db:generate`: writes a migration into `drizzle/` after `src/db/schema.ts` changed (no database needed). `pnpm db:migrate`: applies migrations to the database in `DATABASE_URL`
 
 Update this section in the same commit that adds or changes a script.
 
