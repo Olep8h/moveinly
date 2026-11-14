@@ -74,3 +74,69 @@ test('adds, moves and deletes a column from the keyboard', async ({ page }) => {
   await page.keyboard.press('n')
   await expect(panel).toBeVisible()
 })
+
+test('resizes, turns and copies a column like furniture', async ({ page }) => {
+  const editor = await openEditor(page)
+  await editor.canvas.focus()
+  await page.keyboard.press('c')
+  await page.keyboard.press('Enter')
+  const panel = page.getByRole('region', { name: 'Column' })
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('30')
+
+  // The front right corner handle, from the keyboard: 10 cm wider and deeper.
+  await page
+    .getByRole('button', { name: /^Resize: front right corner/ })
+    .focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('40')
+  await expect(panel.getByLabel('Depth, cm')).toHaveValue('40')
+
+  await editor.canvas.focus()
+  await page.keyboard.press('e')
+  await expect(panel.getByLabel('Rotation, °')).toHaveValue('15')
+
+  // Shift+F10 opens the menu on its first action: Duplicate.
+  await page.keyboard.press('Shift+F10')
+  const menu = page.getByRole('menu', { name: 'Actions for the selection' })
+  await expect(menu.getByRole('menuitem', { name: /Duplicate/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(menu).toBeHidden()
+  // The copy is selected; deleting it leaves the original, found again with N.
+  await page.keyboard.press('Delete')
+  await expect(panel).toBeHidden()
+  await page.keyboard.press('n')
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('40')
+})
+
+test('reaches a column hidden under furniture with Alt + click', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  await editor.canvas.focus()
+  await page.keyboard.press('c')
+  await page.keyboard.press('Enter')
+  const box = await editor.canvas.boundingBox()
+  if (!box) throw new Error('canvas has no size')
+  // A wardrobe dropped right on top of the column covers it.
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Wardrobe' })
+    .dragTo(editor.canvas, {
+      targetPosition: {
+        x: editor.originX - box.x,
+        y: editor.originY - box.y,
+      },
+    })
+  const item = page.getByRole('region', { name: 'Item' })
+  const column = page.getByRole('region', { name: 'Column' })
+  await expect(item).toBeVisible()
+
+  await page.keyboard.down('Alt')
+  await page.mouse.click(editor.originX, editor.originY)
+  await page.keyboard.up('Alt')
+  await expect(column).toBeVisible()
+  // A plain click picks the wardrobe on top again.
+  await page.mouse.click(editor.originX, editor.originY)
+  await expect(item).toBeVisible()
+})

@@ -143,4 +143,21 @@ describe('outdoor rooms', () => {
     store.getState().select(null)
     expect(store.getState().highlightedEdge).toBeNull()
   })
+
+  it('opens the side of a balcony that is at the house', () => {
+    const store = createEditorStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 4000, y: 3000 }, 'Room')
+    const balconyId = store
+      .getState()
+      .addRectRoom({ x: 0, y: 3150 }, { x: 4000, y: 4350 }, 'Balcony')
+    if (balconyId === null) throw new Error('room was not added')
+    store.getState().setRoomKind(balconyId, 'balcony')
+    const balcony = store.getState().plan.rooms[1]
+    expect(balcony.points.map((point) => point.boundary ?? 'wall')).toEqual([
+      'none',
+      'railing',
+      'railing',
+      'railing',
+    ])
+  })
 })

@@ -2,6 +2,7 @@ import {
   createId,
   createPolygonRoom,
   createRectRoom,
+  edgesAgainstOtherRooms,
   isSimplePolygon,
   pointsEqual,
   reconcileOpenings,
@@ -144,10 +145,15 @@ export function createRoomsSlice(
           // What the sides become: a room is walled all round. A room turned into a balcony or
           // terrace is fenced (sides with a door stay walls); a loggia, a recess in the building,
           // keeps its walls. Between outdoor kinds the sides stay as the user set them.
+          // A side that lies against another room's wall is left open, so that the wall is not
+          // drawn twice: for a balcony that is the side at the house.
+          const atHouse = edgesAgainstOtherRooms(state.plan, roomId)
           const boundaryFor = (point: RoomPoint): EdgeBoundary | undefined => {
             if (kind === 'room') return undefined
-            if (room.kind !== 'room' || kind === 'loggia') return point.boundary
-            return hasOpening(point.id) ? undefined : 'railing'
+            if (room.kind !== 'room') return point.boundary
+            if (hasOpening(point.id)) return undefined
+            if (atHouse.has(point.id)) return 'none'
+            return kind === 'loggia' ? point.boundary : 'railing'
           }
           return {
             ...room,

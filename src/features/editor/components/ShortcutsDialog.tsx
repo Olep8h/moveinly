@@ -42,6 +42,7 @@ const GROUPS: ReadonlyArray<{
       { keys: ['H', 'F'], label: m.shortcuts_door },
       { keys: ['N', 'Shift+N'], label: m.shortcuts_next },
       { keys: ['Shift+F10'], label: m.shortcuts_menu },
+      { keys: ['Alt'], label: m.shortcuts_click_through },
       { keys: ['Alt'], label: m.shortcuts_no_snap },
     ],
   },

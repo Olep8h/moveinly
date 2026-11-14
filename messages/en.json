@@ -182,7 +182,7 @@
   "projects_rename": "Rename",
   "projects_duplicate": "Duplicate",
   "projects_export": "Export to file",
-  "projects_export_note": "The plan image is not included in the file.",
+  "projects_export_note": "The plan image is included in the file, unless it is larger than 5 MB.",
   "projects_delete": "Delete",
   "projects_copy_name": "{name} (copy)",
   "projects_actions": "Actions for {name}",
@@ -244,7 +244,6 @@
   "projects_problem_damaged": "The saved plan of this project is damaged and cannot be opened. You can download what is stored.",
   "projects_download_raw": "Download the stored data",
   "projects_action_failed": "That did not work: this browser refused to store the change. There may be no room left in its storage.",
-  "projects_export_without_image": "Without the plan image",
   "projects_open_elsewhere": "This project is also open in another tab. Changes made here can overwrite the ones made there.",
   "editor_underlay_error_not_shown": "The image could not be shown. Replace it, or remove it.",
   "editor_tool_column": "Column",
@@ -284,5 +283,7 @@
   "projects_repaired": "Some things on this plan could not be where they were (a door wider than its wall, for example) and were removed: {count}.",
   "projects_dismiss": "Dismiss",
   "editor_item_blocks_door": "blocks a door",
-  "editor_hint_item_blocks_door": "This item stands where a door opens."
+  "editor_hint_item_blocks_door": "This item stands where a door opens.",
+  "shortcuts_click_through": "Alt + click: select what lies under the thing on top",
+  "projects_import_repaired": "Some things in the imported file could not be on a plan and were left out: {count}."
 }

@@ -18,6 +18,7 @@ import { m } from '#/paraglide/messages'
 import { createAutosave } from '../autosave'
 import { browserStorage } from '../browserStorage'
 import { downloadProject, downloadRawProject } from '../download'
+import { takeImportNotice } from '../importNotice'
 import { createPendingSaves } from '../pendingSave'
 import { MAX_PROJECT_NAME_LENGTH, cleanProjectName } from '../repository'
 import type { PlanDocument } from '#/domain'
@@ -153,8 +154,10 @@ function OpenProject(props: { project: Project }) {
   const [store] = useState(() =>
     createEditorStore({ images, plan: repaired.plan }),
   )
+  // An import leaves such things out before the project is stored: it tells the editor how many.
+  const [importRemoved] = useState(() => takeImportNotice(project.id))
   const [isRepairNoticeOpen, setIsRepairNoticeOpen] = useState(
-    repaired.removed > 0,
+    repaired.removed > 0 || importRemoved > 0,
   )
   const [status, setStatus] = useState<SaveStatus>('saved')
   const [name, setName] = useState(project.name)
@@ -320,7 +323,9 @@ function OpenProject(props: { project: Project }) {
               role="status"
               className="flex items-center justify-center gap-3 border-b bg-[#fff4d6] px-4 py-1.5 text-center text-sm"
             >
-              {m.projects_repaired({ count: repaired.removed })}
+              {importRemoved > 0
+                ? m.projects_import_repaired({ count: importRemoved })
+                : m.projects_repaired({ count: repaired.removed })}
               <Button
                 variant="outline"
                 size="xs"
@@ -391,7 +396,9 @@ function OpenProject(props: { project: Project }) {
               variant="ghost"
               size="sm"
               title={m.projects_export_note()}
-              onClick={() => downloadProject(name, store.getState().plan)}
+              onClick={() =>
+                void downloadProject(name, store.getState().plan, images)
+              }
             >
               <Download />
               {m.projects_export()}

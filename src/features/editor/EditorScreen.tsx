@@ -196,6 +196,8 @@ function Workspace({ children }: { children: ReactNode }) {
           // Also when nothing can be duplicated: the browser's bookmark dialog must not open over the plan.
           if (state.selection?.kind === 'item')
             state.duplicateItem(state.selection.id)
+          else if (state.selection?.kind === 'structure')
+            state.duplicateStructure(state.selection.id)
         } else if (key === 'z' && event.shiftKey) state.redo()
         else if (key === 'z') state.undo()
         else if (key === 'y' && !event.shiftKey) state.redo()
