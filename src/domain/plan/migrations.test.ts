@@ -77,9 +77,16 @@ describe('parsePlan', () => {
     }
 
     const plan = parsePlan(v1)
-    expect(plan.schemaVersion).toBe(3)
+    expect(plan.schemaVersion).toBe(4)
     expect(plan.openings).toEqual([
-      { id: 'door', type: 'door', ...opening, hinge: 'start', swing: 'left' },
+      {
+        id: 'door',
+        type: 'door',
+        ...opening,
+        hinge: 'start',
+        swing: 'left',
+        operation: 'swing',
+      },
       { id: 'window', type: 'window', ...opening, offset: 2000 },
     ])
     // The input is not modified.
@@ -107,7 +114,7 @@ describe('parsePlan', () => {
     const v2 = { ...empty, schemaVersion: 2, rooms: [room], items: [item] }
 
     const plan = parsePlan(v2)
-    expect(plan.schemaVersion).toBe(3)
+    expect(plan.schemaVersion).toBe(4)
     expect(plan.rooms[0]).toEqual({ ...room, kind: 'room' })
     expect(plan.items[0]).toEqual({ ...item, shape: { kind: 'rect' } })
     expect(plan.structures).toEqual([])

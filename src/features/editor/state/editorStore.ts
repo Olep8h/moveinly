@@ -3,6 +3,7 @@ import {
   collidingItemIds,
   createEmptyPlan,
   doorBlockingItemIds,
+  windowBlockingItemIds,
 } from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createHistory } from './history'
@@ -112,6 +113,7 @@ export function createEditorStore(
   store.setState({
     collidingItemIds: collidingItemIds(store.getState().plan),
     doorBlockedItemIds: doorBlockingItemIds(store.getState().plan),
+    windowBlockedItemIds: windowBlockingItemIds(store.getState().plan),
   })
 
   // Whatever changed the plan, the list of items that are in the way follows it.
@@ -128,6 +130,9 @@ export function createEditorStore(
     const blocking = doorBlockingItemIds(state.plan)
     if (!sameIds(blocking, state.doorBlockedItemIds))
       store.setState({ doorBlockedItemIds: blocking })
+    const covering = windowBlockingItemIds(state.plan)
+    if (!sameIds(covering, state.windowBlockedItemIds))
+      store.setState({ windowBlockedItemIds: covering })
     // A notice explains a refusal; once the plan has changed it is out of date.
     if (state.notice !== null && state.notice === previous.notice)
       store.setState({ notice: null })

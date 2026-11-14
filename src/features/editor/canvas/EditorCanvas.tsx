@@ -286,6 +286,7 @@ export default function EditorCanvas() {
   const draftOpening = useEditor((state) => state.draftOpening)
   const collidingItemIds = useEditor((state) => state.collidingItemIds)
   const doorBlockedItemIds = useEditor((state) => state.doorBlockedItemIds)
+  const windowBlockedItemIds = useEditor((state) => state.windowBlockedItemIds)
   const highlightedEdge = useEditor((state) => state.highlightedEdge)
   const selection = useEditor((state) => state.selection)
   const isPanKeyHeld = useEditor((state) => state.isPanKeyHeld)
@@ -977,6 +978,7 @@ export default function EditorCanvas() {
                 highlightedEdge={highlightedEdge}
                 collidingItemIds={collidingItemIds}
                 doorBlockedItemIds={doorBlockedItemIds}
+                windowBlockedItemIds={windowBlockedItemIds}
                 draftRect={draftRect}
                 draftPolygon={draftPolygon}
                 calibration={calibration}

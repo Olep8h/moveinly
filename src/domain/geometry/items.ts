@@ -119,7 +119,7 @@ function toPlan(
 
 /**
  * The convex pieces a footprint is made of: one for a rectangle or an ellipse,
- * two rectangles for an L. Overlap tests work on these.
+ * two rectangles for an L, three for a U. Overlap tests work on these.
  */
 export function footprintParts(footprint: ShapedFootprint): Point[][] {
   const { shape } = footprint
@@ -163,15 +163,54 @@ export function footprintParts(footprint: ShapedFootprint): Point[][] {
       ]),
     ]
   }
+  if (shape.kind === 'u') {
+    // The back part runs the whole width; an arm comes forward from it on each side.
+    const seatFront = -halfDepth + shape.seatDepth
+    const inner = halfWidth - shape.armWidth
+    return [
+      toPlan(footprint, [
+        [-halfWidth, -halfDepth],
+        [halfWidth, -halfDepth],
+        [halfWidth, seatFront],
+        [-halfWidth, seatFront],
+      ]),
+      toPlan(footprint, [
+        [-halfWidth, seatFront],
+        [-inner, seatFront],
+        [-inner, halfDepth],
+        [-halfWidth, halfDepth],
+      ]),
+      toPlan(footprint, [
+        [inner, seatFront],
+        [halfWidth, seatFront],
+        [halfWidth, halfDepth],
+        [inner, halfDepth],
+      ]),
+    ]
+  }
   return [itemPolygon(footprint)]
 }
 
 /** The outline of a footprint as one closed point list, starting at its back left. For drawing. */
 export function footprintOutline(footprint: ShapedFootprint): Point[] {
   const { shape } = footprint
-  if (shape.kind !== 'l') return footprintParts(footprint)[0]
   const halfWidth = footprint.width / 2
   const halfDepth = footprint.depth / 2
+  if (shape.kind === 'u') {
+    const seatFront = -halfDepth + shape.seatDepth
+    const inner = halfWidth - shape.armWidth
+    return toPlan(footprint, [
+      [-halfWidth, -halfDepth],
+      [halfWidth, -halfDepth],
+      [halfWidth, halfDepth],
+      [inner, halfDepth],
+      [inner, seatFront],
+      [-inner, seatFront],
+      [-inner, halfDepth],
+      [-halfWidth, halfDepth],
+    ])
+  }
+  if (shape.kind !== 'l') return footprintParts(footprint)[0]
   const notchTop = halfDepth - shape.cutDepth
   return toPlan(
     footprint,
@@ -272,9 +311,19 @@ function isFlat(item: Item): boolean {
 /** True when two items take up the same space: their footprints overlap and so do their heights. */
 function itemsCollide(a: Item, b: Item): boolean {
   if (isFlat(a) || isFlat(b)) return false
-  const sharesHeight =
-    a.elevation < b.elevation + b.height && b.elevation < a.elevation + a.height
-  return sharesHeight && footprintsOverlap(a, b)
+  if (a.ignoreOverlap || b.ignoreOverlap) return false
+  if (fitsUnder(a, b) || fitsUnder(b, a)) return false
+  return footprintsOverlap(a, b)
+}
+
+/**
+ * True when one item is wholly below the space another takes up: it stands under it (a stool
+ * under a table: the table has room under it), or the other stands on it or hangs over it.
+ * Of a chair only the seat has to fit: its back stays behind the table.
+ */
+function fitsUnder(lower: Item, upper: Item): boolean {
+  const top = lower.elevation + (lower.seatHeight ?? lower.height)
+  return top <= upper.elevation + (upper.clearanceUnder ?? 0)
 }
 
 /**
@@ -296,6 +345,8 @@ export function collidingItemIds(plan: PlanDocument): Set<string> {
   const parts = plan.items.map(footprintParts)
   const colliding = new Set<string>()
   plan.items.forEach((item, index) => {
+    // The user's word that this one is fine where it is.
+    if (item.ignoreOverlap) return
     const hitsBuilding = obstacles.some((obstacle) =>
       parts[index].some((part) => convexPolygonsOverlap(part, obstacle)),
     )

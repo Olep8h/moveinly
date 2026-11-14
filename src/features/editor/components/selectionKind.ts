@@ -9,6 +9,7 @@ export const DELETE_LABEL = {
   item: m.editor_delete_item,
   door: m.editor_delete_opening_door,
   window: m.editor_delete_opening_window,
+  passage: m.editor_delete_opening_passage,
 }
 
 /** What is selected, with doors and windows told apart; null when nothing is selected. */

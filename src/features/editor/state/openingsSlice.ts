@@ -4,6 +4,7 @@ import {
   createOpening,
   findOpeningHostAt,
   inwardSwing,
+  isLeafBlocked,
   isOpeningSpanFree,
   locateOnHost,
   openingHostLine,
@@ -313,6 +314,38 @@ export function createOpeningsSlice(
               }
         }),
       })),
+
+    setDoorKind: (openingId, kind) =>
+      set((state) => {
+        const { plan } = state
+        const line = plan.openings
+          .filter((entry) => entry.id === openingId)
+          .map((entry) => openingHostLine(plan, entry.host))
+          .at(0)
+        return {
+          plan: updateOpening(plan, openingId, (opening): Opening => {
+            if (opening.type === 'window') return opening
+            const { id, host, offset, width, height, sillHeight } = opening
+            const base = { id, host, offset, width, height, sillHeight }
+            if (kind === 'passage') return { ...base, type: 'passage' }
+            if (opening.type === 'door') return { ...opening, operation: kind }
+            // A passage gets a door: hinged at its start, opening into the room.
+            return {
+              ...base,
+              type: 'door',
+              hinge: 'start',
+              swing: line ? inwardSwing(line) : 'left',
+              operation: kind,
+            }
+          }),
+        }
+      }),
+
+    isDoorLeafBlocked: (openingId) => {
+      const { plan } = get()
+      const opening = plan.openings.find((entry) => entry.id === openingId)
+      return opening !== undefined && isLeafBlocked(plan, opening)
+    },
 
     deleteOpening: (openingId) =>
       set((state) => {

@@ -16,7 +16,7 @@ import {
   normalizeRotation,
   resizeFootprint,
 } from './items'
-import { doorBlockingItemIds } from '../plan/clearance'
+import { doorBlockingItemIds, windowBlockingItemIds } from '../plan/clearance'
 import { createOpening, openingHostLine } from '../plan/openings'
 import type { Item } from '../plan/schema'
 
@@ -460,5 +460,159 @@ describe('doorBlockingItemIds', () => {
         items: [item({ id: 'a', x: 900, y: 400, width: 400, depth: 400 })],
       }),
     ]).toEqual([])
+  })
+})
+
+describe('a U-shaped footprint', () => {
+  // 3 x 2 m, arms 900 wide, back part 1 m deep: the notch is 1200 x 1000 in the middle of the front.
+  const u = item({
+    x: 0,
+    y: 0,
+    width: 3000,
+    depth: 2000,
+    shape: { kind: 'u', armWidth: 900, seatDepth: 1000 },
+  })
+
+  it('is a back part and two arms', () => {
+    const parts = footprintParts(u).map(rounded)
+    expect(parts).toHaveLength(3)
+    expect(parts[0]).toEqual([
+      { x: -1500, y: -1000 },
+      { x: 1500, y: -1000 },
+      { x: 1500, y: 0 },
+      { x: -1500, y: 0 },
+    ])
+    expect(parts[1][0]).toEqual({ x: -1500, y: 0 })
+    expect(parts[2][1]).toEqual({ x: 1500, y: 0 })
+  })
+
+  it('has an outline of eight corners, and a notch that is not part of it', () => {
+    expect(rounded(footprintOutline(u))).toEqual([
+      { x: -1500, y: -1000 },
+      { x: 1500, y: -1000 },
+      { x: 1500, y: 1000 },
+      { x: 600, y: 1000 },
+      { x: 600, y: 0 },
+      { x: -600, y: 0 },
+      { x: -600, y: 1000 },
+      { x: -1500, y: 1000 },
+    ])
+    expect(footprintContainsPoint(u, { x: 0, y: 500 })).toBe(false)
+    expect(footprintContainsPoint(u, { x: 1000, y: 500 })).toBe(true)
+    expect(footprintContainsPoint(u, { x: 0, y: -500 })).toBe(true)
+  })
+
+  it('lets a table stand in its notch', () => {
+    const table = item({ id: 'table', x: 0, y: 500, width: 1000, depth: 800 })
+    expect([
+      ...collidingItemIds({ ...createEmptyPlan(), items: [u, table] }),
+    ]).toEqual([])
+  })
+})
+
+describe('items on, under and over each other', () => {
+  const ids = (items: Item[]) => [
+    ...collidingItemIds({ ...createEmptyPlan(), items }),
+  ]
+  const table = item({ id: 'table', height: 750, clearanceUnder: 700 })
+
+  it('lets what is low enough stand under a table', () => {
+    const stool = item({ id: 'stool', width: 400, depth: 400, height: 450 })
+    expect(ids([table, stool])).toEqual([])
+    const cabinet = item({ id: 'cabinet', width: 400, depth: 400, height: 720 })
+    expect(ids([table, cabinet])).toEqual(['table', 'cabinet'])
+  })
+
+  it('lets a chair be pushed under a table by its seat', () => {
+    const chair = item({
+      id: 'chair',
+      width: 450,
+      depth: 450,
+      height: 900,
+      seatHeight: 460,
+    })
+    expect(ids([table, chair])).toEqual([])
+    // Without a seat height the whole chair counts.
+    expect(ids([table, { ...chair, seatHeight: undefined }])).toEqual([
+      'table',
+      'chair',
+    ])
+    // And it does not go under a sofa.
+    expect(ids([item({ id: 'sofa' }), chair])).toEqual(['sofa', 'chair'])
+  })
+
+  it('lets a lamp stand on a table and a shelf hang over it', () => {
+    const lamp = item({
+      id: 'lamp',
+      width: 300,
+      depth: 300,
+      height: 400,
+      elevation: 750,
+    })
+    const shelf = item({ id: 'shelf', height: 300, elevation: 1500 })
+    expect(ids([table, lamp, shelf])).toEqual([])
+    expect(ids([table, { ...lamp, elevation: 600 }])).toEqual(['table', 'lamp'])
+  })
+
+  it('leaves alone an item the user said not to warn about, and what it overlaps', () => {
+    const box = item({ id: 'box', height: 720 })
+    expect(ids([table, { ...box, ignoreOverlap: true }])).toEqual([])
+    const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+    const inWall = item({ id: 'in-wall', x: 0, y: 1500, ignoreOverlap: true })
+    expect([
+      ...collidingItemIds({
+        ...createEmptyPlan(),
+        rooms: [room],
+        items: [inWall],
+      }),
+    ]).toEqual([])
+  })
+})
+
+describe('windowBlockingItemIds', () => {
+  const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+  const base = { ...createEmptyPlan(), rooms: [room] }
+  const host = {
+    kind: 'roomEdge' as const,
+    roomId: room.id,
+    pointId: room.points[0].id,
+  }
+  const line = openingHostLine(base, host)
+  if (!line) throw new Error('no host line')
+  // A window in the top wall from x 1000 to 2200, sill at 900, glass up to 2300.
+  const window = createOpening('window', host, 1000, line)
+  const ids = (items: Item[], opening = window) => [
+    ...windowBlockingItemIds({ ...base, openings: [opening], items }),
+  ]
+  const wardrobe = item({
+    id: 'wardrobe',
+    x: 1600,
+    y: 300,
+    width: 1000,
+    depth: 600,
+    height: 2000,
+  })
+
+  it('flags tall furniture standing in front of a window', () => {
+    expect(ids([wardrobe])).toEqual(['wardrobe'])
+  })
+
+  it('does not mind what leaves most of the glass free, or stands aside', () => {
+    expect(ids([{ ...wardrobe, height: 850 }])).toEqual([])
+    expect(ids([{ ...wardrobe, x: 3200 }])).toEqual([])
+    expect(ids([{ ...wardrobe, y: 1500 }])).toEqual([])
+    expect(ids([{ ...wardrobe, ignoreOverlap: true }])).toEqual([])
+  })
+
+  it('counts from the floor for a window that reaches it', () => {
+    const tall = { ...window, sillHeight: 0, height: 2100 }
+    expect(ids([{ ...wardrobe, height: 850 }], tall)).toEqual([])
+    expect(ids([{ ...wardrobe, height: 1200 }], tall)).toEqual(['wardrobe'])
+  })
+
+  it('is about windows only', () => {
+    expect(ids([wardrobe], createOpening('passage', host, 1000, line))).toEqual(
+      [],
+    )
   })
 })
