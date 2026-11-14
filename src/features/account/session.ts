@@ -106,6 +106,21 @@ export const verifyEmail = (email: string, code: string) =>
 
 export const signOut = () => post('sign-out', {})
 
+/**
+ * Why a sign-in through another site did not work, read from the address the user was sent
+ * back to (`?error=...`); null when there is no such note. The note is taken out of the address.
+ */
+export function takeRedirectFailure(): 'not-linked' | 'failed' | null {
+  const url = new URL(window.location.href)
+  const error = url.searchParams.get('error')
+  if (error === null) return null
+  url.searchParams.delete('error')
+  window.history.replaceState(window.history.state, '', url)
+  // There is an account with this address already, and it has not confirmed the address:
+  // the service will not let a Google sign-in into it.
+  return error === 'account_not_linked' ? 'not-linked' : 'failed'
+}
+
 /** The name of the address parameter the auth service adds when it sends the user back after Google. */
 const VERIFIER_PARAM = 'neon_auth_session_verifier'
 

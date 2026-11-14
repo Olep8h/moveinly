@@ -431,5 +431,7 @@
   "sync_resolve_deleted_text": "It was deleted in your account, but changed in this browser. Delete it here too, or keep it as a project of its own.",
   "sync_resolve_deleted_delete": "Delete it here too",
   "sync_resolve_deleted_keep": "Keep it",
-  "sync_editor_not_in_account": "Saved in this browser, but not in your account. The projects page says why."
+  "sync_editor_not_in_account": "Saved in this browser, but not in your account. The projects page says why.",
+  "account_google_not_linked": "There is already an account with this e-mail, created with a password, and its address has not been confirmed yet. Sign in below with the password and enter the code we send you; after that Google works for this account too.",
+  "account_google_failed": "Signing in with Google did not work. Try again, or sign in with your e-mail and password."
 }
