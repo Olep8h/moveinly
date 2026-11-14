@@ -30,7 +30,11 @@ export function createDexieRepository(
   database: ProjectDatabase,
   options: { now?: () => number } = {},
 ): ProjectRepository {
-  const now = options.now ?? Date.now
+  const clock = options.now ?? Date.now
+  // Never the same time twice from one page: `updatedAt` is how a later change is told from an
+  // earlier one, and two saves within a millisecond must not look like one.
+  let last = 0
+  const now = () => (last = Math.max(clock(), last + 1))
   const { projects, images } = database
 
   return {
@@ -67,6 +71,23 @@ export function createDexieRepository(
         createdAt: project.createdAt,
         updatedAt: now(),
         plan,
+      })
+    },
+
+    replaceIfUnchanged: (project, expectedUpdatedAt) => {
+      const plan = parsePlan(project.plan)
+      return database.transaction('rw', projects, async () => {
+        const stored = await projects.get(project.id)
+        if ((stored?.updatedAt ?? null) !== expectedUpdatedAt) return null
+        const updatedAt = Math.max(now(), (stored?.updatedAt ?? 0) + 1)
+        await projects.put({
+          id: project.id,
+          name: cleanProjectName(project.name) || project.name,
+          createdAt: project.createdAt,
+          updatedAt,
+          plan,
+        })
+        return updatedAt
       })
     },
 

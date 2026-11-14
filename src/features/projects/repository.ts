@@ -35,6 +35,15 @@ export interface ProjectRepository {
    * what the user has open is not thrown away.
    */
   save: (project: Omit<Project, 'updatedAt'>) => Promise<void>
+  /**
+   * Stores a project only if the stored copy is still the one the caller looked at: `expectedUpdatedAt`
+   * is its `updatedAt` then, or null for "there was none". Checked and written in one step, so a save
+   * made in between is never overwritten. Resolves to the new `updatedAt`, or null when nothing was written.
+   */
+  replaceIfUnchanged: (
+    project: Omit<Project, 'updatedAt'>,
+    expectedUpdatedAt: number | null,
+  ) => Promise<number | null>
   /** Renames a project that is not open in an editor. A blank or unchanged name changes nothing. */
   rename: (id: string, name: string) => Promise<void>
   /** Copies a project, including its plan image. Resolves to null when there is nothing to copy. */

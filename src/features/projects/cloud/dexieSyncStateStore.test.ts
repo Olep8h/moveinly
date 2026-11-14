@@ -10,6 +10,7 @@ describe('sync states in IndexedDB', () => {
     const project = await createDexieRepository(first).create({ name: 'Flat' })
     await createDexieSyncStateStore(first).put({
       id: project.id,
+      ownerId: 'ann',
       revision: 3,
       syncedUpdatedAt: project.updatedAt,
       syncedName: 'Flat',
