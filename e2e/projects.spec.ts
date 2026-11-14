@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { makePlanPng } from './support/png'
 import type { Page } from '@playwright/test'
 

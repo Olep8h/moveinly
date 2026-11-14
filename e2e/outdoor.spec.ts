@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('makes a balcony next to a room, with a railing and an open side', async ({
   page,

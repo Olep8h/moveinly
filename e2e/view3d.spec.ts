@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('shows the plan as a 3D model and goes back to the plan', async ({
   page,

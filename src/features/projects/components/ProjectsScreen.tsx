@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { formatArea, planAreas, planBounds } from '#/domain'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { AccountLink } from '#/features/account/AccountLink'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -160,7 +161,10 @@ export function ProjectsScreen() {
         >
           {m.app_name()}
         </Link>
-        <LocaleSwitcher />
+        <div className="flex items-center gap-3">
+          <AccountLink />
+          <LocaleSwitcher />
+        </div>
       </header>
 
       <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">
