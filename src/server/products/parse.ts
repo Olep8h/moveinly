@@ -1,0 +1,226 @@
+// Reads what a shop's page says about its product, from the markup shops put there for search
+// engines and link previews: JSON-LD (schema.org Product) first, OpenGraph tags for the rest.
+// Nothing is guessed from the visible text of the page; what is not there the user fills in.
+import { MAX_LENGTH, parsePrice } from '#/domain'
+
+export interface ProductDraft {
+  name: string
+  url: string
+  store: string
+  imageUrl?: string
+  /** In the smallest unit of `currency`. */
+  price?: number
+  currency?: string
+  /** Millimetres. */
+  width?: number
+  depth?: number
+  height?: number
+}
+
+const MAX_NAME_LENGTH = 200
+const MAX_STORE_LENGTH = 100
+
+type Json = Record<string, unknown>
+const isObject = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const list = (value: unknown): unknown[] =>
+  Array.isArray(value) ? value : value === undefined ? [] : [value]
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+}
+
+/** Text as a person would read it: entities decoded, tags and extra space gone. */
+function plainText(value: unknown, limit: number): string | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined
+  const text = String(value)
+    .replace(/&#(\d+);/g, (_all, code: string) => fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_all, code: string) =>
+      fromCodePoint(parseInt(code, 16)),
+    )
+    .replace(/&([a-z]+);/gi, (all, name: string) => ENTITIES[name] ?? all)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text === '' ? undefined : text.slice(0, limit).trim()
+}
+
+function fromCodePoint(code: number): string {
+  try {
+    return String.fromCodePoint(code)
+  } catch {
+    return ''
+  }
+}
+
+/** An image address on the web, as https; undefined for anything else. */
+function imageAddress(value: unknown, pageUrl: string): string | undefined {
+  const raw = isObject(value) ? (value.url ?? value.contentUrl) : value
+  if (typeof raw !== 'string' || raw.trim() === '') return undefined
+  try {
+    const url = new URL(raw.trim(), pageUrl)
+    if (url.protocol === 'http:') url.protocol = 'https:'
+    return url.protocol === 'https:' && url.href.length <= 2000
+      ? url.href
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Millimetres per unit, by UN/CEFACT code and by the way people write the unit. */
+const UNITS: Record<string, number> = {
+  mmt: 1,
+  mm: 1,
+  cmt: 10,
+  cm: 10,
+  mtr: 1000,
+  m: 1000,
+  inh: 25.4,
+  in: 25.4,
+  inch: 25.4,
+  '"': 25.4,
+  fot: 304.8,
+  ft: 304.8,
+}
+
+/** A size from schema.org: a QuantitativeValue, or text like "83 cm". Without a unit there is no size. */
+function millimetres(value: unknown): number | undefined {
+  let amount: number
+  let unit: unknown
+  if (isObject(value)) {
+    amount = Number(String(value.value).replace(',', '.'))
+    unit = value.unitCode ?? value.unitText
+  } else if (typeof value === 'string') {
+    const match = /^\s*(\d+(?:[.,]\d+)?)\s*([a-z"]+)\s*$/i.exec(value)
+    if (!match) return undefined
+    amount = Number(match[1].replace(',', '.'))
+    unit = match[2]
+  } else return undefined
+  const factor =
+    typeof unit === 'string' ? UNITS[unit.trim().toLowerCase()] : undefined
+  if (factor === undefined || !Number.isFinite(amount)) return undefined
+  const size = Math.round(amount * factor)
+  return size > 0 && size <= MAX_LENGTH ? size : undefined
+}
+
+/** Every object in the page's JSON-LD blocks, graphs and lists unfolded. */
+function jsonLdObjects(html: string): Json[] {
+  const found: Json[] = []
+  const visit = (value: unknown, depth: number) => {
+    if (depth > 4) return
+    for (const entry of list(value)) {
+      if (!isObject(entry)) continue
+      found.push(entry)
+      if ('@graph' in entry) visit(entry['@graph'], depth + 1)
+    }
+  }
+  const blocks = html.matchAll(
+    /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi,
+  )
+  for (const [, text] of blocks) {
+    try {
+      visit(JSON.parse(text), 0)
+    } catch {
+      // A block that is not JSON is as good as absent.
+    }
+  }
+  return found
+}
+
+const isProduct = (entry: Json) =>
+  list(entry['@type']).some(
+    (type) => typeof type === 'string' && /(^|[/#:])Product$/.test(type),
+  )
+
+/** `<meta property|name="..." content="...">`, by key, first one wins. */
+function metaTags(html: string): Map<string, string> {
+  const tags = new Map<string, string>()
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attribute = (name: string): string | undefined => {
+      const match = new RegExp(
+        `\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
+        'i',
+      ).exec(tag)
+      // One of the two groups matched: the value in double quotes, or in single ones.
+      const [, double, single] = (match ?? []) as Array<string | undefined>
+      return double ?? single
+    }
+    const key = (attribute('property') ?? attribute('name'))?.toLowerCase()
+    const content = attribute('content')
+    if (key && content !== undefined && !tags.has(key)) tags.set(key, content)
+  }
+  return tags
+}
+
+function priceOf(
+  amount: unknown,
+  currency: unknown,
+): { price: number; currency: string } | undefined {
+  if (typeof currency !== 'string') return undefined
+  const code = currency.trim().toUpperCase()
+  if (!/^[A-Z]{3}$/.test(code)) return undefined
+  if (typeof amount !== 'string' && typeof amount !== 'number') return undefined
+  const price = parsePrice(amount, code)
+  return price === null ? undefined : { price, currency: code }
+}
+
+/**
+ * What the page at `pageUrl` says about its product; null when it says nothing usable (not
+ * even a title). Every value is checked: the page is somebody else's text.
+ */
+export function parseProductPage(
+  html: string,
+  pageUrl: string,
+): ProductDraft | null {
+  const product = jsonLdObjects(html).find(isProduct)
+  const meta = metaTags(html)
+
+  const name =
+    plainText(product?.name, MAX_NAME_LENGTH) ??
+    plainText(meta.get('og:title'), MAX_NAME_LENGTH) ??
+    plainText(
+      /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1],
+      MAX_NAME_LENGTH,
+    )
+  if (name === undefined) return null
+
+  const offer = list(product?.offers).find(isObject)
+  const price =
+    priceOf(offer?.price ?? offer?.lowPrice, offer?.priceCurrency) ??
+    priceOf(
+      meta.get('product:price:amount') ?? meta.get('og:price:amount'),
+      meta.get('product:price:currency') ?? meta.get('og:price:currency'),
+    )
+  const imageUrl =
+    list(product?.image)
+      .map((image) => imageAddress(image, pageUrl))
+      .find((address) => address !== undefined) ??
+    imageAddress(
+      meta.get('og:image:secure_url') ?? meta.get('og:image'),
+      pageUrl,
+    )
+  const size = {
+    width: millimetres(product?.width),
+    depth: millimetres(product?.depth),
+    height: millimetres(product?.height),
+  }
+
+  return {
+    name,
+    url: pageUrl,
+    store:
+      plainText(meta.get('og:site_name'), MAX_STORE_LENGTH) ??
+      new URL(pageUrl).hostname.replace(/^www\./, ''),
+    ...(imageUrl ? { imageUrl } : {}),
+    ...(price ?? {}),
+    ...Object.fromEntries(
+      Object.entries(size).filter(([, value]) => value !== undefined),
+    ),
+  }
+}
