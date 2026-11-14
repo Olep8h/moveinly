@@ -123,6 +123,7 @@ export function createDexieRepository(
             addedAt: now(),
             // A copy is a new image: no account has it yet.
             uploadedBy: undefined,
+            refusedBy: undefined,
           })
           plan = { ...plan, underlay: { ...plan.underlay, imageId } }
         }

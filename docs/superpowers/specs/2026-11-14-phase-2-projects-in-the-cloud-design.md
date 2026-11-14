@@ -100,5 +100,10 @@ Not done yet, known: the same "no connection" text covers a session that ran out
 - An image the server does not have (lost, or never sent) does not block the plan: the editor already drops a reference to a missing image.
 - A project that was in step before this change and has a local image counts as "something to send" until the image is in the account (`uploadedBy` on the image record).
 - Server checks: signed in, the account named in `x-owner-id` is the one signed in, the write comes from the app's origin, the id is a UUID, the type is PNG/JPEG/WebP by its first bytes, at most 25 MB, at most 60 images per account.
-- Closing an account removes its images (`purge`). Images of deleted projects are not removed from storage yet: a later sweep.
+- Closing an account removes its images (`purge`, one delete request for all of them), and only after everything of the account has come down to the browser.
+- An image the server refuses (not an image by its bytes, the account full) does not hold the plan back: the plan is sent, the image is offered once (`refusedBy`).
+- A full account (60 images) is first cleared of images none of its live projects point at and that are older than an hour; only then is a new image refused.
+- A local plan image that was never sent survives a newer server version without one: it is kept and sent, no conflict.
+- Requests carry a protocol version (`SYNC_PROTOCOL`, now 2): a tab still running a version that sent plans without their image reference is refused until reloaded.
+- Review of 2026-11-15, left as it is: a missing image (the server lost it) makes the editor drop the reference, and that travels to other devices; codes for confirming an address and resetting a password rely on the auth service's own attempt limit.
 

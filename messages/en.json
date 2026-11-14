@@ -434,5 +434,5 @@
   "sync_editor_not_in_account": "Saved in this browser, but not in your account. The projects page says why.",
   "account_google_not_linked": "There is already an account with this e-mail, created with a password, and its address has not been confirmed yet. Sign in below with the password and enter the code we send you; after that Google works for this account too.",
   "account_google_failed": "Signing in with Google did not work. Try again, or sign in with your e-mail and password.",
-  "account_error_not_checked": "The check that you are not a robot has not finished, or did not pass. Wait a moment and try again; if it keeps happening, reload the page."
+  "account_error_not_checked": "The check that you are not a robot did not finish or did not pass. Try again in a moment. If it keeps happening, reload the page; a content blocker may be stopping the check."
 }

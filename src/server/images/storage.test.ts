@@ -2,13 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IMAGE_BUCKET, createImageStorage } from './storage'
 
 const ENDPOINT = 'https://storage.example'
+const WRITTEN = '2026-11-01T10:00:00.000Z'
 /** A storage that speaks just enough of the S3 protocol, and refuses requests that are not signed. */
 let objects: Map<string, { data: ArrayBuffer; type: string; name: string }>
 let isDown: boolean
+let deleteRequests: number
+
+const escaped = (key: string) => key.replace(/&/g, '&amp;')
 
 beforeEach(() => {
   objects = new Map()
   isDown = false
+  deleteRequests = 0
   vi.stubGlobal(
     'fetch',
     async (input: Request | string, init?: RequestInit) => {
@@ -18,16 +23,22 @@ beforeEach(() => {
         return new Response('unsigned', { status: 403 })
       const url = new URL(request.url)
       const root = `/${IMAGE_BUCKET}`
+      if (url.pathname === root && request.method === 'POST') {
+        deleteRequests += 1
+        const asked = await request.text()
+        for (const [, key] of asked.matchAll(/<Key>([^<]*)<\/Key>/g))
+          objects.delete(key.replace(/&amp;/g, '&'))
+        return new Response('<DeleteResult></DeleteResult>')
+      }
       if (url.pathname === root) {
         const prefix = url.searchParams.get('prefix') ?? ''
         const keys = [...objects.keys()].filter((key) => key.startsWith(prefix))
+        const entries = keys.map(
+          (key) =>
+            `<Contents><Key>${escaped(key)}</Key><LastModified>${WRITTEN}</LastModified></Contents>`,
+        )
         return new Response(
-          `<ListBucketResult>${keys
-            .map(
-              (key) =>
-                `<Contents><Key>${key.replace(/&/g, '&amp;')}</Key></Contents>`,
-            )
-            .join('')}</ListBucketResult>`,
+          `<ListBucketResult>${entries.join('')}</ListBucketResult>`,
         )
       }
       const key = decodeURIComponent(url.pathname.slice(root.length + 1))
@@ -40,9 +51,6 @@ beforeEach(() => {
             name: request.headers.get('x-amz-meta-name') ?? '',
           })
           return new Response(null, { status: 200 })
-        case 'DELETE':
-          objects.delete(key)
-          return new Response(null, { status: 204 })
         default:
           if (!found) return new Response('none', { status: 404 })
           return new Response(request.method === 'HEAD' ? null : found.data, {
@@ -84,18 +92,25 @@ describe('createImageStorage', () => {
     isDown = true
     await expect(storage().get('ann/none')).rejects.toThrow()
     await expect(storage().has('ann/none')).rejects.toThrow()
-    await expect(storage().count('ann/')).rejects.toThrow()
+    await expect(storage().list('ann/')).rejects.toThrow()
+    await expect(storage().remove(['ann/one'])).rejects.toThrow()
     await expect(
       storage().put('ann/one', bytes(1), 'image/png', ''),
     ).rejects.toThrow()
   })
 
-  it('counts and removes the files of one owner only', async () => {
+  it('lists and removes the files of one owner only, in one request', async () => {
     await storage().put('ann/one', bytes(1), 'image/png', '')
-    await storage().put('ann/two', bytes(1), 'image/png', '')
+    await storage().put('ann/a&b', bytes(1), 'image/png', '')
     await storage().put('bob/one', bytes(1), 'image/png', '')
-    expect(await storage().count('ann/')).toBe(2)
+    const modifiedAt = Date.parse(WRITTEN)
+    expect(await storage().list('ann/')).toEqual([
+      { key: 'ann/one', modifiedAt },
+      { key: 'ann/a&b', modifiedAt },
+    ])
     expect(await storage().removeAll('ann/')).toBe(2)
+    // A Worker may make only so many requests per visit.
+    expect(deleteRequests).toBe(1)
     expect([...objects.keys()]).toEqual(['bob/one'])
     expect(await storage().removeAll('ann/')).toBe(0)
   })

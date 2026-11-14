@@ -30,6 +30,8 @@ export interface ImageRecord {
   addedAt?: number
   /** The account this image has been sent to (see cloud/imageSync.ts). A copy of an image starts without it. */
   uploadedBy?: string
+  /** The account whose server would not have this image: it is not offered again. */
+  refusedBy?: string
 }
 
 export type ProjectDatabase = Dexie & {

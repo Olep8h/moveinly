@@ -136,7 +136,7 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
     setIsBusy(true)
     setFailure(null)
     const address = email.trim()
-    const proof = turnstileRef.current?.token() ?? null
+    const proof = (await turnstileRef.current?.take()) ?? null
     const result = isSignUp
       ? await signUp(
           name.trim() || address.split('@')[0],
@@ -145,8 +145,6 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
           proof,
         )
       : await signIn(address, password, proof)
-    // Each proof is good for one request.
-    turnstileRef.current?.reset()
     setIsBusy(false)
     // A new account, or one whose address was never confirmed: the server has sent a code.
     if ((isSignUp && result === null) || result === 'email-not-verified')
@@ -282,9 +280,8 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
             setIsBusy(true)
             const result = await requestPasswordReset(
               address,
-              turnstileRef.current?.token() ?? null,
+              (await turnstileRef.current?.take()) ?? null,
             )
-            turnstileRef.current?.reset()
             setIsBusy(false)
             if (result) setFailure(result)
             else setResetting(address)
@@ -383,12 +380,14 @@ function ConfirmEmail(props: {
           size="sm"
           disabled={isBusy}
           onClick={async () => {
+            if (isBusy) return
+            setIsBusy(true)
             setFailure(null)
             const result = await sendVerificationCode(
               props.email,
-              turnstileRef.current?.token() ?? null,
+              (await turnstileRef.current?.take()) ?? null,
             )
-            turnstileRef.current?.reset()
+            setIsBusy(false)
             if (result) setFailure(result)
             else setWasResent(true)
           }}

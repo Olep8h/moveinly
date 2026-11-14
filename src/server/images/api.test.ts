@@ -18,9 +18,12 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
 
 let files: Map<string, { data: ArrayBuffer; type: string; name: string }>
 let storage: ImageStorage
+/** When a file was written, for those where it matters. */
+let written: Map<string, number>
 
 beforeEach(() => {
   files = new Map()
+  written = new Map()
   storage = {
     put: (key, data, type, name) => {
       files.set(key, { data, type, name })
@@ -40,10 +43,16 @@ beforeEach(() => {
       )
     },
     has: (key) => Promise.resolve(files.has(key)),
-    count: (prefix) =>
+    list: (prefix) =>
       Promise.resolve(
-        [...files.keys()].filter((key) => key.startsWith(prefix)).length,
+        [...files.keys()]
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => ({ key, modifiedAt: written.get(key) ?? 0 })),
       ),
+    remove: (keys) => {
+      for (const key of keys) files.delete(key)
+      return Promise.resolve()
+    },
     removeAll: () => Promise.resolve(0),
   }
 })
@@ -59,6 +68,8 @@ function ask(
     origin?: string | null
     name?: string
     storage?: ImageStorage | null
+    referenced?: () => Promise<Set<string>>
+    now?: () => number
   } = {},
 ) {
   const headers = new Headers()
@@ -82,6 +93,8 @@ function ask(
     {
       userId: options.userId === undefined ? 'ann' : options.userId,
       storage: options.storage === undefined ? storage : options.storage,
+      referenced: options.referenced,
+      now: options.now,
     },
   )
 }
@@ -104,7 +117,7 @@ describe('answerImageRequest', () => {
       encodeURIComponent('plán 1.png'),
     )
     expect(got.headers.get('x-content-type-options')).toBe('nosniff')
-    expect(got.headers.get('cache-control')).toContain('private')
+    expect(got.headers.get('cache-control')).toBe('private, no-store')
     expect(new Uint8Array(await got.arrayBuffer())).toEqual(PNG)
 
     // Another account asking for the same id finds nothing: the key is theirs, not ann's.
@@ -135,18 +148,26 @@ describe('answerImageRequest', () => {
   })
 
   it('refuses what is not an image of a kind it knows, whatever it says it is', async () => {
-    expect((await ask('PUT', { type: 'image/svg+xml' })).status).toBe(415)
-    expect((await ask('PUT', { type: 'text/html' })).status).toBe(415)
+    const svg = new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    )
+    expect(
+      (await ask('PUT', { body: svg, type: 'image/svg+xml' })).status,
+    ).toBe(415)
     const html = new TextEncoder().encode('<html><script>1</script></html>')
     expect((await ask('PUT', { body: html })).status).toBe(415)
-    // A JPEG sent as a PNG.
+    expect(files.size).toBe(0)
+  })
+
+  it('keeps a file as what it is, not as what it is called', async () => {
+    // A JPEG named ".png": the editor took it, so the server does, as a JPEG.
     const jpeg = new Uint8Array([
       0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0,
     ])
-    expect((await ask('PUT', { body: jpeg })).status).toBe(415)
-    expect((await ask('PUT', { body: jpeg, type: 'image/jpeg' })).status).toBe(
+    expect((await ask('PUT', { body: jpeg, type: 'image/png' })).status).toBe(
       201,
     )
+    expect((await ask('GET')).headers.get('content-type')).toBe('image/jpeg')
   })
 
   it('refuses an empty file and one that is too large', async () => {
@@ -175,6 +196,48 @@ describe('answerImageRequest', () => {
     expect(await refused.json()).toEqual({ status: 'limit' })
     // Someone else's images do not count.
     expect((await ask('PUT', { userId: 'bob', owner: 'bob' })).status).toBe(201)
+  })
+
+  it('makes room in a full account by dropping images no project points at any more', async () => {
+    const now = Date.parse('2026-11-15T12:00:00Z')
+    const old = now - 2 * 60 * 60 * 1000
+    const last = MAX_IMAGES_PER_OWNER - 1
+    for (let index = 0; index < MAX_IMAGES_PER_OWNER; index++) {
+      files.set(`ann/image-${index}`, {
+        data: PNG.buffer,
+        type: 'image/png',
+        name: '',
+      })
+      // The last one was written a minute ago: its plan may still be on its way.
+      written.set(`ann/image-${index}`, index === last ? now - 60_000 : old)
+    }
+    const referenced = () => Promise.resolve(new Set(['image-0', 'image-1']))
+    expect((await ask('PUT', { referenced, now: () => now })).status).toBe(201)
+    expect([...files.keys()].sort()).toEqual(
+      [
+        'ann/image-0',
+        'ann/image-1',
+        `ann/image-${last}`,
+        imageKey('ann', ID),
+      ].sort(),
+    )
+  })
+
+  it('still refuses when every image of a full account is in use', async () => {
+    const used = new Set<string>()
+    for (let index = 0; index < MAX_IMAGES_PER_OWNER; index++) {
+      files.set(`ann/image-${index}`, {
+        data: PNG.buffer,
+        type: 'image/png',
+        name: '',
+      })
+      used.add(`image-${index}`)
+    }
+    const refused = await ask('PUT', {
+      referenced: () => Promise.resolve(used),
+    })
+    expect(refused.status).toBe(409)
+    expect(files.size).toBe(MAX_IMAGES_PER_OWNER)
   })
 
   it('says "not now" when the storage fails, without its message', async () => {

@@ -24,8 +24,10 @@ export interface ImageStorage {
   ) => Promise<void>
   get: (key: string) => Promise<StoredFile | null>
   has: (key: string) => Promise<boolean>
-  /** How many files have keys starting with `prefix` (counted up to a thousand). */
-  count: (prefix: string) => Promise<number>
+  /** The files whose keys start with `prefix` (up to a thousand), with when each was written. */
+  list: (prefix: string) => Promise<Array<{ key: string; modifiedAt: number }>>
+  /** Deletes these files, in one request. Keys that are not there are no error. */
+  remove: (keys: string[]) => Promise<void>
   /** Deletes every file whose key starts with `prefix`. Resolves to how many went. */
   removeAll: (prefix: string) => Promise<number>
 }
@@ -73,15 +75,42 @@ export function createImageStorage(options: {
   const failed = (what: string, response: Response) =>
     new Error(`Image storage: ${what} answered ${response.status}`)
 
-  const keysUnder = async (prefix: string): Promise<string[]> => {
+  const list: ImageStorage['list'] = async (prefix) => {
     const response = await send(
       `${bucket}?list-type=2&prefix=${encodeURIComponent(prefix)}`,
     )
     if (!response.ok) throw failed('list', response)
     const text = await response.text()
-    return [...text.matchAll(/<Key>([^<]*)<\/Key>/g)].map((match) =>
-      decodeXml(match[1]),
+    return [...text.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)].flatMap(
+      ([, entry]) => {
+        const key = /<Key>([^<]*)<\/Key>/.exec(entry)?.[1]
+        if (key === undefined) return []
+        const modified = /<LastModified>([^<]*)<\/LastModified>/.exec(entry)
+        const modifiedAt = modified ? Date.parse(modified[1]) : NaN
+        return [
+          {
+            key: decodeXml(key),
+            // A file without a readable date counts as just written.
+            modifiedAt: Number.isNaN(modifiedAt) ? Date.now() : modifiedAt,
+          },
+        ]
+      },
     )
+  }
+
+  const remove: ImageStorage['remove'] = async (keys) => {
+    if (keys.length === 0) return
+    // One request for all of them: a Worker may make only so many requests per visit.
+    const response = await send(`${bucket}?delete`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/xml' },
+      body: `<?xml version="1.0" encoding="UTF-8"?><Delete><Quiet>true</Quiet>${keys
+        .map((key) => `<Object><Key>${encodeXml(key)}</Key></Object>`)
+        .join('')}</Delete>`,
+    })
+    if (!response.ok) throw failed('delete', response)
+    if ((await response.text()).includes('<Error>'))
+      throw new Error('Image storage: some files were not deleted')
   }
 
   return {
@@ -110,23 +139,24 @@ export function createImageStorage(options: {
       if (!response.ok) throw failed('head', response)
       return true
     },
-    count: async (prefix) => (await keysUnder(prefix)).length,
+    list,
+    remove,
     removeAll: async (prefix) => {
       let removed = 0
       // A list gives up to a thousand keys: ask again until none are left.
-      for (let round = 0; round < 20; round++) {
-        const keys = await keysUnder(prefix)
+      for (let round = 0; round < 10; round++) {
+        const keys = (await list(prefix)).map((file) => file.key)
         if (keys.length === 0) break
-        for (const key of keys) {
-          const response = await send(address(key), { method: 'DELETE' })
-          if (!response.ok && response.status !== 404)
-            throw failed('delete', response)
-          removed += 1
-        }
+        await remove(keys)
+        removed += keys.length
       }
       return removed
     },
   }
+}
+
+function encodeXml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 function decodeXml(text: string): string {

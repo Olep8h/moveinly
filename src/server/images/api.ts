@@ -50,7 +50,13 @@ function sniff(bytes: Uint8Array): (typeof IMAGE_TYPES)[number] | null {
 export async function answerImageRequest(
   request: Request,
   imageId: string,
-  context: { userId: string | null; storage: ImageStorage | null },
+  context: {
+    userId: string | null
+    storage: ImageStorage | null
+    /** The ids of the images the account's projects point at; used to make room when the account is full. */
+    referenced?: () => Promise<Set<string>>
+    now?: () => number
+  },
 ): Promise<Response> {
   const { userId, storage } = context
   if (userId === null || userId === '') return answer(401, 'signed-out')
@@ -62,7 +68,7 @@ export async function answerImageRequest(
   try {
     if (request.method === 'GET') return await read(storage, key)
     if (request.method === 'PUT')
-      return await write(request, storage, userId, key)
+      return await write(request, storage, userId, key, context)
     return answer(405, 'invalid')
   } catch {
     // A failing storage is "not now"; its message (addresses, keys) stays here.
@@ -81,8 +87,9 @@ async function read(storage: ImageStorage, key: string): Promise<Response> {
       'content-type': type,
       'content-length': String(file.size),
       'x-image-name': file.name,
-      // The image of an id never changes; it is the owner's alone.
-      'cache-control': 'private, max-age=31536000, immutable',
+      // The answer depends on who is signed in, and the browser keeps the image in its own
+      // database anyway: no cache may hand it to whoever uses the browser next.
+      'cache-control': 'private, no-store',
       'x-content-type-options': 'nosniff',
       'content-security-policy': "default-src 'none'; sandbox",
       'content-disposition': 'attachment',
@@ -95,29 +102,80 @@ async function write(
   storage: ImageStorage,
   userId: string,
   key: string,
+  context: { referenced?: () => Promise<Set<string>>; now?: () => number },
 ): Promise<Response> {
   // Only the app's own pages write: a session cookie alone is not enough.
   if (request.headers.get('origin') !== new URL(request.url).origin)
     return answer(403, 'forbidden')
-  const type = IMAGE_TYPES.find(
-    (known) => known === request.headers.get('content-type'),
-  )
-  if (!type) return answer(415, 'unsupported')
   if (Number(request.headers.get('content-length') ?? 0) > MAX_IMAGE_BYTES)
     return answer(413, 'too-large')
-  const data = await request.arrayBuffer()
-  if (data.byteLength === 0 || data.byteLength > MAX_IMAGE_BYTES)
-    return answer(413, 'too-large')
-  if (sniff(new Uint8Array(data, 0, Math.min(12, data.byteLength))) !== type)
-    return answer(415, 'unsupported')
+  const data = await readUpTo(request, MAX_IMAGE_BYTES)
+  if (data === null || data.byteLength === 0) return answer(413, 'too-large')
+  // What the file is decides, not what it is called: a JPEG named ".png" is kept as a JPEG.
+  const type = sniff(new Uint8Array(data, 0, Math.min(12, data.byteLength)))
+  if (!type) return answer(415, 'unsupported')
 
   if (await storage.has(key)) return answer(200, 'ok')
-  if ((await storage.count(imagePrefix(userId))) >= MAX_IMAGES_PER_OWNER)
-    return answer(409, 'limit')
+  if (!(await hasRoom(storage, userId, context))) return answer(409, 'limit')
   const name = (request.headers.get('x-image-name') ?? '').slice(
     0,
     MAX_NAME_LENGTH,
   )
   await storage.put(key, data, type, /^[\w.%~!*'()-]*$/.test(name) ? name : '')
   return answer(201, 'ok')
+}
+
+/** The body of a request, or null when it is longer than `limit`: read piece by piece, so that no more than that is ever held. */
+async function readUpTo(
+  request: Request,
+  limit: number,
+): Promise<ArrayBuffer | null> {
+  const reader = request.body?.getReader()
+  if (!reader) return new ArrayBuffer(0)
+  const pieces: Uint8Array[] = []
+  let length = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    length += value.byteLength
+    if (length > limit) {
+      await reader.cancel()
+      return null
+    }
+    pieces.push(value)
+  }
+  const whole = new Uint8Array(length)
+  let offset = 0
+  for (const piece of pieces) {
+    whole.set(piece, offset)
+    offset += piece.byteLength
+  }
+  return whole.buffer
+}
+
+/** An image nothing points at is left alone this long: its plan may still be on its way. */
+const UNREFERENCED_GRACE_MS = 60 * 60 * 1000
+
+/**
+ * True when the account may have one more image. A full account is first cleared of images no
+ * project of it points at any more (plan images that were replaced, images of deleted projects).
+ */
+async function hasRoom(
+  storage: ImageStorage,
+  userId: string,
+  context: { referenced?: () => Promise<Set<string>>; now?: () => number },
+): Promise<boolean> {
+  const prefix = imagePrefix(userId)
+  const files = await storage.list(prefix)
+  if (files.length < MAX_IMAGES_PER_OWNER) return true
+  if (!context.referenced) return false
+  const used = await context.referenced()
+  const before = (context.now ?? Date.now)() - UNREFERENCED_GRACE_MS
+  const unused = files.filter(
+    (file) =>
+      file.modifiedAt < before &&
+      !used.has(file.key.slice(prefix.length).toLowerCase()),
+  )
+  await storage.remove(unused.map((file) => file.key))
+  return files.length - unused.length < MAX_IMAGES_PER_OWNER
 }

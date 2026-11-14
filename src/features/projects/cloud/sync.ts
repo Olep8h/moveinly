@@ -10,6 +10,7 @@ import type {
   PutResult,
   RemoveResult,
 } from '#/server/projects/store'
+import type { PlanDocument } from '#/domain'
 import type { ProjectRepository, StoredProject } from '../repository'
 import type { ImageSync } from './imageSync'
 
@@ -47,10 +48,9 @@ export interface SyncState {
   conflict?: SyncConflict
   /**
    * Something sending again will not cure: the account is full, the server refuses the plan,
-   * the server's copy cannot be read by this version of the app, or the server will not have
-   * the plan image.
+   * or the server's copy cannot be read by this version of the app.
    */
-  problem?: 'limit' | 'invalid' | 'too-large' | 'unreadable' | 'image'
+  problem?: 'limit' | 'invalid' | 'too-large' | 'unreadable'
   /** Deleted here; the server has not been told yet. */
   removed?: boolean
 }
@@ -225,7 +225,7 @@ export function createProjectSync(options: {
     return (
       imageId !== undefined &&
       images !== undefined &&
-      !(await images.isUploaded(imageId))
+      !(await images.isSettled(imageId))
     )
   }
 
@@ -248,13 +248,17 @@ export function createProjectSync(options: {
   const adopt = async (
     theirs: CloudProject,
     mine: StoredProject | null,
+    /** The plan image of the local copy, to keep when the server's version has none. */
+    keptUnderlay?: PlanDocument['underlay'],
   ): Promise<boolean> => {
+    const plan = parsePlan(theirs.plan)
+    const isKept = keptUnderlay !== undefined && plan.underlay === undefined
     const written = await local.replaceIfUnchanged(
       {
         id: theirs.id,
         name: theirs.name,
         createdAt: mine?.createdAt ?? theirs.createdAt,
-        plan: parsePlan(theirs.plan),
+        plan: isKept ? { ...plan, underlay: keptUnderlay } : plan,
       },
       mine?.updatedAt ?? null,
     )
@@ -262,7 +266,8 @@ export function createProjectSync(options: {
     await states.put({
       ...blank(theirs.id),
       revision: theirs.revision,
-      syncedUpdatedAt: written,
+      // With an image of its own kept, what is here is not what the server has: it is sent next.
+      syncedUpdatedAt: isKept ? null : written,
       syncedName: theirs.name,
     })
     options.onChanged?.(theirs.id)
@@ -284,15 +289,12 @@ export function createProjectSync(options: {
       return 'problem'
     }
 
-    // The image first: a plan on the server never points at an image the server has not got.
+    // The image first, so that the plan does not get there before it. An image the server will
+    // not have (not really an image, the account full) does not hold the plan back: the plan
+    // matters more, and other devices open it without the image.
     const imageId = project.plan.underlay?.imageId
     if (imageId !== undefined && images) {
-      const sent = await images.upload(imageId)
-      if (sent === 'offline') return 'offline'
-      if (sent === 'refused') {
-        await states.put({ ...base, problem: 'image' })
-        return 'problem'
-      }
+      if ((await images.upload(imageId)) === 'offline') return 'offline'
     }
 
     let result: PutResult
@@ -403,8 +405,13 @@ export function createProjectSync(options: {
 
     const theirs = await remote.get(id)
     if (!theirs) return
-    const isMineDirty =
-      mine !== null && (isDirty(mine, state) || (await hasUnsentImage(mine)))
+    const isMineDirty = mine !== null && isDirty(mine, state)
+    // A plan image added before images travelled, on a project nobody has touched here since:
+    // it is kept when the server's version (which has none) is taken in, and sent after it.
+    const keptUnderlay =
+      mine?.plan?.underlay && !isMineDirty && (await hasUnsentImage(mine))
+        ? mine.plan.underlay
+        : undefined
     let hasImage = true
     try {
       // Only a version that is about to be taken in needs its image here.
@@ -432,7 +439,7 @@ export function createProjectSync(options: {
         })
       // An open editor holds the plan in memory: replacing it underneath would be undone, silently,
       // by the editor's next save. Left as it is, that save meets the newer revision and is a conflict.
-      else if (!(await isOpen(id))) await adopt(theirs, mine)
+      else if (!(await isOpen(id))) await adopt(theirs, mine, keptUnderlay)
     } catch {
       // The server's copy is not a plan this version of the app can read (a newer app wrote it).
       await states.put({ ...(state ?? blank(id)), problem: 'unreadable' })
@@ -516,6 +523,15 @@ export function createProjectSync(options: {
             return false
           }
         }
+        // Before anything is copied or replaced: without the image of the server's version
+        // nothing can be finished now, and a second try must not find a copy already made.
+        if (theirs) {
+          try {
+            if (!(await fetchImageOf(theirs))) return false
+          } catch {
+            // Not a plan this version of the app can read: `adopt` below says so.
+          }
+        }
         if (choice === 'keep-mine-as-copy') {
           // Nothing readable to copy: the choice cannot be honoured, so nothing is touched.
           if (!mine || mine.plan === null) return false
@@ -525,7 +541,6 @@ export function createProjectSync(options: {
         }
         if (theirs) {
           try {
-            if (!(await fetchImageOf(theirs))) return false
             return await adopt(theirs, mine)
           } catch {
             await states.put({

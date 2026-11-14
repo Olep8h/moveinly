@@ -26,8 +26,11 @@ export type ImageOutcome =
   | 'refused'
 
 export interface ImageSync {
-  /** True when the account has the image, as far as this browser knows; also when there is no such image here. */
-  isUploaded: (id: string) => Promise<boolean>
+  /**
+   * True when there is nothing left to do about sending the image: the account has it, the
+   * server has refused it, or there is no such image here.
+   */
+  isSettled: (id: string) => Promise<boolean>
   upload: (id: string) => Promise<ImageOutcome>
   /** Makes sure the image is in this browser, fetching it from the account if it is not. */
   fetch: (id: string) => Promise<Exclude<ImageOutcome, 'refused'>>
@@ -44,15 +47,18 @@ export function createImageSync(options: {
   const now = options.now ?? Date.now
 
   return {
-    isUploaded: async (id) => {
+    isSettled: async (id) => {
       const record = await database.images.get(id)
-      return !record || record.uploadedBy === ownerId
+      return (
+        !record || record.uploadedBy === ownerId || record.refusedBy === ownerId
+      )
     },
 
     upload: async (id) => {
       const record = await database.images.get(id)
       if (!record) return 'missing'
       if (record.uploadedBy === ownerId) return 'ok'
+      if (record.refusedBy === ownerId) return 'refused'
       const data = record.data ?? (await record.blob?.arrayBuffer())
       const type = record.type ?? record.blob?.type
       if (!data || !type) return 'missing'
@@ -62,8 +68,10 @@ export function createImageSync(options: {
       } catch {
         return 'offline'
       }
-      if (result === 'ok')
-        await database.images.update(id, { uploadedBy: ownerId })
+      await database.images.update(
+        id,
+        result === 'ok' ? { uploadedBy: ownerId } : { refusedBy: ownerId },
+      )
       return result
     },
 
