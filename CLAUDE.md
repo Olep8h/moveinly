@@ -9,7 +9,7 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 ## Status
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
-Still open in Phase 0: the first deploy (Cloudflare Workers, waiting for the owner's login). The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
+Deployed to Cloudflare Workers: https://moveinly.moveinly.workers.dev (`pnpm run deploy`; no automatic deploy from CI yet). The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
 Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 4), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
 Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. 
 Phase 1, M4 (walls, openings, items) is done: free walls and partitions; doors and windows placed in walls; furniture from a small preset list, with rotation, snapping and an overlap warning. 
