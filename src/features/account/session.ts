@@ -19,6 +19,8 @@ export type AuthFailure =
   | 'email-not-verified'
   /** The code from the e-mail is wrong, or too old. */
   | 'wrong-code'
+  /** The check that a person is at the form did not pass, or has not finished yet. */
+  | 'not-checked'
   /** Too many attempts in a short time. */
   | 'slow-down'
   /** The service did not answer, or answered something else. */
@@ -28,6 +30,7 @@ export type AuthFailure =
 export function authFailureOf(status: number, code: unknown): AuthFailure {
   const text = typeof code === 'string' ? code : ''
   if (status === 429 || /TOO_MANY/.test(text)) return 'slow-down'
+  if (/CAPTCHA/.test(text)) return 'not-checked'
   if (/EMAIL_NOT_VERIFIED/.test(text)) return 'email-not-verified'
   if (/OTP/.test(text)) return 'wrong-code'
   if (/ALREADY_EXISTS/.test(text)) return 'email-taken'
@@ -44,12 +47,20 @@ export function authFailureOf(status: number, code: unknown): AuthFailure {
   return 'unavailable'
 }
 
-async function post(path: string, body: unknown): Promise<AuthFailure | null> {
+/** `proof` is the Turnstile token, for the requests the server guards with it. */
+async function post(
+  path: string,
+  body: unknown,
+  proof?: string | null,
+): Promise<AuthFailure | null> {
   let answer: Response
   try {
     answer = await fetch(`/api/auth/${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(proof ? { 'x-turnstile-token': proof } : {}),
+      },
       body: JSON.stringify(body),
     })
   } catch {
@@ -78,27 +89,28 @@ export async function fetchSession(): Promise<SessionUser | null> {
   }
 }
 
-export const signIn = (email: string, password: string) =>
-  post('sign-in/email', { email, password })
+/** Signs in. An account whose address is not confirmed gets a fresh code sent (by the server) and fails with 'email-not-verified'. */
+export const signIn = (email: string, password: string, proof: string | null) =>
+  post('sign-in/email', { email, password }, proof)
 
 /**
- * Creates an account. The address has to be confirmed before the account can be used: a code
- * is sent to it right away (see `verifyEmail`).
+ * Creates an account. The address has to be confirmed before the account can be used: the
+ * server sends a code to it right away (see `verifyEmail`).
  */
-export async function signUp(
+export const signUp = (
   name: string,
   email: string,
   password: string,
-): Promise<AuthFailure | null> {
-  const failure = await post('sign-up/email', { name, email, password })
-  if (failure) return failure
-  await sendVerificationCode(email)
-  return null
-}
+  proof: string | null,
+) => post('sign-up/email', { name, email, password }, proof)
 
 /** Sends a new code to an address that is waiting to be confirmed. */
-export const sendVerificationCode = (email: string) =>
-  post('email-otp/send-verification-otp', { email, type: 'email-verification' })
+export const sendVerificationCode = (email: string, proof: string | null) =>
+  post(
+    'email-otp/send-verification-otp',
+    { email, type: 'email-verification' },
+    proof,
+  )
 
 /** Confirms an address with the code from the e-mail. That also signs the user in. */
 export const verifyEmail = (email: string, code: string) =>
@@ -176,8 +188,8 @@ export async function completeRedirectSignIn(): Promise<boolean> {
 }
 
 /** Sends a code for setting a new password to the address, if an account has it. */
-export const requestPasswordReset = (email: string) =>
-  post('forget-password/email-otp', { email })
+export const requestPasswordReset = (email: string, proof: string | null) =>
+  post('forget-password/email-otp', { email }, proof)
 
 /** Sets a new password with the code from the e-mail. */
 export const resetPassword = (email: string, code: string, password: string) =>

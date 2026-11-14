@@ -154,6 +154,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - Sync in the interface: `useAccountSync` (projects page: sync on arrival, on focus and when the network returns; status per project, the conflict dialog, the other-account warning) and `pushToAccount` (the editor, after every stored save).
   `accountSync` is the one engine per page; an editor marks its project open (`markProjectOpen`) so a sync does not replace it.
 - The auth gate (`forwardToAuth`): only the listed endpoints, only requests whose `Origin` is the app's own, small bodies, the service's own cookies only; cookies it sets are rewritten to `Path=/; SameSite=Lax` without a domain; answers are `no-store`.
+  Sign-in, sign-up and everything that sends e-mail need a Cloudflare Turnstile token (`x-turnstile-token`, checked when the Worker has `TURNSTILE_SECRET`; the widget is `src/features/account/Turnstile.tsx`).
+  The confirmation code after a sign-up, or for an unconfirmed account that signs in, is sent by the gate itself: a token is good for one request.
   Every request about an account's projects names the account it is for (`ownerId`); the server answers `other-user` when someone else is signed in. `currentUserId` is null for an unconfirmed address.
   Server code that needs the Workers environment is tested with the stand-in `src/server/cloudflare.stub.ts` (aliased in `vitest.config.ts`).
 - Account (`src/features/account`): `/account` signs in (e-mail and password, or Google), creates an account (the address is confirmed with a code from an e-mail) and signs out through `/api/auth/*`; `AccountLink` shows who is signed in. An account is optional.

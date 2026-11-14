@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
@@ -9,6 +9,8 @@ import { m } from '#/paraglide/messages'
 import { resetAccountSync } from '#/features/projects/cloud/accountSync'
 import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
 import { AccountManage } from './AccountManage'
+import { Turnstile } from './Turnstile'
+import type { TurnstileHandle } from './Turnstile'
 import {
   SESSION_QUERY_KEY,
   completeRedirectSignIn,
@@ -35,6 +37,7 @@ const FAILURE_TEXT: Record<AuthFailure, () => string> = {
   'invalid-email': m.account_error_invalid_email,
   'email-not-verified': m.account_error_not_verified,
   'wrong-code': m.account_error_wrong_code,
+  'not-checked': m.account_error_not_checked,
   'slow-down': m.account_error_slow_down,
   unavailable: m.account_error_unavailable,
 }
@@ -120,6 +123,7 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
   /** The address a password-reset code was sent to, while a new password is being set. */
   const [resetting, setResetting] = useState<string | null>(null)
   const [wasReset, setWasReset] = useState(false)
+  const turnstileRef = useRef<TurnstileHandle>(null)
   const nameId = useId()
   const emailId = useId()
   const passwordId = useId()
@@ -132,16 +136,21 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
     setIsBusy(true)
     setFailure(null)
     const address = email.trim()
+    const proof = turnstileRef.current?.token() ?? null
     const result = isSignUp
-      ? await signUp(name.trim() || address.split('@')[0], address, password)
-      : await signIn(address, password)
+      ? await signUp(
+          name.trim() || address.split('@')[0],
+          address,
+          password,
+          proof,
+        )
+      : await signIn(address, password, proof)
+    // Each proof is good for one request.
+    turnstileRef.current?.reset()
     setIsBusy(false)
-    if (isSignUp && result === null) return setConfirming(address)
-    if (result === 'email-not-verified') {
-      // The account is there, the address was never confirmed: a fresh code, and the same step.
-      await sendVerificationCode(address)
+    // A new account, or one whose address was never confirmed: the server has sent a code.
+    if ((isSignUp && result === null) || result === 'email-not-verified')
       return setConfirming(address)
-    }
     if (result) setFailure(result)
     else await props.onDone()
   }
@@ -255,6 +264,7 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
           {m.account_reset_done()}
         </p>
       )}
+      <Turnstile ref={turnstileRef} />
       <Button type="submit" disabled={isBusy}>
         {isSignUp ? m.account_sign_up_submit() : m.account_sign_in()}
       </Button>
@@ -270,7 +280,11 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
             // The address the code goes to is the one in the form.
             if (address === '') return setFailure('invalid-email')
             setIsBusy(true)
-            const result = await requestPasswordReset(address)
+            const result = await requestPasswordReset(
+              address,
+              turnstileRef.current?.token() ?? null,
+            )
+            turnstileRef.current?.reset()
             setIsBusy(false)
             if (result) setFailure(result)
             else setResetting(address)
@@ -311,6 +325,7 @@ function ConfirmEmail(props: {
   const [failure, setFailure] = useState<AuthFailure | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   const [wasResent, setWasResent] = useState(false)
+  const turnstileRef = useRef<TurnstileHandle>(null)
   const codeId = useId()
   const errorId = useId()
 
@@ -359,6 +374,8 @@ function ConfirmEmail(props: {
       <Button type="submit" disabled={isBusy}>
         {m.account_confirm_submit()}
       </Button>
+      {/* For "Send the code again": sending e-mail needs the proof too. */}
+      <Turnstile ref={turnstileRef} />
       <div className="flex justify-between">
         <Button
           type="button"
@@ -367,7 +384,11 @@ function ConfirmEmail(props: {
           disabled={isBusy}
           onClick={async () => {
             setFailure(null)
-            const result = await sendVerificationCode(props.email)
+            const result = await sendVerificationCode(
+              props.email,
+              turnstileRef.current?.token() ?? null,
+            )
+            turnstileRef.current?.reset()
             if (result) setFailure(result)
             else setWasResent(true)
           }}

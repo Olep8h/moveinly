@@ -11,6 +11,7 @@ let answer: () => Response
 
 beforeEach(() => {
   env.NEON_AUTH_URL = AUTH
+  env.TURNSTILE_SECRET = ''
   asked = []
   answer = () => Response.json({ ok: true })
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
@@ -150,5 +151,89 @@ describe('userIdFromCookies', () => {
     expect(await userIdFromCookies(cookie)).toBeNull()
     answer = () => new Response('oops', { status: 500 })
     expect(await userIdFromCookies(cookie)).toBeNull()
+  })
+})
+
+describe('forwardToAuth: proof that a person is at the form', () => {
+  /** Turnstile says yes to the token "good"; the auth service answers as `answer` says. */
+  beforeEach(() => {
+    env.TURNSTILE_SECRET = 'secret'
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      asked.push({ url, init })
+      if (url.includes('turnstile')) {
+        const check = JSON.parse(String(init.body)) as {
+          response: string
+          secret: string
+        }
+        return Promise.resolve(
+          Response.json({
+            success: check.response === 'good' && check.secret === 'secret',
+          }),
+        )
+      }
+      return Promise.resolve(answer())
+    })
+  })
+  const upstream = () =>
+    asked
+      .filter((call) => call.url.startsWith(AUTH))
+      .map((call) => call.url.replace(`${AUTH}/`, ''))
+
+  it('lets a sign-in through only with a token Turnstile confirms', async () => {
+    expect((await post('sign-in/email')).status).toBe(403)
+    expect(
+      (await post('sign-in/email', { 'x-turnstile-token': 'bad' })).status,
+    ).toBe(403)
+    expect(upstream()).toEqual([])
+    expect(
+      (await post('sign-in/email', { 'x-turnstile-token': 'good' })).status,
+    ).toBe(200)
+    expect(upstream()).toEqual(['sign-in/email'])
+  })
+
+  it('guards what sends e-mail, and leaves the rest alone', async () => {
+    for (const path of [
+      'sign-up/email',
+      'email-otp/send-verification-otp',
+      'forget-password/email-otp',
+    ])
+      expect((await post(path)).status).toBe(403)
+    for (const path of ['email-otp/verify-email', 'sign-out', 'sign-in/social'])
+      expect((await post(path)).status).toBe(200)
+  })
+
+  it('sends the confirmation code itself after a sign-up, and to an unconfirmed account that signs in', async () => {
+    const body = JSON.stringify({ email: 'ann@example.com', password: 'x' })
+    await post('sign-up/email', { 'x-turnstile-token': 'good' }, body)
+    expect(upstream()).toEqual([
+      'sign-up/email',
+      'email-otp/send-verification-otp',
+    ])
+    expect(JSON.parse(String(asked.at(-1)?.init.body))).toEqual({
+      email: 'ann@example.com',
+      type: 'email-verification',
+    })
+
+    asked = []
+    answer = () =>
+      Response.json({ code: 'EMAIL_NOT_VERIFIED' }, { status: 403 })
+    const response = await post(
+      'sign-in/email',
+      { 'x-turnstile-token': 'good' },
+      body,
+    )
+    expect(upstream()).toEqual([
+      'sign-in/email',
+      'email-otp/send-verification-otp',
+    ])
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual({ code: 'EMAIL_NOT_VERIFIED' })
+
+    // A wrong password sends nothing.
+    asked = []
+    answer = () =>
+      Response.json({ code: 'INVALID_EMAIL_OR_PASSWORD' }, { status: 401 })
+    await post('sign-in/email', { 'x-turnstile-token': 'good' }, body)
+    expect(upstream()).toEqual(['sign-in/email'])
   })
 })
