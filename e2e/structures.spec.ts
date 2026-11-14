@@ -108,3 +108,35 @@ test('resizes, turns and copies a column like furniture', async ({ page }) => {
   await page.keyboard.press('n')
   await expect(panel.getByLabel('Width, cm')).toHaveValue('40')
 })
+
+test('reaches a column hidden under furniture with Alt + click', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  await editor.canvas.focus()
+  await page.keyboard.press('c')
+  await page.keyboard.press('Enter')
+  const box = await editor.canvas.boundingBox()
+  if (!box) throw new Error('canvas has no size')
+  // A wardrobe dropped right on top of the column covers it.
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Wardrobe' })
+    .dragTo(editor.canvas, {
+      targetPosition: {
+        x: editor.originX - box.x,
+        y: editor.originY - box.y,
+      },
+    })
+  const item = page.getByRole('region', { name: 'Item' })
+  const column = page.getByRole('region', { name: 'Column' })
+  await expect(item).toBeVisible()
+
+  await page.keyboard.down('Alt')
+  await page.mouse.click(editor.originX, editor.originY)
+  await page.keyboard.up('Alt')
+  await expect(column).toBeVisible()
+  // A plain click picks the wardrobe on top again.
+  await page.mouse.click(editor.originX, editor.originY)
+  await expect(item).toBeVisible()
+})

@@ -286,4 +286,16 @@ describe('edge boundaries', () => {
     // The right wall starts flush with the open edge instead of wrapping the corner.
     expect(walls[1].polygon[3]).toEqual({ x: 4150, y: 0 })
   })
+
+  it('ends a wall square where it meets a railing', () => {
+    // The top side is a railing, the right side a wall: no diagonal between them.
+    const walls = roomWalls(withBoundary(0, 'railing'), T)
+    expect(walls[0].polygon).toEqual([
+      { x: 0, y: 0 },
+      { x: 4000, y: 0 },
+      { x: 4000, y: -RAILING_THICKNESS },
+      { x: 0, y: -RAILING_THICKNESS },
+    ])
+    expect(walls[1].polygon[3]).toEqual({ x: 4150, y: 0 })
+  })
 })

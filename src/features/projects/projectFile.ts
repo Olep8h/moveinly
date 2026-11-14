@@ -41,6 +41,8 @@ export type ParsedProjectFile =
       ok: true
       /** `image` is there when the file carries the plan image; only then does the plan keep its `underlay`. */
       project: { name: string; plan: PlanDocument; image?: ProjectFileImage }
+      /** How many things the file described that cannot be on a plan, and were left out. */
+      removed: number
     }
   | { ok: false; reason: ProjectFileRejection }
 
@@ -73,13 +75,13 @@ export function serializeProject(
 function readPlan(
   input: unknown,
   keepUnderlay: boolean,
-): PlanDocument | ProjectFileRejection {
+): { plan: PlanDocument; removed: number } | ProjectFileRejection {
   try {
     const parsed = parsePlan(input)
     const { underlay: _underlay, ...withoutImage } = parsed
     // A file can describe things that cannot be (a door wider than its wall, walls that cross):
     // take those out rather than open a plan that does not work.
-    return repairPlan(keepUnderlay ? parsed : withoutImage).plan
+    return repairPlan(keepUnderlay ? parsed : withoutImage)
   } catch (error) {
     if (!(error instanceof PlanParseError)) throw error
     return error.code === 'unsupported-version'
@@ -116,13 +118,15 @@ export function parseProjectFile(
     return { ok: false, reason: 'newer-version' }
 
   const image = file.success ? file.data.image : undefined
-  const plan = readPlan(
+  const read = readPlan(
     file.success ? file.data.plan : json,
     image !== undefined,
   )
-  if (typeof plan === 'string') return { ok: false, reason: plan }
+  if (typeof read === 'string') return { ok: false, reason: read }
+  const { plan, removed } = read
   return {
     ok: true,
+    removed,
     project: {
       name: cleanProjectName(file.success ? (file.data.name ?? '') : ''),
       plan,

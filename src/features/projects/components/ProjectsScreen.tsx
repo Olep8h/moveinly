@@ -34,6 +34,7 @@ import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { browserStorage, requestPersistentStorage } from '../browserStorage'
 import { downloadProject, downloadRawProject, imageFileOf } from '../download'
+import { setImportNotice } from '../importNotice'
 import { createPendingSaves } from '../pendingSave'
 import { MAX_PROJECT_FILE_BYTES, parseProjectFile } from '../projectFile'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
@@ -146,6 +147,7 @@ export function ProjectsScreen() {
       plan: await withImportedImage(parsed.project),
     })
     requestPersistentStorage()
+    setImportNotice(project.id, parsed.removed)
     await open(project.id)
   }
 

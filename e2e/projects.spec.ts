@@ -179,7 +179,32 @@ test('explains why a file cannot be imported', async ({ page }) => {
     ),
   })
   await expect(page.getByRole('alert')).toContainText('newer version')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+
+  // A file with something impossible in it is imported without that thing, and says so.
+  await input.setInputFiles({
+    name: 'odd.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        schemaVersion: 3,
+        units: 'mm',
+        ceilingHeight: 2600,
+        wallThickness: 150,
+        rooms: [],
+        walls: [
+          { id: 'w', a: { x: 0, y: 0 }, b: { x: 0, y: 0 }, thickness: 100 },
+        ],
+        structures: [],
+        openings: [],
+        items: [],
+      }),
+    ),
+  })
+  await expect(
+    page.getByText(/could not be on a plan and were left out: 1/),
+  ).toBeVisible()
+  await page.goto('/projects')
+  await expect(page.getByRole('article')).toHaveCount(1)
 })
 
 test('says so when a project does not exist', async ({ page }) => {

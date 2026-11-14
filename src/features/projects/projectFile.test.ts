@@ -31,6 +31,7 @@ describe('project file', () => {
     const { underlay: _underlay, ...planWithoutImage } = plan
     expect(parsed).toEqual({
       ok: true,
+      removed: 0,
       project: { name: 'Our flat', plan: planWithoutImage },
     })
   })
@@ -42,6 +43,7 @@ describe('project file', () => {
     )
     expect(parsed).toEqual({
       ok: true,
+      removed: 0,
       project: { name: 'Our flat', plan, image },
     })
   })
@@ -53,6 +55,7 @@ describe('project file', () => {
     expect(JSON.parse(text)).not.toHaveProperty('image')
     expect(parseProjectFile(text)).toEqual({
       ok: true,
+      removed: 0,
       project: { name: 'Bare', plan: bare },
     })
   })
@@ -77,6 +80,7 @@ describe('project file', () => {
     })
     expect(parseProjectFile(text)).toEqual({
       ok: true,
+      removed: 0,
       project: { name: 'Old', plan: createEmptyPlan() },
     })
   })
@@ -84,6 +88,7 @@ describe('project file', () => {
   it('accepts a bare plan document as well', () => {
     expect(parseProjectFile(JSON.stringify(createEmptyPlan()))).toEqual({
       ok: true,
+      removed: 0,
       project: { name: '', plan: createEmptyPlan() },
     })
   })
@@ -146,6 +151,7 @@ describe('project file', () => {
       ],
     })
     const parsed = parseProjectFile(text)
+    expect(parsed.ok && parsed.removed).toBe(1)
     expect(parsed.ok && parsed.project.plan.openings).toEqual([])
     expect(parsed.ok && parsed.project.plan.rooms).toEqual([room])
   })

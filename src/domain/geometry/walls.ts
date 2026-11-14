@@ -52,6 +52,7 @@ interface OffsetEdge {
   end: Point
   direction: Point
   thickness: number
+  boundary: WallBoundary
   /** The edge's ends moved outward by the thickness, before corners are resolved. */
   offsetStart: Point
   offsetEnd: Point
@@ -87,6 +88,13 @@ function resolveJoin(
   )
   // Straight-through vertex: each side keeps its own offset.
   if (!corner) return step
+  // A wall and a railing do not blend into each other: each ends square at the corner.
+  if (
+    previous.boundary !== current.boundary &&
+    previous.thickness > 0 &&
+    current.thickness > 0
+  )
+    return step
 
   const reach = distance(current.start, corner)
   if (reach <= MITRE_LIMIT * Math.max(previous.thickness, current.thickness)) {
@@ -135,6 +143,7 @@ function offsetEdges(
       end: { x: end.x, y: end.y },
       direction,
       thickness,
+      boundary: start.boundary ?? 'wall',
       offsetStart: add(start, offset),
       offsetEnd: add(end, offset),
     }

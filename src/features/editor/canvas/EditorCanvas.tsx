@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Stage } from 'react-konva'
 import {
-  findItemAt,
+  footprintContainsPoint,
   findOpeningAt,
   itemPolygon,
   findWallAt,
@@ -139,22 +139,57 @@ function movableOf(state: EditorState, target: Selection) {
 }
 
 /**
- * What a press at a plan point picks. Furniture lies on top of everything,
- * doors and windows on top of walls, free walls on top of rooms.
+ * Everything under a plan point, from the top down. Furniture lies on top of everything,
+ * then columns, doors and windows, free walls, and rooms at the bottom.
  */
-function pickAt(state: EditorState, point: Point): Selection | null {
+function pickAllAt(state: EditorState, point: Point): Selection[] {
   const { plan } = state
   const reach = PICK_TOLERANCE_PX / state.viewport.scale
-  const item = findItemAt(plan.items, point)
-  if (item) return { kind: 'item', id: item.id }
-  const structure = findItemAt(plan.structures, point)
-  if (structure) return { kind: 'structure', id: structure.id }
+  const under = <T extends { id: string }>(
+    entries: ReadonlyArray<T>,
+    contains: (entry: T) => boolean,
+    kind: Selection['kind'],
+  ): Selection[] =>
+    [...entries]
+      .reverse()
+      .filter(contains)
+      .map((entry) => ({ kind, id: entry.id }))
+
   const opening = findOpeningAt(plan, point, reach)
-  if (opening) return { kind: 'opening', id: opening.id }
   const wall = findWallAt(plan.walls, point, reach)
-  if (wall) return { kind: 'wall', id: wall.id }
   const room = findRoomAt(plan, point)
-  return room ? { kind: 'room', id: room.id } : null
+  return [
+    ...under(plan.items, (item) => footprintContainsPoint(item, point), 'item'),
+    ...under(
+      plan.structures,
+      (structure) => footprintContainsPoint(structure, point),
+      'structure',
+    ),
+    ...(opening ? [{ kind: 'opening' as const, id: opening.id }] : []),
+    ...(wall ? [{ kind: 'wall' as const, id: wall.id }] : []),
+    ...(room ? [{ kind: 'room' as const, id: room.id }] : []),
+  ]
+}
+
+/** What a press at a plan point picks: the thing on top. */
+function pickAt(state: EditorState, point: Point): Selection | null {
+  return pickAllAt(state, point).at(0) ?? null
+}
+
+/**
+ * What an Alt + press picks: the thing under the one that is selected, so that something
+ * covered (a column under a wardrobe, a rug under a table) can still be reached.
+ */
+function pickBelowSelection(
+  state: EditorState,
+  point: Point,
+): Selection | null {
+  const all = pickAllAt(state, point)
+  const current = all.findIndex(
+    (entry) =>
+      entry.kind === state.selection?.kind && entry.id === state.selection.id,
+  )
+  return all.at((current + 1) % Math.max(1, all.length)) ?? null
 }
 
 /** A plan point on the selected thing, where its context menu opens when asked for from the keyboard. */
@@ -350,7 +385,9 @@ export default function EditorCanvas() {
       // Points, scale marks, doors and windows are placed with a click.
       gestureRef.current = { kind: 'place', travelledPx: 0 }
     } else {
-      const picked = pickAt(state, planPoint)
+      const picked = event.altKey
+        ? pickBelowSelection(state, planPoint)
+        : pickAt(state, planPoint)
       const opening =
         picked?.kind === 'opening'
           ? state.plan.openings.find((entry) => entry.id === picked.id)

@@ -283,5 +283,7 @@
   "projects_repaired": "Some things on this plan could not be where they were (a door wider than its wall, for example) and were removed: {count}.",
   "projects_dismiss": "Dismiss",
   "editor_item_blocks_door": "blocks a door",
-  "editor_hint_item_blocks_door": "This item stands where a door opens."
+  "editor_hint_item_blocks_door": "This item stands where a door opens.",
+  "shortcuts_click_through": "Alt + click: select what lies under the thing on top",
+  "projects_import_repaired": "Some things in the imported file could not be on a plan and were left out: {count}."
 }
