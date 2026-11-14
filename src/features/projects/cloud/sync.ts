@@ -3,39 +3,53 @@
 // changed to the server and brings in what changed elsewhere. It never overwrites silently:
 // when both sides changed, the project is marked as in conflict and the user decides.
 // Design: docs/superpowers/specs/2026-11-14-phase-2-projects-in-the-cloud-design.md
-import type { CloudProject, PutResult } from '#/server/projects/store'
-import type { ProjectRepository } from '../repository'
+import { parsePlan } from '#/domain'
+import type { PlanDocument } from '#/domain'
+import type {
+  CloudProject,
+  CloudProjectSummary,
+  PutResult,
+  RemoveResult,
+} from '#/server/projects/store'
+import type { ProjectRepository, StoredProject } from '../repository'
 
 /** The account's projects, as the server offers them. Calls reject when the server cannot be reached. */
 export interface RemoteProjects {
-  list: () => Promise<CloudProject[]>
+  /** Every project of the account, deleted ones included, without plans. */
+  list: () => Promise<CloudProjectSummary[]>
+  get: (id: string) => Promise<CloudProject | null>
   put: (input: {
     id: string
     name: string
     plan: unknown
     baseRevision: number | null
   }) => Promise<PutResult>
-  remove: (id: string) => Promise<boolean>
+  remove: (id: string, baseRevision: number) => Promise<RemoveResult>
 }
 
 /** Why a project and the server disagree. */
 export type SyncConflict =
   /** It was changed here and on another device. */
-  | { kind: 'changed'; theirs: CloudProject }
+  | { kind: 'changed' }
   /** It was changed here and deleted on another device. */
   | { kind: 'deleted' }
 
 /** What this browser knows about a project's copy on the server. A project without one has never been sent. */
 export interface SyncState {
   id: string
+  /** The account the copy is in. States of another account are never acted on. */
+  ownerId: string
   /** The server revision this browser last had; null before the first accepted write. */
   revision: number | null
   /** What the local project looked like at that moment: anything else means there is something to send. */
   syncedUpdatedAt: number | null
   syncedName: string | null
   conflict?: SyncConflict
-  /** The server refused the project for a reason that sending again will not cure. */
-  problem?: 'limit' | 'invalid' | 'too-large'
+  /**
+   * Something sending again will not cure: the account is full, the server refuses the plan,
+   * or the server's copy cannot be read by this version of the app.
+   */
+  problem?: 'limit' | 'invalid' | 'too-large' | 'unreadable'
   /** Deleted here; the server has not been told yet. */
   removed?: boolean
 }
@@ -80,80 +94,166 @@ export type PushOutcome =
   /** The server could not be reached: the project stays pending. */
   | 'offline'
   | 'nothing-to-send'
+  | 'other-account'
+
+export type SyncOutcome =
+  | 'done'
+  /** The server could not be reached for some of it; the rest was done. */
+  | 'offline'
+  /**
+   * This browser holds projects in step with another account. Nothing is sent or fetched until
+   * the user has decided what happens to them (see `detach`).
+   */
+  | 'other-account'
 
 export interface ProjectSync {
   /** Sends one project if it has changed since the server last had it. */
   push: (id: string) => Promise<PushOutcome>
-  /** Sends every project that has something to send. Resolves to false when the server could not be reached. */
-  pushAll: () => Promise<boolean>
+  /** Sends every project that has something to send, and every deletion. */
+  pushAll: () => Promise<SyncOutcome>
   /**
    * Brings in what changed on the server, then sends what changed here. Projects changed on
-   * both sides are marked as in conflict. Resolves to false when the server could not be reached.
+   * both sides are marked as in conflict.
    */
-  pull: () => Promise<boolean>
+  pull: () => Promise<SyncOutcome>
   /** Deletes a project here and, as soon as the server can be reached, there. */
   remove: (id: string) => Promise<void>
   /**
    * Settles a conflict: take the server's version, or keep this browser's version as a copy
-   * under a new id (the original then becomes the server's version, or goes if it was deleted there).
+   * (the original then becomes the server's version, or goes if it was deleted there).
+   * False when it could not be done: no conflict, the server out of reach, or nothing to copy.
    */
   resolve: (
     id: string,
     choice: 'take-theirs' | 'keep-mine-as-copy',
-  ) => Promise<void>
+  ) => Promise<boolean>
   statusOf: (id: string) => Promise<SyncStatus>
   conflictOf: (id: string) => Promise<SyncConflict | null>
+  /** True when this browser holds projects in step with an account other than this one. */
+  holdsOtherAccount: () => Promise<boolean>
+  /**
+   * Forgets what the server has: every project here becomes a local one again. For the moment
+   * someone signs in to another account and has said the projects here are theirs to keep.
+   */
+  detach: () => Promise<void>
+}
+
+/** The plan as it is sent and compared: without the plan image, which lives only in this browser so far. */
+function shared(plan: PlanDocument): PlanDocument {
+  const { underlay: _underlay, ...rest } = plan
+  return rest
+}
+
+/** JSON with the keys of every object in order: two equal documents give equal text, whoever wrote them. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, inner: unknown) =>
+    inner !== null && typeof inner === 'object' && !Array.isArray(inner)
+      ? Object.fromEntries(
+          Object.entries(inner).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : inner,
+  )
 }
 
 export function createProjectSync(options: {
+  /** The account that is signed in. */
+  ownerId: string
   local: ProjectRepository
   remote: RemoteProjects
   states: SyncStateStore
-  newId: () => string
   /** The name of the copy kept when a conflict is settled that way. */
   copyName: (name: string) => string
+  /** True while an editor has the project open: its plan is then not replaced underneath it. */
+  isOpen?: (id: string) => boolean
+  /** True when unsaved work for the project is put aside (a page that was left mid-edit). */
+  hasUnsavedWork?: (id: string) => boolean
+  /** Called after a project was replaced by the server's version, or removed because the server said so. */
+  onChanged?: (id: string) => void
+  /** Runs a piece of work while no other tab runs one (Web Locks in the browser). */
+  withLock?: <T>(work: () => Promise<T>) => Promise<T>
 }): ProjectSync {
-  const { local, remote, states } = options
+  const { ownerId, local, remote, states } = options
+  const isOpen = options.isOpen ?? (() => false)
+  const hasUnsavedWork = options.hasUnsavedWork ?? (() => false)
 
-  /** Writes the server's version over the local one and remembers it as in step. */
-  const adopt = async (theirs: CloudProject) => {
-    await local.save({
-      id: theirs.id,
-      name: theirs.name,
-      createdAt: theirs.createdAt,
-      plan: theirs.plan,
-    })
-    const stored = await local.get(theirs.id)
-    await states.put({
-      id: theirs.id,
-      revision: theirs.revision,
-      syncedUpdatedAt: stored?.updatedAt ?? null,
-      syncedName: theirs.name,
-    })
+  // One piece of sync at a time: two at once would see each other's writes as someone else's.
+  let tail: Promise<unknown> = Promise.resolve()
+  const exclusive = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = tail.then(() =>
+      options.withLock ? options.withLock(work) : work(),
+    )
+    tail = run.catch(() => undefined)
+    return run
   }
 
+  const holdsOtherAccount = async () =>
+    (await states.all()).some((state) => state.ownerId !== ownerId)
+
   const isDirty = (
-    project: { name: string; updatedAt: number },
+    project: { id: string; name: string; updatedAt: number },
     state: SyncState | undefined,
   ) =>
     !state ||
     state.revision === null ||
     state.syncedUpdatedAt !== project.updatedAt ||
-    state.syncedName !== project.name
+    state.syncedName !== project.name ||
+    hasUnsavedWork(project.id)
 
-  const push: ProjectSync['push'] = async (id) => {
+  const isSameContent = (mine: StoredProject, theirs: CloudProject) =>
+    mine.plan !== null &&
+    mine.name === theirs.name &&
+    canonical(shared(mine.plan)) === canonical(shared(parsePlan(theirs.plan)))
+
+  const blank = (id: string): SyncState => ({
+    id,
+    ownerId,
+    revision: null,
+    syncedUpdatedAt: null,
+    syncedName: null,
+  })
+
+  /**
+   * Writes the server's version over the local one, if the local one is still what the caller
+   * looked at (`mine`), and remembers it as in step. The plan image of the local copy is kept.
+   * False when the local copy changed in the meantime: nothing is written then.
+   */
+  const adopt = async (
+    theirs: CloudProject,
+    mine: StoredProject | null,
+  ): Promise<boolean> => {
+    const plan = shared(parsePlan(theirs.plan))
+    const written = await local.replaceIfUnchanged(
+      {
+        id: theirs.id,
+        name: theirs.name,
+        createdAt: mine?.createdAt ?? theirs.createdAt,
+        plan: mine?.plan?.underlay
+          ? { ...plan, underlay: mine.plan.underlay }
+          : plan,
+      },
+      mine?.updatedAt ?? null,
+    )
+    if (written === null) return false
+    await states.put({
+      ...blank(theirs.id),
+      revision: theirs.revision,
+      syncedUpdatedAt: written,
+      syncedName: theirs.name,
+    })
+    options.onChanged?.(theirs.id)
+    return true
+  }
+
+  const pushOne = async (id: string): Promise<PushOutcome> => {
     const state = await states.get(id)
     if (state?.removed) return 'nothing-to-send'
     if (state?.conflict) return 'conflict'
     const project = await local.get(id)
     if (!project) return 'nothing-to-send'
     if (!isDirty(project, state)) return 'synced'
-    const base: SyncState = state ?? {
-      id,
-      revision: null,
-      syncedUpdatedAt: null,
-      syncedName: null,
-    }
+    const base = state ?? blank(id)
     // A plan this browser cannot read is not sent: the server would refuse it too.
     if (project.plan === null) {
       await states.put({ ...base, problem: 'invalid' })
@@ -165,16 +265,26 @@ export function createProjectSync(options: {
       result = await remote.put({
         id,
         name: project.name,
-        plan: project.plan,
+        plan: shared(project.plan),
         baseRevision: base.revision,
       })
     } catch {
       return 'offline'
     }
+
     if (result.ok) {
+      // Deleted here while the answer was on its way: the server must hear of that next.
+      if (!(await local.get(id)) || (await states.get(id))?.removed) {
+        await states.put({
+          ...blank(id),
+          revision: result.project.revision,
+          removed: true,
+        })
+        return 'nothing-to-send'
+      }
       // What was sent is what is in step: a change made meanwhile still counts as one to send.
       await states.put({
-        id,
+        ...blank(id),
         revision: result.project.revision,
         syncedUpdatedAt: project.updatedAt,
         syncedName: project.name,
@@ -182,10 +292,20 @@ export function createProjectSync(options: {
       return 'synced'
     }
     if (result.reason === 'conflict') {
+      // The server may simply have this very write already (its answer was lost last time).
+      if (isSameContent(project, result.current)) {
+        await states.put({
+          ...blank(id),
+          revision: result.current.revision,
+          syncedUpdatedAt: project.updatedAt,
+          syncedName: project.name,
+        })
+        return 'synced'
+      }
       await states.put({
         ...base,
         problem: undefined,
-        conflict: { kind: 'changed', theirs: result.current },
+        conflict: { kind: 'changed' },
       })
       return 'conflict'
     }
@@ -201,113 +321,170 @@ export function createProjectSync(options: {
     return 'problem'
   }
 
-  const pushAll: ProjectSync['pushAll'] = async () => {
+  const pushEverything = async (): Promise<SyncOutcome> => {
+    let wasOffline = false
     // Deletions the server has not heard of go first: they make room under the limit.
     for (const state of await states.all()) {
       if (!state.removed) continue
       try {
-        await remote.remove(state.id)
+        // Whatever the answer, there is nothing left to tell: a project changed elsewhere in
+        // the meantime is not deleted by the server, and comes back with the next pull.
+        if (state.revision !== null)
+          await remote.remove(state.id, state.revision)
+        await states.delete(state.id)
       } catch {
-        return false
+        wasOffline = true
       }
-      await states.delete(state.id)
     }
+    // One project that cannot be sent does not hold up the others.
     for (const project of await local.list())
-      if ((await push(project.id)) === 'offline') return false
-    return true
+      if ((await pushOne(project.id)) === 'offline') wasOffline = true
+    return wasOffline ? 'offline' : 'done'
   }
 
-  const pull: ProjectSync['pull'] = async () => {
-    let theirs: CloudProject[]
-    try {
-      theirs = await remote.list()
-    } catch {
-      return false
-    }
-    const onServer = new Set(theirs.map((project) => project.id))
+  /** Brings one project of the server's list in line. Throws when the server cannot be reached. */
+  const pullOne = async (summary: CloudProjectSummary) => {
+    const { id } = summary
+    const state = await states.get(id)
+    if (state?.removed || state?.conflict) return
+    const mine = await local.get(id)
 
-    for (const remoteProject of theirs) {
-      const state = await states.get(remoteProject.id)
-      if (state?.removed || state?.conflict) continue
-      const mine = await local.get(remoteProject.id)
-      if (!mine) {
-        await adopt(remoteProject)
-        continue
-      }
-      const dirty = isDirty(mine, state)
-      if (state?.revision === remoteProject.revision) continue
-      const isSame =
-        mine.name === remoteProject.name &&
-        JSON.stringify(mine.plan) === JSON.stringify(remoteProject.plan)
-      if (!dirty || isSame) await adopt(remoteProject)
-      else
-        await states.put({
-          id: remoteProject.id,
-          revision: state?.revision ?? null,
-          syncedUpdatedAt: state?.syncedUpdatedAt ?? null,
-          syncedName: state?.syncedName ?? null,
-          conflict: { kind: 'changed', theirs: remoteProject },
-        })
-    }
-
-    // What the server had and no longer has was deleted on another device.
-    for (const state of await states.all()) {
-      if (state.revision === null || state.removed || state.conflict) continue
-      if (onServer.has(state.id)) continue
-      const mine = await local.get(state.id)
-      if (!mine) await states.delete(state.id)
-      else if (isDirty(mine, state))
+    if (summary.isDeleted) {
+      // Deleted on another device. Only a project this browser had in step is let go of.
+      if (!state || state.revision === null) return
+      if (!mine) await states.delete(id)
+      else if (isDirty(mine, state) || isOpen(id))
         await states.put({ ...state, conflict: { kind: 'deleted' } })
       else {
-        await local.remove(state.id)
-        await states.delete(state.id)
+        await local.remove(id)
+        await states.delete(id)
+        options.onChanged?.(id)
       }
-    }
-    return pushAll()
-  }
-
-  const remove: ProjectSync['remove'] = async (id) => {
-    const state = await states.get(id)
-    await local.remove(id)
-    if (!state || state.revision === null) {
-      await states.delete(id)
       return
     }
-    await states.put({ ...state, conflict: undefined, removed: true })
+    if (state?.revision === summary.revision) return
+    // Local projects that are gone without a note of it are not fetched again behind the user's back.
+    if (!mine && state) return
+
+    const theirs = await remote.get(id)
+    if (!theirs) return
     try {
-      await remote.remove(id)
-      await states.delete(id)
+      if (!mine) await adopt(theirs, null)
+      else if (isSameContent(mine, theirs))
+        await states.put({
+          ...blank(id),
+          revision: theirs.revision,
+          syncedUpdatedAt: mine.updatedAt,
+          syncedName: mine.name,
+        })
+      else if (isDirty(mine, state))
+        await states.put({
+          ...(state ?? blank(id)),
+          problem: undefined,
+          conflict: { kind: 'changed' },
+        })
+      // An open editor holds the plan in memory: replacing it underneath would be undone, silently,
+      // by the editor's next save. Left as it is, that save meets the newer revision and is a conflict.
+      else if (!isOpen(id)) await adopt(theirs, mine)
     } catch {
-      // Stays marked: the next sync tells the server.
+      // The server's copy is not a plan this version of the app can read (a newer app wrote it).
+      await states.put({ ...(state ?? blank(id)), problem: 'unreadable' })
     }
   }
 
-  const resolve: ProjectSync['resolve'] = async (id, choice) => {
-    const state = await states.get(id)
-    if (!state?.conflict) return
-    const mine = await local.get(id)
-    if (choice === 'keep-mine-as-copy' && mine && mine.plan !== null) {
-      // A new project of its own: it is sent to the server as one on the next push.
-      await local.save({
-        id: options.newId(),
-        name: options.copyName(mine.name),
-        createdAt: mine.createdAt,
-        plan: mine.plan,
-      })
-    }
-    if (state.conflict.kind === 'changed') await adopt(state.conflict.theirs)
-    else {
-      await local.remove(id)
-      await states.delete(id)
-    }
-  }
+  const guarded = <T>(work: () => Promise<T>, otherAccount: T) =>
+    exclusive(async () => ((await holdsOtherAccount()) ? otherAccount : work()))
 
   return {
-    push,
-    pushAll,
-    pull,
-    remove,
-    resolve,
+    holdsOtherAccount,
+
+    detach: () =>
+      exclusive(async () => {
+        for (const state of await states.all()) await states.delete(state.id)
+      }),
+
+    push: (id) => guarded(() => pushOne(id), 'other-account'),
+
+    pushAll: () => guarded(pushEverything, 'other-account'),
+
+    pull: () =>
+      guarded(async (): Promise<SyncOutcome> => {
+        let summaries: CloudProjectSummary[]
+        try {
+          summaries = await remote.list()
+        } catch {
+          return 'offline'
+        }
+        let wasOffline = false
+        for (const summary of summaries) {
+          try {
+            await pullOne(summary)
+          } catch {
+            wasOffline = true
+          }
+        }
+        const sent = await pushEverything()
+        return wasOffline ? 'offline' : sent
+      }, 'other-account'),
+
+    remove: (id) =>
+      exclusive(async () => {
+        const state = await states.get(id)
+        await local.remove(id)
+        // A project of another account, or one the server never had: there is nobody to tell.
+        if (!state || state.ownerId !== ownerId || state.revision === null) {
+          await states.delete(id)
+          return
+        }
+        await states.put({ ...state, conflict: undefined, removed: true })
+        try {
+          await remote.remove(id, state.revision)
+          await states.delete(id)
+        } catch {
+          // Stays marked: the next sync tells the server.
+        }
+      }),
+
+    resolve: (id, choice) =>
+      guarded(async () => {
+        const state = await states.get(id)
+        if (!state?.conflict) return false
+        const mine = await local.get(id)
+        let theirs: CloudProject | null = null
+        if (state.conflict.kind === 'changed') {
+          // The server's version as it is now, not as it was when the conflict was noticed.
+          try {
+            theirs = await remote.get(id)
+          } catch {
+            return false
+          }
+        }
+        if (choice === 'keep-mine-as-copy') {
+          // Nothing readable to copy: the choice cannot be honoured, so nothing is touched.
+          if (!mine || mine.plan === null) return false
+          // A copy with its own plan image; it is sent to the server as a new project.
+          const copy = await local.duplicate(id, options.copyName(mine.name))
+          if (!copy) return false
+        }
+        if (theirs) {
+          try {
+            return await adopt(theirs, mine)
+          } catch {
+            await states.put({
+              ...state,
+              conflict: undefined,
+              problem: 'unreadable',
+            })
+            return false
+          }
+        }
+        // Deleted on the server (also when it went while the conflict was waiting).
+        await local.remove(id)
+        await states.delete(id)
+        options.onChanged?.(id)
+        return true
+      }, false),
+
     statusOf: async (id) => {
       const state = await states.get(id)
       if (!state) return 'local'
@@ -316,6 +493,7 @@ export function createProjectSync(options: {
       const project = await local.get(id)
       return project && !isDirty(project, state) ? 'synced' : 'pending'
     },
+
     conflictOf: async (id) => (await states.get(id))?.conflict ?? null,
   }
 }

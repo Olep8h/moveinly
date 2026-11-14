@@ -9,7 +9,6 @@ import {
   listProjects,
   putProject,
   removeProject,
-  renameProject,
 } from './store'
 import type { ProjectsDb } from './store'
 
@@ -182,7 +181,7 @@ describe('putProject', () => {
         })
       ).ok,
     ).toBe(true)
-    await removeProject(db, 'ann', id(1))
+    await removeProject(db, 'ann', id(1), 1)
     expect(
       (
         await putProject(db, 'ann', {
@@ -197,6 +196,9 @@ describe('putProject', () => {
 })
 
 describe('whose project it is', () => {
+  const live = async (owner: string) =>
+    (await listProjects(db, owner)).filter((project) => !project.isDeleted)
+
   beforeEach(async () => {
     await putProject(db, 'ann', {
       id: ID,
@@ -212,25 +214,34 @@ describe('whose project it is', () => {
     })
   })
 
-  it('lists only the projects of the one who asks, newest first', async () => {
+  it('lists only the projects of the one who asks, newest first, without their plans', async () => {
     await putProject(db, 'ann', {
       id: '0b7e1c1e-6d0b-4d0f-9d38-3b1f7f5f0a03',
       name: 'Second',
       plan,
       baseRevision: null,
     })
-    expect(
-      (await listProjects(db, 'ann')).map((project) => project.name),
-    ).toEqual(['Second', "Ann's flat"])
+    const mine = await listProjects(db, 'ann')
+    expect(mine.map((project) => project.name)).toEqual([
+      'Second',
+      "Ann's flat",
+    ])
+    expect(mine[0]).toEqual({
+      id: '0b7e1c1e-6d0b-4d0f-9d38-3b1f7f5f0a03',
+      name: 'Second',
+      revision: 1,
+      updatedAt: expect.any(Number),
+      isDeleted: false,
+    })
     expect(
       (await listProjects(db, 'bob')).map((project) => project.name),
     ).toEqual(["Bob's flat"])
+    expect(await listProjects(db, '')).toEqual([])
   })
 
   it("treats someone else's project as one that does not exist", async () => {
     expect(await getProject(db, 'bob', ID)).toBeNull()
-    expect(await renameProject(db, 'bob', ID, 'Mine now')).toBe(false)
-    expect(await removeProject(db, 'bob', ID)).toBe(false)
+    expect(await removeProject(db, 'bob', ID, 1)).toBe('not-found')
     const taken = await putProject(db, 'bob', {
       id: ID,
       name: 'Mine now',
@@ -247,23 +258,42 @@ describe('whose project it is', () => {
       }),
     ).toEqual({ ok: false, reason: 'not-found' })
     expect((await getProject(db, 'ann', ID))?.name).toBe("Ann's flat")
+    // Also once Ann has deleted it: her deleted project is not Bob's to take.
+    await removeProject(db, 'ann', ID, 1)
+    expect(
+      await putProject(db, 'bob', {
+        id: ID,
+        name: 'Mine now',
+        plan,
+        baseRevision: null,
+      }),
+    ).toEqual({ ok: false, reason: 'not-found' })
   })
 
-  it('renames, counting it as a change', async () => {
-    expect(await renameProject(db, 'ann', ID, '  Home ')).toBe(true)
-    expect(await getProject(db, 'ann', ID)).toMatchObject({
-      name: 'Home',
-      revision: 2,
+  it('deletes only at the revision the caller had, and says so to other devices', async () => {
+    await putProject(db, 'ann', {
+      id: ID,
+      name: 'Changed on the tablet',
+      plan,
+      baseRevision: 1,
     })
-    expect(await renameProject(db, 'ann', ID, '  ')).toBe(false)
+    // The laptop still has revision 1.
+    expect(await removeProject(db, 'ann', ID, 1)).toBe('conflict')
+    expect((await getProject(db, 'ann', ID))?.name).toBe(
+      'Changed on the tablet',
+    )
+    expect(await removeProject(db, 'ann', ID, 2)).toBe('removed')
+    expect(await getProject(db, 'ann', ID)).toBeNull()
+    expect(await live('ann')).toEqual([])
+    expect(await listProjects(db, 'ann')).toMatchObject([
+      { id: ID, isDeleted: true },
+    ])
+    expect(await removeProject(db, 'ann', ID, 3)).toBe('not-found')
   })
 
-  it('hides a deleted project, and does not bring it back by a late write', async () => {
-    expect(await removeProject(db, 'ann', ID)).toBe(true)
-    expect(await getProject(db, 'ann', ID)).toBeNull()
-    expect(await listProjects(db, 'ann')).toEqual([])
-    expect(await removeProject(db, 'ann', ID)).toBe(false)
-    // Another device still has it open and saves: the project was deleted on purpose.
+  it('does not bring a deleted project back by a late write, but lets its owner make it again', async () => {
+    await removeProject(db, 'ann', ID, 1)
+    // Another device saves from the revision it had: the project was deleted on purpose.
     expect(
       await putProject(db, 'ann', {
         id: ID,
@@ -272,5 +302,67 @@ describe('whose project it is', () => {
         baseRevision: 1,
       }),
     ).toEqual({ ok: false, reason: 'not-found' })
+    // The user chose to keep it after all: it is a new project to the server, under the old id.
+    const again = await putProject(db, 'ann', {
+      id: ID,
+      name: 'Kept',
+      plan,
+      baseRevision: null,
+    })
+    expect(again).toMatchObject({
+      ok: true,
+      project: { name: 'Kept', revision: 3 },
+    })
+    expect(await live('ann')).toHaveLength(1)
+  })
+
+  it('refuses what the database could not keep, as invalid rather than as a failure', async () => {
+    const nul = { ...plan, rooms: [{ ...plan.rooms[0], name: 'a\u0000b' }] }
+    const id = '0b7e1c1e-6d0b-4d0f-9d38-3b1f7f5f0a09'
+    expect(
+      await putProject(db, 'ann', {
+        id,
+        name: 'Flat',
+        plan: nul,
+        baseRevision: null,
+      }),
+    ).toEqual({ ok: false, reason: 'invalid' })
+    expect(
+      await putProject(db, 'ann', {
+        id,
+        name: 'Fl\ud800at',
+        plan,
+        baseRevision: null,
+      }),
+    ).toEqual({ ok: false, reason: 'invalid' })
+    for (const baseRevision of [1.5, Number.NaN, 2 ** 40, 0])
+      expect(
+        await putProject(db, 'ann', {
+          id: ID,
+          name: 'Flat',
+          plan,
+          baseRevision,
+        }),
+      ).toEqual({ ok: false, reason: 'invalid' })
+    expect(
+      await putProject(db, '', { id, name: 'Flat', plan, baseRevision: null }),
+    ).toEqual({ ok: false, reason: 'invalid' })
+  })
+
+  it('counts the size of a plan in bytes', async () => {
+    // Under two million characters, over two million bytes.
+    const czech = {
+      ...plan,
+      rooms: [{ ...plan.rooms[0], name: 'ž'.repeat(1_200_000) }],
+    }
+    const id = '0b7e1c1e-6d0b-4d0f-9d38-3b1f7f5f0a0a'
+    expect(
+      await putProject(db, 'ann', {
+        id,
+        name: 'Flat',
+        plan: czech,
+        baseRevision: null,
+      }),
+    ).toEqual({ ok: false, reason: 'too-large' })
   })
 })

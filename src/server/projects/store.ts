@@ -1,7 +1,7 @@
 // Projects of signed-in users in Postgres. Plain functions over a database and the id of the
 // user who asks: no HTTP and no sign-in here. Every function looks only at that user's projects;
 // someone else's project is indistinguishable from one that does not exist.
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { PlanParseError, parsePlan } from '#/domain'
 import { projects } from '#/db/schema'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
@@ -13,8 +13,8 @@ export type ProjectsDb = PgDatabase<PgQueryResultHKT, Record<string, unknown>>
 
 /** An account holds at most this many projects. A technical ceiling, not a pricing plan. */
 export const MAX_PROJECTS_PER_OWNER = 50
-/** A plan document may be this long as JSON (characters). A large flat with furniture is a few hundred kilobytes. */
-export const MAX_PLAN_JSON_LENGTH = 2_000_000
+/** A plan document may be this large as JSON (bytes of UTF-8). A large flat with furniture is a few hundred kilobytes. */
+export const MAX_PLAN_JSON_BYTES = 2_000_000
 const MAX_NAME_LENGTH = 80
 const DEFAULT_NAME = 'Untitled'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -29,6 +29,22 @@ export interface CloudProject {
   createdAt: number
   updatedAt: number
 }
+
+/** A project in a list: enough to tell whether this browser's copy is the current one. */
+export interface CloudProjectSummary {
+  id: string
+  name: string
+  revision: number
+  updatedAt: number
+  /** Deleted on purpose: other devices should let go of it too. */
+  isDeleted: boolean
+}
+
+export type RemoveResult =
+  | 'removed'
+  /** It has changed since the revision the caller had: it is not deleted. */
+  | 'conflict'
+  | 'not-found'
 
 export type PutResult =
   | { ok: true; project: CloudProject }
@@ -57,17 +73,49 @@ function cleanName(name: string): string {
   return name.trim().slice(0, MAX_NAME_LENGTH)
 }
 
-/** Live projects of an owner, the most recently changed first. */
+/**
+ * In JSON text, the escapes of what Postgres cannot keep in `jsonb`: a NUL character, or half
+ * of a surrogate pair (`JSON.stringify` writes exactly these as \uXXXX escapes). An escaped
+ * backslash before a "u" is ordinary text and does not count.
+ */
+const UNSTORABLE_ESCAPE = /(?<!\\)(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i
+
+const LONE_SURROGATE =
+  /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
+
+/** False for text a `text` column cannot keep. */
+function isStorableText(text: string): boolean {
+  return !text.includes('\0') && !LONE_SURROGATE.test(text)
+}
+
+/**
+ * Every project of an owner as a summary, the most recently changed first, deleted ones
+ * included: a device learns that a project is gone from being told so, never from its absence.
+ * Plans are fetched one by one with `getProject`, only where the revision differs.
+ */
 export async function listProjects(
   db: ProjectsDb,
   ownerId: string,
-): Promise<CloudProject[]> {
+): Promise<CloudProjectSummary[]> {
+  if (ownerId === '') return []
   const rows = await db
-    .select()
+    .select({
+      id: projects.id,
+      name: projects.name,
+      revision: projects.revision,
+      updatedAt: projects.updatedAt,
+      deletedAt: projects.deletedAt,
+    })
     .from(projects)
-    .where(and(eq(projects.ownerId, ownerId), isNull(projects.deletedAt)))
-    .orderBy(desc(projects.updatedAt), desc(projects.createdAt))
-  return rows.map(toCloud)
+    .where(eq(projects.ownerId, ownerId))
+    .orderBy(desc(projects.updatedAt), desc(projects.createdAt), projects.id)
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    revision: row.revision,
+    updatedAt: row.updatedAt.getTime(),
+    isDeleted: row.deletedAt !== null,
+  }))
 }
 
 export async function getProject(
@@ -75,7 +123,7 @@ export async function getProject(
   ownerId: string,
   id: string,
 ): Promise<CloudProject | null> {
-  if (!UUID.test(id)) return null
+  if (!UUID.test(id) || ownerId === '') return null
   const rows = await db
     .select()
     .from(projects)
@@ -106,7 +154,14 @@ export async function putProject(
     baseRevision: number | null
   },
 ): Promise<PutResult> {
-  if (!UUID.test(input.id)) return { ok: false, reason: 'invalid' }
+  const { baseRevision } = input
+  const isRevision =
+    baseRevision === null ||
+    (Number.isInteger(baseRevision) &&
+      baseRevision >= 1 &&
+      baseRevision < 2 ** 31)
+  if (!UUID.test(input.id) || ownerId === '' || !isRevision)
+    return { ok: false, reason: 'invalid' }
   let plan: PlanDocument
   try {
     plan = parsePlan(input.plan)
@@ -114,12 +169,16 @@ export async function putProject(
     if (error instanceof PlanParseError) return { ok: false, reason: 'invalid' }
     throw error
   }
-  if (JSON.stringify(plan).length > MAX_PLAN_JSON_LENGTH)
+  const json = JSON.stringify(plan)
+  // Refused here as invalid, rather than left to fail in the database.
+  if (UNSTORABLE_ESCAPE.test(json) || !isStorableText(input.name))
+    return { ok: false, reason: 'invalid' }
+  if (new TextEncoder().encode(json).length > MAX_PLAN_JSON_BYTES)
     return { ok: false, reason: 'too-large' }
   const name = cleanName(input.name) || DEFAULT_NAME
   const values = { name, plan, schemaVersion: plan.schemaVersion }
 
-  if (input.baseRevision === null) {
+  if (baseRevision === null) {
     const [{ live }] = await db
       .select({ live: count() })
       .from(projects)
@@ -132,6 +191,26 @@ export async function putProject(
       .returning()
     const created = inserted.at(0)
     if (created) return { ok: true, project: toCloud(created) }
+    // The id is the owner's own deleted project (an editor that was still open saved it again):
+    // it comes back, continuing its count of revisions. Someone else's row is never touched.
+    const revived = await db
+      .update(projects)
+      .set({
+        ...values,
+        revision: sql`${projects.revision} + 1`,
+        updatedAt: sql`now()`,
+        deletedAt: null,
+      })
+      .where(
+        and(
+          eq(projects.id, input.id),
+          eq(projects.ownerId, ownerId),
+          isNotNull(projects.deletedAt),
+        ),
+      )
+      .returning()
+    const back = revived.at(0)
+    if (back) return { ok: true, project: toCloud(back) }
   } else {
     const changed = await db
       .update(projects)
@@ -144,7 +223,7 @@ export async function putProject(
         and(
           eq(projects.id, input.id),
           eq(projects.ownerId, ownerId),
-          eq(projects.revision, input.baseRevision),
+          eq(projects.revision, baseRevision),
           isNull(projects.deletedAt),
         ),
       )
@@ -160,46 +239,30 @@ export async function putProject(
     : { ok: false, reason: 'not-found' }
 }
 
-/** Renames a project. False for a blank name, or a project that is not there for this user. */
-export async function renameProject(
-  db: ProjectsDb,
-  ownerId: string,
-  id: string,
-  name: string,
-): Promise<boolean> {
-  const cleaned = cleanName(name)
-  if (cleaned === '' || !UUID.test(id)) return false
-  const renamed = await db
-    .update(projects)
-    .set({ name: cleaned, revision: sql`${projects.revision} + 1` })
-    .where(
-      and(
-        eq(projects.id, id),
-        eq(projects.ownerId, ownerId),
-        isNull(projects.deletedAt),
-      ),
-    )
-    .returning({ id: projects.id })
-  return renamed.length > 0
-}
-
-/** Hides a project. It stays in the table until a sweep removes it for good. */
+/**
+ * Deletes a project (hides it; a sweep removes it for good later), but only at the revision
+ * the caller had: a project changed on another device since then is not deleted.
+ */
 export async function removeProject(
   db: ProjectsDb,
   ownerId: string,
   id: string,
-): Promise<boolean> {
-  if (!UUID.test(id)) return false
+  baseRevision: number,
+): Promise<RemoveResult> {
+  if (!UUID.test(id) || ownerId === '' || !Number.isInteger(baseRevision))
+    return 'not-found'
   const removed = await db
     .update(projects)
-    .set({ deletedAt: sql`now()` })
+    .set({ deletedAt: sql`now()`, revision: sql`${projects.revision} + 1` })
     .where(
       and(
         eq(projects.id, id),
         eq(projects.ownerId, ownerId),
+        eq(projects.revision, baseRevision),
         isNull(projects.deletedAt),
       ),
     )
     .returning({ id: projects.id })
-  return removed.length > 0
+  if (removed.length > 0) return 'removed'
+  return (await getProject(db, ownerId, id)) ? 'conflict' : 'not-found'
 }

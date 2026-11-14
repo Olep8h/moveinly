@@ -62,3 +62,21 @@ Why PGlite for tests: the store's correctness is SQL (the revision check, the ow
 - How the session is read on the server (depends on Neon's auth, to be tried once the owner has made the Neon project).
 - The wording and placement of the conflict message.
 - Plan images in R2: their own short design when that step starts.
+
+## After the independent review (2026-11-14)
+
+The first version was reviewed before anything used it; four ways of losing work were found and closed. The rules that came out of it:
+
+- **A browser belongs to one account at a time.** Every sync state records its account. With states of another account present, nothing is sent or fetched until the user has said what happens to the projects here (`detach`).
+- **Deletions are told, never inferred.** The server lists deleted projects as deleted; a project missing from a list is left alone.
+- **Deleting is checked like writing.** The server deletes only at the revision the caller had; a project changed elsewhere since then stays and comes back to the device that deleted it.
+- **A project open in an editor is not replaced underneath it.** The editor's next save then meets the newer revision and becomes a conflict.
+- **The local write is compare-and-write.** `replaceIfUnchanged` checks and writes in one IndexedDB transaction, so a save landing while the server is being asked is never overwritten.
+- **One piece of sync at a time**, per page (a queue) and across tabs (a lock passed in by the caller).
+- **A lost answer is not a conflict:** content is compared in a canonical form before a conflict is declared.
+- **The list carries no plans.** Summaries only; a plan is fetched when its revision differs.
+- **Plan images stay in the browser they were added in** until the R2 step: the image reference is not sent, and is kept when the server's version is taken.
+- The limit of 50 projects is a soft ceiling: two simultaneous creates can both pass it. Accepted.
+
+Still open, for the step that wires this to the interface: what the user is asked when another account signs in on the same browser; renames on two devices are a full conflict.
+

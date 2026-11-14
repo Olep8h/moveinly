@@ -147,6 +147,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   (`putProject`, one `UPDATE ... WHERE revision = base`); otherwise "conflict", and nothing is overwritten silently. The server stores only what `parsePlan` accepts. Every query filters by owner.
   In the browser, `createProjectSync` (`src/features/projects/cloud/sync.ts`) keeps the browser database and the account in step: the browser database stays what the editor reads and writes,
   each project has a `SyncState` (table `sync`), and a project changed on both sides becomes a conflict the user settles (take the server's, or keep mine as a copy). Not wired to the interface yet: that needs sign-in.
+  Its rules (the design doc lists them): states belong to one account; deletions are told by the server, never inferred from absence; a project open in an editor is not replaced; local writes go through `replaceIfUnchanged`.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
