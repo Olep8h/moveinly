@@ -12,6 +12,10 @@ describe('authFailureOf', () => {
     expect(authFailureOf(400, 'PASSWORD_TOO_SHORT')).toBe('weak-password')
     expect(authFailureOf(400, 'INVALID_EMAIL')).toBe('invalid-email')
     expect(authFailureOf(429, 'ANYTHING')).toBe('slow-down')
+    expect(authFailureOf(403, 'EMAIL_NOT_VERIFIED')).toBe('email-not-verified')
+    expect(authFailureOf(400, 'INVALID_OTP')).toBe('wrong-code')
+    expect(authFailureOf(400, 'OTP_EXPIRED')).toBe('wrong-code')
+    expect(authFailureOf(403, 'TOO_MANY_ATTEMPTS')).toBe('slow-down')
   })
 
   it('does not blame the user for what it does not understand', () => {
