@@ -21,6 +21,8 @@ export const canvasTheme = {
   accent: '#0075de',
   selectedRoomFill: '#e6f3fe',
   draftFill: 'rgba(0, 117, 222, 0.08)',
+  /** Something to look at that is not an error: an item in the way of a door. */
+  warning: '#b86e00',
   /** A draft that cannot become a room yet (its walls cross). */
   invalid: '#e32d14',
 

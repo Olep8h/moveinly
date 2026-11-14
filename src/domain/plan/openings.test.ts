@@ -5,6 +5,7 @@ import {
   DEFAULT_WINDOW,
   clampOpeningOffset,
   createOpening,
+  doorSwingArea,
   findOpeningAt,
   findOpeningHostAt,
   inwardSwing,
@@ -315,5 +316,23 @@ describe('reconcileOpenings', () => {
     expect(
       reconcileOpenings({ ...base, rooms: [shrunk], openings: [door, other] }),
     ).toBeNull()
+  })
+})
+
+describe('doorSwingArea', () => {
+  it('is the quarter circle the leaf sweeps, from the hinge', () => {
+    const door = createOpening('door', topEdge, 500, lineOf(topEdge))
+    const area = doorSwingArea(lineOf(topEdge), door)
+    // Hinged at (500, 0), 800 wide, opening into the room (down on screen).
+    expect(area[0]).toEqual({ x: 500, y: 0 })
+    expect(area[1]).toEqual({ x: 500, y: 800 })
+    expect(area.at(-1)?.x).toBeCloseTo(1300)
+    expect(area.at(-1)?.y).toBeCloseTo(0)
+    expect(
+      doorSwingArea(
+        lineOf(onWall),
+        createOpening('window', onWall, 0, lineOf(onWall)),
+      ),
+    ).toEqual([])
   })
 })

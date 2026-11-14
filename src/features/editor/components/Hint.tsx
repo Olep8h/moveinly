@@ -25,6 +25,12 @@ export function Hint() {
     return room !== undefined && isOutdoorKind(room.kind)
   })
 
+  const isSelectedItemBlockingDoor = useEditor(
+    (state) =>
+      state.selection?.kind === 'item' &&
+      state.doorBlockedItemIds.has(state.selection.id),
+  )
+
   const isDraftInvalid = useEditor(
     (state) => state.draftPolygon?.isInvalid === true,
   )
@@ -67,8 +73,9 @@ export function Hint() {
     if (selectionKind === 'structure') return m.editor_hint_structure_selected()
     if (selectionKind === 'opening') return m.editor_hint_opening_selected()
     if (selectionKind === 'item') {
-      return isSelectedItemColliding
-        ? m.editor_hint_item_colliding()
+      if (isSelectedItemColliding) return m.editor_hint_item_colliding()
+      return isSelectedItemBlockingDoor
+        ? m.editor_hint_item_blocks_door()
         : m.editor_hint_item_selected()
     }
     // An image that has just been added is unlocked; calibrating locks it.

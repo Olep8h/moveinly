@@ -370,3 +370,35 @@ test('adds a corner sofa and changes the shape of an item', async ({
     'true',
   )
 })
+
+test('warns when an item stands where a door opens', async ({ page }) => {
+  const editor = await openEditor(page)
+  await page.getByRole('button', { name: 'Room', exact: true }).click()
+  await page.mouse.move(editor.originX - 250, editor.originY - 150)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 250, editor.originY + 150, {
+    steps: 5,
+  })
+  await page.mouse.up()
+  // A door in the top wall, opening into the room.
+  await page.getByRole('button', { name: 'Door', exact: true }).click()
+  await page.mouse.click(editor.originX, editor.originY - 157)
+
+  const box = await editor.canvas.boundingBox()
+  if (!box) throw new Error('canvas has no size')
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Chair' })
+    .dragTo(editor.canvas, {
+      targetPosition: {
+        x: editor.originX - box.x,
+        y: editor.originY - 110 - box.y,
+      },
+    })
+  await expect(placedIn(page).getByRole('button')).toContainText(
+    'blocks a door',
+  )
+  await expect(
+    page.getByText('This item stands where a door opens.'),
+  ).toBeVisible()
+})

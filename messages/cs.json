@@ -282,5 +282,7 @@
   "editor_area_indoor": "Místnosti",
   "editor_area_outdoor": "Venkovní plochy",
   "projects_repaired": "Některé objekty na tomto plánu nemohly být tam, kde byly (například dveře širší než stěna), a byly odstraněny: {count}.",
-  "projects_dismiss": "Zavřít"
+  "projects_dismiss": "Zavřít",
+  "editor_item_blocks_door": "brání dveřím",
+  "editor_hint_item_blocks_door": "Tento předmět stojí tam, kam se otevírají dveře."
 }

@@ -182,6 +182,15 @@ export function openingSymbol(line: HostLine, opening: Opening): OpeningSymbol {
 }
 
 /**
+ * The floor a door leaf sweeps when it opens: the hinge, then the arc from fully open to closed.
+ * A convex shape, so it can be tested for overlap as it is. Empty for a window.
+ */
+export function doorSwingArea(line: HostLine, opening: Opening): Point[] {
+  const symbol = openingSymbol(line, opening)
+  return symbol.leaf && symbol.arc ? [symbol.leaf[0], ...symbol.arc] : []
+}
+
+/**
  * The nearest offset (integer millimetres) at which an opening of this width lies within a host
  * of this length. Null when the opening is wider than the host.
  */
