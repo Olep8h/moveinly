@@ -306,6 +306,29 @@ describe('planScene', () => {
   })
 })
 
+describe('planScene: furniture', () => {
+  it('shows furniture as its model, not as a block', () => {
+    const table = {
+      ...createItem({
+        kind: 'table',
+        name: 'Table',
+        x: 2000,
+        y: 1500,
+        width: 1400,
+        depth: 800,
+        height: 750,
+        color: '#e0cdbf',
+      }),
+      clearanceUnder: 700,
+    }
+    const scene = planScene({ ...base, items: [table] })
+    // A top and four legs.
+    expect(scene.items).toHaveLength(5)
+    expect(scene.items.filter((solid) => solid.from === 0)).toHaveLength(4)
+    expect(scene.bounds?.height).toBe(2600)
+  })
+})
+
 /** True when a polygon turns the same way at every corner. */
 function isConvex(points: ReadonlyArray<{ x: number; y: number }>): boolean {
   let sign = 0

@@ -520,6 +520,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
     width: 250,
     depth: 250,
     height: 450,
+    standsOnThings: true,
     shape: { kind: 'ellipse' },
     color: '#f3d691',
   },
