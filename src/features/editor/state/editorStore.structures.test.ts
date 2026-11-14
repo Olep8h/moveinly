@@ -105,4 +105,33 @@ describe('columns', () => {
     )
     expect([...store.getState().collidingItemIds]).toEqual([itemId])
   })
+
+  it('is resized and copied like furniture', () => {
+    const { store, id } = storeWithColumn()
+    const state = store.getState()
+    expect(
+      state.setStructureFootprint(id, {
+        x: 1050,
+        y: 2000,
+        width: 400,
+        depth: 300,
+      }),
+    ).toBe(true)
+    expect(
+      state.setStructureFootprint(id, { x: 0, y: 0, width: 2, depth: 300 }),
+    ).toBe(false)
+    const copyId = state.duplicateStructure(id)
+    if (copyId === null) throw new Error('column was not copied')
+    expect(columnOf(store, copyId)).toMatchObject({
+      x: 2450,
+      y: 2000,
+      width: 400,
+      depth: 300,
+    })
+    expect(store.getState().selection).toEqual({
+      kind: 'structure',
+      id: copyId,
+    })
+    expect(state.duplicateStructure('missing')).toBeNull()
+  })
 })

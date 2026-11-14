@@ -29,16 +29,20 @@ test('makes a balcony next to a room, with a railing and an open side', async ({
     page.getByText('In the panel, say what is on each side'),
   ).toBeVisible()
 
-  // Every side became a railing; the side against the room is opened up.
+  // The side at the room is open by itself, the others have a railing.
   const firstSide = panel.getByRole('group', { name: /^Side 1, 400 cm/ })
-  await expect(
-    firstSide.getByRole('button', { name: 'Railing' }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  await firstSide.getByRole('button', { name: 'Open' }).click()
   await expect(firstSide.getByRole('button', { name: 'Open' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
+  const secondSide = panel.getByRole('group', { name: /^Side 2, 125 cm/ })
+  await expect(
+    secondSide.getByRole('button', { name: 'Railing' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await secondSide.getByRole('button', { name: 'Wall' }).click()
+  await expect(
+    secondSide.getByRole('button', { name: 'Wall' }),
+  ).toHaveAttribute('aria-pressed', 'true')
 
   // The areas are told apart.
   const rooms = page.getByRole('region', { name: 'Rooms' })

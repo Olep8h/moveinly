@@ -11,6 +11,7 @@ export * from './plan/areas'
 export * from './plan/bounds'
 export * from './plan/repair'
 export * from './plan/clearance'
+export * from './plan/adjacency'
 
 // Vector helpers have generic names (add, scale, length...), so they live under a namespace.
 export * as vec from './geometry/vec'

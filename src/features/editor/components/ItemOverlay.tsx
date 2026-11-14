@@ -20,7 +20,7 @@ import {
   MIN_ITEM_SIZE_MM,
 } from '../state/editorStore'
 import { DragHandle } from './DragHandle'
-import type { Item, Point, ResizeHandle } from '#/domain'
+import type { Footprint, Item, Point, ResizeHandle, Structure } from '#/domain'
 
 /** How far behind the back of the item its rotate handle floats, in pixels. */
 const HANDLE_GAP_PX = 22
@@ -44,7 +44,7 @@ const RESIZE_HANDLES: ReadonlyArray<ResizeHandle & { label: () => string }> = [
 ]
 
 /** Where a resize handle of an item is on the plan. */
-function handlePoint(item: Item, handle: ResizeHandle): Point {
+function handlePoint(item: Footprint, handle: ResizeHandle): Point {
   const angle = (item.rotation * Math.PI) / 180
   const local = {
     x: (handle.x * item.width) / 2,
@@ -57,14 +57,14 @@ function handlePoint(item: Item, handle: ResizeHandle): Point {
 }
 
 /**
- * Handles of the selected furniture item, laid over the canvas: a round one behind its back
+ * Handles of the selected furniture item or column, laid over the canvas: a round one behind its back
  * turns it, square ones on its sides and corners resize it. Each can be dragged, or focused
  * and moved with the arrow keys. The current size is shown under the item.
  */
 export function ItemOverlay() {
   const rootRef = useRef<HTMLDivElement>(null)
   /** The item as it was when the current resize drag began. */
-  const dragStartRef = useRef<Item | null>(null)
+  const dragStartRef = useRef<Item | Structure | null>(null)
   const store = useEditorStore()
   const item = useEditor((state) =>
     state.selection?.kind === 'item'
@@ -72,24 +72,45 @@ export function ItemOverlay() {
         null)
       : null,
   )
+  const structure = useEditor((state) =>
+    state.selection?.kind === 'structure'
+      ? (state.plan.structures.find(
+          (entry) => entry.id === state.selection?.id,
+        ) ?? null)
+      : null,
+  )
   const viewport = useEditor((state) => state.viewport)
 
-  if (!item) return null
-  const itemId = item.id
+  // A column is placed, turned and sized exactly like an item: same handles.
+  const target = item ?? structure
+  if (!target) return null
+  const isStructure = item === null
+  const itemId = target.id
   const locale = getLocale()
-  const centre = mmToPx(item, viewport)
-  const angle = (item.rotation * Math.PI) / 180
-  // Unturned, the back of an item faces the top of the screen.
+  const centre = mmToPx(target, viewport)
+  const angle = (target.rotation * Math.PI) / 180
+  // Unturned, the back of an target faces the top of the screen.
   const back = { x: Math.sin(angle), y: -Math.cos(angle) }
-  const reach = (item.depth / 2) * viewport.scale + HANDLE_GAP_PX
-  const box = boundingBox(itemPolygon(item))
-  const bottom = box ? mmToPx({ x: item.x, y: box.maxY }, viewport) : centre
-  const size = [item.width, item.depth]
+  const reach = (target.depth / 2) * viewport.scale + HANDLE_GAP_PX
+  const box = boundingBox(itemPolygon(target))
+  const bottom = box ? mmToPx({ x: target.x, y: box.maxY }, viewport) : centre
+  const size = [target.width, target.depth]
     .map((mm) => formatLength(mm, { unit: 'cm', locale }))
     .join(' × ')
 
-  const currentItem = () =>
-    store.getState().plan.items.find((entry) => entry.id === itemId)
+  const currentItem = (): Item | Structure | undefined => {
+    const { plan } = store.getState()
+    return isStructure
+      ? plan.structures.find((entry) => entry.id === itemId)
+      : plan.items.find((entry) => entry.id === itemId)
+  }
+
+  /** Turns the item or column to an angle, or by an angle. */
+  const turnTo = (degrees: number) => {
+    const state = store.getState()
+    if (isStructure) state.setStructureRotation(itemId, degrees)
+    else state.setItemRotation(itemId, degrees)
+  }
 
   /**
    * Resizes the item so that the handle follows a plan point. `from` is the footprint to resize:
@@ -97,21 +118,21 @@ export function ItemOverlay() {
    * does (resizing from the previous pointer position would let rounding add up).
    */
   const resizeTo = (
-    from: Item,
+    from: Item | Structure,
     handle: ResizeHandle,
     point: Point,
     step: number,
   ) => {
-    store.getState().setItemFootprint(
-      itemId,
-      resizeFootprint(from, handle, point, {
-        min: MIN_ITEM_SIZE_MM,
-        max: MAX_ITEM_SIZE_MM,
-        step,
-      }),
-      // The cut of a corner piece is scaled from the same item the sizes are.
-      from,
-    )
+    const footprint = resizeFootprint(from, handle, point, {
+      min: MIN_ITEM_SIZE_MM,
+      max: MAX_ITEM_SIZE_MM,
+      step,
+    })
+    const state = store.getState()
+    if ('kind' in from && from.kind === 'column')
+      state.setStructureFootprint(itemId, footprint)
+    // The cut of a corner piece is scaled from the same item the sizes are.
+    else state.setItemFootprint(itemId, footprint, from as Item)
   }
 
   return (
@@ -131,13 +152,13 @@ export function ItemOverlay() {
         // A side handle needs room between the two corner handles.
         const sidePx =
           (handle.x === 0
-            ? item.width
+            ? target.width
             : handle.y === 0
-              ? item.depth
+              ? target.depth
               : Infinity) * viewport.scale
         return sidePx >= MIN_SIDE_FOR_HANDLE_PX
       }).map((handle) => {
-        const px = mmToPx(handlePoint(item, handle), viewport)
+        const px = mmToPx(handlePoint(target, handle), viewport)
         return (
           <DragHandle
             key={`${handle.x}/${handle.y}`}
@@ -158,7 +179,9 @@ export function ItemOverlay() {
               const isSquare = current.rotation % 90 === 0
               if (isSquare && !snapOff) {
                 const offset = snapInPlan(state.plan, state.viewport, [point], {
-                  excludeItemId: itemId,
+                  ...(isStructure
+                    ? { excludeStructureId: itemId }
+                    : { excludeItemId: itemId }),
                 })
                 resizeTo(current, handle, vec.add(point, offset), 1)
               } else {
@@ -213,13 +236,15 @@ export function ItemOverlay() {
             ? Math.round(degrees)
             : Math.round(degrees / ITEM_ROTATION_STEP_DEG) *
               ITEM_ROTATION_STEP_DEG
-          state.setItemRotation(itemId, normalizeRotation(snapped))
+          turnTo(normalizeRotation(snapped))
         }}
         onNudge={(dx, _dy, isBig) => {
           if (dx === 0) return
-          store
-            .getState()
-            .rotateItem(itemId, dx * (isBig ? 90 : ITEM_ROTATION_STEP_DEG))
+          const current = currentItem()
+          if (current)
+            turnTo(
+              current.rotation + dx * (isBig ? 90 : ITEM_ROTATION_STEP_DEG),
+            )
         }}
       >
         <RotateCw className="text-primary size-3" aria-hidden="true" />

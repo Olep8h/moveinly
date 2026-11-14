@@ -1,4 +1,11 @@
-import { createStructure, normalizeRotation, roundPoint } from '#/domain'
+import {
+  boundingBox,
+  createId,
+  createStructure,
+  itemPolygon,
+  normalizeRotation,
+  roundPoint,
+} from '#/domain'
 import {
   DEFAULT_COLUMN_SIZE_MM,
   MAX_ITEM_SIZE_MM,
@@ -13,6 +20,9 @@ import {
 } from './planEdits'
 import type { PlanDocument, Structure } from '#/domain'
 import type { GetState, SetState, StructuresSlice } from './types'
+
+/** How far from a column its copy is put, edge to edge. */
+const COLUMN_COPY_GAP_MM = 1000
 
 /** Returns a plan with one structure replaced, or the same plan when it does not exist or did not change. */
 function updateStructure(
@@ -84,6 +94,59 @@ export function createStructuresSlice(
       if (!isValid) return false
       set({ plan: updateStructure(plan, structureId, () => next) })
       return true
+    },
+
+    setStructureFootprint: (structureId, footprint) => {
+      const { plan } = get()
+      const { x, y, width, depth } = footprint
+      const isValid =
+        plan.structures.some((entry) => entry.id === structureId) &&
+        Number.isInteger(x) &&
+        Number.isInteger(y) &&
+        isOnPlan({ x, y }) &&
+        [width, depth].every(
+          (value) =>
+            Number.isInteger(value) &&
+            value >= MIN_ITEM_SIZE_MM &&
+            value <= MAX_ITEM_SIZE_MM,
+        )
+      if (!isValid) return false
+      set({
+        plan: updateStructure(plan, structureId, (structure) => ({
+          ...structure,
+          x,
+          y,
+          width,
+          depth,
+        })),
+      })
+      return true
+    },
+
+    duplicateStructure: (structureId) => {
+      const original = get().plan.structures.find(
+        (entry) => entry.id === structureId,
+      )
+      if (!original) return null
+      const box = boundingBox(itemPolygon(original))
+      // Columns often stand in a row: the copy goes one column and one metre along.
+      const copy = {
+        ...original,
+        id: createId(),
+        x: Math.round(
+          original.x +
+            (box ? box.maxX - box.minX : original.width) +
+            COLUMN_COPY_GAP_MM,
+        ),
+      }
+      set((state) => ({
+        plan: {
+          ...state.plan,
+          structures: [...state.plan.structures, copy],
+        },
+        ...selected({ kind: 'structure', id: copy.id }),
+      }))
+      return copy.id
     },
 
     setStructureRotation: (structureId, degrees) => {
