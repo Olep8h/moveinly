@@ -838,7 +838,7 @@ describe('createProjectSync: plan images', () => {
     await laptop.sync.pull()
     const copy = await laptop.local.duplicate(flat.id, 'Copy')
     await laptop.sync.pull()
-    const copyImage = copy.plan?.underlay?.imageId
+    const copyImage = copy?.plan.underlay?.imageId
     expect([...serverImages.keys()].sort()).toEqual(
       ['ann/image-1', `ann/${copyImage}`].sort(),
     )
