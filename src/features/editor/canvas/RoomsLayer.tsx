@@ -20,7 +20,13 @@ import {
   wallPolygon,
 } from '#/domain'
 import { canvasTheme } from '../theme'
-import { rectFromCorners, roomEdgeLabels } from './roomView'
+import {
+  captionCoversItem,
+  itemsInDrawOrder,
+  rectFromCorners,
+  roomCaptionPoint,
+  roomEdgeLabels,
+} from './roomView'
 import type {
   Item,
   Opening,
@@ -166,22 +172,16 @@ function CalibrationShape(props: {
   )
 }
 
+/** The walls and the floor of a room. Its labels are drawn later, over the furniture (see RoomLabels). */
 function RoomShape(props: {
   room: Room
   plan: PlanDocument
   viewport: Viewport
   isSelected: boolean
   isTranslucent: boolean
-  locale: string
 }) {
-  const { room, plan, viewport, isSelected, locale } = props
+  const { room, plan, viewport, isSelected } = props
   const walls = roomWalls(room, plan.wallThickness)
-  const box = boundingBox(room.points)
-  const centre = mmToPx(polygonCentroid(room.points), viewport)
-  const hasCaption =
-    box !== null &&
-    (box.maxX - box.minX) * viewport.scale >= MIN_CAPTION_WIDTH_PX &&
-    (box.maxY - box.minY) * viewport.scale >= MIN_CAPTION_HEIGHT_PX
 
   return (
     <Group>
@@ -232,9 +232,73 @@ function RoomShape(props: {
         stroke={isSelected ? canvasTheme.accent : undefined}
         strokeWidth={2}
       />
+    </Group>
+  )
+}
 
-      {hasCaption && (
+let measuringContext: CanvasRenderingContext2D | null | undefined
+
+/** Width of a label in pixels, as the canvas will draw it. */
+function labelWidth(text: string, isBold: boolean): number {
+  measuringContext ??= document.createElement('canvas').getContext('2d')
+  if (!measuringContext) return text.length * LABEL_FONT_SIZE * 0.6
+  measuringContext.font = `${isBold ? '500' : 'normal'} ${LABEL_FONT_SIZE}px ${canvasTheme.fontFamily}`
+  return measuringContext.measureText(text).width
+}
+
+/** Space around the text of a caption inside its backing, in pixels. */
+const CAPTION_PADDING_PX = 5
+const CAPTION_LINE_PX = 18
+
+/**
+ * The name and area of a room and the lengths of its sides. Drawn over the furniture, so that they
+ * can always be read; the caption looks for a free place in the room and, where it has to lie over
+ * something, gets a backing.
+ */
+function RoomLabels(props: {
+  room: Room
+  plan: PlanDocument
+  viewport: Viewport
+  isSelected: boolean
+  locale: string
+}) {
+  const { room, plan, viewport, isSelected, locale } = props
+  const box = boundingBox(room.points)
+  const hasCaption =
+    box !== null &&
+    (box.maxX - box.minX) * viewport.scale >= MIN_CAPTION_WIDTH_PX &&
+    (box.maxY - box.minY) * viewport.scale >= MIN_CAPTION_HEIGHT_PX
+
+  const area = formatArea(polygonArea(room.points), locale)
+  const lines = room.name === '' ? 1 : 2
+  const widthPx =
+    Math.min(
+      LABEL_BOX_WIDTH,
+      Math.max(labelWidth(room.name, true), labelWidth(area, false)),
+    ) +
+    CAPTION_PADDING_PX * 2
+  const heightPx = lines * CAPTION_LINE_PX + CAPTION_PADDING_PX
+  const size = {
+    width: widthPx / viewport.scale,
+    depth: heightPx / viewport.scale,
+  }
+  const at = hasCaption ? roomCaptionPoint(room, plan.items, size) : null
+  const centre = at && mmToPx(at, viewport)
+
+  return (
+    <Group>
+      {at && centre && (
         <>
+          {captionCoversItem(at, size, plan.items) && (
+            <Rect
+              x={centre.x - widthPx / 2}
+              y={centre.y - heightPx / 2}
+              width={widthPx}
+              height={heightPx}
+              cornerRadius={4}
+              fill={canvasTheme.captionBacking}
+            />
+          )}
           {room.name !== '' && (
             <CenteredText
               x={centre.x}
@@ -247,7 +311,7 @@ function RoomShape(props: {
           <CenteredText
             x={centre.x}
             y={centre.y + (room.name !== '' ? 9 : 0)}
-            text={formatArea(polygonArea(room.points), locale)}
+            text={area}
             color={canvasTheme.label}
           />
         </>
@@ -640,7 +704,6 @@ export function RoomsLayer({
           viewport={viewport}
           isSelected={room.id === selectedRoomId}
           isTranslucent={hasUnderlay}
-          locale={locale}
         />
       ))}
       {plan.walls.map((wall) => (
@@ -682,7 +745,8 @@ export function RoomsLayer({
           tone={opening.id === selectedOpeningId ? 'selected' : 'plan'}
         />
       ))}
-      {plan.items.map((item) => (
+      {/* Lower things first: a rug under the table, a lamp on it. */}
+      {itemsInDrawOrder(plan.items).map((item) => (
         <ItemShape
           key={item.id}
           item={item}
@@ -690,6 +754,17 @@ export function RoomsLayer({
           isSelected={item.id === selectedItemId}
           isColliding={collidingItemIds.has(item.id)}
           isBlockingDoor={doorBlockedItemIds.has(item.id)}
+        />
+      ))}
+      {/* Labels come after the furniture: they must stay readable whatever stands in the room. */}
+      {plan.rooms.map((room) => (
+        <RoomLabels
+          key={room.id}
+          room={room}
+          plan={plan}
+          viewport={viewport}
+          isSelected={room.id === selectedRoomId}
+          locale={locale}
         />
       ))}
       {draftOpening && (

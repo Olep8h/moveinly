@@ -270,3 +270,74 @@ describe('openings follow their walls', () => {
     expect(store.getState().selection).toBeNull()
   })
 })
+
+describe('duplicating an opening', () => {
+  it('puts a copy beside it on the same wall and selects the copy', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().flipDoor(id, 'hinge')
+    const copyId = store.getState().duplicateOpening(id)
+    if (copyId === null) throw new Error('door was not duplicated')
+    // The door spans 600..1400: the copy starts a hand's width further along.
+    expect(openingOf(store, copyId)).toMatchObject({
+      type: 'door',
+      host: openingOf(store, id).host,
+      offset: 1500,
+      width: 800,
+      hinge: 'end',
+    })
+    expect(copyId).not.toBe(id)
+    expect(store.getState().selection).toEqual({ kind: 'opening', id: copyId })
+    expect(() => parsePlan(store.getState().plan)).not.toThrow()
+  })
+
+  it('goes to the other side, or wherever the wall has room', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().setOpeningOffset(id, 3200)
+    const before = store.getState().duplicateOpening(id)
+    expect(before && openingOf(store, before).offset).toBe(2300)
+    // Both sides of the first door are taken now: the nearest free place is used.
+    const third = store.getState().duplicateOpening(before ?? '')
+    expect(third && openingOf(store, third).offset).toBe(1400)
+  })
+
+  it('says so when the wall is full', () => {
+    const { store, id } = storeWithDoor()
+    expect(store.getState().setOpeningSize(id, { width: 3000 })).toBe(true)
+    expect(store.getState().duplicateOpening(id)).toBeNull()
+    expect(store.getState().plan.openings).toHaveLength(1)
+    expect(store.getState().notice).toBe('no-room-for-copy')
+    expect(store.getState().duplicateOpening('missing')).toBeNull()
+  })
+})
+
+describe('resizing an opening by its ends', () => {
+  it('moves one end and keeps the other where it is', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().resizeOpening(id, 'end', 1600)
+    expect(openingOf(store, id)).toMatchObject({ offset: 600, width: 1000 })
+    store.getState().resizeOpening(id, 'start', 400.4)
+    expect(openingOf(store, id)).toMatchObject({ offset: 400, width: 1200 })
+  })
+
+  it('stops at the ends of the wall and at the smallest and largest width', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().resizeOpening(id, 'start', -500)
+    expect(openingOf(store, id)).toMatchObject({ offset: 0, width: 1400 })
+    store.getState().resizeOpening(id, 'end', 9000)
+    expect(openingOf(store, id)).toMatchObject({ offset: 0, width: 4000 })
+    // Pulled past the other end: as narrow as an opening can be, the other end unmoved.
+    store.getState().resizeOpening(id, 'end', -100)
+    expect(openingOf(store, id)).toMatchObject({ offset: 0, width: 300 })
+    store.getState().resizeOpening(id, 'start', 5000)
+    expect(openingOf(store, id)).toMatchObject({ offset: 0, width: 300 })
+  })
+
+  it('stops at the next opening in the wall', () => {
+    const { store, id } = storeWithDoor()
+    store.getState().setTool('window')
+    // A window from 2400 to 3600.
+    store.getState().placeOpening({ x: 3000, y: -75 }, 0)
+    store.getState().resizeOpening(id, 'end', 2900)
+    expect(openingOf(store, id)).toMatchObject({ offset: 600, width: 1800 })
+  })
+})

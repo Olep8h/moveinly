@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createPolygonRoom, createRectRoom } from '#/domain'
-import { findRoomAt, rectFromCorners, roomEdgeLabels } from './roomView'
+import {
+  createEmptyPlan,
+  createItem,
+  createPolygonRoom,
+  createRectRoom,
+} from '#/domain'
+import {
+  findRoomAt,
+  itemsInDrawOrder,
+  rectFromCorners,
+  roomCaptionPoint,
+  roomEdgeLabels,
+} from './roomView'
 
 const VIEW = { scale: 0.1, offsetX: 0, offsetY: 0 }
 
@@ -136,5 +147,91 @@ describe('labels of open edges', () => {
         expect(isInside).toBe(false)
       }
     }
+  })
+})
+
+describe('roomCaptionPoint', () => {
+  const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+  const size = { width: 800, depth: 400 }
+  const table = (x: number, y: number, width = 1200, depth = 800) =>
+    createItem({
+      kind: 'table',
+      name: 'Table',
+      x,
+      y,
+      width,
+      depth,
+      height: 750,
+      color: '#eee',
+    })
+
+  it('is the middle of the room when nothing stands there', () => {
+    expect(roomCaptionPoint(room, [], size)).toEqual({ x: 2000, y: 1500 })
+  })
+
+  it('moves to the nearest free place when furniture covers the middle', () => {
+    const point = roomCaptionPoint(room, [table(2000, 1500)], size)
+    // Clear of the table (1400..2600 by 1100..1900) and still inside the room.
+    const clearX = Math.abs(point.x - 2000) >= 600 + 400
+    const clearY = Math.abs(point.y - 1500) >= 400 + 200
+    expect(clearX || clearY).toBe(true)
+    expect(point.x).toBeGreaterThanOrEqual(400)
+    expect(point.x).toBeLessThanOrEqual(3600)
+    expect(point.y).toBeGreaterThanOrEqual(200)
+    expect(point.y).toBeLessThanOrEqual(2800)
+    // And it is the same place every time.
+    expect(roomCaptionPoint(room, [table(2000, 1500)], size)).toEqual(point)
+  })
+
+  it('does not mind a rug', () => {
+    const rug = { ...table(2000, 1500, 3000, 2000), height: 20 }
+    expect(roomCaptionPoint(room, [rug], size)).toEqual({ x: 2000, y: 1500 })
+  })
+
+  it('stays in the middle when the whole room is covered', () => {
+    expect(
+      roomCaptionPoint(room, [table(2000, 1500, 4000, 3000)], size),
+    ).toEqual({ x: 2000, y: 1500 })
+  })
+
+  it('lands inside an L-shaped room, whose centre of mass may be at its inner corner', () => {
+    const lShaped = createPolygonRoom({
+      points: [
+        { x: 0, y: 0 },
+        { x: 6000, y: 0 },
+        { x: 6000, y: 1500 },
+        { x: 1500, y: 1500 },
+        { x: 1500, y: 6000 },
+        { x: 0, y: 6000 },
+      ],
+    })
+    const point = roomCaptionPoint(lShaped, [], size)
+    const inArm = point.y + 200 <= 1500 || point.x + 400 <= 1500
+    expect(inArm).toBe(true)
+  })
+})
+
+describe('itemsInDrawOrder', () => {
+  it('draws what stands lower first, and of two on the floor the lower one', () => {
+    const item = (name: string, elevation: number, height: number) => ({
+      ...createItem({
+        kind: 'other',
+        name,
+        x: 0,
+        y: 0,
+        width: 500,
+        depth: 500,
+        height,
+        color: '#eee',
+      }),
+      elevation,
+    })
+    const order = itemsInDrawOrder([
+      item('shelf', 1500, 300),
+      item('table', 0, 750),
+      item('lamp', 750, 400),
+      item('rug', 0, 20),
+    ]).map((entry) => entry.name)
+    expect(order).toEqual(['rug', 'table', 'lamp', 'shelf'])
   })
 })

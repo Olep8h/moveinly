@@ -40,6 +40,7 @@ export function SelectionMenu() {
   const setItemColor = useEditor((state) => state.setItemColor)
   const flipDoor = useEditor((state) => state.flipDoor)
   const duplicateStructure = useEditor((state) => state.duplicateStructure)
+  const duplicateOpening = useEditor((state) => state.duplicateOpening)
   const store = useEditorStore()
   /** A quarter turn clockwise. */
   const turnStructure = (structureId: string) => {
@@ -119,6 +120,14 @@ export function SelectionMenu() {
           <ContextMenuSeparator />
         </>
       )}
+      {(kind === 'door' || kind === 'window') && (
+        <ContextMenuItem onSelect={() => duplicateOpening(id)}>
+          <Copy />
+          {m.editor_item_duplicate()}
+          <ContextMenuShortcut>Ctrl+D</ContextMenuShortcut>
+        </ContextMenuItem>
+      )}
+      {kind === 'window' && <ContextMenuSeparator />}
       {kind === 'door' && (
         <>
           <ContextMenuItem onSelect={() => flipDoor(id, 'hinge')}>

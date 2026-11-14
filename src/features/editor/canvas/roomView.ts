@@ -1,13 +1,18 @@
 // Pure helpers that turn rooms of the plan into what the canvas shows and hit-tests.
 import {
+  FLAT_ITEM_MAX_HEIGHT,
+  boundingBox,
+  convexPolygonsOverlap,
+  footprintParts,
   mmToPx,
+  polygonCentroid,
   polygonContainsPoint,
   roomOuterOutline,
   roomWalls,
   signedArea,
   vec,
 } from '#/domain'
-import type { PlanDocument, Point, Room, Viewport } from '#/domain'
+import type { Item, PlanDocument, Point, Room, Viewport } from '#/domain'
 
 /** Gap between the outer face of a wall and its dimension label, in pixels. */
 export const EDGE_LABEL_OFFSET_PX = 14
@@ -100,4 +105,78 @@ export function roomEdgeLabels(
       y: anchor.y + outward.y * EDGE_LABEL_OFFSET_PX,
     }
   })
+}
+
+/** Items in the order they are drawn: what stands lower first, so that a lamp shows on its table and a rug under it. */
+export function itemsInDrawOrder<T extends Pick<Item, 'elevation' | 'height'>>(
+  items: ReadonlyArray<T>,
+): T[] {
+  return [...items].sort(
+    (a, b) => a.elevation - b.elevation || a.height - b.height,
+  )
+}
+
+/** A box of a given size (plan millimetres) around a point. */
+function boxAround(centre: Point, size: { width: number; depth: number }) {
+  const halfWidth = size.width / 2
+  const halfDepth = size.depth / 2
+  return [
+    { x: centre.x - halfWidth, y: centre.y - halfDepth },
+    { x: centre.x + halfWidth, y: centre.y - halfDepth },
+    { x: centre.x + halfWidth, y: centre.y + halfDepth },
+    { x: centre.x - halfWidth, y: centre.y + halfDepth },
+  ]
+}
+
+/** True when a caption of this size at this place would lie over one of the items. */
+export function captionCoversItem(
+  centre: Point,
+  size: { width: number; depth: number },
+  items: ReadonlyArray<Item>,
+): boolean {
+  const box = boxAround(centre, size)
+  return items.some((item) =>
+    footprintParts(item).some((part) => convexPolygonsOverlap(part, box)),
+  )
+}
+
+/** How finely a room is searched for a free place for its caption. */
+const CAPTION_GRID = 12
+
+/**
+ * Where the name and area of a room go: its middle when that is free, otherwise the free place
+ * nearest to it. Furniture is avoided (rugs are not: a caption reads fine on one). When the room
+ * has no free place the caption stays in the middle, over whatever stands there.
+ * `size` is the size of the caption in plan millimetres.
+ */
+export function roomCaptionPoint(
+  room: Room,
+  items: ReadonlyArray<Item>,
+  size: { width: number; depth: number },
+): Point {
+  const middle = polygonCentroid(room.points)
+  const box = boundingBox(room.points)
+  if (!box) return middle
+  const furniture = items.filter((item) => item.height > FLAT_ITEM_MAX_HEIGHT)
+  const isInside = (centre: Point) =>
+    boxAround(centre, size).every((corner) =>
+      polygonContainsPoint(room.points, corner),
+    )
+  const isFree = (centre: Point) =>
+    isInside(centre) && !captionCoversItem(centre, size, furniture)
+  if (isFree(middle)) return middle
+
+  const candidates: Point[] = []
+  for (let column = 1; column < CAPTION_GRID; column++)
+    for (let row = 1; row < CAPTION_GRID; row++)
+      candidates.push({
+        x: box.minX + ((box.maxX - box.minX) * column) / CAPTION_GRID,
+        y: box.minY + ((box.maxY - box.minY) * row) / CAPTION_GRID,
+      })
+  candidates.sort((a, b) => vec.distance(a, middle) - vec.distance(b, middle))
+  return (
+    candidates.find(isFree) ??
+    // Nothing is free: the middle, or for a room whose middle is outside it, a place inside.
+    (isInside(middle) ? middle : (candidates.find(isInside) ?? middle))
+  )
 }
