@@ -258,3 +258,16 @@ test('offers a copy of the data and asks before deleting the account', async ({
   )
   await expect(page.getByText('You are signed in as')).toBeVisible()
 })
+
+test('explains why Google could not sign in to an account whose address is not confirmed', async ({
+  page,
+}) => {
+  await fakeAuth(page)
+  await page.goto('/account?error=account_not_linked')
+  await expect(page.getByRole('alert')).toContainText(
+    'There is already an account with this e-mail',
+  )
+  // The note does not stay in the address.
+  await expect(page).toHaveURL(/\/account$/)
+  await expect(page.getByLabel('E-mail')).toBeVisible()
+})

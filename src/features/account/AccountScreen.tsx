@@ -20,6 +20,7 @@ import {
   signInWithGoogle,
   signOut,
   signUp,
+  takeRedirectFailure,
   verifyEmail,
 } from './session'
 import type { AuthFailure } from './session'
@@ -106,6 +107,8 @@ export function AccountScreen() {
 }
 
 function SignInForm(props: { onDone: () => Promise<unknown> }) {
+  // Sent back from Google without being signed in: say why, once.
+  const [redirectFailure] = useState(takeRedirectFailure)
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -238,6 +241,13 @@ function SignInForm(props: { onDone: () => Promise<unknown> }) {
       {failure && (
         <p id={errorId} role="alert" className="text-destructive text-sm">
           {FAILURE_TEXT[failure]()}
+        </p>
+      )}
+      {redirectFailure && !failure && (
+        <p role="alert" className="text-sm text-pretty text-[#8a5200]">
+          {redirectFailure === 'not-linked'
+            ? m.account_google_not_linked()
+            : m.account_google_failed()}
         </p>
       )}
       {wasReset && !failure && (
