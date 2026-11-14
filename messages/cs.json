@@ -326,11 +326,16 @@
   "editor_item_arms_invalid": "Boky a zadní část musí mezi sebou nechat mezeru.",
   "editor_field_clearance_under": "Volno pod ním, cm",
   "editor_item_clearance_invalid": "Musí být méně než výška předmětu.",
-  "editor_item_ignore_overlap": "Neupozorňovat na překryvy",
+  "editor_item_ignore_overlap": "Na tento předmět neupozorňovat",
   "editor_item_stand_on": "Postavit na to, co je pod ním",
   "editor_item_to_floor": "Postavit na podlahu",
   "editor_notice_nothing_under": "Pod středem předmětu nic nestojí, nebo nad tím není místo.",
   "editor_item_covers_window": "zakrývá okno",
   "editor_hint_item_covers_window": "Předmět zakrývá většinu okna. Přesuňte ho, nebo v panelu vypněte upozornění.",
-  "editor_hint_passage_selected": "Posouvejte tažením podél stěny nebo šipkami; tažením za okraje měníte šířku. V panelu lze přidat dveře."
+  "editor_hint_passage_selected": "Posouvejte tažením podél stěny nebo šipkami; tažením za okraje měníte šířku. V panelu lze přidat dveře.",
+  "editor_door_leaf_side": "Křídlo jezdí",
+  "editor_door_leaf_inside": "Uvnitř",
+  "editor_door_leaf_outside": "Venku",
+  "editor_door_flip_slide": "Posouvat na druhou stranu",
+  "editor_door_flip_face": "Vést po druhé straně stěny"
 }

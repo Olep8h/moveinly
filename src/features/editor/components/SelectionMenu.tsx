@@ -1,5 +1,8 @@
 import {
+  ArrowDownToLine,
+  ArrowUpToLine,
   Copy,
+  DoorOpen,
   FlipHorizontal2,
   FlipVertical2,
   Merge,
@@ -25,6 +28,14 @@ import { focusEditorCanvas } from '../canvas/focus'
 import { ITEM_COLORS } from '../items/palette'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { DELETE_LABEL, deletableKind } from './selectionKind'
+import type { DoorKind } from '../state/editorStore'
+
+const DOOR_KINDS: ReadonlyArray<readonly [DoorKind, () => string]> = [
+  ['swing', m.editor_door_kind_swing],
+  ['sliding', m.editor_door_kind_sliding],
+  ['pocket', m.editor_door_kind_pocket],
+  ['passage', m.editor_door_kind_passage],
+]
 
 /**
  * What the context menu of the canvas offers for the selection: the same actions as the
@@ -42,6 +53,23 @@ export function SelectionMenu() {
   const rotateItem = useEditor((state) => state.rotateItem)
   const setItemColor = useEditor((state) => state.setItemColor)
   const flipDoor = useEditor((state) => state.flipDoor)
+  const setDoorKind = useEditor((state) => state.setDoorKind)
+  const standItemOn = useEditor((state) => state.standItemOn)
+  const setItemSize = useEditor((state) => state.setItemSize)
+  const isItemRaised = useEditor(
+    (state) =>
+      state.selection?.kind === 'item' &&
+      (state.plan.items.find((item) => item.id === state.selection?.id)
+        ?.elevation ?? 0) > 0,
+  )
+  const doorKind = useEditor((state): DoorKind | null => {
+    const opening =
+      state.selection?.kind === 'opening'
+        ? state.plan.openings.find((entry) => entry.id === state.selection?.id)
+        : undefined
+    if (!opening || opening.type === 'window') return null
+    return opening.type === 'passage' ? 'passage' : opening.operation
+  })
   const duplicateStructure = useEditor((state) => state.duplicateStructure)
   const duplicateOpening = useEditor((state) => state.duplicateOpening)
   const store = useEditorStore()
@@ -116,6 +144,16 @@ export function SelectionMenu() {
               </ContextMenuRadioGroup>
             </ContextMenuSubContent>
           </ContextMenuSub>
+          <ContextMenuItem onSelect={() => standItemOn(id)}>
+            <ArrowUpToLine />
+            {m.editor_item_stand_on()}
+          </ContextMenuItem>
+          {isItemRaised && (
+            <ContextMenuItem onSelect={() => setItemSize(id, { elevation: 0 })}>
+              <ArrowDownToLine />
+              {m.editor_item_to_floor()}
+            </ContextMenuItem>
+          )}
           <ContextMenuSeparator />
         </>
       )}
@@ -168,7 +206,7 @@ export function SelectionMenu() {
           <ContextMenuSeparator />
         </>
       )}
-      {(kind === 'door' || kind === 'window') && (
+      {(kind === 'door' || kind === 'window' || kind === 'passage') && (
         <ContextMenuItem onSelect={() => duplicateOpening(id)}>
           <Copy />
           {m.editor_item_duplicate()}
@@ -176,18 +214,45 @@ export function SelectionMenu() {
         </ContextMenuItem>
       )}
       {kind === 'window' && <ContextMenuSeparator />}
+      {(kind === 'door' || kind === 'passage') && (
+        <ContextMenuSub>
+          <ContextMenuSubTrigger>
+            <DoorOpen />
+            {m.editor_field_door_kind()}
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent>
+            <ContextMenuRadioGroup
+              value={doorKind ?? undefined}
+              onValueChange={(value) => setDoorKind(id, value as DoorKind)}
+            >
+              {DOOR_KINDS.map(([value, label]) => (
+                <ContextMenuRadioItem key={value} value={value}>
+                  {label()}
+                </ContextMenuRadioItem>
+              ))}
+            </ContextMenuRadioGroup>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
+      )}
+      {kind === 'passage' && <ContextMenuSeparator />}
       {kind === 'door' && (
         <>
           <ContextMenuItem onSelect={() => flipDoor(id, 'hinge')}>
             <FlipHorizontal2 />
-            {m.editor_door_flip_hinge()}
+            {doorKind === 'swing'
+              ? m.editor_door_flip_hinge()
+              : m.editor_door_flip_slide()}
             <ContextMenuShortcut>H</ContextMenuShortcut>
           </ContextMenuItem>
-          <ContextMenuItem onSelect={() => flipDoor(id, 'swing')}>
-            <FlipVertical2 />
-            {m.editor_door_flip_swing()}
-            <ContextMenuShortcut>F</ContextMenuShortcut>
-          </ContextMenuItem>
+          {doorKind !== 'pocket' && (
+            <ContextMenuItem onSelect={() => flipDoor(id, 'swing')}>
+              <FlipVertical2 />
+              {doorKind === 'swing'
+                ? m.editor_door_flip_swing()
+                : m.editor_door_flip_face()}
+              <ContextMenuShortcut>F</ContextMenuShortcut>
+            </ContextMenuItem>
+          )}
           <ContextMenuSeparator />
         </>
       )}

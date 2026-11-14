@@ -329,7 +329,9 @@ function OpeningProperties({ opening }: { opening: Opening }) {
             ['floor', m.editor_window_floor()],
           ]}
           onChange={(preset) => {
-            // A window to the floor is as high as a door; a standard one has a sill to lean on.
+            // The pressed option is what the window already is: its own sizes are kept.
+            if ((preset === 'floor') === isFloorLength(opening)) return
+            // A window to the floor is a little higher than a door; a standard one has a sill to lean on.
             const sillHeight =
               preset === 'floor' ? 0 : DEFAULT_WINDOW.sillHeight
             const wanted = preset === 'floor' ? 2100 : DEFAULT_WINDOW.height
@@ -581,21 +583,39 @@ function DoorSwing({ door }: { door: Door }) {
     return line ? door.swing === inwardSwing(line) : null
   })
 
+  // A sliding leaf has no hinges and does not open into a room: it goes to one side, along
+  // one face of the wall. The same two fields, called what they are for this door.
+  const slides = door.operation !== 'swing'
+  const sideLabel = slides ? m.editor_door_leaf_side() : m.editor_door_opens()
+  const flipLabel = slides
+    ? m.editor_door_flip_slide()
+    : m.editor_door_flip_hinge()
+
   return (
     <>
       {opensInward !== null && door.operation !== 'pocket' && (
         <div
           role="group"
-          aria-label={m.editor_door_opens()}
+          aria-label={sideLabel}
           className="flex flex-col gap-1"
         >
           <span className="text-xs" aria-hidden="true">
-            {m.editor_door_opens()}
+            {sideLabel}
           </span>
           <div className="bg-muted grid grid-cols-2 gap-0.5 rounded-md p-0.5">
             {[
-              { isInward: true, label: m.editor_door_opens_in() },
-              { isInward: false, label: m.editor_door_opens_out() },
+              {
+                isInward: true,
+                label: slides
+                  ? m.editor_door_leaf_inside()
+                  : m.editor_door_opens_in(),
+              },
+              {
+                isInward: false,
+                label: slides
+                  ? m.editor_door_leaf_outside()
+                  : m.editor_door_opens_out(),
+              },
             ].map((option) => (
               <button
                 key={option.label}
@@ -633,11 +653,11 @@ function DoorSwing({ door }: { door: Door }) {
           size="sm"
           className="justify-start"
           aria-keyshortcuts="H"
-          title={`${m.editor_door_flip_hinge()} (H)`}
+          title={`${flipLabel} (H)`}
           onClick={() => flipDoor(door.id, 'hinge')}
         >
           <FlipHorizontal2 />
-          {m.editor_door_flip_hinge()}
+          {flipLabel}
         </Button>
       </div>
     </>

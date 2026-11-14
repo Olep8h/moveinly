@@ -322,8 +322,16 @@ function itemsCollide(a: Item, b: Item): boolean {
  * Of a chair only the seat has to fit: its back stays behind the table.
  */
 function fitsUnder(lower: Item, upper: Item): boolean {
+  // Wholly below it: the other stands on it or hangs over it.
+  if (lower.elevation + lower.height <= upper.elevation) return true
+  // Or under its top, in the room it has there. That room is for what belongs under a table:
+  // a seat, or something clearly smaller than the table. A bed is not under a desk because
+  // the desk has legs.
+  if (!upper.clearanceUnder) return false
+  const isSmall = lower.width * lower.depth < (upper.width * upper.depth) / 2
+  if (lower.seatHeight === undefined && !isSmall) return false
   const top = lower.elevation + (lower.seatHeight ?? lower.height)
-  return top <= upper.elevation + (upper.clearanceUnder ?? 0)
+  return top <= upper.elevation + upper.clearanceUnder
 }
 
 /**

@@ -39,6 +39,7 @@ export {
 export type {
   Calibration,
   CanvasSize,
+  DoorKind,
   DraftOpening,
   DraftPolygon,
   DraftRect,
