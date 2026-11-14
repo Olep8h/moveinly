@@ -18,7 +18,9 @@ Plan schema version 3 is in place (shapes of furniture, columns, kinds of rooms 
 Phase 1, M6 (saving) is done: projects are kept in the browser (IndexedDB), saved automatically, listed on `/projects`, exported to and imported from a JSON file. 
 Phase 1, M7 (polish) is done except the deploy: the view fits the plan when a project opens, new items land where they can be seen, `?` lists the shortcuts, the home page explains the product, an e2e test walks the main scenario.
 The interface for schema version 3 is done too: columns, round and corner furniture, balconies, loggias and terraces with a wall, a railing or nothing on each side.
-Phase 1 is complete in code. Next, with the owner: **the Vercel deploy, then deciding the order of Phases 2-5**.
+Phase 1 is complete in code.
+The 3D view (Phase 4, the simple viewer) is done: the editor switches between the plan and a model of it that can be turned and zoomed; nothing is edited in 3D.
+Next, with the owner: **the Vercel deploy, then deciding the order of Phases 2, 3 and 5**.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
@@ -60,8 +62,9 @@ Decided:
 - Tooling: pnpm, Vitest, Playwright
 - Phase 2+: PostgreSQL + Drizzle ORM
 
+- 3D view: react-three-fiber (`three`, `@react-three/fiber`, `@react-three/drei`), loaded lazily, rendering the same plan document
+
 Proposed for later phases, not yet confirmed (ask before installing):
-- 3D view: react-three-fiber, rendering the same plan document
 - Auth: Better Auth. Files: Cloudflare R2. Postgres hosting: Neon
 
 Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image models, Stripe.
@@ -113,6 +116,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Columns live in `structures`, not in `items`. A room has a `kind` (`room`, `balcony`, `loggia`, `terrace`; everything but `room` is outdoor area, see `planAreas`),
   and each edge a `boundary` on its start point (`wall` when absent, `railing`, `none`). Only `wall` edges host openings; an open edge has a zero-thickness wall polygon.
 - Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
+- 3D: `planScene` (`src/domain/scene/planScene.ts`) turns a plan into prisms (a footprint and two heights): walls cut around openings, floors, railings, columns, glass, furniture.
+  The viewer only extrudes them; anything new on the plan gets into 3D by being added to `planScene`, with a test. The model is a view: no editing there.
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`):
   the browser database for a project, memory in tests. Image size in pixels comes from the stored image, not from the document.
 - Projects (`src/features/projects`): the editor store knows nothing about storage. `ProjectEditor` creates the store from a stored plan, subscribes to it and saves through `createAutosave`.
@@ -134,9 +139,10 @@ src/
   features/
     editor/          # plan editor: canvas/ (Konva, client-only), components/ (HTML UI over the canvas), theme.ts,
                      # state/ (Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types.ts, constants.ts, planEdits.ts)
+    viewer3d/        # the 3D view: PlanView3D.tsx (react-three-fiber, loaded lazily), theme.ts
     projects/        # projects in the browser: repository.ts (interface), dexieRepository.ts, database.ts, dexieImageStore.ts,
                      # autosave.ts, projectFile.ts (export/import), components/ (ProjectsScreen, ProjectEditor, EditorEntry)
-  domain/            # plan document schema, geometry, units: pure TS, no React, no canvas library
+  domain/            # plan document schema, geometry, units, scene/ (the plan as solids): pure TS, no React, no canvas or 3D library
   lib/               # shared utils (i18n, storage helpers)
   server/            # Phase 2+: server functions, db access
   db/                # Phase 2+: Drizzle schema and migrations

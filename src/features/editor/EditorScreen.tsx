@@ -1,5 +1,5 @@
 import { ClientOnly, Link } from '@tanstack/react-router'
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { pxToMm } from '#/domain'
 import { m } from '#/paraglide/messages'
@@ -24,6 +24,7 @@ import { WallOverlay } from './components/WallOverlay'
 import { ITEM_ROTATION_STEP_DEG } from './state/editorStore'
 import {
   EditorStoreProvider,
+  useEditor,
   useEditorStore,
 } from './state/EditorStoreProvider'
 import type { ReactNode } from 'react'
@@ -31,6 +32,8 @@ import type { EditorStore } from './state/editorStore'
 
 // Konva needs a real <canvas>, so the canvas is loaded and rendered in the browser only.
 const EditorCanvas = lazy(() => import('./canvas/EditorCanvas'))
+// three.js is large: it is fetched when the 3D view is first opened, not with the editor.
+const PlanView3D = lazy(() => import('#/features/viewer3d/PlanView3D'))
 
 /**
  * The plan editor: a header and the workspace under it.
@@ -43,10 +46,13 @@ export function EditorScreen(props: {
   /** A notice shown across the top, under the header. */
   banner?: ReactNode
 }) {
+  /** The plan to draw on, or the model to look at. The model is a view of the same plan, never edited. */
+  const [view, setView] = useState<'plan' | 'model'>('plan')
+
   return (
     <EditorStoreProvider store={props.store}>
       <div className="flex h-dvh flex-col">
-        <header className="bg-card flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
+        <header className="bg-card relative flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
           {props.header ?? (
             <>
               <Link
@@ -58,36 +64,112 @@ export function EditorScreen(props: {
               <LocaleSwitcher />
             </>
           )}
+          <ViewSwitch view={view} onChange={setView} />
         </header>
         {props.banner}
-        <Workspace>
-          <h1 className="sr-only">{m.editor_title()}</h1>
-          <ClientOnly>
-            <Suspense>
-              <EditorCanvas />
-            </Suspense>
-          </ClientOnly>
-          <DimensionOverlay />
-          <VertexOverlay />
-          <WallOverlay />
-          <ItemOverlay />
-          <Toolbar />
-          <CataloguePanel />
-          <CalibrationPrompt />
-          <aside
-            data-wheel-scroll
-            className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-64 flex-col gap-2 overflow-y-auto"
-          >
-            <SelectionPanel />
-            <RoomsPanel />
-            <ItemsPanel />
-            <UnderlayPanel />
-          </aside>
-          <ViewControls />
-          <Hint />
-        </Workspace>
+        {view === 'model' ? (
+          <main className="relative min-h-0 flex-1 overflow-hidden">
+            <h1 className="sr-only">{m.view3d_label()}</h1>
+            <ClientOnly>
+              <Suspense
+                fallback={
+                  <p
+                    role="status"
+                    className="text-muted-foreground absolute inset-0 flex items-center justify-center"
+                  >
+                    {m.projects_loading()}
+                  </p>
+                }
+              >
+                <ModelView />
+              </Suspense>
+            </ClientOnly>
+          </main>
+        ) : (
+          <Workspace>
+            <h1 className="sr-only">{m.editor_title()}</h1>
+            <ClientOnly>
+              <Suspense>
+                <EditorCanvas />
+              </Suspense>
+            </ClientOnly>
+            <DimensionOverlay />
+            <VertexOverlay />
+            <WallOverlay />
+            <ItemOverlay />
+            <Toolbar />
+            <CataloguePanel />
+            <CalibrationPrompt />
+            <aside
+              data-wheel-scroll
+              className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-64 flex-col gap-2 overflow-y-auto"
+            >
+              <SelectionPanel />
+              <RoomsPanel />
+              <ItemsPanel />
+              <UnderlayPanel />
+            </aside>
+            <ViewControls />
+            <Hint />
+          </Workspace>
+        )}
       </div>
     </EditorStoreProvider>
+  )
+}
+
+/** The model of the plan that is being edited. */
+function ModelView() {
+  const plan = useEditor((state) => state.plan)
+  return <PlanView3D plan={plan} />
+}
+
+/**
+ * The switch between the plan and its 3D model, in the middle of the header.
+ * The keys 2 and 3 do the same from anywhere outside a text field.
+ */
+function ViewSwitch(props: {
+  view: 'plan' | 'model'
+  onChange: (view: 'plan' | 'model') => void
+}) {
+  const { onChange } = props
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (isTyping(event.target)) return
+      if (event.key === '2') onChange('plan')
+      else if (event.key === '3') onChange('model')
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onChange])
+
+  return (
+    <div
+      role="group"
+      aria-label={m.view_switch_label()}
+      className="bg-muted absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 grid-cols-2 gap-0.5 rounded-md p-0.5"
+    >
+      {(
+        [
+          ['plan', m.view_2d(), '2'],
+          ['model', m.view_3d(), '3'],
+        ] as const
+      ).map(([view, label, key]) => (
+        <button
+          key={view}
+          type="button"
+          aria-pressed={props.view === view}
+          aria-keyshortcuts={key}
+          title={`${label} (${key})`}
+          className="aria-pressed:bg-card focus-visible:ring-ring text-muted-foreground aria-pressed:text-foreground rounded-sm px-3 py-1 text-sm font-medium outline-none focus-visible:ring-2 aria-pressed:shadow-xs"
+          onClick={() => onChange(view)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
 

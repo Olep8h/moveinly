@@ -285,5 +285,20 @@
   "editor_item_blocks_door": "brání dveřím",
   "editor_hint_item_blocks_door": "Tento předmět stojí tam, kam se otevírají dveře.",
   "shortcuts_click_through": "Alt + kliknutí: vybrat to, co leží pod objektem nahoře",
-  "projects_import_repaired": "Některé objekty z importovaného souboru nemohly být na plánu a byly vynechány: {count}."
+  "projects_import_repaired": "Některé objekty z importovaného souboru nemohly být na plánu a byly vynechány: {count}.",
+  "view_switch_label": "Zobrazení",
+  "view_2d": "Půdorys",
+  "view_3d": "3D",
+  "view3d_label": "3D pohled na půdorys",
+  "view3d_help": "Tažením model otáčíte, kolečkem nebo roztažením prstů přibližujete, tažením pravým tlačítkem posouváte. Z klávesnice: šipky otáčejí, plus a minus přibližují. Úpravy se dělají v půdorysu.",
+  "view3d_hint": "Tažením otáčíte, kolečkem přibližujete. Úpravy se dělají v půdorysu.",
+  "view3d_rotate_left": "Otočit doleva",
+  "view3d_rotate_right": "Otočit doprava",
+  "view3d_top": "Pohled shora",
+  "view3d_reset": "Obnovit pohled",
+  "view3d_controls": "Ovládání 3D pohledu",
+  "view3d_unavailable": "3D pohled není v tomto prohlížeči dostupný: vyžaduje WebGL.",
+  "view3d_empty": "Zatím není co zobrazit. Nejprve nakreslete místnost v půdorysu.",
+  "shortcuts_views": "Zobrazit půdorys / 3D pohled",
+  "view3d_low_walls": "Snížit stěny"
 }

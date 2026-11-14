@@ -52,6 +52,7 @@ const GROUPS: ReadonlyArray<{
       { keys: ['+', '−'], label: m.shortcuts_zoom },
       { keys: ['0'], label: m.shortcuts_fit },
       { keys: ['Space'], label: m.shortcuts_pan },
+      { keys: ['2', '3'], label: m.shortcuts_views },
       { keys: ['?'], label: m.shortcuts_this },
     ],
   },

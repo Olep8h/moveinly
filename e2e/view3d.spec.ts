@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test'
+
+test('shows the plan as a 3D model and goes back to the plan', async ({
+  page,
+}) => {
+  await page.goto('/editor')
+  const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
+  await expect(page.locator('canvas').first()).toBeVisible()
+  // The editor opens through a redirect: let it settle before switching views.
+  await expect(page).toHaveURL(/\/projects\//)
+  const view = page.getByRole('group', { name: 'View' })
+  const model = page.getByRole('application', { name: '3D view of the plan' })
+
+  // Nothing drawn yet: the model has nothing to show, and says so.
+  await view.getByRole('button', { name: '3D' }).click()
+  await expect(page.getByText('Nothing to show yet.')).toBeVisible()
+  await view.getByRole('button', { name: 'Plan' }).click()
+
+  // A room, a window and a sofa; then the model.
+  await canvas.focus()
+  await page.keyboard.press('r')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('o')
+  await page.keyboard.press('Enter')
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Sofa' })
+    .click()
+  await page.keyboard.press('3')
+  await expect(model).toBeVisible()
+  await expect(model.locator('canvas')).toBeVisible()
+  await expect(view.getByRole('button', { name: '3D' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  // The tools of the plan are away while the model is shown.
+  await expect(page.getByRole('group', { name: 'Tools' })).toBeHidden()
+
+  // The view is turned and zoomed with buttons and with the keyboard.
+  const controls = page.getByRole('group', { name: '3D view controls' })
+  await controls.getByRole('button', { name: 'Turn left' }).click()
+  await controls.getByRole('button', { name: 'Zoom in' }).click()
+  await controls.getByRole('button', { name: 'View from above' }).click()
+  await controls.getByRole('button', { name: 'Reset the view' }).click()
+  const lower = controls.getByRole('button', { name: 'Lower the walls' })
+  await lower.click()
+  await expect(lower).toHaveAttribute('aria-pressed', 'true')
+  await model.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('+')
+
+  // Back on the plan everything is as it was, with its history.
+  await page.keyboard.press('2')
+  await expect(canvas).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Rooms' })).toContainText(
+    '12.00 m²',
+  )
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveAttribute(
+    'aria-disabled',
+    'false',
+  )
+})
