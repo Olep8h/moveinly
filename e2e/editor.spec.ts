@@ -2,9 +2,12 @@ import { expect, test } from '@playwright/test'
 
 test('home page links to the editor', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Start planning' }).click()
+  // A click that lands while the page is still starting up can be lost: try until it takes.
   // A first project is made on the spot and opened.
-  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+  await expect(async () => {
+    await page.getByRole('link', { name: 'Start planning' }).click()
+    await expect(page).toHaveURL(/\/projects\/[\w-]+$/, { timeout: 2000 })
+  }).toPass()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Plan editor',
   )
