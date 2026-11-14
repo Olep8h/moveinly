@@ -110,6 +110,7 @@ export function WallOverlay() {
                       state.viewport,
                       other,
                       snapped,
+                      planPoint,
                       wallId,
                     ),
               )

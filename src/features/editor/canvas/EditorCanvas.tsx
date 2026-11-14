@@ -65,7 +65,16 @@ type Gesture =
   | { kind: 'draw'; start: Point }
   | { kind: 'drawWall'; start: Point }
   /** Dragging a wall of a room across itself; the walls facing it in other rooms follow. */
-  | { kind: 'moveEdge'; roomId: string; pointId: string; grabOffset: Point }
+  | {
+      kind: 'moveEdge'
+      roomId: string
+      pointId: string
+      /** Where the press was (plan millimetres), and where the start of the edge was then. */
+      pressedAt: Point
+      startedAt: Point
+      /** A press that has not travelled is a click on the room, not a pull on its wall. */
+      travelledPx: number
+    }
   /** `grabOffset` goes from the grabbed plan point to the anchor of what is moved (see `movableOf`). */
   | { kind: 'move'; target: Selection; grabOffset: Point }
   /** `grabAlong` is how far from the opening's near side it was grabbed, along its wall. */
@@ -364,6 +373,7 @@ export default function EditorCanvas() {
       currentViewport,
       start,
       snap(point, false, start ? [start] : []),
+      point,
     )
   }
 
@@ -458,8 +468,9 @@ export default function EditorCanvas() {
           kind: 'moveEdge',
           roomId: picked.id,
           pointId: grabbedEdge.pointId,
-          // From the grabbed point to the inner face of the wall, so the wall does not jump.
-          grabOffset: vec.sub(grabbedEdge.start, planPoint),
+          pressedAt: planPoint,
+          startedAt: grabbedEdge.start,
+          travelledPx: 0,
         }
       } else if (opening && grabbed) {
         state.select(picked)
@@ -601,15 +612,19 @@ export default function EditorCanvas() {
           gestureRef.current = { kind: 'cancelled' }
           break
         }
-        // The face of the wall follows the pointer, on the grid; only the move across it counts.
-        const wanted = vec.add(planPoint, gesture.grabOffset)
-        const target = event.altKey
-          ? wanted
-          : snapToGrid(wanted, pickGridSteps(state.viewport.scale).minor)
+        gesture.travelledPx += vec.distance(previous, current)
+        if (gesture.travelledPx < CLICK_TOLERANCE_PX) break
+        // The wall moves by as much as the pointer has, in whole grid steps: a wall that is
+        // not on the grid (the face of a partition) is not pulled onto it by a touch.
+        const pulled = vec.sub(planPoint, gesture.pressedAt)
+        const step = event.altKey
+          ? pulled
+          : snapToGrid(pulled, pickGridSteps(state.viewport.scale).minor)
         state.moveRoomEdge(
           gesture.roomId,
           gesture.pointId,
-          vec.sub(target, corner),
+          // Only the part across the wall counts; the corner itself slides along its neighbours.
+          vec.sub(vec.add(gesture.startedAt, step), corner),
         )
         break
       }

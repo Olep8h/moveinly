@@ -39,23 +39,28 @@ function outwardNormal(points: ReadonlyArray<Point>, direction: Point): Point {
 }
 
 /**
- * Moves one edge of a contour across itself by the part of `delta` that is square to it.
- * Its ends slide along the neighbouring edges, so every angle of the contour is kept. Where a
+ * Moves one edge of a contour across itself by the part of `delta` that is square to it; with
+ * `count` above 1, that many edges in a row that lie on one line, as the one wall they are.
+ * The ends slide along the neighbouring edges, so every angle of the contour is kept. Where a
  * neighbouring edge runs the same way as the moved one (a corner in the middle of a straight
  * wall), the moved edge steps aside instead: a point made with `createPoint` is added there.
  * The moved edge keeps its start point. Coordinates are rounded to millimetres.
- * Null when the edge does not exist or has no length.
+ * Null when the edge does not exist or has no length, or when it would be pushed past the end
+ * of an edge it slides along.
  */
 export function shiftEdge<T extends Point>(
   points: ReadonlyArray<T>,
   edgeIndex: number,
   delta: Point,
   createPoint: (at: Point, like: T) => T,
+  count = 1,
 ): T[] | null {
-  const count = points.length
-  if (!Number.isInteger(edgeIndex) || edgeIndex < 0 || edgeIndex >= count)
+  const total = points.length
+  if (!Number.isInteger(edgeIndex) || edgeIndex < 0 || edgeIndex >= total)
     return null
-  const endIndex = (edgeIndex + 1) % count
+  // The edges before and after the run must be other edges.
+  if (count < 1 || count > total - 2) return null
+  const endIndex = (edgeIndex + count) % total
   const start = points[edgeIndex]
   const end = points[endIndex]
   const direction = normalize(sub(end, start))
@@ -65,8 +70,8 @@ export function shiftEdge<T extends Point>(
   const movedStart = add(start, shift)
   const movedEnd = add(end, shift)
 
-  const previous = points[(edgeIndex + count - 1) % count]
-  const next = points[(endIndex + 1) % count]
+  const previous = points[(edgeIndex + total - 1) % total]
+  const next = points[(endIndex + 1) % total]
   /** Where the moved edge meets a neighbouring edge; null when the two run the same way. */
   const meet = (from: Point, to: Point): Point | null => {
     const along = normalize(sub(to, from))
@@ -75,7 +80,16 @@ export function shiftEdge<T extends Point>(
   }
   const startAt = meet(previous, start)
   const endAt = meet(end, next)
+  // An end may slide along its neighbour, not off it: the neighbour would turn round.
+  if (startAt && dot(sub(startAt, previous), sub(start, previous)) <= 0)
+    return null
+  if (endAt && dot(sub(next, endAt), sub(next, end)) <= 0) return null
 
+  /** True for the corners strictly inside the run: they move with it as they are. */
+  const isInside = (index: number) => {
+    const step = (index - edgeIndex + total) % total
+    return step > 0 && step < count
+  }
   const result: T[] = []
   points.forEach((point, index) => {
     if (index === edgeIndex) {
@@ -85,12 +99,18 @@ export function shiftEdge<T extends Point>(
     } else if (index === endIndex) {
       if (endAt) result.push({ ...point, ...roundPoint(endAt) })
       else {
-        result.push(createPoint(roundPoint(movedEnd), start))
+        result.push(
+          createPoint(
+            roundPoint(movedEnd),
+            points[(endIndex + total - 1) % total],
+          ),
+        )
         result.push(point)
       }
+    } else if (isInside(index)) {
+      result.push({ ...point, ...roundPoint(add(point, shift)) })
     } else result.push(point)
   })
-  // With three corners the neighbour of both ends is the same point: nothing sensible to add.
   return result
 }
 
@@ -230,26 +250,52 @@ export function moveRoomEdge(
   if (shift.x === 0 && shift.y === 0) return plan
 
   let rooms = plan.rooms
-  for (const edge of linked) {
-    const current = rooms.find((entry) => entry.id === edge.roomId)
-    const edgeIndex =
-      current?.points.findIndex((point) => point.id === edge.pointId) ?? -1
-    if (!current || edgeIndex === -1) return null
-    const points = shiftEdge(
-      current.points,
-      edgeIndex,
-      shift,
-      (at, like): RoomPoint => ({ ...like, ...at, id: createId() }),
+  for (const current of plan.rooms) {
+    const mine = new Set(
+      linked
+        .filter((edge) => edge.roomId === current.id)
+        .map((edge) => edge.pointId),
     )
+    if (mine.size === 0) continue
+    // Edges in a row are one wall with corners in it: they move as one, so no step appears
+    // between them. A run starts at a linked edge whose previous edge is not linked.
+    const total = current.points.length
+    const isLinked = (at: number) =>
+      mine.has(current.points[(at + total) % total].id)
+    const runs = current.points.flatMap((point, at) => {
+      if (!isLinked(at) || isLinked(at - 1)) return []
+      let count = 1
+      while (count < total && isLinked(at + count)) count += 1
+      return [{ pointId: point.id, count }]
+    })
+    // Every edge of the room is linked: there is no end to slide.
+    if (runs.length === 0) return null
+
+    let points: RoomPoint[] = current.points
+    for (const run of runs) {
+      const edgeIndex: number = points.findIndex(
+        (point) => point.id === run.pointId,
+      )
+      const shifted: RoomPoint[] | null =
+        edgeIndex === -1
+          ? null
+          : shiftEdge(
+              points,
+              edgeIndex,
+              shift,
+              (at, like): RoomPoint => ({ ...like, ...at, id: createId() }),
+              run.count,
+            )
+      if (!shifted) return null
+      points = shifted
+    }
     if (
-      !points ||
       !isSoundContour(points) ||
       Math.sign(signedArea(points)) !== Math.sign(signedArea(current.points))
     )
       return null
-    rooms = rooms.map((entry) =>
-      entry === current ? { ...current, points } : entry,
-    )
+    const moved = { ...current, points }
+    rooms = rooms.map((entry) => (entry.id === current.id ? moved : entry))
   }
   return { ...plan, rooms }
 }

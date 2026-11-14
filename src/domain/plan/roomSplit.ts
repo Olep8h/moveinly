@@ -34,6 +34,10 @@ const ON_CONTOUR = 1.5
 /** Two points closer than this are one corner. */
 const SAME_POINT = 1.5
 const PARALLEL = 1e-3
+/** A part of a divided room smaller than this (square millimetres: a quarter of a square metre) is no room. */
+const MIN_PART_AREA = 250_000
+/** No side of a part may be shorter than this (millimetres). */
+const MIN_SIDE = 10
 
 /** What a point says about the edge that starts at it. */
 type EdgeTraits = Pick<RoomPoint, 'wallThickness' | 'boundary'>
@@ -218,9 +222,18 @@ export function splitRoomByWall(
         scale(inward, wall.thickness / 2),
         (at, like) => newPoint(at, traitsOf(like)),
       )
-      return shifted && shifted.length >= 3 && isSimplePolygon(shifted)
-        ? shifted
-        : null
+      // What is left must be a room: the right way round, and more than a sliver beside the wall.
+      const isRoom =
+        shifted !== null &&
+        shifted.length >= 3 &&
+        isSimplePolygon(shifted) &&
+        Math.sign(signedArea(shifted)) === sign &&
+        polygonArea(shifted) >= MIN_PART_AREA &&
+        shifted.every(
+          (point, index) =>
+            distance(point, shifted[(index + 1) % shifted.length]) >= MIN_SIDE,
+        )
+      return isRoom ? shifted : null
     })
     const [first, second] = built
     if (!first || !second) continue
@@ -313,6 +326,73 @@ function ringAfterEdge(
   return points.map((_, step) => points[(edgeIndex + 1 + step) % points.length])
 }
 
+function plainPoint(point: RoomPoint, traits: EdgeTraits): RoomPoint {
+  return { id: point.id, x: point.x, y: point.y, ...traits }
+}
+
+/** The same contour walked the other way. Each edge keeps what it is (a wall, a railing, its thickness). */
+function reversedRing(points: ReadonlyArray<RoomPoint>): RoomPoint[] {
+  const total = points.length
+  return points.map((_, index) => {
+    const point = points[total - 1 - index]
+    // The edge that now starts here used to end here: it started at the point before.
+    const edgeStart = points[(total - 2 - index + total) % total]
+    return plainPoint(point, traitsOf(edgeStart))
+  })
+}
+
+function sameTraits(a: RoomPoint, b: RoomPoint): boolean {
+  return JSON.stringify(traitsOf(a)) === JSON.stringify(traitsOf(b))
+}
+
+/**
+ * A contour without the corners that lie in the middle of one straight wall on a given line
+ * (same kind of wall on both sides of the corner). The wall two rooms share is then one edge
+ * in each, however many corners the user has put in it.
+ */
+function withStraightWall(
+  points: ReadonlyArray<RoomPoint>,
+  on: Point,
+  direction: Point,
+): RoomPoint[] {
+  const isOnLine = (point: Point) =>
+    Math.abs(cross(direction, sub(point, on))) < SAME_POINT
+  return points.filter((point, index) => {
+    const before = points[(index + points.length - 1) % points.length]
+    const after = points[(index + 1) % points.length]
+    const isMidWall =
+      isOnLine(before) &&
+      isOnLine(point) &&
+      isOnLine(after) &&
+      dot(sub(point, before), sub(after, point)) > 0 &&
+      sameTraits(before, point)
+    return !isMidWall
+  })
+}
+
+/** The edge of a contour that passes through a point in a given direction; -1 when none does. */
+function edgeThrough(
+  points: ReadonlyArray<Point>,
+  through: Point,
+  direction: Point,
+): number {
+  return points.findIndex((start, index) => {
+    const end = points[(index + 1) % points.length]
+    return (
+      Math.abs(cross(normalize(sub(end, start)), direction)) < PARALLEL &&
+      distance(closestPointOnSegment(through, { a: start, b: end }), through) <
+        SAME_POINT
+    )
+  })
+}
+
+/** True when three points lie on one line, in this order. */
+function areInLine(a: Point, b: Point, c: Point): boolean {
+  const into = normalize(sub(b, a))
+  const out = normalize(sub(c, b))
+  return Math.abs(cross(into, out)) < PARALLEL && dot(into, out) > 0
+}
+
 /**
  * Joins a room with the neighbour on the other side of one of its walls: the wall between them
  * goes, where the two rooms face each other. The room keeps its id and name; doors and windows
@@ -332,19 +412,45 @@ export function mergeRooms(
   )
   const other = plan.rooms.find((entry) => entry.id === facing?.roomId)
   if (!room || !facing || !other) return null
-  const edgeIndex = room.points.findIndex((point) => point.id === pointId)
-  const otherIndex = other.points.findIndex(
+  const given = room.points.findIndex((point) => point.id === pointId)
+  const otherGiven = other.points.findIndex(
     (point) => point.id === facing.pointId,
   )
+  if (given === -1 || otherGiven === -1) return null
+
+  // Where the two walls are, before anything is tidied.
+  const middleOf = (points: ReadonlyArray<RoomPoint>, index: number) =>
+    scale(add(points[index], points[(index + 1) % points.length]), 0.5)
+  const direction = normalize(
+    sub(room.points[(given + 1) % room.points.length], room.points[given]),
+  )
+  const mineThrough = middleOf(room.points, given)
+  const theirsThrough = middleOf(other.points, otherGiven)
+
+  // The shared wall as one edge in each room, and the neighbour walked against this room:
+  // its edge then runs back, from beside `end` to beside `start`.
+  const mine = withStraightWall(room.points, mineThrough, direction)
+  const isSameWay =
+    dot(
+      direction,
+      sub(
+        other.points[(otherGiven + 1) % other.points.length],
+        other.points[otherGiven],
+      ),
+    ) > 0
+  const theirs = withStraightWall(
+    isSameWay ? reversedRing(other.points) : other.points,
+    theirsThrough,
+    direction,
+  )
+  const edgeIndex = edgeThrough(mine, mineThrough, direction)
+  const otherIndex = edgeThrough(theirs, theirsThrough, direction)
   if (edgeIndex === -1 || otherIndex === -1) return null
 
-  // This room's edge runs from `start` to `end`; the neighbour's runs back, from beside `end`
-  // to beside `start`.
-  const start = room.points[edgeIndex]
-  const end = room.points[(edgeIndex + 1) % room.points.length]
-  const otherStart = other.points[otherIndex]
-  const otherEnd = other.points[(otherIndex + 1) % other.points.length]
-  const direction = normalize(sub(end, start))
+  const start = mine[edgeIndex]
+  const end = mine[(edgeIndex + 1) % mine.length]
+  const otherStart = theirs[otherIndex]
+  const otherEnd = theirs[(otherIndex + 1) % theirs.length]
   const along = (point: Point) => dot(sub(point, start), direction)
   const length = distance(start, end)
   // The stretch where the two rooms face each other, measured along this room's edge.
@@ -362,29 +468,46 @@ export function mergeRooms(
       ),
     )
 
+  const mineRing = ringAfterEdge(mine, edgeIndex)
+  const theirRing = ringAfterEdge(theirs, otherIndex)
+  const beforeStart = mineRing[mineRing.length - 2]
+  const beforeOtherStart = theirRing[theirRing.length - 2]
   const plain: EdgeTraits = {}
-  const bridge: RoomPoint[] = [
-    // Along this room's wall up to the opening, across the wall, along the neighbour's wall.
-    newPoint(onEdge(from), plain),
-    newPoint(opposite(from), traitsOf(otherStart)),
-  ]
-  const back: RoomPoint[] = [
-    newPoint(opposite(to), plain),
-    newPoint(onEdge(to), traitsOf(start)),
-  ]
+  // Where a wall of this room runs straight on into a wall of the neighbour (the usual case:
+  // one room divided in two), the two simply become one wall. Otherwise the gap is bridged
+  // square across the wall that goes.
+  const isStraightOn = areInLine(beforeStart, start, otherEnd)
+  const isStraightBack = areInLine(beforeOtherStart, otherStart, end)
+  const startCorner = isStraightOn
+    ? plainPoint(start, traitsOf(beforeStart))
+    : start
+  const otherStartCorner = isStraightBack
+    ? plainPoint(otherStart, traitsOf(beforeOtherStart))
+    : otherStart
+  const bridge = isStraightOn
+    ? []
+    : [
+        newPoint(onEdge(from), plain),
+        newPoint(opposite(from), traitsOf(otherStart)),
+      ]
+  const back = isStraightBack
+    ? []
+    : [newPoint(opposite(to), plain), newPoint(onEdge(to), traitsOf(start))]
   const ring = [
-    ...ringAfterEdge(room.points, edgeIndex),
+    ...mineRing.slice(0, -1),
+    startCorner,
     ...bridge,
-    ...ringAfterEdge(other.points, otherIndex),
+    ...theirRing.slice(0, -1),
+    otherStartCorner,
     ...back,
   ]
   // Only the corners made or touched by the join are tidied; the user's own corners stay.
   const touched = new Set<RoomPoint>([
     ...bridge,
     ...back,
-    start,
+    startCorner,
     end,
-    otherStart,
+    otherStartCorner,
     otherEnd,
   ])
   let points = withoutDoubles(ring)
@@ -395,10 +518,9 @@ export function mergeRooms(
       if (!touched.has(point)) continue
       const before = points[(index + points.length - 1) % points.length]
       const after = points[(index + 1) % points.length]
-      const into = normalize(sub(point, before))
-      const out = normalize(sub(after, point))
-      // A corner in the middle of a straight wall is no corner.
-      if (Math.abs(cross(into, out)) < PARALLEL && dot(into, out) > 0) {
+      // A corner in the middle of a straight wall is no corner, as long as it is one wall:
+      // a railing that runs on into a wall keeps its end.
+      if (areInLine(before, point, after) && sameTraits(before, point)) {
         points = points.filter((entry) => entry !== point)
         changed = true
         break
@@ -426,12 +548,18 @@ export function mergeRooms(
       continue
     }
     const moved = rehosted(plan, opening, after, hosts, 2)
-    const isInSharedWall =
-      (host.roomId === room.id && host.pointId === pointId) ||
-      (host.roomId === other.id && host.pointId === facing.pointId)
-    if (moved) openings.push(moved)
+    if (moved) {
+      openings.push(moved)
+      continue
+    }
     // An opening in the wall that goes, goes with it; any other must have found its place.
-    else if (!isInSharedWall) return null
+    const line = openingHostLine(plan, host)
+    const isInSharedWall =
+      line !== null &&
+      Math.abs(cross(line.direction, direction)) < PARALLEL &&
+      (Math.abs(cross(direction, sub(line.start, mineThrough))) < SAME_POINT ||
+        Math.abs(cross(direction, sub(line.start, theirsThrough))) < SAME_POINT)
+    if (!isInSharedWall) return null
   }
   return { plan: { ...after, openings }, roomId: merged.id }
 }
