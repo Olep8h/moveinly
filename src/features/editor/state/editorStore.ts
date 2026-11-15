@@ -48,6 +48,7 @@ export type {
   EditorState,
   ItemTemplate,
   Notice,
+  ProductEditorTarget,
   ProductInput,
   Selection,
   Tool,

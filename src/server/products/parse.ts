@@ -19,6 +19,8 @@ export interface ProductDraft {
 
 const MAX_NAME_LENGTH = 200
 const MAX_STORE_LENGTH = 100
+/** How much of a page is searched for the tags of its head. */
+const HEAD_LENGTH = 300_000
 
 type Json = Record<string, unknown>
 const isObject = (value: unknown): value is Json =>
@@ -120,12 +122,24 @@ function jsonLdObjects(html: string): Json[] {
       if ('@graph' in entry) visit(entry['@graph'], depth + 1)
     }
   }
-  const blocks = html.matchAll(
-    /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi,
-  )
-  for (const [, text] of blocks) {
+  // Found by plain search, not by a pattern over the whole page: a shop's page can be over a
+  // megabyte, with this block at its very end, and the server has little time for each request.
+  // Searched as written (markup is in lower case everywhere that matters): no copy of the page is made.
+  let from = 0
+  for (let block = 0; block < 20; block++) {
+    const marker = html.indexOf('application/ld+json', from)
+    if (marker === -1) break
+    // The marker must sit inside a script tag, not in some text about markup.
+    if (html.lastIndexOf('<script', marker) < html.lastIndexOf('>', marker)) {
+      from = marker + 1
+      continue
+    }
+    const start = html.indexOf('>', marker)
+    const end = start === -1 ? -1 : html.indexOf('</script', start)
+    if (end === -1) break
+    from = end
     try {
-      visit(JSON.parse(text), 0)
+      visit(JSON.parse(html.slice(start + 1, end)), 0)
     } catch {
       // A block that is not JSON is as good as absent.
     }
@@ -139,9 +153,9 @@ const isProduct = (entry: Json) =>
   )
 
 /** `<meta property|name="..." content="...">`, by key, first one wins. */
-function metaTags(html: string): Map<string, string> {
+function metaTags(head: string): Map<string, string> {
   const tags = new Map<string, string>()
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const [tag] of head.matchAll(/<meta\b[^>]*>/gi)) {
     const attribute = (name: string): string | undefined => {
       const match = new RegExp(
         `\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
@@ -171,6 +185,25 @@ function priceOf(
 }
 
 /**
+ * The price from an offer's `priceSpecification`: the one to pay now. A crossed-out or list
+ * price beside it is what the product used to cost.
+ */
+function specifiedPrice(
+  specification: unknown,
+): { price: number; currency: string } | undefined {
+  const prices = list(specification)
+    .filter(isObject)
+    .filter(
+      (entry) =>
+        typeof entry.priceType !== 'string' ||
+        !/(Strikethrough|List|MSRP|Regular)Price$/i.test(entry.priceType),
+    )
+    .map((entry) => priceOf(entry.price, entry.priceCurrency))
+    .filter((price) => price !== undefined)
+  return prices.sort((a, b) => a.price - b.price).at(0)
+}
+
+/**
  * What the page at `pageUrl` says about its product; null when it says nothing usable (not
  * even a title). Every value is checked: the page is somebody else's text.
  */
@@ -179,13 +212,15 @@ export function parseProductPage(
   pageUrl: string,
 ): ProductDraft | null {
   const product = jsonLdObjects(html).find(isProduct)
-  const meta = metaTags(html)
+  // Tags for link previews and the title are in the head of the page: its start.
+  const head = html.slice(0, HEAD_LENGTH)
+  const meta = metaTags(head)
 
   const name =
     plainText(product?.name, MAX_NAME_LENGTH) ??
     plainText(meta.get('og:title'), MAX_NAME_LENGTH) ??
     plainText(
-      /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1],
+      /<title[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1],
       MAX_NAME_LENGTH,
     )
   if (name === undefined) return null
@@ -193,6 +228,7 @@ export function parseProductPage(
   const offer = list(product?.offers).find(isObject)
   const price =
     priceOf(offer?.price ?? offer?.lowPrice, offer?.priceCurrency) ??
+    specifiedPrice(offer?.priceSpecification) ??
     priceOf(
       meta.get('product:price:amount') ?? meta.get('og:price:amount'),
       meta.get('product:price:currency') ?? meta.get('og:price:currency'),

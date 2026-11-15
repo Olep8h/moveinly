@@ -164,4 +164,39 @@ describe('parseProductPage', () => {
       'https://img.shop.example/a.jpg',
     )
   })
+
+  it('reads the price to pay from a price specification, not the crossed-out one', () => {
+    const html = page(
+      ld({
+        '@type': 'Product',
+        name: 'Sofa',
+        offers: {
+          '@type': 'Offer',
+          priceSpecification: [
+            {
+              '@type': 'UnitPriceSpecification',
+              price: '12990',
+              priceCurrency: 'CZK',
+              priceType: 'https://schema.org/StrikethroughPrice',
+            },
+            {
+              '@type': 'UnitPriceSpecification',
+              price: '9990',
+              priceCurrency: 'CZK',
+            },
+          ],
+        },
+      }),
+    )
+    expect(parseProductPage(html, URL_)).toMatchObject({
+      price: 999000,
+      currency: 'CZK',
+    })
+  })
+
+  it('finds the product at the end of a very long page, and is not fooled by text about markup', () => {
+    const filler = `<p>${'x'.repeat(1_200_000)}</p><p>we use application/ld+json here</p>`
+    const html = `<html><head><title>Shop</title></head><body>${filler}${ld({ '@type': 'Product', name: 'Late sofa' })}</body></html>`
+    expect(parseProductPage(html, URL_)?.name).toBe('Late sofa')
+  })
 })

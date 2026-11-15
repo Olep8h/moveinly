@@ -1,0 +1,109 @@
+import { Pencil, Trash2 } from 'lucide-react'
+import { Button } from '#/components/ui/button'
+import { useEditor } from '#/features/editor/state/EditorStoreProvider'
+import { m } from '#/paraglide/messages'
+import { getLocale } from '#/paraglide/runtime'
+import { formatPrice } from '../price'
+import type { ShoppingLine } from '#/domain'
+
+/** One product of the shopping list: tick it off, open it in the shop, change or remove it. */
+export function ShoppingRow({ line }: { line: ShoppingLine }) {
+  const { product, quantity, total, itemIds } = line
+  const setProductBought = useEditor((state) => state.setProductBought)
+  const openProductEditor = useEditor((state) => state.openProductEditor)
+  const deleteProduct = useEditor((state) => state.deleteProduct)
+  const locale = getLocale()
+  const price =
+    product.price !== undefined && product.currency !== undefined
+      ? formatPrice(product.price, product.currency, locale)
+      : null
+  return (
+    <li
+      data-testid="shopping-row"
+      className="flex items-center gap-3 border-b py-2.5 last:border-b-0"
+    >
+      <input
+        type="checkbox"
+        className="accent-primary size-4 shrink-0"
+        aria-label={m.shopping_bought({ name: product.name })}
+        checked={product.bought === true}
+        onChange={(event) =>
+          setProductBought(product.id, event.currentTarget.checked)
+        }
+      />
+      {product.imageUrl ? (
+        <img
+          src={product.imageUrl}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="bg-muted size-12 shrink-0 rounded-md border object-contain"
+        />
+      ) : (
+        <span className="bg-muted size-12 shrink-0 rounded-md border" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {product.url ? (
+          <a
+            href={product.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={m.product_open_in_shop()}
+            className={`focus-visible:ring-ring truncate rounded-sm text-sm font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 ${product.bought ? 'text-muted-foreground line-through' : ''}`}
+          >
+            {product.name}
+          </a>
+        ) : (
+          <span
+            className={`truncate text-sm font-medium ${product.bought ? 'text-muted-foreground line-through' : ''}`}
+          >
+            {product.name}
+          </span>
+        )}
+        <span className="text-muted-foreground truncate text-xs">
+          {[
+            product.store,
+            itemIds.length > 0
+              ? m.shopping_on_plan({ count: itemIds.length })
+              : m.shopping_not_on_plan(),
+            product.note,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </div>
+      <div className="flex shrink-0 flex-col items-end text-sm tabular-nums">
+        <span className="font-medium">
+          {total !== null && product.currency !== undefined
+            ? formatPrice(total, product.currency, locale)
+            : m.product_no_price()}
+        </span>
+        {quantity > 1 && price && (
+          <span className="text-muted-foreground text-xs">
+            {m.shopping_quantity({ count: quantity })} {price}
+          </span>
+        )}
+      </div>
+      <div className="flex shrink-0">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={m.shopping_edit({ name: product.name })}
+          title={m.shopping_edit({ name: product.name })}
+          onClick={() => openProductEditor({ productId: product.id })}
+        >
+          <Pencil />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={m.shopping_delete({ name: product.name })}
+          title={m.shopping_delete({ name: product.name })}
+          onClick={() => deleteProduct(product.id)}
+        >
+          <Trash2 />
+        </Button>
+      </div>
+    </li>
+  )
+}

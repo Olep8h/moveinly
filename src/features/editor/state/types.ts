@@ -416,8 +416,22 @@ export type ProductInput = { name: string } & {
   [Key in Exclude<keyof Product, 'id' | 'name'>]?: Product[Key] | undefined
 }
 
+/** What the product form is open for: a new product (for an item, or on its own) or an existing one. */
+export interface ProductEditorTarget {
+  /** The item the new product is for. */
+  itemId?: string
+  /** The product being changed. */
+  productId?: string
+}
+
 /** Real products: what the things on the plan are going to be, and what they cost. */
 export interface ProductsSlice {
+  /** Present while the product form is open. */
+  productEditor: ProductEditorTarget | null
+  openProductEditor: (target: ProductEditorTarget) => void
+  closeProductEditor: () => void
+  isShoppingListOpen: boolean
+  setShoppingListOpen: (isOpen: boolean) => void
   /**
    * Adds a product, linked to an item when one is given. Returns its id, or null when it is
    * not something the plan can hold (no name, not a web address, a price without a currency).

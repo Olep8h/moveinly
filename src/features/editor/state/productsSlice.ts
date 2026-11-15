@@ -51,6 +51,12 @@ export function createProductsSlice(
     }))
 
   return {
+    productEditor: null,
+    openProductEditor: (target) => set({ productEditor: target }),
+    closeProductEditor: () => set({ productEditor: null }),
+    isShoppingListOpen: false,
+    setShoppingListOpen: (isOpen) => set({ isShoppingListOpen: isOpen }),
+
     addProduct: (input: ProductInput, itemId) => {
       const { plan } = get()
       if (plan.products.length >= MAX_PRODUCTS) return null

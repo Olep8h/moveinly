@@ -5,8 +5,11 @@
 import { parseProductPage } from './parse'
 import type { ProductDraft } from './parse'
 
-/** Product markup sits in the head of a page; this much is read at most. */
-export const MAX_PAGE_BYTES = 600_000
+/**
+ * This much of a page is read at most. Large shops put the description of the product at the
+ * very end of a page of more than a megabyte, so the limit cannot be small.
+ */
+export const MAX_PAGE_BYTES = 2_000_000
 const MAX_URL_LENGTH = 2000
 const MAX_REDIRECTS = 3
 const TIMEOUT_MS = 7000
