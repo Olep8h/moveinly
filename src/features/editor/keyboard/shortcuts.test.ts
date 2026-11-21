@@ -1,0 +1,159 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createEditorStore } from '../state/editorStore'
+import { runShortcut } from './shortcuts'
+
+// No page in unit tests: an element is anything made from this class.
+class FakeElement {
+  tagName: string
+  isContentEditable = false
+  private insideOf: string | null
+  constructor(tagName = 'DIV', insideOf: string | null = null) {
+    this.tagName = tagName
+    this.insideOf = insideOf
+  }
+  closest(selector: string) {
+    return this.insideOf !== null && selector.includes(this.insideOf)
+      ? this
+      : null
+  }
+}
+beforeAll(() => vi.stubGlobal('HTMLElement', FakeElement))
+afterAll(() => vi.unstubAllGlobals())
+
+const SOFA = {
+  kind: 'sofa',
+  name: 'Sofa',
+  width: 2200,
+  depth: 950,
+  height: 850,
+  color: '#fbc1b8',
+}
+
+function setup() {
+  const store = createEditorStore()
+  store.getState().setCanvasSize({ width: 800, height: 600 })
+  const press = (
+    key: string,
+    options: {
+      shift?: boolean
+      ctrl?: boolean
+      alt?: boolean
+      on?: FakeElement
+    } = {},
+  ) =>
+    runShortcut(
+      {
+        key,
+        shiftKey: options.shift ?? false,
+        ctrlKey: options.ctrl ?? false,
+        metaKey: false,
+        altKey: options.alt ?? false,
+        target: (options.on ?? null) as unknown as EventTarget | null,
+      },
+      store.getState(),
+    )
+  return { store, press, get: () => store.getState() }
+}
+
+describe('editor shortcuts', () => {
+  it('picks a tool by its letter, in either case', () => {
+    const { press, get } = setup()
+    for (const [key, tool] of [
+      ['r', 'rect'],
+      ['P', 'polygon'],
+      ['w', 'wall'],
+      ['c', 'column'],
+      ['D', 'door'],
+      ['o', 'window'],
+      ['v', 'select'],
+    ] as const) {
+      expect(press(key)).toBe(true)
+      expect(get().tool).toBe(tool)
+    }
+  })
+
+  it('leaves alone a key that is not a shortcut, and keys with Alt', () => {
+    const { press, get } = setup()
+    expect(press('x')).toBe(false)
+    expect(press('Enter')).toBe(false)
+    expect(press('r', { alt: true })).toBe(false)
+    expect(get().tool).toBe('select')
+  })
+
+  it('stays out of text fields, menus and dialogs', () => {
+    const { press, get } = setup()
+    expect(press('r', { on: new FakeElement('INPUT') })).toBe(false)
+    expect(press('r', { on: new FakeElement('DIV', 'dialog') })).toBe(false)
+    expect(press('z', { ctrl: true, on: new FakeElement('TEXTAREA') })).toBe(
+      false,
+    )
+    expect(get().tool).toBe('select')
+    // Ctrl+D in the context menu does nothing, but the browser's bookmark dialog must not open.
+    expect(press('d', { ctrl: true, on: new FakeElement('DIV', 'menu') })).toBe(
+      true,
+    )
+  })
+
+  it('turns, copies and deletes the selected item', () => {
+    const { press, get } = setup()
+    const id = get().addItem(SOFA)
+    const item = () => get().plan.items.find((entry) => entry.id === id)
+    expect(press('e')).toBe(true)
+    expect(item()?.rotation).toBe(15)
+    expect(press('Q', { shift: true })).toBe(true)
+    expect(item()?.rotation).toBe(285)
+    expect(press('d', { ctrl: true })).toBe(true)
+    expect(get().plan.items).toHaveLength(2)
+    expect(press('Delete')).toBe(true)
+    expect(get().plan.items).toHaveLength(1)
+    // Nothing selected: Delete is not ours, Q and E turn nothing.
+    get().select(null)
+    expect(press('Delete')).toBe(false)
+    expect(press('e')).toBe(false)
+  })
+
+  it('undoes and redoes', () => {
+    const { press, get } = setup()
+    get().addItem(SOFA)
+    expect(press('z', { ctrl: true })).toBe(true)
+    expect(get().plan.items).toHaveLength(0)
+    expect(press('Z', { ctrl: true, shift: true })).toBe(true)
+    expect(get().plan.items).toHaveLength(1)
+    press('z', { ctrl: true })
+    expect(press('y', { ctrl: true })).toBe(true)
+    expect(get().plan.items).toHaveLength(1)
+  })
+
+  it('opens the product of the selected item, and the shopping list', () => {
+    const { press, get } = setup()
+    expect(press('b')).toBe(false)
+    const id = get().addItem(SOFA)
+    expect(press('b')).toBe(true)
+    expect(get().productEditor).toEqual({ itemId: id })
+    get().closeProductEditor()
+    const productId = get().addProduct({ name: 'KIVIK' }, id)
+    press('B')
+    expect(get().productEditor).toEqual({ productId })
+    expect(press('B', { shift: true })).toBe(true)
+    expect(get().isShoppingListOpen).toBe(true)
+  })
+
+  it('steps back with Escape: the tool first, then the selection', () => {
+    const { press, get } = setup()
+    get().addItem(SOFA)
+    press('r')
+    expect(press('Escape')).toBe(true)
+    expect(get().tool).toBe('select')
+    get().select({ kind: 'item', id: get().plan.items[0].id })
+    press('Escape')
+    expect(get().selection).toBeNull()
+  })
+
+  it('holds the pan key with Space, except on a button', () => {
+    const { press, get } = setup()
+    expect(press(' ', { on: new FakeElement('BUTTON') })).toBe(false)
+    expect(get().isPanKeyHeld).toBe(false)
+    expect(press(' ')).toBe(true)
+    expect(get().isPanKeyHeld).toBe(true)
+  })
+})
