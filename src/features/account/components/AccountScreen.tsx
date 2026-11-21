@@ -1,0 +1,36 @@
+import { Link } from '@tanstack/react-router'
+import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { m } from '#/paraglide/messages'
+import { useAccountSession } from '../useAccountSession'
+import { SignInForm } from './SignInForm'
+import { SignedIn } from './SignedIn'
+
+/** Signing in, creating an account and signing out. An account is optional: it keeps projects on every device. */
+export function AccountScreen() {
+  const session = useAccountSession()
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
+      <header className="flex items-center justify-between py-5">
+        <Link
+          to="/"
+          className="focus-visible:ring-ring rounded-sm text-lg font-semibold tracking-tight outline-none focus-visible:ring-2"
+        >
+          {m.app_name()}
+        </Link>
+        <LocaleSwitcher />
+      </header>
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 pt-10 pb-16">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {m.account_title()}
+        </h1>
+        {session.isPending ? (
+          <p className="text-muted-foreground text-sm">{m.account_loading()}</p>
+        ) : session.user ? (
+          <SignedIn user={session.user} onSignOut={session.signOut} />
+        ) : (
+          <SignInForm onDone={session.refresh} />
+        )}
+      </main>
+    </div>
+  )
+}

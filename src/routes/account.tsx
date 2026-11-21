@@ -1,5 +1,5 @@
 import { ClientOnly, createFileRoute } from '@tanstack/react-router'
-import { AccountScreen } from '#/features/account/AccountScreen'
+import { AccountScreen } from '#/features/account/components/AccountScreen'
 import { PageLoading } from '#/features/projects/components/PageLoading'
 import { m } from '#/paraglide/messages'
 

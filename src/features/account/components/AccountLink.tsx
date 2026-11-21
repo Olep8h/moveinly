@@ -1,16 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
 import { CircleUserRound } from 'lucide-react'
 import { m } from '#/paraglide/messages'
-import { SESSION_QUERY_KEY, fetchSession } from './session'
+import { useSignedInUser } from '../useSignedInUser'
 
 /** The way to the account page: the e-mail of whoever is signed in, or an offer to sign in. */
 export function AccountLink() {
-  const session = useQuery({
-    queryKey: SESSION_QUERY_KEY,
-    queryFn: fetchSession,
-    staleTime: 60_000,
-  })
+  const user = useSignedInUser()
   return (
     <Link
       to="/account"
@@ -18,7 +13,7 @@ export function AccountLink() {
     >
       <CircleUserRound className="size-4 shrink-0" aria-hidden="true" />
       <span className="truncate">
-        {session.data ? session.data.email : m.account_link_signed_out()}
+        {user ? user.email : m.account_link_signed_out()}
       </span>
     </Link>
   )
