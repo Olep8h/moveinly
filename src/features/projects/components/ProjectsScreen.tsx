@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { formatArea, planAreas, planBounds } from '#/domain'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
-import { AccountLink } from '#/features/account/AccountLink'
+import { AccountLink } from '#/features/account/components/AccountLink'
 import {
   AlertDialog,
   AlertDialogAction,
