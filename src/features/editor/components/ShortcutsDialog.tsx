@@ -40,6 +40,8 @@ const GROUPS: ReadonlyArray<{
       { keys: ['Q', 'E'], label: m.shortcuts_rotate },
       { keys: ['Ctrl+D'], label: m.shortcuts_duplicate },
       { keys: ['H', 'F'], label: m.shortcuts_door },
+      { keys: ['B'], label: m.shortcuts_product },
+      { keys: ['Shift+B'], label: m.shortcuts_shopping },
       { keys: ['N', 'Shift+N'], label: m.shortcuts_next },
       { keys: ['Shift+F10'], label: m.shortcuts_menu },
       { keys: ['Alt'], label: m.shortcuts_click_through },

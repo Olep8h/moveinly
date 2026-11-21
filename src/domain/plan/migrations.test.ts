@@ -1,3 +1,4 @@
+import { CURRENT_SCHEMA_VERSION } from './schema'
 import { describe, expect, it } from 'vitest'
 import { createEmptyPlan, createItem, createRectRoom } from './factory'
 import { PlanParseError, migrateToVersion, parsePlan } from './migrations'
@@ -77,7 +78,7 @@ describe('parsePlan', () => {
     }
 
     const plan = parsePlan(v1)
-    expect(plan.schemaVersion).toBe(4)
+    expect(plan.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(plan.openings).toEqual([
       {
         id: 'door',
@@ -114,7 +115,7 @@ describe('parsePlan', () => {
     const v2 = { ...empty, schemaVersion: 2, rooms: [room], items: [item] }
 
     const plan = parsePlan(v2)
-    expect(plan.schemaVersion).toBe(4)
+    expect(plan.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(plan.rooms[0]).toEqual({ ...room, kind: 'room' })
     expect(plan.items[0]).toEqual({ ...item, shape: { kind: 'rect' } })
     expect(plan.structures).toEqual([])

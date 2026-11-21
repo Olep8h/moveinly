@@ -18,6 +18,9 @@ import { ItemsPanel } from './components/ItemsPanel'
 import { Hint } from './components/Hint'
 import { RoomsPanel } from './components/RoomsPanel'
 import { SelectionPanel } from './components/SelectionPanel'
+import { ProductDialog } from '#/features/products/components/ProductDialog'
+import { ShoppingListDialog } from '#/features/products/components/ShoppingListDialog'
+import { ShoppingPanel } from '#/features/products/components/ShoppingPanel'
 import { Toolbar } from './components/Toolbar'
 import { UnderlayPanel } from './components/UnderlayPanel'
 import { VertexOverlay } from './components/VertexOverlay'
@@ -121,12 +124,15 @@ export function EditorScreen(props: {
               className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-64 flex-col gap-2 overflow-y-auto"
             >
               <SelectionPanel />
+              <ShoppingPanel />
               <RoomsPanel />
               <ItemsPanel />
               <UnderlayPanel />
             </aside>
             <ViewControls />
             <Hint />
+            <ShoppingListDialog />
+            <ProductDialog />
           </Workspace>
         )}
       </div>
@@ -376,6 +382,23 @@ function Workspace({ children }: { children: ReactNode }) {
           // door or window without the pointer.
           state.selectNext(event.shiftKey ? -1 : 1)
           break
+        case 'b':
+        case 'B': {
+          // B opens the product of the selected item (or the form for a new one); Shift+B the shopping list.
+          if (event.shiftKey) {
+            state.setShoppingListOpen(true)
+            break
+          }
+          const { selection } = state
+          if (selection?.kind !== 'item') return
+          const productId = state.plan.items.find(
+            (item) => item.id === selection.id,
+          )?.productId
+          state.openProductEditor(
+            productId === undefined ? { itemId: selection.id } : { productId },
+          )
+          break
+        }
         case 'h':
         case 'H':
         case 'f':

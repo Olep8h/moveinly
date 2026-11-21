@@ -23,6 +23,7 @@ import {
 } from '#/domain'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
+import { ItemProduct } from '#/features/products/components/ItemProduct'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { focusEditorCanvas } from '../canvas/focus'
@@ -481,7 +482,8 @@ function ItemProperties({ item }: { item: Item }) {
         />
         {m.editor_item_ignore_overlap()}
       </label>
-      <div className="-mx-2 flex flex-col">
+      <ItemProduct item={item} />
+      <div className="-mx-2 flex flex-col border-t pt-1">
         <Button
           variant="ghost"
           size="sm"
