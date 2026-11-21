@@ -8,7 +8,7 @@ import { snapInPlan } from '../canvas/snapping'
 import { wallEndAt } from '../canvas/wallEnds'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { MIN_WALL_LENGTH_MM } from '../state/editorStore'
-import { LengthInput } from './DimensionOverlay'
+import { LengthInput } from './LengthInput'
 import { DragHandle } from './DragHandle'
 
 const ENDS = ['a', 'b'] as const

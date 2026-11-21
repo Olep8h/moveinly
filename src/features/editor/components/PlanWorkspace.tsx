@@ -1,0 +1,60 @@
+import { ClientOnly } from '@tanstack/react-router'
+import { Suspense, lazy } from 'react'
+import { ProductDialog } from '#/features/products/components/ProductDialog'
+import { ShoppingListDialog } from '#/features/products/components/ShoppingListDialog'
+import { ShoppingPanel } from '#/features/products/components/ShoppingPanel'
+import { m } from '#/paraglide/messages'
+import { CalibrationPrompt } from './CalibrationPrompt'
+import { CataloguePanel } from './CataloguePanel'
+import { DimensionOverlay } from './DimensionOverlay'
+import { Hint } from './Hint'
+import { ItemOverlay } from './ItemOverlay'
+import { ItemsPanel } from './ItemsPanel'
+import { OpeningOverlay } from './OpeningOverlay'
+import { RoomsPanel } from './RoomsPanel'
+import { SelectionPanel } from './SelectionPanel'
+import { Toolbar } from './Toolbar'
+import { UnderlayPanel } from './UnderlayPanel'
+import { VertexOverlay } from './VertexOverlay'
+import { ViewControls } from './ViewControls'
+import { WallOverlay } from './WallOverlay'
+import { Workspace } from './Workspace'
+
+// Konva needs a real <canvas>, so the canvas is loaded and rendered in the browser only.
+const EditorCanvas = lazy(() => import('../canvas/EditorCanvas'))
+
+/** The plan with everything laid over it: handles and fields on the plan, the tools, the panels. */
+export function PlanWorkspace() {
+  return (
+    <Workspace>
+      <h1 className="sr-only">{m.editor_title()}</h1>
+      <ClientOnly>
+        <Suspense>
+          <EditorCanvas />
+        </Suspense>
+      </ClientOnly>
+      <DimensionOverlay />
+      <VertexOverlay />
+      <WallOverlay />
+      <OpeningOverlay />
+      <ItemOverlay />
+      <Toolbar />
+      <CataloguePanel />
+      <CalibrationPrompt />
+      <aside
+        data-wheel-scroll
+        className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-64 flex-col gap-2 overflow-y-auto"
+      >
+        <SelectionPanel />
+        <ShoppingPanel />
+        <RoomsPanel />
+        <ItemsPanel />
+        <UnderlayPanel />
+      </aside>
+      <ViewControls />
+      <Hint />
+      <ShoppingListDialog />
+      <ProductDialog />
+    </Workspace>
+  )
+}
