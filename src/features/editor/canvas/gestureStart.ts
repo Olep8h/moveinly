@@ -1,0 +1,121 @@
+// How a gesture begins, and what the pointer does while nothing is pressed.
+import { locateOnHost, pxToMm, vec } from '#/domain'
+import { HOST_REACH_PX } from './gesture'
+import { isOnMovableUnderlay, movableOf, pickAt, roomEdgeAt } from './picking'
+import { polygonTargetAt, snapPoint, wallEndFor } from './placement'
+import type { Point } from '#/domain'
+import type { EditorState } from '../state/editorStore'
+import type { Gesture } from './gesture'
+
+/** A second finger turns whatever was happening into pan and pinch. */
+export function pinchGesture(state: EditorState): Gesture {
+  state.setDraftRect(null)
+  state.setDraftWall(null)
+  return { kind: 'pan', travelledPx: Infinity, deselectOnClick: false }
+}
+
+/**
+ * The gesture a press with one pointer begins. `isPan`: the middle button, or Space held.
+ * `usesSelectTool` is true when the press took hold of the plan with the Select tool.
+ */
+export function startGesture(
+  state: EditorState,
+  press: { canvasPoint: Point; isPan: boolean; altKey: boolean },
+): { gesture: Gesture; usesSelectTool: boolean } {
+  const planPoint = pxToMm(press.canvasPoint, state.viewport)
+  const other = (gesture: Gesture) => ({ gesture, usesSelectTool: false })
+  if (press.isPan)
+    return other({ kind: 'pan', travelledPx: 0, deselectOnClick: false })
+  if (state.tool === 'rect') {
+    const start = snapPoint(state, planPoint, press.altKey)
+    state.setDraftRect({ a: start, b: start })
+    return other({ kind: 'draw', start })
+  }
+  if (state.tool === 'wall') {
+    const start = wallEndFor(state, null, planPoint, press.altKey)
+    state.setDraftWall({ a: start, b: start })
+    return other({ kind: 'drawWall', start })
+  }
+  // Points, scale marks, doors and windows are placed with a click.
+  if (state.tool !== 'select') return other({ kind: 'place', travelledPx: 0 })
+
+  const taken = (gesture: Gesture) => ({ gesture, usesSelectTool: true })
+  const picked = pickAt(state, planPoint)
+  const opening =
+    picked?.kind === 'opening'
+      ? state.plan.openings.find((entry) => entry.id === picked.id)
+      : undefined
+  const grabbed = opening && locateOnHost(state.plan, opening.host, planPoint)
+  const movable = picked && movableOf(state, picked)
+  const grabbedEdge =
+    picked?.kind === 'room' ? roomEdgeAt(state, picked.id, planPoint) : null
+  if (picked && grabbedEdge) {
+    // A press on a wall of a room takes hold of that wall, not of the whole room.
+    state.select(picked)
+    return taken({
+      kind: 'moveEdge',
+      roomId: picked.id,
+      pointId: grabbedEdge.pointId,
+      pressedAt: planPoint,
+      startedAt: grabbedEdge.start,
+      travelledPx: 0,
+    })
+  }
+  if (opening && grabbed) {
+    state.select(picked)
+    return taken({
+      kind: 'moveOpening',
+      openingId: opening.id,
+      grabAlong: grabbed.along - opening.offset,
+    })
+  }
+  if (picked && movable) {
+    state.select(picked)
+    return taken({
+      kind: 'move',
+      target: picked,
+      grabOffset: vec.sub(movable.points[0], planPoint),
+    })
+  }
+  if (isOnMovableUnderlay(state, planPoint)) {
+    const { x, y } = state.plan.underlay ?? { x: 0, y: 0 }
+    return taken({
+      kind: 'moveUnderlay',
+      origin: { x, y },
+      start: planPoint,
+      travelledPx: 0,
+    })
+  }
+  return taken({ kind: 'pan', travelledPx: 0, deselectOnClick: true })
+}
+
+/**
+ * What the pointer does while nothing is pressed: drafts follow it. Returns whether it is
+ * over a wall of a room that can be dragged (with the Select tool), or null when that is not known.
+ */
+export function hoverAt(
+  state: EditorState,
+  canvasPoint: Point,
+  altKey: boolean,
+): boolean | null {
+  if (state.tool === 'door' || state.tool === 'window') {
+    state.hoverOpening(
+      pxToMm(canvasPoint, state.viewport),
+      HOST_REACH_PX / state.viewport.scale,
+    )
+  } else if (state.tool === 'polygon' && state.draftPolygon) {
+    state.setDraftPolygonCursor(
+      polygonTargetAt(state, canvasPoint, altKey).point,
+    )
+  } else if (state.calibration?.a && !state.calibration.b) {
+    state.setCalibrationCursor(pxToMm(canvasPoint, state.viewport))
+  } else if (state.tool === 'select') {
+    // Over a wall of a room the pointer shows that the wall itself can be dragged.
+    const point = pxToMm(canvasPoint, state.viewport)
+    const picked = pickAt(state, point)
+    return (
+      picked?.kind === 'room' && roomEdgeAt(state, picked.id, point) !== null
+    )
+  }
+  return null
+}
