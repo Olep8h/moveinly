@@ -181,12 +181,21 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 src/
   routes/            # TanStack Router file routes
   features/
-    editor/          # plan editor: canvas/ (Konva, client-only), components/ (HTML UI over the canvas), theme.ts,
-                     # state/ (Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types.ts, constants.ts, planEdits.ts)
-    viewer3d/        # the 3D view: PlanView3D.tsx (react-three-fiber, loaded lazily), theme.ts
+    editor/          # plan editor: EditorScreen.tsx composes; theme.ts
+                     #   canvas/     Konva, client-only: EditorCanvas.tsx and PlanStage.tsx (markup), shapes/ (one drawn thing per file),
+                     #               plain modules over the editor state (picking.ts, placement.ts, gesture*.ts, canvasKeys.ts), use*.ts hooks
+                     #   components/ HTML UI over the canvas, one component per file: selection/ (the properties panel), menu/ (context menu),
+                     #               underlay/, the overlays and panels
+                     #   hooks/      listeners of the whole workspace (shortcuts, undo grouping, drops, item handles, the plan/3D view)
+                     #   keyboard/   shortcuts.ts (which key does what; tested) and eventTargets.ts
+                     #   state/      Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types.ts, constants.ts, planEdits.ts
+    account/         # sign-in: session.ts (requests), use*.ts hooks, components/ (AccountScreen composes the forms and steps)
+    viewer3d/        # the 3D view: PlanView3D.tsx (react-three-fiber, loaded lazily) composes Model, the meshes and ViewerControls;
+                     # geometry.ts (tested), useCameraControls.ts, theme.ts
     products/        # real products: the product form, the item's product block, the shopping list (hooks + one component per file)
     projects/        # projects in the browser: repository.ts (interface), dexieRepository.ts, database.ts, dexieImageStore.ts,
-                     # autosave.ts, projectFile.ts (export/import), components/ (ProjectsScreen, ProjectEditor, EditorEntry)
+                     # autosave.ts, projectFile.ts and importProjectFile.ts (export/import), cloud/ (sync with the account),
+                     # use*.ts hooks (useProjectsScreen, useOpenProject, useProjectSaving, useProjectLock), components/ (one per file)
   domain/            # plan document schema, geometry, units, scene/ (the plan as solids): pure TS, no React, no canvas or 3D library
   lib/               # shared utils (i18n, storage helpers)
   server/            # server-side code: projects/store.ts (projects of signed-in users in Postgres; plain functions, tested on PGlite)
@@ -250,3 +259,4 @@ Update this section in the same commit that adds or changes a script.
   (for example `SignInForm`, `ConfirmEmail`, `ResetPassword`) lives in its own file next to it.
   State, effects and calls to the server go into custom hooks (`useSomething.ts`), so a component is mostly markup; pure helpers go into plain modules with tests.
   A file that grows past roughly 200-250 lines, or holds a second component, is split before the change is merged.
+  Two files of one folder never differ only by the case of their names (`ItemHandles.tsx` beside `itemHandles.ts`): on macOS they are one name.
