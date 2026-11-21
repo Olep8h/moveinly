@@ -1,0 +1,95 @@
+import { useState } from 'react'
+import {
+  useEditor,
+  useEditorStore,
+} from '#/features/editor/state/EditorStoreProvider'
+import { getLocale } from '#/paraglide/runtime'
+import { defaultCurrency } from './price'
+import {
+  emptyValues,
+  inputOf,
+  isWebAddress,
+  valuesOf,
+  withLookup,
+} from './productForm'
+import { useProductLookup } from './useProductLookup'
+import type { ProductEditorTarget } from '#/features/editor/state/editorStore'
+import type { ProductField, ProductFormValues } from './productForm'
+
+/**
+ * Everything the product form does: the values being typed, reading a shop's page, and
+ * saving to the plan. The component around it is markup only.
+ */
+export function useProductForm(
+  target: ProductEditorTarget,
+  onDone: () => void,
+) {
+  const store = useEditorStore()
+  const addProduct = useEditor((state) => state.addProduct)
+  const updateProduct = useEditor((state) => state.updateProduct)
+  const lookup = useProductLookup()
+
+  const [values, setValues] = useState<ProductFormValues>(() => {
+    const { plan } = store.getState()
+    const fallback = defaultCurrency(getLocale())
+    const product = plan.products.find((entry) => entry.id === target.productId)
+    if (product) return valuesOf(product, fallback)
+    // A new product mostly costs what the last one did: in the same money.
+    const currency = plan.products
+      .filter((entry) => entry.currency)
+      .at(-1)?.currency
+    return emptyValues(currency ?? fallback)
+  })
+  const [invalid, setInvalid] = useState<ReadonlyArray<ProductField>>([])
+  const [hasFailed, setHasFailed] = useState(false)
+
+  const setField = (field: keyof ProductFormValues, value: string) => {
+    setValues((current) => ({
+      ...current,
+      [field]: value,
+      // The picture was read from the page of the old link: with another link it is another product's.
+      ...(field === 'url' && value.trim() !== current.url.trim()
+        ? { imageUrl: '' }
+        : {}),
+    }))
+    setInvalid((current) => current.filter((entry) => entry !== field))
+    setHasFailed(false)
+    if (field === 'url') lookup.reset()
+  }
+
+  const canLookUp = isWebAddress(values.url) && lookup.state !== 'loading'
+  const lookUp = async () => {
+    if (!canLookUp) return
+    const found = await lookup.look(values.url.trim())
+    if (!found) return
+    setValues((current) => withLookup(current, found))
+    setInvalid([])
+  }
+
+  const submit = () => {
+    const result = inputOf(values)
+    if (!result.ok) {
+      setInvalid(result.invalid)
+      return
+    }
+    const isSaved =
+      target.productId !== undefined
+        ? updateProduct(target.productId, result.input)
+        : addProduct(result.input, target.itemId) !== null
+    if (isSaved) onDone()
+    else setHasFailed(true)
+  }
+
+  return {
+    values,
+    setField,
+    invalid,
+    /** The plan would not take the product (it is full, or the item is gone). */
+    hasFailed,
+    isNew: target.productId === undefined,
+    lookupState: lookup.state,
+    canLookUp,
+    lookUp,
+    submit,
+  }
+}

@@ -81,6 +81,20 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
         )
       : doc.openings,
   }),
+  // Version 5: real products, kept with the plan. `productId` on an item was reserved until
+  // now, with nothing to point at: whatever stood there goes.
+  4: (doc) => ({
+    ...doc,
+    schemaVersion: 5,
+    items: Array.isArray(doc.items)
+      ? doc.items.map((item: unknown) => {
+          if (!isPlainObject(item)) return item
+          const { productId: _reserved, ...rest } = item
+          return rest
+        })
+      : doc.items,
+    products: [],
+  }),
 }
 
 function isPlainObject(value: unknown): value is RawDocument {

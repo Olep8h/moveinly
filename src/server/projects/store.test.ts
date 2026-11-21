@@ -1,8 +1,12 @@
+import {
+  CURRENT_SCHEMA_VERSION,
+  createEmptyPlan,
+  createRectRoom,
+} from '#/domain'
 import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createEmptyPlan, createRectRoom } from '#/domain'
 import {
   MAX_PROJECTS_PER_OWNER,
   getProject,
@@ -140,7 +144,9 @@ describe('putProject', () => {
       plan: old,
       baseRevision: null,
     })
-    expect(result.ok && result.project.plan.schemaVersion).toBe(4)
+    expect(result.ok && result.project.plan.schemaVersion).toBe(
+      CURRENT_SCHEMA_VERSION,
+    )
   })
 
   it('gives an empty name the name it had, or a default', async () => {

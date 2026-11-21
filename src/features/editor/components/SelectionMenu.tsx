@@ -8,6 +8,7 @@ import {
   Merge,
   Palette,
   RotateCw,
+  ShoppingCart,
   SquareSplitHorizontal,
   Trash2,
 } from 'lucide-react'
@@ -50,6 +51,13 @@ export function SelectionMenu() {
       : undefined,
   )
   const duplicateItem = useEditor((state) => state.duplicateItem)
+  const openProductEditor = useEditor((state) => state.openProductEditor)
+  const itemProductId = useEditor((state) =>
+    state.selection?.kind === 'item'
+      ? state.plan.items.find((item) => item.id === state.selection?.id)
+          ?.productId
+      : undefined,
+  )
   const rotateItem = useEditor((state) => state.rotateItem)
   const setItemColor = useEditor((state) => state.setItemColor)
   const flipDoor = useEditor((state) => state.flipDoor)
@@ -120,6 +128,19 @@ export function SelectionMenu() {
             <RotateCw />
             {m.editor_item_rotate_90()}
             <ContextMenuShortcut>Shift+E</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() =>
+              openProductEditor(
+                itemProductId === undefined
+                  ? { itemId: id }
+                  : { productId: itemProductId },
+              )
+            }
+          >
+            <ShoppingCart />
+            {m.editor_item_product()}
+            <ContextMenuShortcut>B</ContextMenuShortcut>
           </ContextMenuItem>
           <ContextMenuSub>
             <ContextMenuSubTrigger>

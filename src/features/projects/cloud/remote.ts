@@ -17,8 +17,9 @@ import type { RemoteProjects } from './sync'
  * Goes up when pages that speak the older way must no longer write: a tab still running an old
  * version of the app is then refused, and stays "not sent" until it is reloaded.
  * 2: plans travel with the reference to their plan image (version 1 sent them without).
+ * 3: plans carry products (schema version 5); a page that does not know them would drop them.
  */
-export const SYNC_PROTOCOL = 2
+export const SYNC_PROTOCOL = 3
 
 const projectsRequest = createServerFn({ method: 'POST' })
   .validator(

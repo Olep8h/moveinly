@@ -232,6 +232,7 @@ export function differOnlyInUnderlay(
     sameEntries(a.structures, b.structures) &&
     sameEntries(a.openings, b.openings) &&
     sameEntries(a.items, b.items) &&
+    sameEntries(a.products, b.products) &&
     a.ceilingHeight === b.ceilingHeight &&
     a.wallThickness === b.wallThickness
   )
