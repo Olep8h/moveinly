@@ -1,0 +1,188 @@
+// What is under a point of the plan, and what can be done with it: the questions every press,
+// click and key on the canvas starts with. Plain functions over the editor's state.
+import {
+  findOpeningAt,
+  findWallAt,
+  footprintContainsPoint,
+  itemPolygon,
+  openingHostLine,
+  pointOnHost,
+  polygonCentroid,
+  polygonContainsPoint,
+  roomWalls,
+  underlayBounds,
+  vec,
+} from '#/domain'
+import { findRoomAt, itemsInDrawOrder } from './roomView'
+import type { Point } from '#/domain'
+import type { EditorState, Selection } from '../state/editorStore'
+
+/** A press this close to a thin shape (a free wall) still picks it. */
+const PICK_TOLERANCE_PX = 4
+
+export function midpointOf(a: Point, b: Point): Point {
+  return vec.scale(vec.add(a, b), 0.5)
+}
+
+/** True when a press at this plan point should drag the plan image. */
+export function isOnMovableUnderlay(state: EditorState, point: Point): boolean {
+  const { underlay } = state.plan
+  if (!underlay || underlay.locked || !state.underlayImage) return false
+  const bounds = underlayBounds(underlay, state.underlayImage)
+  return (
+    point.x >= bounds.x &&
+    point.x <= bounds.x + bounds.width &&
+    point.y >= bounds.y &&
+    point.y <= bounds.y + bounds.height
+  )
+}
+
+/**
+ * What a move gesture needs to know about the selected thing: its points (the first one is the anchor
+ * the gesture tracks), what to leave out of snapping, and how to move it.
+ */
+export function movableOf(state: EditorState, target: Selection) {
+  if (target.kind === 'item') {
+    const item = state.plan.items.find((entry) => entry.id === target.id)
+    return item
+      ? {
+          // The corners, so that an edge of the item lines up with a wall or the grid.
+          points: itemPolygon(item) as ReadonlyArray<Point>,
+          exclude: { excludeItemId: item.id },
+          move: (delta: Point) => state.moveItem(item.id, delta),
+        }
+      : null
+  }
+  if (target.kind === 'structure') {
+    const structure = state.plan.structures.find(
+      (entry) => entry.id === target.id,
+    )
+    return structure
+      ? {
+          points: itemPolygon(structure) as ReadonlyArray<Point>,
+          exclude: { excludeStructureId: structure.id },
+          move: (delta: Point) => state.moveStructure(structure.id, delta),
+        }
+      : null
+  }
+  if (target.kind === 'room') {
+    const room = state.plan.rooms.find((entry) => entry.id === target.id)
+    return room
+      ? {
+          points: room.points as ReadonlyArray<Point>,
+          exclude: { excludeRoomId: room.id },
+          move: (delta: Point) => state.moveRoom(room.id, delta),
+        }
+      : null
+  }
+  // Doors and windows only move along walls (see the `moveOpening` gesture).
+  if (target.kind !== 'wall') return null
+  const wall = state.plan.walls.find((entry) => entry.id === target.id)
+  return wall
+    ? {
+        points: [wall.a, wall.b] as ReadonlyArray<Point>,
+        exclude: { excludeWallId: wall.id },
+        move: (delta: Point) => state.moveWall(wall.id, delta),
+      }
+    : null
+}
+
+/**
+ * Everything under a plan point, from the top down. Furniture lies on top of everything,
+ * then columns, doors and windows, free walls, and rooms at the bottom.
+ */
+export function pickAllAt(state: EditorState, point: Point): Selection[] {
+  const { plan } = state
+  const reach = PICK_TOLERANCE_PX / state.viewport.scale
+  const under = <T extends { id: string }>(
+    entries: ReadonlyArray<T>,
+    contains: (entry: T) => boolean,
+    kind: Selection['kind'],
+  ): Selection[] =>
+    [...entries]
+      .reverse()
+      .filter(contains)
+      .map((entry) => ({ kind, id: entry.id }))
+
+  const opening = findOpeningAt(plan, point, reach)
+  const wall = findWallAt(plan.walls, point, reach)
+  const room = findRoomAt(plan, point)
+  return [
+    // Items are picked in the order they are seen: what is drawn on top is taken first.
+    ...under(
+      itemsInDrawOrder(plan.items),
+      (item) => footprintContainsPoint(item, point),
+      'item',
+    ),
+    ...under(
+      plan.structures,
+      (structure) => footprintContainsPoint(structure, point),
+      'structure',
+    ),
+    ...(opening ? [{ kind: 'opening' as const, id: opening.id }] : []),
+    ...(wall ? [{ kind: 'wall' as const, id: wall.id }] : []),
+    ...(room ? [{ kind: 'room' as const, id: room.id }] : []),
+  ]
+}
+
+/**
+ * The wall of a room under a plan point, as the point its edge starts at; null when the point
+ * is on the floor of the room. A side without a wall cannot be taken hold of.
+ */
+export function roomEdgeAt(
+  state: EditorState,
+  roomId: string,
+  point: Point,
+): { pointId: string; start: Point } | null {
+  const room = state.plan.rooms.find((entry) => entry.id === roomId)
+  if (!room) return null
+  const wall = roomWalls(room, state.plan.wallThickness).find(
+    (entry) =>
+      entry.thickness > 0 && polygonContainsPoint(entry.polygon, point),
+  )
+  return wall ? { pointId: wall.pointId, start: wall.polygon[0] } : null
+}
+
+/** What a press at a plan point picks: the thing on top. */
+export function pickAt(state: EditorState, point: Point): Selection | null {
+  return pickAllAt(state, point).at(0) ?? null
+}
+
+/**
+ * What an Alt + click picks: the thing under the one that was selected, so that something
+ * covered (a column under a wardrobe, a rug under a table) can still be reached.
+ */
+export function pickBelow(
+  state: EditorState,
+  point: Point,
+  selected: Selection | null,
+): Selection | null {
+  const all = pickAllAt(state, point)
+  const current = all.findIndex(
+    (entry) => entry.kind === selected?.kind && entry.id === selected.id,
+  )
+  return all.at((current + 1) % Math.max(1, all.length)) ?? null
+}
+
+/** A plan point on the selected thing, where its context menu opens when asked for from the keyboard. */
+export function selectionAnchor(state: EditorState): Point | null {
+  const { selection, plan } = state
+  if (!selection) return null
+  if (selection.kind === 'item')
+    return plan.items.find((entry) => entry.id === selection.id) ?? null
+  if (selection.kind === 'structure')
+    return plan.structures.find((entry) => entry.id === selection.id) ?? null
+  if (selection.kind === 'wall') {
+    const wall = plan.walls.find((entry) => entry.id === selection.id)
+    return wall ? midpointOf(wall.a, wall.b) : null
+  }
+  if (selection.kind === 'opening') {
+    const opening = plan.openings.find((entry) => entry.id === selection.id)
+    const line = opening && openingHostLine(plan, opening.host)
+    return opening && line
+      ? pointOnHost(line, opening.offset + opening.width / 2, 0)
+      : null
+  }
+  const room = plan.rooms.find((entry) => entry.id === selection.id)
+  return room ? polygonCentroid(room.points) : null
+}
