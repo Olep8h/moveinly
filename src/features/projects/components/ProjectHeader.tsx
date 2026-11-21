@@ -1,0 +1,58 @@
+import { Link } from '@tanstack/react-router'
+import { ChevronLeft, Download } from 'lucide-react'
+import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { Button } from '#/components/ui/button'
+import { m } from '#/paraglide/messages'
+import { MAX_PROJECT_NAME_LENGTH } from '../repository'
+import { SaveIndicator } from './SaveIndicator'
+import type { SaveStatus } from '../autosave'
+
+/** The top bar of an open project: the way back, its name, whether it is saved, export. */
+export function ProjectHeader(props: {
+  name: string
+  onTypeName: (text: string) => void
+  onCommitName: (text: string) => void
+  saveStatus: SaveStatus
+  onRetrySave: () => void
+  onExport: () => void
+}) {
+  return (
+    <>
+      <div className="flex min-w-0 items-center gap-1">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
+          <Link to="/projects">
+            <ChevronLeft />
+            {m.projects_back()}
+          </Link>
+        </Button>
+        <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
+        <input
+          type="text"
+          value={props.name}
+          maxLength={MAX_PROJECT_NAME_LENGTH}
+          aria-label={m.projects_name_label()}
+          data-testid="project-name"
+          className="hover:border-input focus-visible:border-input focus-visible:ring-ring h-8 w-56 min-w-0 rounded-md border border-transparent px-2 text-sm font-semibold outline-none focus-visible:ring-2"
+          onChange={(event) => props.onTypeName(event.currentTarget.value)}
+          onBlur={(event) => props.onCommitName(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') event.currentTarget.blur()
+          }}
+        />
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <SaveIndicator status={props.saveStatus} onRetry={props.onRetrySave} />
+        <Button
+          variant="ghost"
+          size="sm"
+          title={m.projects_export_note()}
+          onClick={props.onExport}
+        >
+          <Download />
+          {m.projects_export()}
+        </Button>
+        <LocaleSwitcher />
+      </div>
+    </>
+  )
+}
