@@ -16,6 +16,7 @@ const LOOKUP_TEXT: Partial<Record<LookupState, () => string>> = {
   'invalid-url': m.product_lookup_invalid,
   unreachable: m.product_lookup_unreachable,
   'nothing-found': m.product_lookup_nothing,
+  'slow-down': m.product_lookup_slow_down,
 }
 
 /** The form of one product: its link, what the shop's page says about it, and the user's own corrections. */
@@ -28,6 +29,7 @@ export function ProductForm(props: {
   const currencyId = useId()
   const noteId = useId()
   const sizeId = useId()
+  const urlErrorId = useId()
   const lookupText = LOOKUP_TEXT[form.lookupState]
   // A currency read from a shop's page may be one the list does not offer.
   const currencies = CURRENCIES.some((code) => code === values.currency)
@@ -56,6 +58,7 @@ export function ProductForm(props: {
             maxLength={2000}
             placeholder="https://"
             autoFocus={form.isNew}
+            invalidBy={invalid.includes('url') ? urlErrorId : undefined}
             value={values.url}
             onChange={(value) => setField('url', value)}
           />
@@ -69,7 +72,9 @@ export function ProductForm(props: {
           </Button>
         </div>
         {invalid.includes('url') && (
-          <p className="text-destructive text-xs">{m.product_invalid_url()}</p>
+          <p id={urlErrorId} className="text-destructive text-xs">
+            {m.product_invalid_url()}
+          </p>
         )}
         <p
           role="status"

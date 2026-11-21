@@ -3,6 +3,7 @@ import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { m } from '#/paraglide/messages'
+import { useReturnFocus } from '../useReturnFocus'
 import { useShoppingList } from '../useShoppingList'
 import { BudgetSummary } from './BudgetSummary'
 import { ShoppingRow } from './ShoppingRow'
@@ -12,14 +13,16 @@ export function ShoppingListDialog() {
   const isOpen = useEditor((state) => state.isShoppingListOpen)
   const setOpen = useEditor((state) => state.setShoppingListOpen)
   const openProductEditor = useEditor((state) => state.openProductEditor)
-  // The product form opens over the list; the list waits behind it.
-  const isFormOpen = useEditor((state) => state.productEditor !== null)
   const { lines, budget } = useShoppingList()
+  const returnFocus = useReturnFocus()
   return (
-    <Dialog open={isOpen && !isFormOpen} onOpenChange={setOpen}>
+    // The product form opens over the list, which stays where it is: when the form closes, the
+    // focus goes back to the button it was opened with.
+    <Dialog open={isOpen} onOpenChange={setOpen}>
       <DialogContent
         closeLabel={m.shopping_close()}
         aria-describedby={undefined}
+        {...returnFocus}
       >
         <DialogTitle>{m.shopping_title()}</DialogTitle>
         {lines.length === 0 ? (

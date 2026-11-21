@@ -44,7 +44,14 @@ export function useProductForm(
   const [hasFailed, setHasFailed] = useState(false)
 
   const setField = (field: keyof ProductFormValues, value: string) => {
-    setValues((current) => ({ ...current, [field]: value }))
+    setValues((current) => ({
+      ...current,
+      [field]: value,
+      // The picture was read from the page of the old link: with another link it is another product's.
+      ...(field === 'url' && value.trim() !== current.url.trim()
+        ? { imageUrl: '' }
+        : {}),
+    }))
     setInvalid((current) => current.filter((entry) => entry !== field))
     setHasFailed(false)
     if (field === 'url') lookup.reset()

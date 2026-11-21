@@ -14,6 +14,8 @@ export function TextField(props: {
   maxLength?: number
   placeholder?: string
   className?: string
+  /** The id of a text elsewhere that says why the value was refused. */
+  invalidBy?: string
   autoFocus?: boolean
 }) {
   const inputId = useId()
@@ -32,8 +34,8 @@ export function TextField(props: {
         placeholder={props.placeholder}
         // The form opens in a dialog the user asked for: the first field is where typing starts.
         autoFocus={props.autoFocus}
-        aria-invalid={hasError}
-        aria-describedby={hasError ? errorId : undefined}
+        aria-invalid={hasError || props.invalidBy !== undefined}
+        aria-describedby={hasError ? errorId : props.invalidBy}
         onChange={(event) => props.onChange(event.currentTarget.value)}
       />
       {hasError && (

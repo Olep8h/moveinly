@@ -67,8 +67,9 @@ test('keeps products with the project, and lets them be changed and removed', as
   page,
 }) => {
   await openEditorWithSofa(page)
-  // Something that is not on the plan, added from the list.
-  await page.getByTestId('shopping-open').click()
+  // Something that is not on the plan, added from the list. Opened from the keyboard.
+  await page.getByTestId('shopping-open').focus()
+  await page.keyboard.press('Enter')
   await expect(list(page).getByText('No products yet.')).toBeVisible()
   await list(page).getByTestId('shopping-add').click()
   await form(page).getByLabel('Name').fill('Light bulbs')
@@ -82,6 +83,8 @@ test('keeps products with the project, and lets them be changed and removed', as
   await page.keyboard.press('Escape')
 
   // Saved with the project: still there after a reload.
+  // The list is closed, and the keyboard is back on the button that opened it.
+  await expect(page.getByTestId('shopping-open')).toBeFocused()
   await expect(page.getByTestId('shopping-open')).toContainText('Products: 1')
   await page.waitForTimeout(1500)
   await page.reload()
@@ -101,13 +104,19 @@ test('keeps products with the project, and lets them be changed and removed', as
 
   // Changed, then removed.
   await page.getByTestId('shopping-open').click()
-  await list(page).getByRole('button', { name: 'Edit Light bulbs' }).click()
+  await list(page).getByRole('button', { name: 'Edit Light bulbs' }).focus()
+  await page.keyboard.press('Enter')
   await form(page).getByLabel('Price').fill('six')
   await form(page).getByTestId('product-submit').click()
   await expect(form(page).getByText(/Type the price as a number/)).toBeVisible()
   await form(page).getByLabel('Price').fill('6')
   await form(page).getByTestId('product-submit').click()
   await expect(list(page).getByTestId('budget')).toContainText('€6')
+  // The form is gone, the list is still there, and the keyboard is back on the button that opened the form.
+  await expect(form(page)).toBeHidden()
+  await expect(
+    list(page).getByRole('button', { name: 'Edit Light bulbs' }),
+  ).toBeFocused()
   await list(page)
     .getByRole('button', { name: 'Remove Light bulbs from the list' })
     .click()

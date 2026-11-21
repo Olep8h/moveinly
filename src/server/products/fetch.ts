@@ -23,7 +23,12 @@ export type ProductLookup =
   /** The page says nothing about a product in a way a program can read. */
   | { status: 'nothing-found' }
 
-/** The address as a URL when it is a page of a public site; null otherwise. */
+/**
+ * The address as a URL when it is a page of a public site; null otherwise.
+ * A public name can still be made to resolve to a private address. A deployed Worker cannot
+ * reach such addresses, so that leads nowhere there; on a developer's machine (`pnpm dev`)
+ * it could reach a server of that machine on port 80 or 443.
+ */
 export function publicWebAddress(input: string): URL | null {
   const text = input.trim()
   if (text === '' || text.length > MAX_URL_LENGTH) return null

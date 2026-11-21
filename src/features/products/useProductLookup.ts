@@ -12,6 +12,7 @@ export type LookupState =
   | 'invalid-url'
   | 'unreachable'
   | 'nothing-found'
+  | 'slow-down'
 
 /**
  * Reads a product from a shop's page by its link. `look` resolves to what was found, or null;

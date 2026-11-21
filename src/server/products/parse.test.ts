@@ -199,4 +199,57 @@ describe('parseProductPage', () => {
     const html = `<html><head><title>Shop</title></head><body>${filler}${ld({ '@type': 'Product', name: 'Late sofa' })}</body></html>`
     expect(parseProductPage(html, URL_)?.name).toBe('Late sofa')
   })
+
+  it('reads a plain number in the markup exactly, whatever its decimals', () => {
+    const offer = (price: unknown, priceCurrency: string) =>
+      parseProductPage(
+        page(
+          ld({
+            '@type': 'Product',
+            name: 'Sofa',
+            offers: { price, priceCurrency },
+          }),
+        ),
+        URL_,
+      )
+    expect(offer('1299.0000', 'CZK')).toMatchObject({ price: 129900 })
+    expect(offer('129.9900', 'EUR')).toMatchObject({ price: 12999 })
+    expect(offer('1.250', 'EUR')).toMatchObject({ price: 125 })
+    expect(offer(1299.5, 'JPY')).toMatchObject({ price: 1300 })
+  })
+
+  it('does not cut a name through the middle of an emoji', () => {
+    const name = `${'x'.repeat(199)}🛋️ sofa`
+    const read = parseProductPage(
+      page(ld({ '@type': 'Product', name })),
+      URL_,
+    )?.name
+    expect(read).toBe('x'.repeat(199))
+  })
+
+  it('finds tags written in capitals, and a title after other tags', () => {
+    const html =
+      '<HTML><HEAD><META PROPERTY="og:image" CONTENT="https://img.shop.example/a.jpg"><TITLE lang="en">Big sofa</TITLE></HEAD></HTML>'
+    expect(parseProductPage(html, URL_)).toMatchObject({
+      name: 'Big sofa',
+      imageUrl: 'https://img.shop.example/a.jpg',
+    })
+  })
+
+  it('spends no time on a page made to be slow to read', () => {
+    const hostile = [
+      page(ld({ '@type': 'Product', name: '<'.repeat(400_000) })),
+      `<html><head>${'<meta '.repeat(60_000)}</head></html>`,
+      `<html><head>${'<title>'.repeat(50_000)}</head></html>`,
+      `<html><head>${'<meta content="'.repeat(30_000)}</head></html>`,
+      page(
+        `<script type="application/ld+json">${'['.repeat(900_000)}</script>`,
+      ),
+    ]
+    for (const html of hostile) {
+      const started = performance.now()
+      parseProductPage(html, URL_)
+      expect(performance.now() - started).toBeLessThan(250)
+    }
+  })
 })

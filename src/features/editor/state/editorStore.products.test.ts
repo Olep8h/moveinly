@@ -152,4 +152,28 @@ describe('products', () => {
     get().setItemProduct(itemId, null)
     expect(get().applyProductSize(itemId)).toBe(false)
   })
+
+  it('undoes a change to a product on its own, one step at a time', () => {
+    const { get, item } = setup()
+    get().setItemSize(item().id, { width: 2000 })
+    const id = get().addProduct({
+      name: 'Light bulbs',
+      price: 450,
+      currency: 'EUR',
+    })
+    if (id === null) throw new Error('not added')
+    get().setProductBought(id, true)
+    get().updateProduct(id, { price: 600 })
+
+    get().undo()
+    expect(get().plan.products[0]).toMatchObject({ price: 450, bought: true })
+    get().undo()
+    expect(get().plan.products[0]).not.toHaveProperty('bought')
+    get().undo()
+    expect(get().plan.products).toEqual([])
+    // The sofa is still as wide as it was made before the product came.
+    expect(item().width).toBe(2000)
+    get().redo()
+    expect(get().plan.products).toHaveLength(1)
+  })
 })

@@ -88,6 +88,9 @@ describe('plan schema version 5: products', () => {
     refuses({ price: 100, currency: 'Kč' })
     refuses({ width: 0 })
     refuses({ surprise: true })
+    // An emoji cut in half: the server could not store it.
+    refuses({ name: 'Sofa \ud83d' })
+    refuses({ note: '\udecb' })
   })
 
   it('refuses two products with one id, and an item that points at no product', () => {
@@ -178,6 +181,34 @@ describe('prices', () => {
     expect(parsePrice('1500', 'JPY')).toBe(1500)
     expect(parsePrice('1,500', 'JPY')).toBe(1500)
     expect(parsePrice(1299.9, 'CZK')).toBe(129990)
+  })
+
+  it('reads a number written the plain way exactly, however many decimals it has', () => {
+    expect(parsePrice('1299.0000', 'CZK')).toBe(129900)
+    expect(parsePrice('129.9900', 'EUR')).toBe(12999)
+    expect(parsePrice('1299.900', 'EUR')).toBe(129990)
+    expect(parsePrice('0.5', 'EUR')).toBe(50)
+    // Three digits after a single point are thousands when a person writes them...
+    expect(parsePrice('1.299', 'EUR')).toBe(129900)
+    // ...but not in a currency that has three decimals.
+    expect(parsePrice('1.255', 'KWD')).toBe(1255)
+    expect(parsePrice('1.250', 'KWD')).toBe(1250)
+  })
+
+  it('rounds to what the currency has, instead of gluing the decimals on', () => {
+    expect(parsePrice('1299.50', 'JPY')).toBe(1300)
+    expect(parsePrice('1299,4', 'JPY')).toBe(1299)
+    expect(parsePrice('19.999', 'JPY')).toBe(19999)
+  })
+
+  it('reads the first number of a text, and the dash shops put for "no cents"', () => {
+    expect(parsePrice('1 299,- Kč', 'CZK')).toBe(129900)
+    expect(parsePrice('99.-', 'EUR')).toBe(9900)
+    expect(parsePrice('12.50.', 'EUR')).toBe(1250)
+    expect(parsePrice('4.5 EUR (incl. 21 % VAT)', 'EUR')).toBe(450)
+    expect(parsePrice('from 1 299 Kč', 'CZK')).toBe(129900)
+    expect(parsePrice('1.299.000', 'CZK')).toBe(129900000)
+    expect(parsePrice('1 299.5', 'EUR')).toBe(129950)
   })
 
   it('reads nothing where there is no price', () => {

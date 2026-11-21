@@ -452,7 +452,7 @@
   "product_field_size": "Rozměry podle obchodu, cm",
   "product_field_note": "Poznámka",
   "product_invalid_name": "Zadejte název zboží.",
-  "product_invalid_url": "Odkaz začíná na https://",
+  "product_invalid_url": "Tohle není odkaz. Měl by začínat https://",
   "product_invalid_price": "Zadejte cenu jako číslo, například 12999,90",
   "product_invalid_size": "Zadejte rozměr jako číslo v centimetrech.",
   "product_save": "Uložit",
@@ -489,5 +489,6 @@
   "shortcuts_product": "Zboží vybraného předmětu",
   "shortcuts_shopping": "Nákupní seznam",
   "editor_item_product": "Zboží…",
-  "product_lookup_partial": "Stránka uvádí název, ale ne cenu. Zkontrolujte, že odkaz vede na jedno zboží, a zbytek doplňte."
+  "product_lookup_partial": "Stránka uvádí název, ale ne cenu. Zkontrolujte, že odkaz vede na jedno zboží, a zbytek doplňte.",
+  "product_lookup_slow_down": "Příliš mnoho odkazů za krátkou dobu. Počkejte minutu a zkuste to znovu, nebo údaje vyplňte ručně."
 }

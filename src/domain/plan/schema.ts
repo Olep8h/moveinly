@@ -204,6 +204,15 @@ export const MAX_PRODUCTS = 500
 /** The largest price, in the smallest unit of its currency: a hundred million of the whole unit. */
 export const MAX_PRICE = 10_000_000_000
 
+/** Half of a character that takes two units (an emoji cut in the middle): text like that cannot be stored on the server. */
+const LONE_SURROGATE =
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
+const wholeText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine((value) => !LONE_SURROGATE.test(value), 'Half of a character')
+
 /** An address on the web: http or https, nothing else (no scripts, no data). */
 const webAddress = (protocols: ReadonlyArray<string>) =>
   z
@@ -224,11 +233,11 @@ const webAddress = (protocols: ReadonlyArray<string>) =>
 export const productSchema = z
   .strictObject({
     id,
-    name: z.string().min(1).max(200),
+    name: wholeText(200).min(1),
     /** The product's page in the shop. */
     url: webAddress(['http:', 'https:']).optional(),
     /** The shop, as shown in the shopping list (usually the site's address). */
-    store: z.string().min(1).max(100).optional(),
+    store: wholeText(100).min(1).optional(),
     /** In the smallest unit of `currency` (haléře, cents): an integer, like every dimension. */
     price: z.int().nonnegative().max(MAX_PRICE).optional(),
     /** ISO 4217 code. */
@@ -242,7 +251,7 @@ export const productSchema = z
     width: positiveLength.optional(),
     depth: positiveLength.optional(),
     height: positiveLength.optional(),
-    note: z.string().max(1000).optional(),
+    note: wholeText(1000).optional(),
     /** Ticked off in the shopping list. */
     bought: z.boolean().optional(),
   })

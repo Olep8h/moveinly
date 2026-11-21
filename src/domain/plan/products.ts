@@ -38,8 +38,13 @@ export function parsePrice(
   let value: number
   if (typeof input === 'number') value = input
   else {
-    const digits = input.replace(/[^\d.,-]/g, '')
-    if (!/\d/.test(digits) || digits.includes('-')) return null
+    // The first number in the text: "from 1 299,- Kč (incl. 21 % VAT)" is 1 299.
+    const match = /\d[\d\s.,]*/.exec(input)
+    if (!match) return null
+    // A minus before it: not a price.
+    if (/-\s*$/.test(input.slice(0, match.index))) return null
+    // Without the spaces, and without the separator shops end a whole price with ("1 299,-").
+    const digits = match[0].replace(/\s/g, '').replace(/[.,]+$/, '')
     const lastSeparator = Math.max(
       digits.lastIndexOf(','),
       digits.lastIndexOf('.'),
@@ -47,15 +52,19 @@ export function parsePrice(
     const decimals =
       lastSeparator === -1 ? 0 : digits.length - lastSeparator - 1
     const separators = digits.replace(/\d/g, '')
-    // The last separator is a decimal point when it is followed by one or two digits, or when
-    // the other kind of separator stands before it ("1.299,905" is not written by anyone).
-    // Three digits after a lone separator are thousands: "1.299", "1,299".
+    const timesUsed = separators.split(digits[lastSeparator] ?? '').length - 1
+    // The last separator is the decimal point when it stands there once and is not followed
+    // by exactly three digits. Three digits after a lone separator are thousands ("1.299",
+    // "1,299"), unless the other separator stands before them ("1.299,905") or the currency
+    // itself has three decimals (the Kuwaiti dinar). A separator used twice groups thousands.
     const isDecimal =
-      exponent > 0 &&
       lastSeparator !== -1 &&
-      (decimals === 1 ||
-        decimals === 2 ||
-        (decimals !== 3 && new Set(separators).size === 2))
+      timesUsed === 1 &&
+      (decimals !== 3 ||
+        new Set(separators).size === 2 ||
+        exponent === 3 ||
+        // "1299.900": a group of thousands never follows four digits.
+        lastSeparator > 3)
     const whole = (isDecimal ? digits.slice(0, lastSeparator) : digits).replace(
       /[.,]/g,
       '',

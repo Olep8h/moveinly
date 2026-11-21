@@ -21,6 +21,8 @@ const MAX_NAME_LENGTH = 200
 const MAX_STORE_LENGTH = 100
 /** How much of a page is searched for the tags of its head. */
 const HEAD_LENGTH = 300_000
+/** The longest JSON-LD block that is read. */
+const MAX_JSON_LD_LENGTH = 200_000
 
 type Json = Record<string, unknown>
 const isObject = (value: unknown): value is Json =>
@@ -40,16 +42,21 @@ const ENTITIES: Record<string, string> = {
 /** Text as a person would read it: entities decoded, tags and extra space gone. */
 function plainText(value: unknown, limit: number): string | undefined {
   if (typeof value !== 'string' && typeof value !== 'number') return undefined
+  // Cut first: a "name" of a megabyte of angle brackets must not cost anything to clean.
   const text = String(value)
+    .slice(0, limit * 8)
     .replace(/&#(\d+);/g, (_all, code: string) => fromCodePoint(Number(code)))
     .replace(/&#x([0-9a-f]+);/gi, (_all, code: string) =>
       fromCodePoint(parseInt(code, 16)),
     )
     .replace(/&([a-z]+);/gi, (all, name: string) => ENTITIES[name] ?? all)
-    .replace(/<[^>]*>/g, ' ')
+    .replace(/<[^<>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  return text === '' ? undefined : text.slice(0, limit).trim()
+  if (text === '') return undefined
+  // Not through the middle of a character that takes two units (an emoji): half of one cannot be stored.
+  const cut = text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '')
+  return cut.trim() || undefined
 }
 
 function fromCodePoint(code: number): string {
@@ -138,6 +145,8 @@ function jsonLdObjects(html: string): Json[] {
     const end = start === -1 ? -1 : html.indexOf('</script', start)
     if (end === -1) break
     from = end
+    // A description of one product is a few kilobytes; a huge block is something else.
+    if (end - start > MAX_JSON_LD_LENGTH) continue
     try {
       visit(JSON.parse(html.slice(start + 1, end)), 0)
     } catch {
@@ -152,13 +161,41 @@ const isProduct = (entry: Json) =>
     (type) => typeof type === 'string' && /(^|[/#:])Product$/.test(type),
   )
 
+/** No tag of a head is longer than this; a longer one is not looked at. */
+const MAX_TAG_LENGTH = 4000
+const MAX_META_TAGS = 400
+
+/**
+ * The text between `open` (the start of a tag, as "<title") and the `close` that follows it,
+ * each found by plain search: a page made to be slow to search gets no pattern to be slow in.
+ */
+function tagsStarting(
+  head: string,
+  open: string,
+  limit: number,
+): Array<{ tag: string; end: number }> {
+  const lower = head.toLowerCase()
+  const found: Array<{ tag: string; end: number }> = []
+  let from = 0
+  while (found.length < limit) {
+    const start = lower.indexOf(open, from)
+    if (start === -1) break
+    const end = lower.indexOf('>', start)
+    if (end === -1) break
+    from = end + 1
+    if (end - start <= MAX_TAG_LENGTH)
+      found.push({ tag: head.slice(start, end + 1), end })
+  }
+  return found
+}
+
 /** `<meta property|name="..." content="...">`, by key, first one wins. */
 function metaTags(head: string): Map<string, string> {
   const tags = new Map<string, string>()
-  for (const [tag] of head.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const { tag } of tagsStarting(head, '<meta', MAX_META_TAGS)) {
     const attribute = (name: string): string | undefined => {
       const match = new RegExp(
-        `\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
+        `\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
         'i',
       ).exec(tag)
       // One of the two groups matched: the value in double quotes, or in single ones.
@@ -172,6 +209,17 @@ function metaTags(head: string): Map<string, string> {
   return tags
 }
 
+/** The text of the page's `<title>`. */
+function pageTitle(head: string): string | undefined {
+  const [title] = tagsStarting(head, '<title', 1) as Array<
+    { tag: string; end: number } | undefined
+  >
+  if (!title) return undefined
+  const rest = head.slice(title.end + 1, title.end + 1 + MAX_TAG_LENGTH)
+  const close = rest.toLowerCase().indexOf('</title')
+  return close === -1 ? undefined : rest.slice(0, close)
+}
+
 function priceOf(
   amount: unknown,
   currency: unknown,
@@ -180,7 +228,11 @@ function priceOf(
   const code = currency.trim().toUpperCase()
   if (!/^[A-Z]{3}$/.test(code)) return undefined
   if (typeof amount !== 'string' && typeof amount !== 'number') return undefined
-  const price = parsePrice(amount, code)
+  // Markup for programs writes a plain number ("1299.0000"): that is read exactly. Anything
+  // else is a price as people write it.
+  const isPlain =
+    typeof amount === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(amount)
+  const price = parsePrice(isPlain ? Number(amount) : amount, code)
   return price === null ? undefined : { price, currency: code }
 }
 
@@ -219,10 +271,7 @@ export function parseProductPage(
   const name =
     plainText(product?.name, MAX_NAME_LENGTH) ??
     plainText(meta.get('og:title'), MAX_NAME_LENGTH) ??
-    plainText(
-      /<title[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1],
-      MAX_NAME_LENGTH,
-    )
+    plainText(pageTitle(head), MAX_NAME_LENGTH)
   if (name === undefined) return null
 
   const offer = list(product?.offers).find(isObject)
