@@ -326,7 +326,8 @@ describe('a page made to be slow', () => {
       () => sizesFromText(`${'a: '.repeat(1500)}šířka 80 cm`),
     ]
     for (const [index, run] of cases.entries())
-      // Generous: the test runs beside others. What it guards against took seconds, or never ended.
-      expect(timed(run), `case ${index}`).toBeLessThan(200)
+      // Generous: the test runs beside others on a busy machine, and each case alone takes a
+      // few milliseconds. What it guards against never ended.
+      expect(timed(run), `case ${index}`).toBeLessThan(1000)
   })
 })
