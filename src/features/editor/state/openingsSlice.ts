@@ -89,7 +89,8 @@ export function createOpeningsSlice(
         tool: 'select',
         draftOpening: null,
       }))
-      return opening.id
+      // Not added when the wall is locked: then there is no opening to name.
+      return get().plan.openings.includes(opening) ? opening.id : null
     },
 
     dragOpening: (openingId, point, grabAlong, toleranceMm) =>
@@ -291,12 +292,14 @@ export function createOpeningsSlice(
         return null
       }
 
-      const copy: Opening = { ...opening, id: createId(), offset }
+      // A copy is a new thing: it does not take the lock of the original.
+      const { locked: _lock, ...loose } = opening
+      const copy: Opening = { ...loose, id: createId(), offset }
       set((state) => ({
         plan: { ...state.plan, openings: [...state.plan.openings, copy] },
         ...selected({ kind: 'opening', id: copy.id }),
       }))
-      return copy.id
+      return get().plan.openings.includes(copy) ? copy.id : null
     },
 
     flipDoor: (openingId, what) =>

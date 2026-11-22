@@ -123,25 +123,40 @@ export function snapOffset(
   points: ReadonlyArray<Point>,
   options: SnapOptions,
 ): Point {
-  if (points.length === 0) return { x: 0, y: 0 }
+  return snapWithTargets(points, options).offset
+}
+
+/** The snap offset, and on which axes it came from a target (a wall, a corner) and not the grid. */
+export interface TargetSnap {
+  offset: Point
+  onTarget: { x: boolean; y: boolean }
+}
+
+function snapWithTargets(
+  points: ReadonlyArray<Point>,
+  options: SnapOptions,
+): TargetSnap {
+  const none = { x: false, y: false }
+  if (points.length === 0) return { offset: { x: 0, y: 0 }, onTarget: none }
   const [first] = points
-  if (options.disabled) return vec.sub(roundPoint(first), first)
+  if (options.disabled)
+    return { offset: vec.sub(roundPoint(first), first), onTarget: none }
 
   const toGrid = vec.sub(snapToGrid(first, options.gridStep), first)
   const { targets, tolerance } = options
+  const x = offsetToNearestTarget(
+    points.map((point) => point.x),
+    targets.xs,
+    tolerance,
+  )
+  const y = offsetToNearestTarget(
+    points.map((point) => point.y),
+    targets.ys,
+    tolerance,
+  )
   return {
-    x:
-      offsetToNearestTarget(
-        points.map((point) => point.x),
-        targets.xs,
-        tolerance,
-      ) ?? toGrid.x,
-    y:
-      offsetToNearestTarget(
-        points.map((point) => point.y),
-        targets.ys,
-        tolerance,
-      ) ?? toGrid.y,
+    offset: { x: x ?? toGrid.x, y: y ?? toGrid.y },
+    onTarget: { x: x !== null, y: y !== null },
   }
 }
 
@@ -160,9 +175,22 @@ export function snapInPlan(
     ownPoints?: ReadonlyArray<Point>
   } = {},
 ): Point {
+  return snapInPlanWithTargets(plan, viewport, points, options).offset
+}
+
+/** `snapInPlan`, saying also on which axes the points caught a wall or a corner. */
+export function snapInPlanWithTargets(
+  plan: PlanDocument,
+  viewport: Viewport,
+  points: ReadonlyArray<Point>,
+  options: SnapExclusions & {
+    disabled?: boolean
+    ownPoints?: ReadonlyArray<Point>
+  } = {},
+): TargetSnap {
   const targets = snapTargets(plan, options)
   const own = options.ownPoints ?? []
-  return snapOffset(points, {
+  return snapWithTargets(points, {
     gridStep: pickGridSteps(viewport.scale).minor,
     tolerance: SNAP_TOLERANCE_PX / viewport.scale,
     targets: {

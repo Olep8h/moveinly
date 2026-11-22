@@ -24,6 +24,8 @@ export function LengthField(props: {
   kind?: 'length' | 'angle'
   invalidText: string
   testId?: string
+  /** The value is shown but cannot be changed (the thing is locked). */
+  disabled?: boolean
   /** Applies the value; false when it is out of range or does not fit. */
   onCommit: (valueMm: number) => boolean
 }) {
@@ -45,7 +47,7 @@ export function LengthField(props: {
 
   /** Applies the typed value. Returns false when it was refused. */
   const apply = (): boolean => {
-    if (text === currentText) return true
+    if (props.disabled || text === currentText) return true
     const valueMm = isAngle
       ? parseAngle(text)
       : parseLengthToMm(text, 'cm', { min: props.minMm ?? 1 })
@@ -79,9 +81,10 @@ export function LengthField(props: {
           inputMode="decimal"
           data-testid={props.testId}
           value={text}
+          readOnly={props.disabled}
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? errorId : undefined}
-          className="border-input focus-visible:ring-ring aria-invalid:border-destructive h-7 w-16 rounded-md border px-1.5 text-right text-xs tabular-nums outline-none focus-visible:ring-2"
+          className="border-input focus-visible:ring-ring aria-invalid:border-destructive read-only:text-muted-foreground read-only:bg-muted h-7 w-16 rounded-md border px-1.5 text-right text-xs tabular-nums outline-none focus-visible:ring-2"
           onChange={(event) => {
             setText(event.currentTarget.value)
             setIsInvalid(false)

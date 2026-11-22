@@ -4,10 +4,12 @@ import { ProductDialog } from '#/features/products/components/ProductDialog'
 import { ShoppingListDialog } from '#/features/products/components/ShoppingListDialog'
 import { ShoppingPanel } from '#/features/products/components/ShoppingPanel'
 import { m } from '#/paraglide/messages'
+import { AlignmentGuides } from './AlignmentGuides'
 import { CalibrationPrompt } from './CalibrationPrompt'
 import { CataloguePanel } from './CataloguePanel'
 import { DimensionOverlay } from './DimensionOverlay'
 import { Hint } from './Hint'
+import { ItemDistances } from './ItemDistances'
 import { ItemOverlay } from './ItemOverlay'
 import { ItemsPanel } from './ItemsPanel'
 import { LockBadge } from './LockBadge'
@@ -39,6 +41,8 @@ export function PlanWorkspace() {
       <VertexOverlay />
       <WallOverlay />
       <OpeningOverlay />
+      <ItemDistances />
+      <AlignmentGuides />
       <ItemOverlay />
       <LockBadge />
       <Toolbar />

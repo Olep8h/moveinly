@@ -23,11 +23,21 @@ test('a locked piece of furniture stays where it is until it is unlocked', async
   page,
 }) => {
   const editor = await openEditor(page)
+  // In a room, so that the plan says how far the sofa is from its walls.
+  await page.getByRole('button', { name: 'Room', exact: true }).click()
+  await page.mouse.move(editor.originX - 200, editor.originY - 150)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 200, editor.originY + 150, {
+    steps: 5,
+  })
+  await page.mouse.up()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Add: Sofa' })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
+  const toLeftWall = page.getByTestId('item-distance-left')
+  const before = await toLeftWall.textContent()
   await expect(page.getByTestId('item-resize-handle').first()).toBeVisible()
 
   await editor.canvas.focus()
@@ -39,15 +49,17 @@ test('a locked piece of furniture stays where it is until it is unlocked', async
   await expect(placed(page).getByText('locked')).toBeAttached()
   await expect(page.getByText(/Locked: it cannot be moved/)).toBeVisible()
 
-  // Typing a size, the arrows and Delete change nothing, and the hint says why.
-  await panel.getByLabel('Width, cm').fill('100')
-  await panel.getByLabel('Width, cm').press('Enter')
-  await expect(page.getByText(/This is locked/)).toBeVisible()
+  // Its sizes can be read and not typed over; Delete changes nothing, and the hint says why.
+  await expect(panel.getByLabel('Width, cm')).toHaveAttribute('readonly', '')
+  await expect(panel.getByTestId('align-flush-left')).toBeDisabled()
   await editor.canvas.focus()
   await page.keyboard.press('Delete')
+  await expect(page.getByText(/This is locked/)).toBeVisible()
+  await page.keyboard.press('ArrowRight')
   await expect(
     placed(page).getByRole('button', { name: /Sofa.*220 × 95/ }),
   ).toBeVisible()
+  await expect(toLeftWall).toHaveText(before ?? '')
 
   // Dragging it moves the view, not the sofa.
   await page.mouse.move(editor.originX, editor.originY)
@@ -57,6 +69,9 @@ test('a locked piece of furniture stays where it is until it is unlocked', async
   await expect(
     placed(page).getByRole('button', { name: /Sofa.*220 × 95/ }),
   ).toBeVisible()
+
+  // It is as far from the wall as it was: the drag moved the view.
+  await expect(toLeftWall).toHaveText(before ?? '')
 
   // Unlocked from the panel, it can be deleted. One step back, and it is there again.
   await panel.getByTestId('selection-lock').click()
@@ -107,7 +122,7 @@ test('with the building locked the walls stay put and furniture is still free', 
   await expect(page.getByTestId('lock-badge')).toHaveCount(0)
 
   // Kept with the project.
-  await page.waitForTimeout(1500)
+  await expect(page.getByTestId('save-status')).toHaveText('Saved')
   await page.reload()
   await expect(page.getByTestId('structure-lock')).toHaveText(
     'Unlock rooms, walls, doors and windows',

@@ -1,5 +1,6 @@
 import { isOutdoorKind } from '#/domain'
 import { m } from '#/paraglide/messages'
+import { useSelectionLock } from '../hooks/useSelectionLock'
 import { useEditor } from '../state/EditorStoreProvider'
 import { isSelectionLocked } from '../state/locksSlice'
 
@@ -20,6 +21,7 @@ export function Hint() {
 
   const notice = useEditor((state) => state.notice)
   const isSelectionHeld = useEditor(isSelectionLocked)
+  const { isHeldByHost } = useSelectionLock()
   const isHoveringWall = useEditor((state) => state.hoveredWall !== null)
   const isOutdoorSelected = useEditor((state) => {
     const room = state.plan.rooms.find(
@@ -71,6 +73,7 @@ export function Hint() {
     if (notice === 'wall-stops-short') return m.editor_notice_wall_stops_short()
     if (notice === 'nothing-under') return m.editor_notice_nothing_under()
     if (notice === 'locked') return m.editor_notice_locked()
+    if (notice === 'no-wall-there') return m.editor_notice_no_wall_there()
     if (isHoveringWall) return m.editor_hint_move_wall()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {
@@ -86,7 +89,10 @@ export function Hint() {
       if (!hasWalls) return m.editor_hint_opening_no_walls()
       return tool === 'door' ? m.editor_hint_door() : m.editor_hint_window()
     }
-    if (isSelectionHeld) return m.editor_hint_locked_selected()
+    if (isSelectionHeld)
+      return isHeldByHost
+        ? m.editor_locked_by_host()
+        : m.editor_hint_locked_selected()
     if (selectionKind === 'room')
       return isOutdoorSelected
         ? m.editor_hint_outdoor_selected()

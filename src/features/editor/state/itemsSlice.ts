@@ -152,7 +152,8 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       const shift =
         (box ? box.maxX - box.minX : original.width) + ITEM_PLACEMENT_GAP_MM
       // The copy goes beside the original: what the original stands on is not under it there.
-      const { standsOn, ...loose } = original
+      // Nor does it take the lock of the original: a copy is a new thing, to be put in its place.
+      const { standsOn, locked: _lock, ...loose } = original
       const copy = {
         ...loose,
         elevation: standsOn === undefined ? original.elevation : 0,
@@ -234,6 +235,12 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         // Nothing reaches above the ceiling.
         next.elevation + next.height <= plan.ceilingHeight
       if (!isValid) return false
+      // Said here, not left to the check on every change: a locked item that stands on another
+      // may change its height above the floor with it, but not by hand.
+      if (item.locked === true) {
+        set({ notice: 'locked' })
+        return false
+      }
       set({
         plan: updateItem(plan, itemId, () => withFittingCut(item, next)),
       })
@@ -276,7 +283,10 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
           { keepLinks: reference !== undefined },
         ),
       })
-      return true
+      // False when the change was refused: the item is locked.
+      return !get().plan.items.some(
+        (item) => item.id === itemId && item.locked === true,
+      )
     },
 
     settleItems: () => set((state) => ({ plan: settleStacking(state.plan) })),
