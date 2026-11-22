@@ -35,6 +35,8 @@ export function DragHandle(props: {
   overlayRef: RefObject<HTMLElement | null>
   /** The press that may become a drag has begun. */
   onDragStart?: () => void
+  /** The drag is over (the handle was moved and let go). */
+  onDragEnd?: () => void
   onDrag: (overlayPoint: Point, snapOff: boolean) => void
   /** An arrow key was pressed: a unit step, ten times bigger with Shift. */
   onNudge: (dx: number, dy: number, isBig: boolean) => void
@@ -43,7 +45,11 @@ export function DragHandle(props: {
   children?: ReactNode
 }) {
   const dragRef = useRef<Drag | null>(null)
-  const endDrag = () => (dragRef.current = null)
+  const endDrag = () => {
+    const drag = dragRef.current
+    dragRef.current = null
+    if (drag?.hasMoved) props.onDragEnd?.()
+  }
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
