@@ -9,6 +9,15 @@ import { useCanvasKeys } from './useCanvasKeys'
 import { useCanvasPointer } from './useCanvasPointer'
 import { useCanvasViewport } from './useCanvasViewport'
 
+/** Tailwind needs whole class names in the source: one per cursor a wall can have. */
+const WALL_CURSOR_CLASS = {
+  'ew-resize': 'cursor-ew-resize',
+  'ns-resize': 'cursor-ns-resize',
+  'nwse-resize': 'cursor-nwse-resize',
+  'nesw-resize': 'cursor-nesw-resize',
+  none: 'cursor-default',
+} as const
+
 /**
  * The plan canvas.
  * Mouse: wheel zooms at the cursor; drag on empty space pans; drag a room to move it.
@@ -31,9 +40,7 @@ export default function EditorCanvas() {
   const cursorClass = isPanKeyHeld
     ? 'cursor-grab active:cursor-grabbing'
     : tool === 'select'
-      ? pointer.isOverRoomWall
-        ? 'cursor-move'
-        : 'cursor-default'
+      ? WALL_CURSOR_CLASS[pointer.wallCursor ?? 'none']
       : 'cursor-crosshair'
 
   return (

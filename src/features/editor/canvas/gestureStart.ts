@@ -6,6 +6,7 @@ import { polygonTargetAt, snapPoint, wallEndFor } from './placement'
 import type { Point } from '#/domain'
 import type { EditorState } from '../state/editorStore'
 import type { Gesture } from './gesture'
+import type { WallCursor } from './picking'
 
 /** A second finger turns whatever was happening into pan and pinch. */
 export function pinchGesture(state: EditorState): Gesture {
@@ -90,14 +91,14 @@ export function startGesture(
 }
 
 /**
- * What the pointer does while nothing is pressed: drafts follow it. Returns whether it is
- * over a wall of a room that can be dragged (with the Select tool), or null when that is not known.
+ * What the pointer does while nothing is pressed: drafts follow it. Returns the wall of a room
+ * it is over when that wall can be dragged (with the Select tool), with the cursor to show; else null.
  */
 export function hoverAt(
   state: EditorState,
   canvasPoint: Point,
   altKey: boolean,
-): boolean | null {
+): { roomId: string; pointId: string; cursor: WallCursor } | null {
   if (state.tool === 'door' || state.tool === 'window') {
     state.hoverOpening(
       pxToMm(canvasPoint, state.viewport),
@@ -113,9 +114,11 @@ export function hoverAt(
     // Over a wall of a room the pointer shows that the wall itself can be dragged.
     const point = pxToMm(canvasPoint, state.viewport)
     const picked = pickAt(state, point)
-    return (
-      picked?.kind === 'room' && roomEdgeAt(state, picked.id, point) !== null
-    )
+    const edge =
+      picked?.kind === 'room' ? roomEdgeAt(state, picked.id, point) : null
+    return picked && edge
+      ? { roomId: picked.id, pointId: edge.pointId, cursor: edge.cursor }
+      : null
   }
   return null
 }

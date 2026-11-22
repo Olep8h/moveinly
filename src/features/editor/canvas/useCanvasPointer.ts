@@ -11,6 +11,7 @@ import type { MouseEvent, PointerEvent } from 'react'
 import type { Point } from '#/domain'
 import type { Selection } from '../state/editorStore'
 import type { Gesture } from './gesture'
+import type { WallCursor } from './picking'
 import type { Placement } from './gestureEnd'
 
 /** Where an event happened, in pixels from the corner of the element it is handled on. */
@@ -23,15 +24,16 @@ function toCanvasPoint(
 
 /**
  * The pointer on the plan: one pointer draws, moves and pans (see `gesture.ts`), two pan and
- * pinch-zoom. Returns the handlers for the canvas element, and whether the pointer is over a
- * wall of a room that can be dragged.
+ * pinch-zoom. Returns the handlers for the canvas element, and the cursor to show over a wall
+ * of a room that can be dragged.
  */
 export function useCanvasPointer() {
   const store = useEditorStore()
   /** Active pointers in canvas coordinates, by pointer id. */
   const pointersRef = useRef(new Map<number, Point>())
   const gestureRef = useRef<Gesture | null>(null)
-  const [isOverRoomWall, setIsOverRoomWall] = useState(false)
+  /** The cursor over a wall of a room that can be dragged: it shows which way the wall moves. */
+  const [wallCursor, setWallCursor] = useState<WallCursor | null>(null)
   /** Where the current press with the Select tool began, and what was selected before it. */
   const pressRef = useRef<{
     at: Point
@@ -78,8 +80,9 @@ export function useCanvasPointer() {
 
     if (!previous) {
       // Hovering: drafts follow the pointer.
-      const isOverWall = hoverAt(state, current, event.altKey)
-      if (isOverWall !== null) setIsOverRoomWall(isOverWall)
+      const wall = hoverAt(state, current, event.altKey)
+      state.hoverWall(wall && { roomId: wall.roomId, pointId: wall.pointId })
+      setWallCursor(wall?.cursor ?? null)
       return
     }
 
@@ -148,7 +151,7 @@ export function useCanvasPointer() {
   }
 
   return {
-    isOverRoomWall,
+    wallCursor,
     handlers: {
       onPointerDown,
       onPointerMove,
@@ -156,7 +159,11 @@ export function useCanvasPointer() {
       onPointerCancel,
       // Capture can be lost without a pointerup (a system dialog, a context menu): end the gesture.
       onLostPointerCapture: onPointerCancel,
-      onPointerLeave: () => store.getState().hoverOpening(null, 0),
+      onPointerLeave: () => {
+        store.getState().hoverOpening(null, 0)
+        store.getState().hoverWall(null)
+        setWallCursor(null)
+      },
       onDoubleClick: () => {
         // The second click of a double click lands on the corner the first one placed.
         const state = store.getState()

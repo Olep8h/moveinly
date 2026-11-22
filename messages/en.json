@@ -495,5 +495,8 @@
   "build_label_no_date": "Version {commit}",
   "editor_wall_extend_split": "Extend to the room's walls and divide the room",
   "editor_wall_split_blocked": "The room cannot be divided here: a door or window is where the wall would meet the room's wall, or one of the parts would be too small.",
-  "editor_notice_wall_stops_short": "The wall stops short of the room's walls, so the room is still one. To make two rooms, choose \"Extend to the room's walls and divide the room\" in the wall's properties."
+  "editor_notice_wall_stops_short": "The wall stops short of the room's walls, so the room is still one. To make two rooms, choose \"Extend to the room's walls and divide the room\" in the wall's properties.",
+  "editor_hint_move_wall": "Drag to move this wall. The walls of the rooms next to it move with it; Alt turns snapping off.",
+  "shortcuts_move_wall": "Move a wall of a room: drag the wall itself, or use the arrows on its length",
+  "shortcuts_key_drag": "Drag"
 }

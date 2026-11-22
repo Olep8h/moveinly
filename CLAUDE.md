@@ -86,6 +86,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   so server code must not rely on Node-only APIs beyond what `nodejs_compat` gives.
 - The home page (`/` and `/cs`) is prerendered at build time (`prerender` and `pages` in `vite.config.ts`) and served as a file, without running the Worker.
   A page goes on that list only if it shows the same thing to everyone (nothing from the session or the browser database in its first HTML); each language is its own entry.
+- The build's commit and time are compiled in (`define` in `vite.config.ts`, read through `src/lib/build.ts`) and shown at the bottom of the shortcuts dialog (`BuildLabel`).
 - Scaffolded with `@tanstack/cli` (`.cta.json` records the add-ons). Pinned for now: TypeScript 6, ESLint 9, Paraglide 2.x, as shipped by the CLI.
 
 ## Domain rules
@@ -120,6 +121,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   `moveRoomEdge` moves them together (drag a wall of a room on the canvas, or the arrow keys on its dimension button). `splitRoomByWall` / `mergeRooms` (`roomSplit.ts`) turn a free wall
   that runs from wall to wall into a wall two rooms share, and back; `addWall` does the split as a second undo step. Openings are re-hosted by their place on the plan.
   A free wall being drawn is straightened and joined to the face it reaches (`wallJoin.ts`, `canvas/wallEnds.ts`).
+  Dividing is forgiving (review of 2026-11-22, `plan/wallAcross.ts`): `divideCheck` says whether a free wall is `ready`, would divide the room if carried to its walls (`extend`),
+  or cannot (`blocked`, `not-in-room`). `divideIfAcross` runs after a wall is drawn or reshaped and divides when the wall misses by no more than a wall's thickness; the explicit
+  action (`splitRoomAtWall`, in the panel and the menu) carries the wall to the room's walls first. A near miss sets the notice `wall-stops-short`.
+  The wall of a room under the pointer is `hoveredWall`: it is marked, the cursor shows which way it moves (`wallCursor`), and `Hint` says it can be dragged.
 - Draw order on the canvas (`RoomsLayer`): floors and walls, columns, openings, items from the lowest up (`itemsInDrawOrder`), then room labels, so a caption is never hidden by furniture;
   `roomCaptionPoint` puts a room's name in a free place. A selected door or window has a handle on each end (`OpeningOverlay`, `resizeOpening`).
 - The catalogue (`items/catalogue.ts`) is data: an entry may carry `elevation` (things that hang: wall units, a mirror, a radiator), `clearanceUnder`, `seatHeight` and a shape.

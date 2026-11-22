@@ -209,6 +209,9 @@ export interface RoomsSlice {
   /** The side of a room the pointer or the focus is on in the panel: the plan shows which one it is. */
   highlightedEdge: { roomId: string; pointId: string } | null
   highlightEdge: (edge: { roomId: string; pointId: string } | null) => void
+  /** The wall of a room the pointer is over with the Select tool: it is marked, and can be dragged. */
+  hoveredWall: { roomId: string; pointId: string } | null
+  hoverWall: (edge: { roomId: string; pointId: string } | null) => void
   deleteRoom: (roomId: string) => void
   /**
    * Moves a wall of a room across itself, with the facing walls of the rooms on its other side.

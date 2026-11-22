@@ -2,6 +2,7 @@
 // click and key on the canvas starts with. Plain functions over the editor's state.
 import {
   findOpeningAt,
+  distanceToSegment,
   findWallAt,
   footprintContainsPoint,
   itemPolygon,
@@ -125,22 +126,65 @@ export function pickAllAt(state: EditorState, point: Point): Selection[] {
   ]
 }
 
+/** A wall of a room is taken hold of this far inside the room as well: a thin wall is easy to miss. */
+const WALL_GRAB_MARGIN_PX = 5
+
+/** The cursor that shows a wall is moved across itself: one of the four the browser has. */
+export type WallCursor =
+  'ew-resize' | 'ns-resize' | 'nwse-resize' | 'nesw-resize'
+
+/** The cursor for a wall that runs in `direction` (screen axes: Y grows down). */
+export function wallCursor(direction: Point): WallCursor {
+  // The wall moves square to itself. Folded into half a turn: the two ways along a line look the same.
+  const degrees =
+    ((Math.atan2(direction.x, -direction.y) * 180) / Math.PI + 360) % 180
+  if (degrees < 22.5 || degrees >= 157.5) return 'ew-resize'
+  if (degrees < 67.5) return 'nwse-resize'
+  if (degrees < 112.5) return 'ns-resize'
+  return 'nesw-resize'
+}
+
 /**
  * The wall of a room under a plan point, as the point its edge starts at; null when the point
- * is on the floor of the room. A side without a wall cannot be taken hold of.
+ * is on the floor of the room. A side without a wall cannot be taken hold of. The wall is also
+ * taken a few pixels inside the room, along its inner face.
  */
 export function roomEdgeAt(
   state: EditorState,
   roomId: string,
   point: Point,
-): { pointId: string; start: Point } | null {
+): { pointId: string; start: Point; cursor: WallCursor } | null {
   const room = state.plan.rooms.find((entry) => entry.id === roomId)
   if (!room) return null
-  const wall = roomWalls(room, state.plan.wallThickness).find(
-    (entry) =>
-      entry.thickness > 0 && polygonContainsPoint(entry.polygon, point),
+  const margin = WALL_GRAB_MARGIN_PX / state.viewport.scale
+  const walls = roomWalls(room, state.plan.wallThickness).filter(
+    (entry) => entry.thickness > 0,
   )
-  return wall ? { pointId: wall.pointId, start: wall.polygon[0] } : null
+  const innerFace = (pointId: string) => {
+    const index = room.points.findIndex((entry) => entry.id === pointId)
+    return {
+      a: room.points[index],
+      b: room.points[(index + 1) % room.points.length],
+    }
+  }
+  const wall =
+    walls.find((entry) => polygonContainsPoint(entry.polygon, point)) ??
+    // Not on a wall: the nearest one whose inner face is within reach.
+    walls
+      .map((entry) => ({
+        entry,
+        distance: distanceToSegment(point, innerFace(entry.pointId)),
+      }))
+      .filter((candidate) => candidate.distance <= margin)
+      .sort((x, y) => x.distance - y.distance)
+      .at(0)?.entry
+  if (!wall) return null
+  const face = innerFace(wall.pointId)
+  return {
+    pointId: wall.pointId,
+    start: wall.polygon[0],
+    cursor: wallCursor(vec.sub(face.b, face.a)),
+  }
 }
 
 /** What a press at a plan point picks: the thing on top. */

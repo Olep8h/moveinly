@@ -206,3 +206,33 @@ test('says why a wall cannot divide a room, and offers nothing for a wall outsid
   await page.mouse.up()
   await expect(panel.getByTestId('wall-divide')).toHaveCount(0)
 })
+
+test('shows that a wall of a room can be dragged: a cursor, a mark and a hint', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  await page.getByRole('button', { name: 'Select' }).click()
+  await page.getByRole('application').focus()
+  await page.keyboard.press('Escape')
+  const hint = page.getByText(/Drag to move this wall/)
+  await expect(hint).toBeHidden()
+
+  // Over the right wall: it moves left and right.
+  await page.mouse.move(editor.originX + 307, editor.originY)
+  await expect(hint).toBeVisible()
+  await expect(editor.canvas).toHaveClass(/cursor-ew-resize/)
+  // Over the top wall: up and down.
+  await page.mouse.move(editor.originX, editor.originY - 207)
+  await expect(editor.canvas).toHaveClass(/cursor-ns-resize/)
+  // On the floor there is nothing to say.
+  await page.mouse.move(editor.originX, editor.originY)
+  await expect(hint).toBeHidden()
+  await expect(editor.canvas).toHaveClass(/cursor-default/)
+
+  // The wall is taken hold of without selecting the room first: 6 m becomes 7 m.
+  await page.mouse.move(editor.originX + 307, editor.originY)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 407, editor.originY, { steps: 6 })
+  await page.mouse.up()
+  await expect(rooms(page).nth(0)).toContainText('28.00 m²')
+})
