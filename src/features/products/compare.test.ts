@@ -31,6 +31,15 @@ describe('priceComparison', () => {
         'en',
       )?.url,
     ).toBe('https://www.google.com/search?tbm=shop&q=Sofa+3-seat+%26+chaise')
+    // The shop is often known by its address: "jysk.cz" for a title that ends in "| JYSK".
+    expect(
+      priceComparison(
+        { name: 'Šatní skříň LIMFJORDEN 120×200 | JYSK', store: 'jysk.cz' },
+        'en',
+      )?.url,
+    ).toBe(
+      'https://www.google.com/search?tbm=shop&q=%C5%A0atn%C3%AD+sk%C5%99%C3%AD%C5%88+LIMFJORDEN+120%C3%97200',
+    )
     // Only the shop's name at the end is taken off, not a word inside.
     expect(
       priceComparison({ name: 'IKEA KIVIK sofa', store: 'IKEA' }, 'en')?.url,
