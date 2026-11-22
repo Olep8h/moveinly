@@ -90,23 +90,88 @@ describe('a wall across a room', () => {
     expect(store.getState().plan.walls).toEqual([])
   })
 
-  it('stays a partition when it stops short, and can divide the room later', () => {
+  it('stays a partition when it plainly stops short, and divides the room when asked', () => {
     const store = createEditorStore()
     store.getState().addRectRoom({ x: 0, y: 0 }, { x: 6000, y: 4000 }, 'Room 1')
     const wall = store
       .getState()
       .addWall({ x: 2000, y: 0 }, { x: 2000, y: 3000 }, 'Room 2')
     if (wall === null) throw new Error('wall was not added')
+    // A metre short: a partition, with nothing said about it.
     expect(store.getState().plan.rooms).toHaveLength(1)
-    expect(store.getState().canSplitRoomAt(wall)).toBe(false)
-    expect(store.getState().splitRoomAtWall(wall, 'Room 2')).toBe(false)
+    expect(store.getState().notice).toBeNull()
+    expect(store.getState().divideStateOf(wall)).toBe('extend')
+    // What happens by itself does not stretch a wall that far.
+    expect(store.getState().divideIfAcross(wall, 'Room 2')).toBe(false)
+    expect(store.getState().plan.rooms).toHaveLength(1)
 
-    store.getState().moveWallEnd(wall, 'b', { x: 2000, y: 4000 })
-    // Dragging an end never divides a room on its own: the drag may not be over.
-    expect(store.getState().plan.rooms).toHaveLength(1)
-    expect(store.getState().canSplitRoomAt(wall)).toBe(true)
+    // Asked for: the wall is carried to the room's wall and the room is divided.
     expect(store.getState().splitRoomAtWall(wall, 'Room 2')).toBe(true)
     expect(store.getState().plan.rooms).toHaveLength(2)
+    expect(store.getState().plan.walls).toEqual([])
+    store.getState().undo()
+    // The wall is as it was drawn.
+    expect(store.getState().plan.walls[0]).toMatchObject({
+      a: { x: 2000, y: 0 },
+      b: { x: 2000, y: 3000 },
+    })
+  })
+
+  it("divides the room when the wall was drawn into the room's wall, or let go a touch early", () => {
+    const store = createEditorStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 6000, y: 4000 }, 'Room 1')
+    // Started on the outer edge of the top wall (150 mm thick), let go 10 cm before the bottom one.
+    store
+      .getState()
+      .addWall({ x: 2000, y: -150 }, { x: 2000, y: 3900 }, 'Room 2')
+    expect(store.getState().plan.rooms).toHaveLength(2)
+    expect(store.getState().notice).toBe('room-divided')
+    // One undo: the room is whole and the wall is there as it was drawn.
+    store.getState().undo()
+    expect(store.getState().plan.rooms).toHaveLength(1)
+    expect(store.getState().plan.walls[0]).toMatchObject({
+      a: { x: 2000, y: -150 },
+      b: { x: 2000, y: 3900 },
+    })
+  })
+
+  it('says so when a wall comes close but does not divide the room', () => {
+    const store = createEditorStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 6000, y: 4000 }, 'Room 1')
+    store.getState().addWall({ x: 2000, y: 0 }, { x: 2000, y: 3600 }, 'Room 2')
+    expect(store.getState().plan.rooms).toHaveLength(1)
+    expect(store.getState().notice).toBe('wall-stops-short')
+  })
+
+  it('divides the room when a wall is reshaped to reach from wall to wall', () => {
+    const store = createEditorStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 6000, y: 4000 }, 'Room 1')
+    const wall = store
+      .getState()
+      .addWall({ x: 2000, y: 0 }, { x: 2000, y: 3000 }, 'Room 2')
+    if (wall === null) throw new Error('wall was not added')
+    store.getState().moveWallEnd(wall, 'b', { x: 2000, y: 4000 })
+    // Moving an end never divides a room on its own: the drag may not be over.
+    expect(store.getState().plan.rooms).toHaveLength(1)
+    expect(store.getState().divideStateOf(wall)).toBe('ready')
+    // The drag is over (see WallOverlay): now it does.
+    expect(store.getState().divideIfAcross(wall, 'Room 2')).toBe(true)
+    expect(store.getState().plan.rooms).toHaveLength(2)
+  })
+
+  it('knows a wall that can divide nothing', () => {
+    const store = createEditorStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 6000, y: 4000 }, 'Room 1')
+    const outside = store
+      .getState()
+      .addWall({ x: 8000, y: 0 }, { x: 8000, y: 3000 })
+    const sliver = store
+      .getState()
+      .addWall({ x: 100, y: 500 }, { x: 100, y: 3500 })
+    expect(store.getState().divideStateOf(outside ?? '')).toBe('not-in-room')
+    expect(store.getState().divideStateOf(sliver ?? '')).toBe('blocked')
+    expect(store.getState().splitRoomAtWall(sliver ?? '', 'Room 2')).toBe(false)
+    expect(store.getState().divideStateOf('no-wall')).toBe('not-in-room')
   })
 })
 

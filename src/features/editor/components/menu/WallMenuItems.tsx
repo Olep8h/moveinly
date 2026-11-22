@@ -3,22 +3,27 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from '#/components/ui/context-menu'
-import { m } from '#/paraglide/messages'
-import { useEditor } from '../../state/EditorStoreProvider'
+import { useWallDivide } from '../../hooks/useWallDivide'
 
-/** What the context menu offers for a free wall: dividing the room it runs across. */
+/** What the context menu offers for a free wall: dividing the room it stands in. */
 export function WallMenuItems({ id }: { id: string }) {
-  const splitRoomAtWall = useEditor((state) => state.splitRoomAtWall)
-  const canSplit = useEditor((state) => state.canSplitRoomAt(id))
-  const newRoomName = useEditor((state) =>
-    m.editor_room_default_name({ number: state.roomsCreated + 1 }),
-  )
-  if (!canSplit) return null
+  const divide = useWallDivide(id)
+  if (divide.state === 'not-in-room') return null
   return (
     <>
-      <ContextMenuItem onSelect={() => splitRoomAtWall(id, newRoomName)}>
+      <ContextMenuItem
+        disabled={!divide.canDivide}
+        onSelect={() => divide.divide()}
+      >
         <SquareSplitHorizontal />
-        {m.editor_wall_split_room()}
+        <span className="flex flex-col">
+          {divide.label}
+          {divide.reason && (
+            <span className="text-muted-foreground max-w-56 text-xs text-pretty">
+              {divide.reason}
+            </span>
+          )}
+        </span>
       </ContextMenuItem>
       <ContextMenuSeparator />
     </>

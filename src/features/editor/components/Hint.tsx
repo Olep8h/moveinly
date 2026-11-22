@@ -65,6 +65,7 @@ export function Hint() {
     if (notice === 'side-has-opening') return m.editor_notice_side_has_opening()
     if (notice === 'no-room-for-copy') return m.editor_notice_no_room_for_copy()
     if (notice === 'room-divided') return m.editor_notice_room_divided()
+    if (notice === 'wall-stops-short') return m.editor_notice_wall_stops_short()
     if (notice === 'nothing-under') return m.editor_notice_nothing_under()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {

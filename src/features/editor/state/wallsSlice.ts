@@ -3,7 +3,8 @@ import {
   reconcileOpenings,
   resizeWall,
   roundPoint,
-  splitRoomByWall,
+  divideCheck,
+  divideRoomAlongWall,
   wallCentreLength,
 } from '#/domain'
 import {
@@ -20,6 +21,15 @@ import {
   updateWall,
 } from './planEdits'
 import type { GetState, SetState, WallsSlice } from './types'
+
+/**
+ * A wall whose ends miss the room's walls by no more than this is taken to be meant from wall
+ * to wall: the thickness of an ordinary wall, which is how far off a wall is when it was
+ * started on the outer edge of the room's wall.
+ */
+const AUTO_DIVIDE_REACH_MM = 150
+/** A wall that stops this close to the room's walls gets a note that it does not divide the room. */
+const NEAR_MISS_MM = 600
 
 export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
   return {
@@ -38,19 +48,32 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
       }))
       // A wall from wall to wall makes two rooms of one. It is a step of its own: one undo
       // leaves the wall as a partition in the room it crossed.
-      if (
-        newRoomName !== undefined &&
-        get().splitRoomAtWall(wall.id, newRoomName)
-      )
-        set({ notice: 'room-divided' })
+      if (newRoomName !== undefined) get().divideIfAcross(wall.id, newRoomName)
       return wall.id
     },
 
-    canSplitRoomAt: (wallId) =>
-      splitRoomByWall(get().plan, wallId, '') !== null,
+    divideStateOf: (wallId) => {
+      const check = divideCheck(get().plan, wallId)
+      return check.kind === 'no' ? check.reason : check.kind
+    },
+
+    divideIfAcross: (wallId, newRoomName) => {
+      const check = divideCheck(get().plan, wallId)
+      const isAcross =
+        check.kind === 'ready' ||
+        (check.kind === 'extend' && check.gap <= AUTO_DIVIDE_REACH_MM)
+      if (isAcross && get().splitRoomAtWall(wallId, newRoomName)) {
+        set({ notice: 'room-divided' })
+        return true
+      }
+      // Close, but not there: said, because a wall that almost divides a room looks as if it did.
+      if (check.kind === 'extend' && check.gap <= NEAR_MISS_MM)
+        set({ notice: 'wall-stops-short' })
+      return false
+    },
 
     splitRoomAtWall: (wallId, newRoomName) => {
-      const split = splitRoomByWall(get().plan, wallId, newRoomName)
+      const split = divideRoomAlongWall(get().plan, wallId, newRoomName)
       if (!split) return false
       set((state) => ({
         plan: split.plan,
