@@ -42,6 +42,7 @@ const GROUPS: ReadonlyArray<{
       { keys: ['Q', 'E'], label: m.shortcuts_rotate },
       { keys: ['Ctrl+D'], label: m.shortcuts_duplicate },
       { keys: ['H', 'F'], label: m.shortcuts_door },
+      { keys: ['X', 'Y'], label: m.shortcuts_centre },
       { keys: ['L'], label: m.shortcuts_lock },
       { keys: ['B'], label: m.shortcuts_product },
       { keys: ['Shift+B'], label: m.shortcuts_shopping },

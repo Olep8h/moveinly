@@ -1,10 +1,11 @@
 // How a gesture goes on while its pointer moves.
-import { pxToMm, snapToGrid, vec } from '#/domain'
+import { alignmentGuides, pxToMm, snapToGrid, stackOf, vec } from '#/domain'
 import { CLICK_TOLERANCE_PX } from './gesture'
 import { pickGridSteps } from './grid'
 import { movableOf } from './picking'
 import { snapPoint, wallEndFor } from './placement'
-import { snapInPlan } from './snapping'
+import { middleSnap } from './alignSnap'
+import { SNAP_TOLERANCE_PX, snapInPlan } from './snapping'
 import type { Point } from '#/domain'
 import type { EditorState } from '../state/editorStore'
 import type { Gesture } from './gesture'
@@ -80,8 +81,38 @@ export function continueGesture(
         disabled: altKey,
         ...movable.exclude,
       })
-      const delta = vec.roundPoint(vec.add(wanted, offset))
+      let delta = vec.roundPoint(vec.add(wanted, offset))
+      const dragged =
+        gesture.target.kind === 'item'
+          ? state.plan.items.find((entry) => entry.id === gesture.target.id)
+          : undefined
+      if (!dragged) {
+        if (delta.x !== 0 || delta.y !== 0) movable.move(delta)
+        return gesture
+      }
+      // Furniture is also pulled to the middle between two walls and to the middle of another
+      // piece, and shows the lines it is on. What stands on it moves with it: it is not "another piece".
+      const stack = stackOf(state.plan, dragged.id)
+      const around = {
+        ...state.plan,
+        items: state.plan.items.filter((entry) => !stack.has(entry.id)),
+      }
+      const placed = (by: Point) => ({
+        ...dragged,
+        x: dragged.x + by.x,
+        y: dragged.y + by.y,
+      })
+      if (!altKey)
+        delta = vec.add(
+          delta,
+          middleSnap(
+            around,
+            placed(delta),
+            SNAP_TOLERANCE_PX / state.viewport.scale,
+          ),
+        )
       if (delta.x !== 0 || delta.y !== 0) movable.move(delta)
+      state.setGuides(altKey ? [] : alignmentGuides(around, placed(delta)))
       return gesture
     }
     case 'moveOpening':

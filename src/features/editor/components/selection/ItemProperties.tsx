@@ -8,6 +8,7 @@ import { useEditor } from '../../state/EditorStoreProvider'
 import { MIN_ITEM_SIZE_MM } from '../../state/editorStore'
 import { LengthField } from '../LengthField'
 import type { Item } from '#/domain'
+import { ItemAlign } from './ItemAlign'
 import { PanelFrame } from './PanelFrame'
 import { NameField } from './NameField'
 import { ColorField } from './ColorField'
@@ -112,6 +113,7 @@ export function ItemProperties({ item }: { item: Item }) {
         />
         {m.editor_item_ignore_overlap()}
       </label>
+      <ItemAlign item={item} />
       <ItemProduct item={item} />
       <div className="-mx-2 flex flex-col border-t pt-1">
         <Button

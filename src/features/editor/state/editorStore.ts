@@ -7,6 +7,7 @@ import {
   windowBlockingItemIds,
 } from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
+import { createAlignSlice } from './alignSlice'
 import { createHistory } from './history'
 import { createHistorySlice } from './historySlice'
 import { createItemsSlice } from './itemsSlice'
@@ -131,6 +132,7 @@ export function createEditorStore(
       ...createItemsSlice(set, get),
       ...createProductsSlice(set, get),
       ...createLocksSlice(set, get),
+      ...createAlignSlice(set, get),
       ...createUnderlaySlice(set, get, images),
     }
   })

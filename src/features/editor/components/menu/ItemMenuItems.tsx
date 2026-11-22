@@ -19,6 +19,7 @@ import {
 import { m } from '#/paraglide/messages'
 import { ITEM_COLORS } from '../../items/palette'
 import { useEditor } from '../../state/EditorStoreProvider'
+import { ItemAlignMenu } from './ItemAlignMenu'
 
 /** What the context menu offers for a piece of furniture. */
 export function ItemMenuItems({ id }: { id: string }) {
@@ -79,6 +80,7 @@ export function ItemMenuItems({ id }: { id: string }) {
           </ContextMenuRadioGroup>
         </ContextMenuSubContent>
       </ContextMenuSub>
+      <ItemAlignMenu id={id} />
       <ContextMenuItem onSelect={() => standItemOn(id)}>
         <ArrowUpToLine />
         {m.editor_item_stand_on()}

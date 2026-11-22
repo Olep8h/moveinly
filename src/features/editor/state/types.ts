@@ -1,5 +1,7 @@
 import type { StoreApi } from 'zustand/vanilla'
 import type {
+  AlignMode,
+  AlignmentGuide,
   EdgeBoundary,
   Item,
   Product,
@@ -9,6 +11,7 @@ import type {
   PlanDocument,
   Point,
   RoomKind,
+  Side,
   Viewport,
 } from '#/domain'
 import type { ImageRejection, StoredImage } from '../underlay/imageStore'
@@ -73,6 +76,8 @@ export type Notice =
   | 'nothing-under'
   /** The change would move, reshape or remove something that is locked. */
   | 'locked'
+  /** An item cannot be placed by a wall: there is none on that side of it. */
+  | 'no-wall-there'
 
 /** Whether a free wall can divide the room it stands in (see `divideStateOf`). */
 export type DivideState = 'ready' | 'extend' | 'blocked' | 'not-in-room'
@@ -490,6 +495,26 @@ export interface ProductsSlice {
   applyProductSize: (itemId: string) => boolean
 }
 
+/** How an item is to be placed: by the walls around it, or by another item (see `plan/align.ts`). */
+export type AlignCommand =
+  /** In the middle between the walls on its left and right (`x`), or above and below it (`y`). */
+  | { kind: 'centre'; axis: 'x' | 'y' }
+  /** Against the wall on one side. */
+  | { kind: 'flush'; side: Side }
+  /** At an exact distance from the wall on one side, in millimetres. */
+  | { kind: 'offset'; side: Side; distance: number }
+  /** A side, or the middle, on a line with that of another item. */
+  | { kind: 'with'; otherId: string; mode: AlignMode }
+
+/** Placing furniture by what is around it. */
+export interface AlignSlice {
+  /** The alignments the item being dragged is in: shown as lines across the plan. */
+  guides: ReadonlyArray<AlignmentGuide>
+  setGuides: (guides: ReadonlyArray<AlignmentGuide>) => void
+  /** Moves an item as the command says. False when it cannot be done (no wall on that side, no such item). */
+  alignItem: (itemId: string, command: AlignCommand) => boolean
+}
+
 /** Locks: what is locked stays where it is and as it is (see `plan/locks.ts`). */
 export interface LocksSlice {
   /** Locks or unlocks one thing. */
@@ -510,6 +535,7 @@ export type EditorState = HistorySlice &
   ItemsSlice &
   ProductsSlice &
   LocksSlice &
+  AlignSlice &
   UnderlaySlice
 
 /** What every slice gets to read and change the whole editor state. */

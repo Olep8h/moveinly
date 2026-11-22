@@ -71,6 +71,7 @@ export function Hint() {
     if (notice === 'wall-stops-short') return m.editor_notice_wall_stops_short()
     if (notice === 'nothing-under') return m.editor_notice_nothing_under()
     if (notice === 'locked') return m.editor_notice_locked()
+    if (notice === 'no-wall-there') return m.editor_notice_no_wall_there()
     if (isHoveringWall) return m.editor_hint_move_wall()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {

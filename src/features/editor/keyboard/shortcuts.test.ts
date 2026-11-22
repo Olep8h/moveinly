@@ -171,4 +171,18 @@ describe('editor shortcuts', () => {
     expect(get().plan.items[0]).not.toHaveProperty('locked')
     expect(get().selection).toEqual({ kind: 'item', id })
   })
+
+  it('centres the selected item between the walls with X and Y', () => {
+    const { press, get } = setup()
+    expect(press('x')).toBe(false)
+    get().addRectRoom({ x: 0, y: 0 }, { x: 4000, y: 3000 }, 'Room 1')
+    get().addItem(SOFA, { x: 1500, y: 1000 })
+    expect(press('x')).toBe(true)
+    expect(get().plan.items[0]).toMatchObject({ x: 2000, y: 1000 })
+    expect(press('Y')).toBe(true)
+    expect(get().plan.items[0]).toMatchObject({ x: 2000, y: 1500 })
+    // With Ctrl or Cmd these keys belong to the browser and to redo.
+    get().select({ kind: 'room', id: get().plan.rooms[0].id })
+    expect(press('x')).toBe(false)
+  })
 })
