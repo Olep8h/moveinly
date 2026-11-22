@@ -78,6 +78,10 @@ export type Notice =
   | 'locked'
   /** An item cannot be placed by a wall: there is none on that side of it. */
   | 'no-wall-there'
+  /** The size of an item cannot be changed: it follows its product. */
+  | 'size-from-product'
+  /** A product's size was changed, and the items that follow it took the new size. */
+  | 'product-size-applied'
 
 /** Whether a free wall can divide the room it stands in (see `divideStateOf`). */
 export type DivideState = 'ready' | 'extend' | 'blocked' | 'not-in-room'
@@ -491,8 +495,13 @@ export interface ProductsSlice {
   deleteProduct: (productId: string) => void
   /** Says which product an item is (null: none). False for an item or a product that is not there. */
   setItemProduct: (itemId: string, productId: string | null) => boolean
-  /** Gives an item the size its product states. False when there is none, or it does not fit under the ceiling. */
-  applyProductSize: (itemId: string) => boolean
+  /**
+   * Switches "size as the product" for an item: on, it takes the sides its product states and
+   * keeps to them. False when it cannot be switched (no product, no size, the item is locked).
+   */
+  setItemSizeFromProduct: (itemId: string, isOn: boolean) => boolean
+  /** Swaps the width and depth a product states; the items that follow it turn with it. */
+  swapProductSides: (productId: string) => boolean
 }
 
 /** How an item is to be placed: by the walls around it, or by another item (see `plan/align.ts`). */

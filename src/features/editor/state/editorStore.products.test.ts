@@ -132,27 +132,6 @@ describe('products', () => {
     expect(() => parsePlan(get().plan)).not.toThrow()
   })
 
-  it('gives an item the size of its product', () => {
-    const { get, item, itemId } = setup()
-    const id = get().addProduct({ ...KIVIK, width: 2280, depth: 950 }, itemId)
-    if (id === null) throw new Error('not added')
-    expect(get().applyProductSize(itemId)).toBe(true)
-    expect(item()).toMatchObject({ width: 2280, depth: 950, height: 850 })
-    // Taller than the room: nothing changes.
-    get().updateProduct(id, { height: 9000 })
-    expect(get().applyProductSize(itemId)).toBe(false)
-    expect(item().height).toBe(850)
-    // No size known, or no product.
-    get().updateProduct(id, {
-      width: undefined,
-      depth: undefined,
-      height: undefined,
-    })
-    expect(get().applyProductSize(itemId)).toBe(false)
-    get().setItemProduct(itemId, null)
-    expect(get().applyProductSize(itemId)).toBe(false)
-  })
-
   it('undoes a change to a product on its own, one step at a time', () => {
     const { get, item } = setup()
     get().setItemSize(item().id, { width: 2000 })

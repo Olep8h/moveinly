@@ -20,6 +20,8 @@ const HANDLE_GAP_PX = 22
 export function ItemHandlesView(props: {
   target: Item | Structure
   isStructure: boolean
+  /** False when the size is not the item's to change (it follows its product): no resize handles. */
+  canResize?: boolean
 }) {
   const { target } = props
   const rootRef = useRef<HTMLDivElement>(null)
@@ -53,8 +55,10 @@ export function ItemHandlesView(props: {
         {size} cm
       </output>
 
-      {RESIZE_HANDLES.filter((handle) =>
-        isHandleShown(target, handle, viewport.scale),
+      {RESIZE_HANDLES.filter(
+        (handle) =>
+          props.canResize !== false &&
+          isHandleShown(target, handle, viewport.scale),
       ).map((handle) => {
         const px = mmToPx(handlePoint(target, handle), viewport)
         return (

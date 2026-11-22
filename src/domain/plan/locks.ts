@@ -200,6 +200,8 @@ export function violatesLocks(
       const next = nowById.get(entry.id)
       if (next === entry) continue
       if (!next) return true
+      // Unlocked by this very change: the lock no longer holds it.
+      if (next.locked !== true) continue
       const free =
         entry.standsOn === undefined
           ? FREE_FIELDS[kind]

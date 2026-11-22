@@ -1,4 +1,12 @@
-import { MAX_PRODUCTS, createProduct, productSchema } from '#/domain'
+import {
+  MAX_PRODUCTS,
+  createProduct,
+  productSchema,
+  settleStacking,
+  withSizeFromProduct,
+  withSwappedProductSides,
+} from '#/domain'
+import { withProductSizes } from './planEdits'
 import type { PlanDocument, Product } from '#/domain'
 import type { GetState, ProductInput, ProductsSlice, SetState } from './types'
 
@@ -42,12 +50,12 @@ export function createProductsSlice(
 ): ProductsSlice {
   const replaceProduct = (id: string, next: Product) =>
     set((state) => ({
-      plan: {
+      plan: withProductSizes({
         ...state.plan,
         products: state.plan.products.map((product) =>
           product.id === id ? next : product,
         ),
-      },
+      }),
     }))
 
   return {
@@ -84,8 +92,11 @@ export function createProductsSlice(
       if (!product) return false
       const next = soundProduct({ ...product, ...changes, id: product.id })
       if (!next) return false
+      const { items } = get().plan
       replaceProduct(productId, next)
-      return true
+      // Said, because furniture changed its size without being touched.
+      if (get().plan.items !== items) set({ notice: 'product-size-applied' })
+      return get().plan.products.includes(next)
     },
 
     setProductBought: (productId, bought) => {
@@ -102,7 +113,7 @@ export function createProductsSlice(
         if (!state.plan.products.some((entry) => entry.id === productId))
           return state
         return {
-          plan: {
+          plan: withProductSizes({
             ...state.plan,
             products: state.plan.products.filter(
               (entry) => entry.id !== productId,
@@ -112,7 +123,7 @@ export function createProductsSlice(
               const { productId: _gone, ...rest } = item
               return rest
             }),
-          },
+          }),
         }
       }),
 
@@ -126,25 +137,32 @@ export function createProductsSlice(
       )
         return false
       if ((item.productId ?? null) !== productId)
-        set({ plan: withItemProduct(plan, itemId, productId) })
+        set({
+          plan: withProductSizes(withItemProduct(plan, itemId, productId)),
+        })
       return true
     },
 
-    applyProductSize: (itemId) => {
-      const { plan, setItemSize } = get()
-      const item = plan.items.find((entry) => entry.id === itemId)
-      const product = plan.products.find(
-        (entry) => entry.id === item?.productId,
-      )
-      if (!item || !product) return false
-      const { width, depth, height } = product
-      if (width === undefined && depth === undefined && height === undefined)
+    setItemSizeFromProduct: (itemId, isOn) => {
+      const { plan } = get()
+      const next = withSizeFromProduct(plan, itemId, isOn)
+      if (!next) {
+        const item = plan.items.find((entry) => entry.id === itemId)
+        if (isOn && item?.locked === true) set({ notice: 'locked' })
         return false
-      return setItemSize(itemId, {
-        ...(width === undefined ? {} : { width }),
-        ...(depth === undefined ? {} : { depth }),
-        ...(height === undefined ? {} : { height }),
-      })
+      }
+      if (next === plan) return true
+      set({ plan: settleStacking(next) })
+      // Refused when the item is locked.
+      return get().plan !== plan
+    },
+
+    swapProductSides: (productId) => {
+      const { plan } = get()
+      const next = withSwappedProductSides(plan, productId)
+      if (!next) return false
+      set({ plan: settleStacking(next) })
+      return get().plan !== plan
     },
   }
 }

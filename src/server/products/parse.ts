@@ -1,7 +1,10 @@
 // Reads what a shop's page says about its product, from the markup shops put there for search
 // engines and link previews: JSON-LD (schema.org Product) first, OpenGraph tags for the rest.
-// Nothing is guessed from the visible text of the page; what is not there the user fills in.
-import { MAX_LENGTH, parsePrice } from '#/domain'
+// The product's size is also looked for in the page's table of characteristics and in its
+// description (`sizes.ts`). Nothing is guessed; what is not there the user fills in.
+import { parsePrice } from '#/domain'
+import { findSizes } from './sizes'
+import type { SizeSource } from './sizes'
 
 export interface ProductDraft {
   name: string
@@ -15,10 +18,13 @@ export interface ProductDraft {
   width?: number
   depth?: number
   height?: number
+  /** Where the size was read from; absent when no side was found. */
+  sizeSource?: SizeSource
 }
 
 const MAX_NAME_LENGTH = 200
 const MAX_STORE_LENGTH = 100
+const MAX_DESCRIPTION_LENGTH = 2000
 /** How much of a page is searched for the tags of its head. */
 const HEAD_LENGTH = 300_000
 /** The longest JSON-LD block that is read. */
@@ -80,42 +86,6 @@ function imageAddress(value: unknown, pageUrl: string): string | undefined {
   } catch {
     return undefined
   }
-}
-
-/** Millimetres per unit, by UN/CEFACT code and by the way people write the unit. */
-const UNITS: Record<string, number> = {
-  mmt: 1,
-  mm: 1,
-  cmt: 10,
-  cm: 10,
-  mtr: 1000,
-  m: 1000,
-  inh: 25.4,
-  in: 25.4,
-  inch: 25.4,
-  '"': 25.4,
-  fot: 304.8,
-  ft: 304.8,
-}
-
-/** A size from schema.org: a QuantitativeValue, or text like "83 cm". Without a unit there is no size. */
-function millimetres(value: unknown): number | undefined {
-  let amount: number
-  let unit: unknown
-  if (isObject(value)) {
-    amount = Number(String(value.value).replace(',', '.'))
-    unit = value.unitCode ?? value.unitText
-  } else if (typeof value === 'string') {
-    const match = /^\s*(\d+(?:[.,]\d+)?)\s*([a-z"]+)\s*$/i.exec(value)
-    if (!match) return undefined
-    amount = Number(match[1].replace(',', '.'))
-    unit = match[2]
-  } else return undefined
-  const factor =
-    typeof unit === 'string' ? UNITS[unit.trim().toLowerCase()] : undefined
-  if (factor === undefined || !Number.isFinite(amount)) return undefined
-  const size = Math.round(amount * factor)
-  return size > 0 && size <= MAX_LENGTH ? size : undefined
 }
 
 /** Every object in the page's JSON-LD blocks, graphs and lists unfolded. */
@@ -290,11 +260,18 @@ export function parseProductPage(
       meta.get('og:image:secure_url') ?? meta.get('og:image'),
       pageUrl,
     )
-  const size = {
-    width: millimetres(product?.width),
-    depth: millimetres(product?.depth),
-    height: millimetres(product?.height),
-  }
+  // The size: from the product data, else from the page's table of characteristics, else
+  // from what the page says about the product in words.
+  const size = findSizes({
+    product,
+    html,
+    texts: [
+      plainText(product?.description, MAX_DESCRIPTION_LENGTH),
+      plainText(meta.get('og:description'), MAX_DESCRIPTION_LENGTH),
+      plainText(meta.get('description'), MAX_DESCRIPTION_LENGTH),
+    ],
+  })
+  const { source: sizeSource, ...sides } = size ?? { source: undefined }
 
   return {
     name,
@@ -304,8 +281,7 @@ export function parseProductPage(
       new URL(pageUrl).hostname.replace(/^www\./, ''),
     ...(imageUrl ? { imageUrl } : {}),
     ...(price ?? {}),
-    ...Object.fromEntries(
-      Object.entries(size).filter(([, value]) => value !== undefined),
-    ),
+    ...sides,
+    ...(sizeSource ? { sizeSource } : {}),
   }
 }
