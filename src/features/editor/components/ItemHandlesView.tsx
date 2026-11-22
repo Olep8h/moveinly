@@ -67,6 +67,7 @@ export function ItemHandlesView(props: {
             overlayRef={rootRef}
             className="size-2.5! cursor-pointer rounded-[2px]!"
             onDragStart={handles.startResize}
+            onDragEnd={handles.endResize}
             onDrag={(point, snapOff) =>
               handles.dragResize(handle, point, snapOff)
             }
@@ -84,6 +85,8 @@ export function ItemHandlesView(props: {
         label={m.editor_item_rotate_handle()}
         overlayRef={rootRef}
         className="size-5! cursor-grab active:cursor-grabbing"
+        onDragStart={handles.startRotate}
+        onDragEnd={handles.endRotate}
         onDrag={handles.dragRotate}
         onNudge={(dx, _dy, isBig) => handles.nudgeRotate(dx, isBig)}
       >

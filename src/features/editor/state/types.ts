@@ -28,8 +28,6 @@ export interface ItemTemplate {
   /** Free height under it (a table), and the height of its seat (a chair): see the item schema. */
   clearanceUnder?: number
   seatHeight?: number
-  /** A thing that is put on other things (a table lamp): dropped onto furniture, it lands on top of it. */
-  standsOnThings?: boolean
 }
 
 export type Tool =
@@ -242,7 +240,13 @@ export interface WallsSlice {
    * Adds a free wall. With `newRoomName`, a wall that crosses a room from wall to wall then
    * divides it in two (a second step for undo); the new part gets that name.
    */
-  addWall: (a: Point, b: Point, newRoomName?: string) => string | null
+  addWall: (
+    a: Point,
+    b: Point,
+    newRoomName?: string,
+    /** Drawn with snapping off: the ends are where the user put them, and nothing is assumed. */
+    isExact?: boolean,
+  ) => string | null
   /**
    * Whether a free wall can divide the room it stands in: `ready` (it runs from wall to wall),
    * `extend` (it would, carried to the room's walls), `blocked` (a door or window is in the
@@ -255,12 +259,16 @@ export interface WallsSlice {
    */
   splitRoomAtWall: (wallId: string, newRoomName: string) => boolean
   /**
-   * Divides the room only when the wall runs from wall to wall, or misses by no more than a
-   * wall's thickness (it was drawn into the room's wall, or let go a touch early): what
-   * happens by itself after a wall is drawn or reshaped. A wall that plainly stops short stays
-   * a partition, and `notice` says so when it comes close.
+   * Divides the room only when the wall runs from wall to wall, or its ends were drawn into
+   * the room's own wall: what happens by itself after a wall is drawn or reshaped. A wall that
+   * stops short stays a partition (a gap may be meant), and `notice` says so when it comes
+   * close. With `isExact` (snapping was off) only a wall that reaches exactly divides.
    */
-  divideIfAcross: (wallId: string, newRoomName: string) => boolean
+  divideIfAcross: (
+    wallId: string,
+    newRoomName: string,
+    isExact?: boolean,
+  ) => boolean
   moveWall: (wallId: string, delta: Point) => void
   moveWallEnd: (wallId: string, end: 'a' | 'b', position: Point) => void
   /** Sets the length of a wall by moving its end `b`. */
@@ -338,7 +346,15 @@ export interface ItemsSlice {
   moveItem: (itemId: string, delta: Point) => void
   /** Turns an item by an angle in degrees, clockwise on screen. */
   rotateItem: (itemId: string, deltaDegrees: number) => void
-  setItemRotation: (itemId: string, degrees: number) => boolean
+  /**
+   * Turns an item to an angle. `origin` is the plan as it was when a turning drag began: what
+   * stands on the item is then placed from there (see `rotateWithRiders`).
+   */
+  setItemRotation: (
+    itemId: string,
+    degrees: number,
+    origin?: PlanDocument,
+  ) => boolean
   setItemSize: (
     itemId: string,
     size: {
@@ -368,6 +384,8 @@ export interface ItemsSlice {
     itemId: string,
     stacking: { clearanceUnder?: number; ignoreOverlap?: boolean },
   ) => boolean
+  /** Puts down what no longer has its support under it: called when a resize drag ends. */
+  settleItems: () => void
   /** Lifts the item onto the highest thing under its centre. False when nothing is there, or it would not fit under the ceiling. */
   standItemOn: (itemId: string) => boolean
   /** Makes the item a rectangle, an ellipse, a corner piece (an L) or a U, with a cut of a default size. */

@@ -95,6 +95,9 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
       : doc.items,
     products: [],
   }),
+  // Version 6: an item can stand on another, take its size from its product, and things can
+  // be locked. All of it is optional: an older document only gets the new number.
+  5: (doc) => ({ ...doc, schemaVersion: 6 }),
 }
 
 function isPlainObject(value: unknown): value is RawDocument {

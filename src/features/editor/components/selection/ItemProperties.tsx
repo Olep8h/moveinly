@@ -22,6 +22,11 @@ export function ItemProperties({ item }: { item: Item }) {
   const standItemOn = useEditor((state) => state.standItemOn)
   const renameItem = useEditor((state) => state.renameItem)
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
+  // What the item stands on: it goes where that thing goes.
+  const supportName = useEditor((state) => {
+    const support = state.plan.items.find((entry) => entry.id === item.standsOn)
+    return support ? support.name || m.editor_item_unnamed() : null
+  })
   const heightInvalid = m.editor_item_height_invalid({
     ceiling: formatLength(ceilingHeight, { unit: 'cm', locale: getLocale() }),
   })
@@ -65,6 +70,14 @@ export function ItemProperties({ item }: { item: Item }) {
         invalidText={heightInvalid}
         onCommit={(elevation) => setItemSize(item.id, { elevation })}
       />
+      {supportName !== null && (
+        <p
+          data-testid="item-stands-on"
+          className="text-muted-foreground text-xs"
+        >
+          {m.editor_item_stands_on({ name: supportName })}
+        </p>
+      )}
       <LengthField
         label={m.editor_field_clearance_under()}
         testId="item-clearance"

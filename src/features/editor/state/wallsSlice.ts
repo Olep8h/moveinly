@@ -23,11 +23,11 @@ import {
 import type { GetState, SetState, WallsSlice } from './types'
 
 /**
- * A wall whose ends miss the room's walls by no more than this is taken to be meant from wall
- * to wall: the thickness of an ordinary wall, which is how far off a wall is when it was
- * started on the outer edge of the room's wall.
+ * An end of a wall that lies this far beyond the side of the room is taken to be meant to end
+ * on it: the thickness of an ordinary wall, which is how far off a wall is when it was started
+ * on the outer edge of the room's wall.
  */
-const AUTO_DIVIDE_REACH_MM = 150
+const AUTO_DIVIDE_PAST_MM = 150
 /** A wall that stops this close to the room's walls gets a note that it does not divide the room. */
 const NEAR_MISS_MM = 600
 
@@ -37,7 +37,7 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
 
     setDraftWall: (draftWall) => set({ draftWall }),
 
-    addWall: (a, b, newRoomName) => {
+    addWall: (a, b, newRoomName, isExact) => {
       const wall = createWall({ a, b })
       if (wallCentreLength(wall) < MIN_WALL_LENGTH_MM) return null
       set((state) => ({
@@ -48,7 +48,8 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
       }))
       // A wall from wall to wall makes two rooms of one. It is a step of its own: one undo
       // leaves the wall as a partition in the room it crossed.
-      if (newRoomName !== undefined) get().divideIfAcross(wall.id, newRoomName)
+      if (newRoomName !== undefined)
+        get().divideIfAcross(wall.id, newRoomName, isExact)
       return wall.id
     },
 
@@ -57,17 +58,31 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
       return check.kind === 'no' ? check.reason : check.kind
     },
 
-    divideIfAcross: (wallId, newRoomName) => {
+    divideIfAcross: (wallId, newRoomName, isExact = false) => {
       const check = divideCheck(get().plan, wallId)
+      // Taken to be meant from wall to wall: a wall that reaches, or one whose ends were drawn
+      // into the room's own wall. An end that stops short is the user's own: a gap may be meant.
       const isAcross =
         check.kind === 'ready' ||
-        (check.kind === 'extend' && check.gap <= AUTO_DIVIDE_REACH_MM)
-      if (isAcross && get().splitRoomAtWall(wallId, newRoomName)) {
-        set({ notice: 'room-divided' })
-        return true
+        (!isExact &&
+          check.kind === 'extend' &&
+          check.short === 0 &&
+          check.past <= AUTO_DIVIDE_PAST_MM)
+      if (isAcross) {
+        // A step of its own, also when a key that is still held made the wall reach (Enter in
+        // the length field): one undo leaves the wall as it was made.
+        get().endHistoryGroup()
+        if (get().splitRoomAtWall(wallId, newRoomName)) {
+          set({ notice: 'room-divided' })
+          return true
+        }
       }
       // Close, but not there: said, because a wall that almost divides a room looks as if it did.
-      if (check.kind === 'extend' && check.gap <= NEAR_MISS_MM)
+      if (
+        check.kind === 'extend' &&
+        check.short <= NEAR_MISS_MM &&
+        check.past <= AUTO_DIVIDE_PAST_MM
+      )
         set({ notice: 'wall-stops-short' })
       return false
     },

@@ -498,5 +498,6 @@
   "editor_notice_wall_stops_short": "Stěna nedosahuje ke stěnám místnosti, takže místnost zůstává jedna. Chcete-li dvě místnosti, zvolte ve vlastnostech stěny „Dotáhnout ke stěnám místnosti a rozdělit ji“.",
   "editor_hint_move_wall": "Tažením stěnu posunete. Stěny sousedních místností se posunou s ní; Alt vypne přichytávání.",
   "shortcuts_move_wall": "Posunout stěnu místnosti: tažením za stěnu, nebo šipkami na její délce",
-  "shortcuts_key_drag": "Tažení"
+  "shortcuts_key_drag": "Tažení",
+  "editor_item_stands_on": "Stojí na: {name}. Posouvá se spolu s ním."
 }

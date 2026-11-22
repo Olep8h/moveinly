@@ -3,6 +3,7 @@
 // along it all the same.
 import { polygonContainsPoint } from '../geometry/polygon'
 import { add, distance, roundPoint, scale, sub } from '../geometry/vec'
+import { createId } from './factory'
 import { splitRoomByWall } from './roomSplit'
 import type { Point } from '../geometry/vec'
 import type { RoomSplit } from './roomSplit'
@@ -21,6 +22,9 @@ export interface WallReach {
   /** How far each end of the wall is from there (millimetres): short of the side, or past it. */
   gapA: number
   gapB: number
+  /** True when that end lies beyond the side of the room (in its wall, or outside), not short of it. */
+  isPastA: boolean
+  isPastB: boolean
 }
 
 /**
@@ -66,6 +70,9 @@ export function wallAcrossRoom(
     b,
     gapA: Math.round(distance(wall.a, a)),
     gapB: Math.round(distance(wall.b, b)),
+    // The ends of the wall are half its length from the middle, each way.
+    isPastA: towardsA > -0.5,
+    isPastB: towardsB < 0.5,
   }
 }
 
@@ -87,8 +94,12 @@ function withWallAcross(
 export type DivideCheck =
   /** The wall runs from wall to wall: the room can be divided along it as it is. */
   | { kind: 'ready' }
-  /** Extended (or pulled back) to the sides of the room, it would divide it. `gap` is the larger distance, in millimetres. */
-  | { kind: 'extend'; gap: number }
+  /**
+   * Carried to the sides of the room, it would divide it. `short` is how far an end stops
+   * before its side, `past` how far an end lies beyond it (millimetres; the larger of the two
+   * ends, 0 when neither does).
+   */
+  | { kind: 'extend'; short: number; past: number }
   | {
       kind: 'no'
       /**
@@ -108,15 +119,25 @@ export function divideCheck(plan: PlanDocument, wallId: string): DivideCheck {
       ? { kind: 'ready' }
       : { kind: 'no', reason: 'blocked' }
   const across = withWallAcross(plan, wallId)
-  return across && splitRoomByWall(across, wallId, '')
-    ? { kind: 'extend', gap }
-    : { kind: 'no', reason: 'blocked' }
+  if (!across || !splitRoomByWall(across, wallId, ''))
+    return { kind: 'no', reason: 'blocked' }
+  const ends = [
+    { gap: reach.gapA, isPast: reach.isPastA },
+    { gap: reach.gapB, isPast: reach.isPastB },
+  ]
+  const largest = (isPast: boolean) =>
+    Math.max(
+      0,
+      ...ends.filter((end) => end.isPast === isPast).map((end) => end.gap),
+    )
+  return { kind: 'extend', short: largest(false), past: largest(true) }
 }
 
 /**
  * Divides the room a free wall stands in along that wall, first carrying the wall to the
- * sides of the room when it does not reach them. Null when nothing can be divided
- * (see `divideCheck`).
+ * sides of the room when it does not reach them. A part of the wall that runs on beyond the
+ * room (through its wall, into the next room) stays a free wall of its own. Null when nothing
+ * can be divided (see `divideCheck`).
  */
 export function divideRoomAlongWall(
   plan: PlanDocument,
@@ -125,6 +146,22 @@ export function divideRoomAlongWall(
 ): RoomSplit | null {
   const direct = splitRoomByWall(plan, wallId, newRoomName)
   if (direct) return direct
+  const wall = plan.walls.find((entry) => entry.id === wallId)
+  const reach = wallAcrossRoom(plan, wallId)
   const across = withWallAcross(plan, wallId)
-  return across ? splitRoomByWall(across, wallId, newRoomName) : null
+  const split = across && splitRoomByWall(across, wallId, newRoomName)
+  if (!wall || !reach || !split) return null
+  // What sticks out further than the room's own wall is thick is a wall somewhere else.
+  const beyond = [
+    { isPast: reach.isPastA, gap: reach.gapA, from: reach.a, to: wall.a },
+    { isPast: reach.isPastB, gap: reach.gapB, from: reach.b, to: wall.b },
+  ]
+    .filter((end) => end.isPast && end.gap > plan.wallThickness + ON_CONTOUR)
+    .map((end) => ({ ...wall, id: createId(), a: end.from, b: end.to }))
+  return beyond.length === 0
+    ? split
+    : {
+        ...split,
+        plan: { ...split.plan, walls: [...split.plan.walls, ...beyond] },
+      }
 }
