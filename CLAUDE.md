@@ -23,7 +23,7 @@ The 3D view (Phase 4, the simple viewer) is done: the editor switches between th
 The second round of manual review (`docs/reviews/2026-11-14-manual-testing.md`, 13 items) is done: opening handles and copies, labels over furniture, shared walls that move together, a wall that divides a room,
 schema version 4 (passages, sliding doors, stacking), kitchen units and a larger catalogue, furniture models in 3D.
 Phase 3 (products by link, shopping list, budget) is built: schema version 5.
-The third round of manual review (`docs/reviews/2026-11-22-manual-testing.md`, 8 items) is in progress: items 1-5 are done (stacking, forgiving room division, the wall grab cue, alignment, locks); items 6-8 (sizes from the link, "size as the product", price comparison) are not.
+The third round of manual review (`docs/reviews/2026-11-22-manual-testing.md`, 8 items) is done: all eight items are built (stacking, forgiving room division, the wall grab cue, alignment, locks, sizes from the shop's page, "size as the product", a price comparison link).
 Phase 2 (accounts and cloud) has started: decisions in `docs/PLAN.md`, the plan in `docs/plans/2026-11-14-phase-2-preparation.md`.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
@@ -146,7 +146,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   A shop's page is read on the server (`src/server/products`: `lookUpProduct` fetches with care, `parseProductPage` reads JSON-LD and OpenGraph); the browser asks through `lookUpProductFn`.
   UI in `src/features/products` (pure `productForm.ts` and `price.ts`, hooks `useProductForm`, `useProductLookup`, `useShoppingList`, one component per file); which dialog is open is editor state (`productEditor`, `isShoppingListOpen`).
 - Schema version 6 (`docs/superpowers/specs/2026-11-22-schema-v6-design.md`): an item may stand on another (`standsOn`); `locked` on rooms, walls, openings, items and columns and
-  `sizeFromProduct` on items is in the schema, its behaviour is not built yet. `settleStacking` (`src/domain/plan/stacking.ts`) keeps `elevation` equal to the top of what an item stands on,
+  `sizeFromProduct` on items (see the size link below). `settleStacking` (`src/domain/plan/stacking.ts`) keeps `elevation` equal to the top of what an item stands on,
   drops a link when the item is no longer over its support, and stands the item named in `placed` (the one just added or moved) on what it was put over when its kind is in `SURFACE_KINDS` (a table lamp);
   other items are never taken up by something moved under them. Both the plan and the 3D model read `elevation` only.
   Every change to an item goes through `updateItem` (which settles the stacking) or calls `settleStacking` itself; moving and turning use `moveWithRiders` / `rotateWithRiders`.
@@ -162,6 +162,15 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   In the interface: the "Position" block of the item panel (`selection/ItemAlign.tsx`, `useItemAlign`), `X` / `Y`, the context menu (`menu/ItemAlignMenu.tsx`), the distances written on the plan (`ItemDistances`).
   While an item is dragged, `middleSnap` (`canvas/alignSnap.ts`) pulls its middle to the middle between two walls or of another piece (only on an axis where the ordinary snapping caught no wall or corner: `snapInPlanWithTargets`), and `guides` in the store are drawn by `AlignmentGuides`; Alt turns both off.
   There is no multi-selection: lining up with another piece is a command that names that piece.
+- Size as the product (review of 2026-11-22, `src/domain/plan/productSizes.ts`): an item with `sizeFromProduct` is as wide, deep and tall as its product says (`sidesFromProduct`: only sides an item can have;
+  a side the product does not state stays the item's own). `settleProductSizes` brings such items to the product's size and ends the link when the product is gone or has no size; the store runs it
+  (then `settleStacking`) after every change to products or their links (`settled` in `productsSlice.ts`), and `repairPlan` runs it for plans from storage. `heldSides` are refused by `setItemSize` and
+  `setItemFootprint` (notice `size-from-product`), shown read-only in the panel, and the item has no resize handles. `swapProductSides` swaps the product's width and depth. UI: `ProductSizeLink`.
+- A product's size from its page (`src/server/products/sizes.ts`, pure, also meant for product feeds): JSON-LD (`width`/`depth`/`height`, `additionalProperty`), then the page's table of characteristics,
+  then its description; `findSizes` says which (`sizeSource` in the draft, shown in the product form). A side the page is unclear about is left empty: two different values, a range,
+  the package, a part ("Plocha na spaní") or another state of the product ("po rozložení"). Three bare numbers are read only with the letters that say which is which.
+  Tests run on cut-down saved pages in `src/server/products/fixtures` (not formatted by Prettier). A new shop that reads wrongly gets a fixture first.
+- Price comparison (`src/features/products/compare.ts`): a link out to a comparison site's search for the product's name (Heureka for `cs`, Google Shopping for `en`); nothing is fetched.
 - Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
 - 3D: `planScene` (`src/domain/scene/planScene.ts`) turns a plan into prisms (a footprint and two heights): walls cut around openings, floors, railings, columns, glass, furniture.
   The viewer only extrudes them; anything new on the plan gets into 3D by being added to `planScene`, with a test. The model is a view: no editing there.

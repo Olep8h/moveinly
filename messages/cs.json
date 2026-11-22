@@ -538,5 +538,17 @@
   "product_size_from_specification": "Rozměry jsou načtené z tabulky parametrů na stránce obchodu. Porovnejte je s obchodem.",
   "product_size_from_description": "Rozměry jsou načtené z popisu na stránce obchodu. Porovnejte je s obchodem.",
   "product_size_partial": "Nenašly se všechny rozměry: zbytek doplňte.",
-  "product_size_not_found": "Rozměry se ze stránky nepodařilo spolehlivě načíst. Opište je z obchodu."
+  "product_size_not_found": "Rozměry se ze stránky nepodařilo spolehlivě načíst. Opište je z obchodu.",
+  "editor_notice_size_from_product": "Tento rozměr se řídí výrobkem. Změňte ho u výrobku, nebo vypněte „Rozměry jako u výrobku“.",
+  "editor_notice_product_size_applied": "Nábytek, který se řídí tímto výrobkem, převzal jeho nové rozměry.",
+  "product_item_size_link": "Rozměry jako u výrobku",
+  "product_item_size_link_on": "Předmět má rozměry výrobku: {size}.",
+  "product_item_size_link_change": "Teď {from}. S rozměry výrobku: {to}.",
+  "product_item_size_link_none": "Nejdřív zadejte rozměry výrobku.",
+  "product_item_size_link_locked": "Předmět je zamčený: chcete-li změnit rozměry, odemkněte ho.",
+  "product_item_swap_sides": "Prohodit šířku a hloubku",
+  "product_item_does_not_fit": "Se skutečnými rozměry se sem předmět nevejde: překrývá stěnu nebo jiný předmět.",
+  "editor_item_size_follows_product": "podle výrobku",
+  "product_compare_prices": "Porovnat ceny",
+  "product_compare_prices_on": "Vyhledat tento výrobek na {site}"
 }

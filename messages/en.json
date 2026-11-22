@@ -538,5 +538,17 @@
   "product_size_from_specification": "The size was read from the table of parameters on the shop's page. Check it against the shop.",
   "product_size_from_description": "The size was read from the description on the shop's page. Check it against the shop.",
   "product_size_partial": "Not every side was found: fill in the rest.",
-  "product_size_not_found": "The size could not be read from the page for certain. Type it in from the shop."
+  "product_size_not_found": "The size could not be read from the page for certain. Type it in from the shop.",
+  "editor_notice_size_from_product": "This size follows the product. Change it on the product, or switch off “Size as the product”.",
+  "editor_notice_product_size_applied": "The furniture that follows this product has taken its new size.",
+  "product_item_size_link": "Size as the product",
+  "product_item_size_link_on": "The item is the size of the product: {size}.",
+  "product_item_size_link_change": "Now {from}. With the product’s size: {to}.",
+  "product_item_size_link_none": "First give the product its size.",
+  "product_item_size_link_locked": "The item is locked: unlock it to change its size.",
+  "product_item_swap_sides": "Swap width and depth",
+  "product_item_does_not_fit": "With its real size the item does not fit here: it overlaps a wall or another item.",
+  "editor_item_size_follows_product": "follows the product",
+  "product_compare_prices": "Compare prices",
+  "product_compare_prices_on": "Search for this product on {site}"
 }

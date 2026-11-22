@@ -20,6 +20,8 @@ export * from './plan/products'
 export * from './plan/stacking'
 export * from './plan/locks'
 export * from './plan/align'
+export * from './plan/itemSize'
+export * from './plan/productSizes'
 export * from './scene/itemModels'
 export * from './scene/planScene'
 

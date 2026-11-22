@@ -37,7 +37,7 @@ Rejected: working the height out when the scene is built (no stored link: an imp
 
 ## Not built yet
 
-`locked` and `sizeFromProduct` are in the schema only. Their rules are in the review document and are built with items 5 and 7.
+`locked` and `sizeFromProduct` came into the schema with version 6 and were built afterwards (review items 5 and 7): the rules are in `src/domain/plan/locks.ts` and `src/domain/plan/productSizes.ts`, and summarised in `CLAUDE.md`.
 
 ## Sync
 

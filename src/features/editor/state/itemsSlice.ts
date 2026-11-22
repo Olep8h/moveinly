@@ -2,6 +2,7 @@ import {
   boundingBox,
   createId,
   createItem,
+  heldSides,
   itemPolygon,
   moveWithRiders,
   normalizeRotation,
@@ -10,6 +11,7 @@ import {
   settleStacking,
   snapToGrid,
   supportUnder,
+  withFittingCut,
 } from '#/domain'
 import { pickGridSteps } from '../canvas/grid'
 import {
@@ -26,57 +28,11 @@ import {
   withPlacedItem,
 } from './planEdits'
 import { centreOf, panelInsets } from './viewSlice'
-import type { Item, PlanDocument } from '#/domain'
+import type { PlanDocument } from '#/domain'
 import type { PlanArea } from './planEdits'
 import type { EditorState, GetState, ItemsSlice, SetState } from './types'
 
 const MAX_ITEM_NAME_LENGTH = 80
-
-/**
- * An item after a change of size. The cut of an L-shaped item keeps its share of the item,
- * so a corner sofa made narrower stays a corner sofa, and the cut always fits. The share is taken
- * from `before`: during a drag that is the item the drag began with, so going there and back
- * gives the same cut again. Cuts come out in whole centimetres.
- */
-function withFittingCut(before: Item, after: Item): Item {
-  const { shape } = before
-  const scaled = (cut: number, from: number, to: number) =>
-    to === from
-      ? cut
-      : Math.min(to - 1, Math.max(1, Math.round((cut * to) / from / 10) * 10))
-  // What is under the item and its seat never reach above the item itself.
-  const fitted = { ...after }
-  if (
-    fitted.clearanceUnder !== undefined &&
-    fitted.clearanceUnder >= fitted.height
-  )
-    fitted.clearanceUnder = Math.max(0, fitted.height - 50)
-  if (fitted.seatHeight !== undefined && fitted.seatHeight > fitted.height)
-    fitted.seatHeight = fitted.height
-  if (shape.kind === 'l' && fitted.shape.kind === 'l')
-    return {
-      ...fitted,
-      shape: {
-        ...fitted.shape,
-        cutWidth: scaled(shape.cutWidth, before.width, fitted.width),
-        cutDepth: scaled(shape.cutDepth, before.depth, fitted.depth),
-      },
-    }
-  if (shape.kind === 'u' && fitted.shape.kind === 'u')
-    return {
-      ...fitted,
-      shape: {
-        ...fitted.shape,
-        // Two arms and a notch between them: an arm is less than half the width.
-        armWidth: Math.min(
-          Math.ceil(fitted.width / 2) - 1,
-          scaled(shape.armWidth, before.width, fitted.width),
-        ),
-        seatDepth: scaled(shape.seatDepth, before.depth, fitted.depth),
-      },
-    }
-  return fitted
-}
 
 /**
  * The part of the view that no panel covers, in plan millimetres: where a new item should land
@@ -241,6 +197,11 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         set({ notice: 'locked' })
         return false
       }
+      // A side that follows the product is changed on the product, not here.
+      if (heldSides(plan, item).some((side) => next[side] !== item[side])) {
+        set({ notice: 'size-from-product' })
+        return false
+      }
       set({
         plan: updateItem(plan, itemId, () => withFittingCut(item, next)),
       })
@@ -261,6 +222,16 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
             value <= MAX_ITEM_SIZE_MM,
         )
       if (!isValid) return false
+      const current = plan.items.find((item) => item.id === itemId)
+      if (
+        current &&
+        heldSides(plan, current).some(
+          (side) => side !== 'height' && footprint[side] !== current[side],
+        )
+      ) {
+        set({ notice: 'size-from-product' })
+        return false
+      }
       set({
         plan: updateItem(
           plan,

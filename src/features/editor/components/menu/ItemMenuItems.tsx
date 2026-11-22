@@ -1,9 +1,11 @@
 import {
   ArrowDownToLine,
   ArrowUpToLine,
+  Check,
   Copy,
   Palette,
   RotateCw,
+  Ruler,
   ShoppingCart,
 } from 'lucide-react'
 import {
@@ -16,6 +18,7 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from '#/components/ui/context-menu'
+import { sidesFromProduct } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { ITEM_COLORS } from '../../items/palette'
 import { useEditor } from '../../state/EditorStoreProvider'
@@ -33,6 +36,17 @@ export function ItemMenuItems({ id }: { id: string }) {
   const standItemOn = useEditor((state) => state.standItemOn)
   const setItemSize = useEditor((state) => state.setItemSize)
   const productId = item?.productId
+  const setItemSizeFromProduct = useEditor(
+    (state) => state.setItemSizeFromProduct,
+  )
+  const isFollowingProduct = item?.sizeFromProduct === true
+  // Offered when the item's product states a size, or the link is on and can be switched off.
+  const canFollowProduct = useEditor(
+    (state) =>
+      item !== undefined &&
+      (item.sizeFromProduct === true ||
+        Object.keys(sidesFromProduct(state.plan, item)).length > 0),
+  )
 
   return (
     <>
@@ -57,6 +71,14 @@ export function ItemMenuItems({ id }: { id: string }) {
         {m.editor_item_product()}
         <ContextMenuShortcut>B</ContextMenuShortcut>
       </ContextMenuItem>
+      {canFollowProduct && (
+        <ContextMenuItem
+          onSelect={() => setItemSizeFromProduct(id, !isFollowingProduct)}
+        >
+          {isFollowingProduct ? <Check /> : <Ruler />}
+          {m.product_item_size_link()}
+        </ContextMenuItem>
+      )}
       <ContextMenuSub>
         <ContextMenuSubTrigger>
           <Palette />
