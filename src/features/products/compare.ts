@@ -29,13 +29,18 @@ const SITES = {
 /** What to search for: the name of the product without the shop's name tacked on after it. */
 function searchText({ name, store }: Pick<Product, 'name' | 'store'>): string {
   let text = name.replace(/\s+/g, ' ').trim()
-  const shop = store?.trim().toLowerCase()
-  if (shop && text.toLowerCase().endsWith(shop)) {
+  // The shop as it may stand at the end of a title: its name, or its address without the ending.
+  const shop = store?.trim().toLowerCase() ?? ''
+  const shops = [shop, shop.replace(/^www\./, '').replace(/\.[a-z]{2,}$/, '')]
+  for (const tail of shops) {
+    if (tail === '' || !text.toLowerCase().endsWith(tail)) continue
     // "Sofa | Shop", "Sofa – Shop": the page's title, not the product's name. Only after a
     // dividing mark: "IKEA KIVIK" keeps its first word.
-    const before = text.slice(0, text.length - shop.length)
-    if (/(?:\s*[|–—]\s*|\s+-\s+)$/.test(before) || before.trim() === '')
+    const before = text.slice(0, text.length - tail.length)
+    if (/(?:\s*[|–—]\s*|\s+-\s+)$/.test(before) || before.trim() === '') {
       text = before
+      break
+    }
   }
   text = text.replace(/[\s|–—-]+$/, '').trim()
   if (text.length <= MAX_QUERY_LENGTH) return text
