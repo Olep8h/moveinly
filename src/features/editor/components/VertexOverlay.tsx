@@ -5,6 +5,7 @@ import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../canvas/focus'
 import { pickGridSteps } from '../canvas/grid'
 import { snapInPlan } from '../canvas/snapping'
+import { isSelectionLocked } from '../state/locksSlice'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import type { Point } from '#/domain'
@@ -29,6 +30,7 @@ interface CornerDrag {
  * A plus button in the middle of each wall adds a corner there.
  */
 export function VertexOverlay() {
+  const isLockedSelection = useEditor(isSelectionLocked)
   const rootRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<CornerDrag | null>(null)
 
@@ -42,7 +44,8 @@ export function VertexOverlay() {
   const viewport = useEditor((state) => state.viewport)
   const insertRoomPoint = useEditor((state) => state.insertRoomPoint)
 
-  if (!room) return null
+  // What is locked has no handles: there is nothing to drag or type.
+  if (!room || isLockedSelection) return null
   const roomId = room.id
 
   const onPointerMove = (

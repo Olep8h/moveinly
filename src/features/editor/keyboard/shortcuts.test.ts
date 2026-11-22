@@ -156,4 +156,19 @@ describe('editor shortcuts', () => {
     expect(press(' ')).toBe(true)
     expect(get().isPanKeyHeld).toBe(true)
   })
+
+  it('locks and unlocks the selection with L', () => {
+    const { press, get } = setup()
+    expect(press('l')).toBe(false)
+    const id = get().addItem(SOFA)
+    expect(press('L')).toBe(true)
+    expect(get().plan.items[0].locked).toBe(true)
+    // Locked: Delete is still ours (the browser must not act on it), but nothing goes.
+    expect(press('Delete')).toBe(true)
+    expect(get().plan.items).toHaveLength(1)
+    expect(get().notice).toBe('locked')
+    press('l')
+    expect(get().plan.items[0]).not.toHaveProperty('locked')
+    expect(get().selection).toEqual({ kind: 'item', id })
+  })
 })
