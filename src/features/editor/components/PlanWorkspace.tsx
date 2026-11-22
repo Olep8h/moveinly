@@ -10,9 +10,11 @@ import { DimensionOverlay } from './DimensionOverlay'
 import { Hint } from './Hint'
 import { ItemOverlay } from './ItemOverlay'
 import { ItemsPanel } from './ItemsPanel'
+import { LockBadge } from './LockBadge'
 import { OpeningOverlay } from './OpeningOverlay'
 import { RoomsPanel } from './RoomsPanel'
 import { SelectionPanel } from './SelectionPanel'
+import { StructureLock } from './StructureLock'
 import { Toolbar } from './Toolbar'
 import { UnderlayPanel } from './UnderlayPanel'
 import { VertexOverlay } from './VertexOverlay'
@@ -38,6 +40,7 @@ export function PlanWorkspace() {
       <WallOverlay />
       <OpeningOverlay />
       <ItemOverlay />
+      <LockBadge />
       <Toolbar />
       <CataloguePanel />
       <CalibrationPrompt />
@@ -48,6 +51,7 @@ export function PlanWorkspace() {
         <SelectionPanel />
         <ShoppingPanel />
         <RoomsPanel />
+        <StructureLock />
         <ItemsPanel />
         <UnderlayPanel />
       </aside>

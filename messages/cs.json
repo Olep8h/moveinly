@@ -499,5 +499,14 @@
   "editor_hint_move_wall": "Tažením stěnu posunete. Stěny sousedních místností se posunou s ní; Alt vypne přichytávání.",
   "shortcuts_move_wall": "Posunout stěnu místnosti: tažením za stěnu, nebo šipkami na její délce",
   "shortcuts_key_drag": "Tažení",
-  "editor_item_stands_on": "Stojí na: {name}. Posouvá se spolu s ním."
+  "editor_item_stands_on": "Stojí na: {name}. Posouvá se spolu s ním.",
+  "editor_notice_locked": "Tohle je zamčené, nebo to drží něco zamčeného. Odemkněte to (L), chcete-li to změnit.",
+  "editor_lock": "Zamknout",
+  "editor_unlock": "Odemknout",
+  "editor_locked_by_host": "Zamčeno spolu s místností nebo stěnou, ve které je.",
+  "editor_locked_mark": "zamčeno",
+  "editor_lock_structure": "Zamknout místnosti, stěny, dveře a okna",
+  "editor_unlock_structure": "Odemknout místnosti, stěny, dveře a okna",
+  "editor_hint_locked_selected": "Zamčeno: nelze posouvat, měnit ani mazat. Klávesa L odemkne.",
+  "shortcuts_lock": "Zamknout nebo odemknout výběr"
 }

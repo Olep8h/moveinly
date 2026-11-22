@@ -10,6 +10,7 @@ import {
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { pickGridSteps } from '../canvas/grid'
+import { isSelectionLocked } from '../state/locksSlice'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { DragHandle } from './DragHandle'
 
@@ -24,6 +25,7 @@ const BADGE_GAP_PX = 34
  * (drag it, or focus it and use the arrow keys) changes its width, which is shown beside it.
  */
 export function OpeningOverlay() {
+  const isLockedSelection = useEditor(isSelectionLocked)
   const rootRef = useRef<HTMLDivElement>(null)
   const store = useEditorStore()
   const opening = useEditor((state) =>
@@ -37,7 +39,8 @@ export function OpeningOverlay() {
   const viewport = useEditor((state) => state.viewport)
 
   const line = opening && openingHostLine(plan, opening.host)
-  if (!opening || !line) return null
+  // What is locked has no handles: there is nothing to drag or type.
+  if (!opening || !line || isLockedSelection) return null
   const openingId = opening.id
   const middle = (line.bandFrom + line.bandTo) / 2
   const places = {

@@ -6,6 +6,7 @@ import { pickGridSteps } from '../canvas/grid'
 import { EDGE_LABEL_OFFSET_PX } from '../canvas/roomView'
 import { snapInPlan } from '../canvas/snapping'
 import { wallEndAt } from '../canvas/wallEnds'
+import { isSelectionLocked } from '../state/locksSlice'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { MIN_WALL_LENGTH_MM } from '../state/editorStore'
 import { LengthInput } from './LengthInput'
@@ -19,6 +20,7 @@ const ENDS = ['a', 'b'] as const
  * (drag it, or focus it and use the arrow keys) and its length, which can be typed.
  */
 export function WallOverlay() {
+  const isLockedSelection = useEditor(isSelectionLocked)
   const rootRef = useRef<HTMLDivElement>(null)
   const lengthButtonRef = useRef<HTMLButtonElement>(null)
   const store = useEditorStore()
@@ -40,7 +42,8 @@ export function WallOverlay() {
     setReturnFocus(false)
   }, [returnFocus])
 
-  if (!wall) return null
+  // What is locked has no handles: there is nothing to drag or type.
+  if (!wall || isLockedSelection) return null
   const wallId = wall.id
   const locale = getLocale()
 

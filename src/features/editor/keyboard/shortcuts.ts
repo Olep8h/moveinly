@@ -75,6 +75,9 @@ function runKey(event: Key, state: EditorState): boolean {
       )
       return true
     }
+    case 'l':
+      // L locks what is selected, or unlocks it.
+      return state.toggleSelectionLock()
     case 'h':
     case 'f':
       // H moves the hinges of the selected door to its other side, F makes it open the other way.

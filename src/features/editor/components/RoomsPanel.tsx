@@ -2,6 +2,7 @@ import { formatArea, planAreas, polygonArea } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor } from '../state/EditorStoreProvider'
+import { LockMark } from './LockMark'
 
 /** List of rooms: an overview with areas, and a way to select a room without the pointer. */
 export function RoomsPanel() {
@@ -38,7 +39,10 @@ export function RoomsPanel() {
                 className="hover:bg-accent aria-pressed:bg-secondary aria-pressed:text-secondary-foreground focus-visible:ring-ring flex w-full items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm outline-none focus-visible:ring-2"
                 onClick={() => selectRoom(isSelected ? null : room.id)}
               >
-                <span className="truncate font-medium">{room.name}</span>
+                <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                  <span className="truncate">{room.name}</span>
+                  {room.locked && <LockMark />}
+                </span>
                 <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                   {formatArea(polygonArea(room.points), locale)}
                 </span>

@@ -2,6 +2,7 @@ import { formatLength } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor } from '../state/EditorStoreProvider'
+import { LockMark } from './LockMark'
 
 /**
  * The furniture on the plan: an overview with sizes and overlap warnings,
@@ -51,8 +52,11 @@ export function ItemsPanel() {
                   select(isSelected ? null : { kind: 'item', id: item.id })
                 }
               >
-                <span className="truncate font-medium">
-                  {item.name || m.editor_item_unnamed()}
+                <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                  <span className="truncate">
+                    {item.name || m.editor_item_unnamed()}
+                  </span>
+                  {item.locked && <LockMark />}
                 </span>
                 <span
                   className={`shrink-0 text-xs tabular-nums ${isColliding ? 'text-destructive' : isBlockingDoor || isCoveringWindow ? 'text-[#b86e00]' : 'text-muted-foreground'}`}
