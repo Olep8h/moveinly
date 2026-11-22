@@ -272,13 +272,12 @@ describe('a thing that stands on other things', () => {
     store.getState().addItem(TABLE, { x: 0, y: 0 })
     const onTable = store
       .getState()
-      .addItem({ ...LAMP, standsOnThings: true }, { x: 100, y: 0 })
+      .addItem({ ...LAMP, kind: 'table_lamp' }, { x: 100, y: 0 })
     const aside = store
       .getState()
-      .addItem({ ...LAMP, standsOnThings: true }, { x: 5000, y: 0 })
+      .addItem({ ...LAMP, kind: 'table_lamp' }, { x: 5000, y: 0 })
     expect(itemOf(store, onTable).elevation).toBe(750)
     expect(itemOf(store, aside).elevation).toBe(0)
-    expect(itemOf(store, onTable)).not.toHaveProperty('standsOnThings')
     expect(() => parsePlan(store.getState().plan)).not.toThrow()
   })
 })

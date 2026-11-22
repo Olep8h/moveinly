@@ -28,8 +28,6 @@ export interface ItemTemplate {
   /** Free height under it (a table), and the height of its seat (a chair): see the item schema. */
   clearanceUnder?: number
   seatHeight?: number
-  /** A thing that is put on other things (a table lamp): dropped onto furniture, it lands on top of it. */
-  standsOnThings?: boolean
 }
 
 export type Tool =

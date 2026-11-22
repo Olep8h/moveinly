@@ -1,13 +1,15 @@
 import {
   boundingBox,
   createId,
-  FLAT_ITEM_MAX_HEIGHT,
   createItem,
-  footprintContainsPoint,
   itemPolygon,
+  moveWithRiders,
   normalizeRotation,
+  rotateWithRiders,
   roundPoint,
+  settleStacking,
   snapToGrid,
+  supportUnder,
 } from '#/domain'
 import { pickGridSteps } from '../canvas/grid'
 import {
@@ -24,7 +26,7 @@ import {
   withPlacedItem,
 } from './planEdits'
 import { centreOf, panelInsets } from './viewSlice'
-import type { Item } from '#/domain'
+import type { Item, PlanDocument } from '#/domain'
 import type { PlanArea } from './planEdits'
 import type { EditorState, GetState, ItemsSlice, SetState } from './types'
 
@@ -94,6 +96,17 @@ function openViewArea(state: EditorState): PlanArea | undefined {
   }
 }
 
+/** The plan with an item turned by an angle; what stands on it turns with it. */
+function turned(
+  plan: PlanDocument,
+  itemId: string,
+  deltaDegrees: number,
+): PlanDocument {
+  return deltaDegrees === 0
+    ? plan
+    : settleStacking(rotateWithRiders(plan, itemId, deltaDegrees))
+}
+
 export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
   return {
     collidingItemIds: new Set<string>(),
@@ -110,28 +123,15 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         },
         pickGridSteps(viewport.scale).minor,
       )
-      const { standsOnThings, ...sizes } = template
-      const placed = createItem({ ...sizes, ...(at ?? centre) })
-      // A table lamp dropped on a table belongs on it, not under it.
-      const under = standsOnThings
-        ? get()
-            .plan.items.filter(
-              (other) =>
-                other.height > FLAT_ITEM_MAX_HEIGHT &&
-                footprintContainsPoint(other, placed),
-            )
-            .map((other) => other.elevation + other.height)
-            .filter((top) => top + placed.height <= get().plan.ceilingHeight)
-        : []
-      const item =
-        at && under.length > 0
-          ? { ...placed, elevation: Math.max(...under) }
-          : placed
+      const item = createItem({ ...template, ...(at ?? centre) })
       set((state) => ({
-        // Dropped on the plan, the item goes where it was dropped, also onto other things.
-        plan: at
-          ? { ...state.plan, items: [...state.plan.items, item] }
-          : withPlacedItem(state.plan, item, openViewArea(get())),
+        // Dropped on the plan, the item goes where it was dropped, also onto other things:
+        // a table lamp dropped on a table stands on it (see `settleStacking`).
+        plan: settleStacking(
+          at
+            ? { ...state.plan, items: [...state.plan.items, item] }
+            : withPlacedItem(state.plan, item, openViewArea(get())),
+        ),
         ...selected({ kind: 'item', id: item.id }),
         tool: 'select',
         draftRect: null,
@@ -149,13 +149,16 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       const box = boundingBox(itemPolygon(original))
       const shift =
         (box ? box.maxX - box.minX : original.width) + ITEM_PLACEMENT_GAP_MM
+      // The copy goes beside the original: what the original stands on is not under it there.
+      const { standsOn, ...loose } = original
       const copy = {
-        ...original,
+        ...loose,
+        elevation: standsOn === undefined ? original.elevation : 0,
         id: createId(),
         x: Math.round(original.x + shift),
       }
       set((state) => ({
-        plan: withPlacedItem(state.plan, copy),
+        plan: settleStacking(withPlacedItem(state.plan, copy)),
         ...selected({ kind: 'item', id: copy.id }),
       }))
       return copy.id
@@ -163,34 +166,43 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
 
     moveItem: (itemId, delta) => {
       if (!isFinitePoint(delta)) return
-      set((state) => ({
-        plan: updateItem(state.plan, itemId, (item) => {
-          const moved = roundPoint({ x: item.x + delta.x, y: item.y + delta.y })
-          return isOnPlan(moved) ? { ...item, ...moved } : item
-        }),
-      }))
+      set((state) => {
+        const item = state.plan.items.find((entry) => entry.id === itemId)
+        if (!item) return state
+        const moved = roundPoint({ x: item.x + delta.x, y: item.y + delta.y })
+        if (!isOnPlan(moved) || (moved.x === item.x && moved.y === item.y))
+          return state
+        // What stands on the item goes with it; the item itself comes down from what it is
+        // dragged off, and a table lamp goes up onto what it is dragged over.
+        return {
+          plan: settleStacking(
+            moveWithRiders(state.plan, itemId, {
+              x: moved.x - item.x,
+              y: moved.y - item.y,
+            }),
+          ),
+        }
+      })
     },
 
     rotateItem: (itemId, deltaDegrees) => {
       if (!Number.isFinite(deltaDegrees)) return
-      set((state) => ({
-        plan: updateItem(state.plan, itemId, (item) => ({
-          ...item,
-          rotation: normalizeRotation(item.rotation + deltaDegrees),
-        })),
-      }))
+      set((state) => ({ plan: turned(state.plan, itemId, deltaDegrees) }))
     },
 
     setItemRotation: (itemId, degrees) => {
       if (!Number.isFinite(degrees)) return false
       const { plan } = get()
       if (!plan.items.some((item) => item.id === itemId)) return false
-      set({
-        plan: updateItem(plan, itemId, (item) => ({
-          ...item,
-          rotation: normalizeRotation(degrees),
-        })),
-      })
+      const item = plan.items.find((entry) => entry.id === itemId)
+      if (item)
+        set({
+          plan: turned(
+            plan,
+            itemId,
+            normalizeRotation(degrees) - item.rotation,
+          ),
+        })
       return true
     },
 
@@ -199,6 +211,8 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       const item = plan.items.find((candidate) => candidate.id === itemId)
       if (!item) return false
       const next = { ...item, ...size }
+      // A height typed by hand is the user's own: the item no longer follows what it stood on.
+      if (size.elevation !== undefined) delete next.standsOn
       const isValid =
         [next.width, next.depth, next.height].every(
           (value) =>
@@ -349,28 +363,17 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       const { plan } = get()
       const item = plan.items.find((candidate) => candidate.id === itemId)
       if (!item) return false
-      // The tops of everything under the middle of the item.
-      // Not a rug, and not what hangs above the item: only what it could be put down on.
-      const tops = plan.items
-        .filter(
-          (other) =>
-            other.id !== itemId &&
-            other.height > FLAT_ITEM_MAX_HEIGHT &&
-            other.elevation <= item.elevation &&
-            other.elevation + other.height + item.height <=
-              plan.ceilingHeight &&
-            footprintContainsPoint(other, item),
-        )
-        .map((other) => other.elevation + other.height)
-      const elevation = Math.max(0, ...tops)
-      if (tops.length === 0 || elevation + item.height > plan.ceilingHeight) {
+      const support = supportUnder(plan, item)
+      if (!support) {
         set({ notice: 'nothing-under' })
         return false
       }
+      // From now on it goes where that thing goes, and comes down when it is taken away.
       set({
         plan: updateItem(plan, itemId, (current) => ({
           ...current,
-          elevation,
+          standsOn: support.id,
+          elevation: support.elevation + support.height,
         })),
       })
       return true
@@ -402,10 +405,11 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
 
     deleteItem: (itemId) =>
       set((state) => {
-        const plan = {
+        // What stood on the item comes down to the floor.
+        const plan = settleStacking({
           ...state.plan,
           items: state.plan.items.filter((item) => item.id !== itemId),
-        }
+        })
         return { plan, ...keptSelection(plan, state.selection) }
       }),
   }

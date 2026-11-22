@@ -10,7 +10,7 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
 Deployed to Cloudflare Workers: https://moveinly.moveinly.workers.dev (`pnpm run deploy`; no automatic deploy from CI yet). The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
-Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 5), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
+Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 6), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
 Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. 
 Phase 1, M4 (walls, openings, items) is done: free walls and partitions; doors and windows placed in walls; furniture from a small preset list, with rotation, snapping and an overlap warning. 
 Phase 1, M5 (history and UX) is done: undo/redo, a furniture catalogue with search and drag onto the plan, resize handles, item colours, door swing control, a context menu. 
@@ -143,6 +143,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   `shoppingList` and `budgetOf` (`src/domain/plan/products.ts`) are worked out, never stored; sums are per currency. `parsePrice` reads a price as people write it.
   A shop's page is read on the server (`src/server/products`: `lookUpProduct` fetches with care, `parseProductPage` reads JSON-LD and OpenGraph); the browser asks through `lookUpProductFn`.
   UI in `src/features/products` (pure `productForm.ts` and `price.ts`, hooks `useProductForm`, `useProductLookup`, `useShoppingList`, one component per file); which dialog is open is editor state (`productEditor`, `isShoppingListOpen`).
+- Schema version 6 (`docs/superpowers/specs/2026-11-22-schema-v6-design.md`): an item may stand on another (`standsOn`); `locked` on rooms, walls, openings, items and columns and
+  `sizeFromProduct` on items are in the schema, their behaviour is not built yet. `settleStacking` (`src/domain/plan/stacking.ts`) keeps `elevation` equal to the top of what an item stands on,
+  drops a link when the item is no longer over its support, and stands the kinds in `SURFACE_KINDS` (a table lamp) on what they are put over. Both the plan and the 3D model read `elevation` only.
+  Every change to an item goes through `updateItem` (which settles the stacking) or calls `settleStacking` itself; moving and turning use `moveWithRiders` / `rotateWithRiders`.
 - Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
 - 3D: `planScene` (`src/domain/scene/planScene.ts`) turns a plan into prisms (a footprint and two heights): walls cut around openings, floors, railings, columns, glass, furniture.
   The viewer only extrudes them; anything new on the plan gets into 3D by being added to `planScene`, with a test. The model is a view: no editing there.

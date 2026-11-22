@@ -10,6 +10,7 @@ import {
   isOpeningSpanFree,
   isSimplePolygon,
   itemPolygon,
+  settleStacking,
 } from '#/domain'
 import { ITEM_PLACEMENT_GAP_MM } from './constants'
 import type {
@@ -151,12 +152,13 @@ export function updateItem(
   if (!item) return plan
   const updated = update(item)
   if (updated === item || isSameValue(updated, item)) return plan
-  return {
+  // Whatever changed, heights follow what stands on what (see `settleStacking`).
+  return settleStacking({
     ...plan,
     items: plan.items.map((candidate) =>
       candidate === item ? updated : candidate,
     ),
-  }
+  })
 }
 
 /** A rectangle on the plan, in millimetres. */

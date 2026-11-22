@@ -411,3 +411,46 @@ test('warns when an item stands where a door opens', async ({ page }) => {
     'blocks a door',
   )
 })
+
+test('a table lamp dragged over a table stands on it and moves with it', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  await furniture.getByRole('button', { name: 'Add: Coffee table' }).click()
+  await furniture.getByRole('button', { name: 'Add: Table lamp' }).click()
+  const panel = page.getByRole('region', { name: 'Item' })
+  // The lamp landed beside the table, on the floor.
+  await expect(panel.getByLabel('Name')).toHaveValue('Table lamp')
+  await expect(panel.getByTestId('item-stands-on')).toHaveCount(0)
+
+  // Dragged onto the table (the table is in the middle of the view).
+  const lamp = page.getByRole('region', { name: 'Furniture on the plan' })
+  // The lamp is still selected: its size label shows where it is.
+  const size = page.getByTestId('item-size')
+  const box = await size.boundingBox()
+  if (!box) throw new Error('the lamp has no size label')
+  // The size label hangs under the lamp: the lamp itself is a little above it.
+  const from = { x: box.x + box.width / 2, y: box.y - 24 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX, editor.originY, { steps: 8 })
+  await page.mouse.up()
+  await expect(panel.getByTestId('item-stands-on')).toHaveText(
+    'Stands on: Coffee table. It moves with it.',
+  )
+  await expect(panel.getByLabel('Above floor, cm')).toHaveValue('45')
+
+  // The table is moved with the keyboard: the lamp goes with it, and stays on it.
+  await lamp.getByRole('button', { name: /Coffee table/ }).click()
+  await editor.canvas.focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await lamp.getByRole('button', { name: /Table lamp/ }).click()
+  await expect(panel.getByTestId('item-stands-on')).toBeVisible()
+  // Dragged off the table, the lamp is on the floor again.
+  await editor.canvas.focus()
+  for (let step = 0; step < 3; step++)
+    await page.keyboard.press('Shift+ArrowDown')
+  await expect(panel.getByTestId('item-stands-on')).toHaveCount(0)
+  await expect(panel.getByLabel('Above floor, cm')).toHaveValue('0')
+})

@@ -45,19 +45,33 @@ function withAllRiders(plan: PlanDocument, itemId: string): Set<string> {
  */
 export function supportUnder(plan: PlanDocument, item: Item): Item | null {
   const own = withAllRiders(plan, item.id)
+  const canHold = (other: Item) =>
+    !own.has(other.id) &&
+    // A rug is not something to stand on; a thin shelf on the wall is.
+    !(other.elevation === 0 && other.height <= FLAT_ITEM_MAX_HEIGHT) &&
+    other.elevation + other.height + item.height <= plan.ceilingHeight &&
+    footprintContainsPoint(other, item)
+  // What is under the item: what does not start above it, what it stands on already, and
+  // whatever stands on one of those (a box on the table is under a lamp put down on the table).
+  const under = new Set<string>()
+  for (let grew = true; grew;) {
+    grew = false
+    for (const other of plan.items) {
+      if (under.has(other.id) || own.has(other.id)) continue
+      const isUnder =
+        other.elevation <= item.elevation ||
+        item.standsOn === other.id ||
+        (other.standsOn !== undefined && under.has(other.standsOn))
+      if (!isUnder) continue
+      under.add(other.id)
+      grew = true
+    }
+  }
   let best: Item | null = null
   for (const other of plan.items) {
-    if (own.has(other.id)) continue
-    // A rug is not something to stand on; a thin shelf on the wall is.
-    if (other.elevation === 0 && other.height <= FLAT_ITEM_MAX_HEIGHT) continue
-    const top = other.elevation + other.height
-    // What the item already stands on is "under" it although their heights meet.
-    const isUnder =
-      other.elevation <= item.elevation || item.standsOn === other.id
-    if (!isUnder) continue
-    if (top + item.height > plan.ceilingHeight) continue
-    if (!footprintContainsPoint(other, item)) continue
-    if (!best || top > best.elevation + best.height) best = other
+    if (!under.has(other.id) || !canHold(other)) continue
+    if (!best || other.elevation + other.height > best.elevation + best.height)
+      best = other
   }
   return best
 }
