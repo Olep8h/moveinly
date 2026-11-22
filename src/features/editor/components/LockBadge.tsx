@@ -20,7 +20,6 @@ export function LockBadge() {
   return (
     <span
       data-testid="lock-badge"
-      title={m.editor_locked_mark()}
       className="bg-card text-muted-foreground pointer-events-none absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm"
       style={{ left: at.x, top: at.y }}
     >

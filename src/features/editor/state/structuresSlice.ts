@@ -140,7 +140,9 @@ export function createStructuresSlice(
       )
         x = Math.round(x + step)
       if (!isOnPlan({ x, y: original.y })) return null
-      const copy = { ...original, id: createId(), x }
+      // A copy is a new thing: it does not take the lock of the original.
+      const { locked: _lock, ...loose } = original
+      const copy = { ...loose, id: createId(), x }
       set((state) => ({
         plan: {
           ...state.plan,

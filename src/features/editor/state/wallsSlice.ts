@@ -95,7 +95,8 @@ export function createWallsSlice(set: SetState, get: GetState): WallsSlice {
         ...selected({ kind: 'room', id: split.newRoomId }),
         roomsCreated: state.roomsCreated + 1,
       }))
-      return true
+      // Refused when the room, or something in its walls, is locked.
+      return get().plan === split.plan
     },
 
     moveWall: (wallId, delta) =>

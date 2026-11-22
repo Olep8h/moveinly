@@ -1,6 +1,8 @@
 // Locks. A locked thing stays where it is and as it is: it cannot be moved, resized, turned
 // or deleted until it is unlocked. Its name, colour and product are not its place on the plan
 // and can still change. A door or window is locked with the room or wall it is in.
+import { openingHostLine, pointOnHost, sameHost } from './openings'
+import { facingEdges } from './roomEdges'
 import type { Opening, PlanDocument } from './schema'
 
 /** What can be locked, named the way the editor names what is selected. */
@@ -22,7 +24,9 @@ const FREE_FIELDS: Record<LockTarget['kind'], ReadonlyArray<string>> = {
   room: ['locked', 'name'],
   wall: ['locked'],
   structure: ['locked'],
-  opening: ['locked'],
+  // Where a door is on the plan is compared on its own (`placeOf`): its host and offset are
+  // only how that place is written down, and change when a neighbouring corner moves.
+  opening: ['locked', 'host', 'offset'],
   item: [
     'locked',
     'name',
@@ -35,12 +39,22 @@ const FREE_FIELDS: Record<LockTarget['kind'], ReadonlyArray<string>> = {
 
 type Lockable = { id: string; locked?: boolean | undefined }
 
-/** True when the room or free wall a door or window is in is locked. */
+/**
+ * True when the wall a door or window is in is held: the free wall or the room that hosts it
+ * is locked, or the room on the other side of that wall is (the door is in its wall as well).
+ */
 function isHostLocked(plan: PlanDocument, opening: Opening): boolean {
   const { host } = opening
-  return host.kind === 'wall'
-    ? plan.walls.some((wall) => wall.id === host.wallId && wall.locked === true)
-    : plan.rooms.some((room) => room.id === host.roomId && room.locked === true)
+  if (host.kind === 'wall')
+    return plan.walls.some(
+      (wall) => wall.id === host.wallId && wall.locked === true,
+    )
+  const locked = plan.rooms.filter((room) => room.locked === true)
+  if (locked.length === 0) return false
+  if (locked.some((room) => room.id === host.roomId)) return true
+  return facingEdges(plan, host.roomId, host.pointId).some((edge) =>
+    locked.some((room) => room.id === edge.roomId),
+  )
 }
 
 /** True when the thing cannot be changed: it is locked itself, or (a door, a window) the room or wall it is in is. */
@@ -118,38 +132,88 @@ function fixedPart(entry: Lockable, free: ReadonlyArray<string>): string {
   )
 }
 
+/** A locked item that stands on another takes its height from it: that follows the support. */
+const RIDER_FIELDS = ['standsOn', 'elevation']
+
+/** Where a door or window is on the plan: the two ends of its span, as text to compare. */
+function placeOf(plan: PlanDocument, opening: Opening): string {
+  const line = openingHostLine(plan, opening.host)
+  if (!line) return ''
+  const ends = [opening.offset, opening.offset + opening.width].map((along) => {
+    const point = pointOnHost(line, along, 0)
+    return `${Math.round(point.x)},${Math.round(point.y)}`
+  })
+  return ends.sort().join(' ')
+}
+
+/** True when a door or window that is held in `before` is moved, reshaped or gone in `after`. */
+function movesHeldOpening(before: PlanDocument, after: PlanDocument): boolean {
+  const isHeld = (opening: Opening) =>
+    opening.locked === true || isHostLocked(before, opening)
+  const held = before.openings.filter(isHeld)
+  if (held.length === 0) return false
+  const nowById = new Map(after.openings.map((entry) => [entry.id, entry]))
+  return held.some((entry) => {
+    const next = nowById.get(entry.id)
+    if (!next) return true
+    return (
+      fixedPart(entry, FREE_FIELDS.opening) !==
+        fixedPart(next, FREE_FIELDS.opening) ||
+      placeOf(before, entry) !== placeOf(after, next)
+    )
+  })
+}
+
+/** True when `after` has a door or window put into a wall that is held: a new one, or one brought from elsewhere. */
+function entersHeldWall(before: PlanDocument, after: PlanDocument): boolean {
+  if (before.openings === after.openings) return false
+  const wasById = new Map(before.openings.map((entry) => [entry.id, entry]))
+  return after.openings.some((entry) => {
+    const was = wasById.get(entry.id)
+    if (was === entry) return false
+    if (was && sameHost(was.host, entry.host)) return false
+    // Held by the wall as it was before the change: locking a room with its doors is not this.
+    return isHostLocked(before, entry)
+  })
+}
+
 /**
  * True when going from `before` to `after` would move, reshape or remove something that is
- * locked in `before`. The editor refuses such a change, whatever action it came from.
+ * locked in `before`, or put a door or window into a locked wall. The editor refuses such a
+ * change, whatever action it came from.
  */
 export function violatesLocks(
   before: PlanDocument,
   after: PlanDocument,
 ): boolean {
   if (before === after) return false
-  for (const kind of Object.keys(LISTS) as Array<LockTarget['kind']>) {
+  for (const kind of ['room', 'wall', 'structure', 'item'] as const) {
     const key = LISTS[kind]
-    const was: ReadonlyArray<Lockable> = before[key]
+    const was: ReadonlyArray<Lockable & { standsOn?: string | undefined }> =
+      before[key]
     const now: ReadonlyArray<Lockable> = after[key]
-    // Doors and windows are also held by their room or wall, so they are looked at even when
-    // their own list did not change hands... but a list that is the very same holds no change.
     if (was === now) continue
     let nowById: Map<string, Lockable> | null = null
     for (const entry of was) {
-      const isHeld =
-        entry.locked === true ||
-        (kind === 'opening' && isHostLocked(before, entry as Opening))
-      if (!isHeld) continue
+      if (entry.locked !== true) continue
       nowById ??= new Map(now.map((item) => [item.id, item]))
       const next = nowById.get(entry.id)
       if (next === entry) continue
       if (!next) return true
-      if (
-        fixedPart(entry, FREE_FIELDS[kind]) !==
-        fixedPart(next, FREE_FIELDS[kind])
-      )
-        return true
+      const free =
+        entry.standsOn === undefined
+          ? FREE_FIELDS[kind]
+          : [...FREE_FIELDS[kind], ...RIDER_FIELDS]
+      if (fixedPart(entry, free) !== fixedPart(next, free)) return true
     }
   }
-  return false
+  // A door or window is held by its own lock and by the walls it is in: it is looked at
+  // whenever it, a room or a wall changed, because its place follows from all three.
+  if (
+    before.openings === after.openings &&
+    before.rooms === after.rooms &&
+    before.walls === after.walls
+  )
+    return false
+  return movesHeldOpening(before, after) || entersHeldWall(before, after)
 }

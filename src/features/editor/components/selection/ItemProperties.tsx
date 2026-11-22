@@ -8,6 +8,7 @@ import { useEditor } from '../../state/EditorStoreProvider'
 import { MIN_ITEM_SIZE_MM } from '../../state/editorStore'
 import { LengthField } from '../LengthField'
 import type { Item } from '#/domain'
+import { ItemAlign } from './ItemAlign'
 import { PanelFrame } from './PanelFrame'
 import { NameField } from './NameField'
 import { ColorField } from './ColorField'
@@ -21,6 +22,8 @@ export function ItemProperties({ item }: { item: Item }) {
   const setItemStacking = useEditor((state) => state.setItemStacking)
   const standItemOn = useEditor((state) => state.standItemOn)
   const renameItem = useEditor((state) => state.renameItem)
+  // Locked: its place and size are shown, and cannot be changed.
+  const isHeld = item.locked === true
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
   // What the item stands on: it goes where that thing goes.
   const supportName = useEditor((state) => {
@@ -39,6 +42,7 @@ export function ItemProperties({ item }: { item: Item }) {
         onRename={(name) => renameItem(item.id, name)}
       />
       <LengthField
+        disabled={isHeld}
         label={m.editor_field_width()}
         testId="item-width"
         valueMm={item.width}
@@ -47,6 +51,7 @@ export function ItemProperties({ item }: { item: Item }) {
         onCommit={(width) => setItemSize(item.id, { width })}
       />
       <LengthField
+        disabled={isHeld}
         label={m.editor_field_depth()}
         testId="item-depth"
         valueMm={item.depth}
@@ -55,6 +60,7 @@ export function ItemProperties({ item }: { item: Item }) {
         onCommit={(depth) => setItemSize(item.id, { depth })}
       />
       <LengthField
+        disabled={isHeld}
         label={m.editor_field_height()}
         testId="item-height"
         valueMm={item.height}
@@ -63,6 +69,7 @@ export function ItemProperties({ item }: { item: Item }) {
         onCommit={(height) => setItemSize(item.id, { height })}
       />
       <LengthField
+        disabled={isHeld}
         label={m.editor_field_elevation()}
         testId="item-elevation"
         valueMm={item.elevation}
@@ -79,6 +86,7 @@ export function ItemProperties({ item }: { item: Item }) {
         </p>
       )}
       <LengthField
+        disabled={isHeld}
         label={m.editor_field_clearance_under()}
         testId="item-clearance"
         valueMm={item.clearanceUnder ?? 0}
@@ -89,6 +97,7 @@ export function ItemProperties({ item }: { item: Item }) {
         }
       />
       <LengthField
+        disabled={isHeld}
         kind="angle"
         label={m.editor_field_rotation()}
         testId="item-rotation"
@@ -112,6 +121,7 @@ export function ItemProperties({ item }: { item: Item }) {
         />
         {m.editor_item_ignore_overlap()}
       </label>
+      <ItemAlign item={item} disabled={isHeld} />
       <ItemProduct item={item} />
       <div className="-mx-2 flex flex-col border-t pt-1">
         <Button

@@ -75,6 +75,12 @@ function runKey(event: Key, state: EditorState): boolean {
       )
       return true
     }
+    case 'x':
+    case 'y':
+      // X puts the selected item in the middle between the walls on its left and right, Y between those above and below it.
+      if (selection?.kind !== 'item') return false
+      state.alignItem(selection.id, { kind: 'centre', axis: key })
+      return true
     case 'l':
       // L locks what is selected, or unlocks it.
       return state.toggleSelectionLock()
