@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const CURRENT_SCHEMA_VERSION = 5
+export const CURRENT_SCHEMA_VERSION = 6
 export const DEFAULT_CEILING_HEIGHT = 2600
 export const DEFAULT_WALL_THICKNESS = 150
 
@@ -57,6 +57,8 @@ export const roomSchema = z.strictObject({
   points: z.array(roomPointSchema).min(3).max(MAX_ENTITIES),
   /** Overrides the plan value. */
   ceilingHeight: positiveLength.optional(),
+  /** Set by the user: it cannot be moved, resized, turned or deleted until it is unlocked. */
+  locked: z.boolean().optional(),
 })
 
 const rectShape = z.strictObject({ kind: z.literal('rect') })
@@ -109,6 +111,8 @@ export const structureSchema = z.strictObject({
   depth: positiveLength,
   /** Defaults to the ceiling height. */
   height: positiveLength.optional(),
+  /** Set by the user: it cannot be moved, resized, turned or deleted until it is unlocked. */
+  locked: z.boolean().optional(),
 })
 
 /** A free wall or partition, given by its centre line. */
@@ -119,6 +123,8 @@ export const wallSchema = z.strictObject({
   thickness: positiveLength,
   /** Defaults to the ceiling height. */
   height: positiveLength.optional(),
+  /** Set by the user: it cannot be moved, resized, turned or deleted until it is unlocked. */
+  locked: z.boolean().optional(),
 })
 
 const openingHostSchema = z.discriminatedUnion('kind', [
@@ -135,6 +141,8 @@ const openingShape = {
   height: positiveLength,
   /** Height of the opening's bottom above the floor; 0 for doors. */
   sillHeight: nonNegativeLength,
+  /** Set by the user: it cannot be moved, resized, turned or deleted until it is unlocked. */
+  locked: z.boolean().optional(),
 }
 
 /**
@@ -197,6 +205,15 @@ export const itemSchema = z.strictObject({
   ignoreOverlap: z.boolean().optional(),
   /** The real product this item is going to be (one of the plan's `products`). */
   productId: id.optional(),
+  /**
+   * The item this one stands on (schema version 6): a lamp on a table. Its `elevation` is then
+   * the top of that item, and it goes where that item goes (see `plan/stacking.ts`).
+   */
+  standsOn: id.optional(),
+  /** Width, depth and height are those of the item's product, and follow them. */
+  sizeFromProduct: z.boolean().optional(),
+  /** Set by the user: it cannot be moved, resized, turned or deleted until it is unlocked. */
+  locked: z.boolean().optional(),
 })
 
 /** How many products one plan can hold. */
@@ -311,6 +328,34 @@ export const planSchema = z
           message: `Unknown product "${item.productId}"`,
           path: ['items', index, 'productId'],
         })
+    })
+
+    // What stands on what: on an item that is there, and never in a circle.
+    const supportOf = new Map(
+      plan.items.flatMap((item) =>
+        item.standsOn === undefined ? [] : [[item.id, item.standsOn] as const],
+      ),
+    )
+    const itemIds = new Set(plan.items.map((item) => item.id))
+    plan.items.forEach((item, index) => {
+      if (item.standsOn === undefined) return
+      const refuse = (message: string) =>
+        ctx.addIssue({
+          code: 'custom',
+          message,
+          path: ['items', index, 'standsOn'],
+        })
+      if (!itemIds.has(item.standsOn))
+        return refuse(`Unknown item "${item.standsOn}"`)
+      const seen = new Set([item.id])
+      for (
+        let under: string | undefined = item.standsOn;
+        under !== undefined;
+        under = supportOf.get(under)
+      ) {
+        if (seen.has(under)) return refuse('An item cannot stand on itself')
+        seen.add(under)
+      }
     })
 
     plan.items.forEach((item, index) => {

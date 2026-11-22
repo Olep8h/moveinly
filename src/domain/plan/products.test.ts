@@ -29,7 +29,7 @@ const product = (input: Partial<Product> & { name: string }): Product =>
 
 describe('plan schema version 5: products', () => {
   it('is the current version, and a new plan has no products', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(5)
+    expect(CURRENT_SCHEMA_VERSION).toBeGreaterThanOrEqual(5)
     expect(createEmptyPlan().products).toEqual([])
   })
 
@@ -42,7 +42,7 @@ describe('plan schema version 5: products', () => {
       items: [{ ...item('Sofa'), productId: 'nothing' }],
     }
     const plan = parsePlan(old)
-    expect(plan.schemaVersion).toBe(5)
+    expect(plan.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(plan.products).toEqual([])
     expect(plan.items[0].productId).toBeUndefined()
     expect(plan.items[0].name).toBe('Sofa')

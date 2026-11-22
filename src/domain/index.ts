@@ -17,6 +17,7 @@ export * from './plan/roomSplit'
 export * from './plan/wallJoin'
 export * from './plan/wallAcross'
 export * from './plan/products'
+export * from './plan/stacking'
 export * from './scene/itemModels'
 export * from './scene/planScene'
 

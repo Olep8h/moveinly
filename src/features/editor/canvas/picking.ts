@@ -1,6 +1,7 @@
 // What is under a point of the plan, and what can be done with it: the questions every press,
 // click and key on the canvas starts with. Plain functions over the editor's state.
 import {
+  boundingBox,
   findOpeningAt,
   distanceToSegment,
   findWallAt,
@@ -11,6 +12,7 @@ import {
   polygonCentroid,
   polygonContainsPoint,
   roomWalls,
+  stackOf,
   underlayBounds,
   vec,
 } from '#/domain'
@@ -49,7 +51,9 @@ export function movableOf(state: EditorState, target: Selection) {
       ? {
           // The corners, so that an edge of the item lines up with a wall or the grid.
           points: itemPolygon(item) as ReadonlyArray<Point>,
-          exclude: { excludeItemId: item.id },
+          // Not against what stands on it either: that moves with it, and snapping to it
+          // would pull the item back and forth.
+          exclude: { excludeItemIds: stackOf(state.plan, item.id) },
           move: (delta: Point) => state.moveItem(item.id, delta),
         }
       : null
@@ -156,7 +160,16 @@ export function roomEdgeAt(
 ): { pointId: string; start: Point; cursor: WallCursor } | null {
   const room = state.plan.rooms.find((entry) => entry.id === roomId)
   if (!room) return null
-  const margin = WALL_GRAB_MARGIN_PX / state.viewport.scale
+  // A few pixels, but never more than a quarter of the room: a small room, or one seen from
+  // far away, must still have a floor to be taken hold of.
+  const box = boundingBox(room.points)
+  const shorterSide = box
+    ? Math.min(box.maxX - box.minX, box.maxY - box.minY)
+    : 0
+  const margin = Math.min(
+    WALL_GRAB_MARGIN_PX / state.viewport.scale,
+    shorterSide / 4,
+  )
   const walls = roomWalls(room, state.plan.wallThickness).filter(
     (entry) => entry.thickness > 0,
   )

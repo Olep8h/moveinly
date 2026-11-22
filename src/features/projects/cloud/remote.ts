@@ -18,8 +18,9 @@ import type { RemoteProjects } from './sync'
  * version of the app is then refused, and stays "not sent" until it is reloaded.
  * 2: plans travel with the reference to their plan image (version 1 sent them without).
  * 3: plans carry products (schema version 5); a page that does not know them would drop them.
+ * 4: schema version 6 (what stands on what, locks): a page that does not know them would drop them.
  */
-export const SYNC_PROTOCOL = 3
+export const SYNC_PROTOCOL = 4
 
 const projectsRequest = createServerFn({ method: 'POST' })
   .validator(

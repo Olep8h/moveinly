@@ -117,13 +117,13 @@ describe('a wall across a room', () => {
     })
   })
 
-  it("divides the room when the wall was drawn into the room's wall, or let go a touch early", () => {
+  it("divides the room when the ends of the wall were drawn into the room's own walls", () => {
     const store = createEditorStore()
     store.getState().addRectRoom({ x: 0, y: 0 }, { x: 6000, y: 4000 }, 'Room 1')
-    // Started on the outer edge of the top wall (150 mm thick), let go 10 cm before the bottom one.
+    // Started on the outer edge of the top wall (150 mm thick), let go in the middle of the bottom one.
     store
       .getState()
-      .addWall({ x: 2000, y: -150 }, { x: 2000, y: 3900 }, 'Room 2')
+      .addWall({ x: 2000, y: -150 }, { x: 2000, y: 4070 }, 'Room 2')
     expect(store.getState().plan.rooms).toHaveLength(2)
     expect(store.getState().notice).toBe('room-divided')
     // One undo: the room is whole and the wall is there as it was drawn.
@@ -131,8 +131,47 @@ describe('a wall across a room', () => {
     expect(store.getState().plan.rooms).toHaveLength(1)
     expect(store.getState().plan.walls[0]).toMatchObject({
       a: { x: 2000, y: -150 },
-      b: { x: 2000, y: 3900 },
+      b: { x: 2000, y: 4070 },
     })
+  })
+
+  it('leaves a gap the user left, however small, and never assumes with snapping off', () => {
+    const store = createEditorStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 6000, y: 4000 }, 'Room 1')
+    // Ten centimetres short of the bottom wall: a partition, with a note.
+    const wall = store
+      .getState()
+      .addWall({ x: 2000, y: 0 }, { x: 2000, y: 3900 }, 'Room 2')
+    expect(store.getState().plan.rooms).toHaveLength(1)
+    expect(store.getState().notice).toBe('wall-stops-short')
+    // Reshaping it does not divide the room either, as long as the gap is there.
+    expect(store.getState().divideIfAcross(wall ?? '', 'Room 2')).toBe(false)
+    // Drawn into the room's wall with snapping off: the ends are where they were put.
+    store
+      .getState()
+      .addWall({ x: 4000, y: -100 }, { x: 4000, y: 4000 }, 'Room 2', true)
+    expect(store.getState().plan.rooms).toHaveLength(1)
+  })
+
+  it('makes dividing a step of its own when a held key made the wall reach', () => {
+    const store = createEditorStore()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 6000, y: 4000 }, 'Room 1')
+    const wall = store
+      .getState()
+      .addWall({ x: 2000, y: 0 }, { x: 2000, y: 3000 }, 'Room 2')
+    if (wall === null) throw new Error('wall was not added')
+    // Enter in the length field: the key is still down while both things happen.
+    store.getState().beginHistoryGroup()
+    store.getState().setWallLength(wall, 4000)
+    expect(store.getState().divideIfAcross(wall, 'Room 2')).toBe(true)
+    store.getState().endHistoryGroup()
+    expect(store.getState().plan.rooms).toHaveLength(2)
+    store.getState().undo()
+    // The wall at its new length, as a partition.
+    expect(store.getState().plan.rooms).toHaveLength(1)
+    expect(store.getState().plan.walls[0].b).toEqual({ x: 2000, y: 4000 })
+    store.getState().undo()
+    expect(store.getState().plan.walls[0].b).toEqual({ x: 2000, y: 3000 })
   })
 
   it('says so when a wall comes close but does not divide the room', () => {

@@ -110,8 +110,9 @@ export function hoverAt(
     )
   } else if (state.calibration?.a && !state.calibration.b) {
     state.setCalibrationCursor(pxToMm(canvasPoint, state.viewport))
-  } else if (state.tool === 'select') {
+  } else if (state.tool === 'select' && !state.isPanKeyHeld) {
     // Over a wall of a room the pointer shows that the wall itself can be dragged.
+    // (With Space held a press pans: nothing is taken hold of.)
     const point = pxToMm(canvasPoint, state.viewport)
     const picked = pickAt(state, point)
     const edge =

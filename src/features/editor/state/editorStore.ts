@@ -123,6 +123,14 @@ export function createEditorStore(
 
   // Whatever changed the plan, the list of items that are in the way follows it.
   store.subscribe((state, previous) => {
+    // The wall under the pointer was worked out for the plan and the view as they were: after
+    // a zoom, a pan, an undo or a delete it is found again when the pointer next moves.
+    if (
+      state.hoveredWall !== null &&
+      state.hoveredWall === previous.hoveredWall &&
+      (state.plan !== previous.plan || state.viewport !== previous.viewport)
+    )
+      store.setState({ hoveredWall: null })
     if (state.plan === previous.plan) return
     if (!isRestoring && !differOnlyInUnderlay(state.plan, previous.plan)) {
       history.record(previous.plan)
