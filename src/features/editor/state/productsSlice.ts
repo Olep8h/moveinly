@@ -2,11 +2,11 @@ import {
   MAX_PRODUCTS,
   createProduct,
   productSchema,
-  settleProductSizes,
   settleStacking,
   withSizeFromProduct,
   withSwappedProductSides,
 } from '#/domain'
+import { withProductSizes } from './planEdits'
 import type { PlanDocument, Product } from '#/domain'
 import type { GetState, ProductInput, ProductsSlice, SetState } from './types'
 
@@ -25,15 +25,6 @@ function soundProduct(product: Record<string, unknown>): Product | null {
   )
   const result = productSchema.safeParse(cleaned)
   return result.success ? result.data : null
-}
-
-/**
- * A plan after its products or their links changed: items that follow a product take its size,
- * links to products that are gone end, and what stands on a resized item follows its height.
- */
-function settled(plan: PlanDocument): PlanDocument {
-  const sized = settleProductSizes(plan)
-  return sized === plan ? plan : settleStacking(sized)
 }
 
 /** Returns a plan with one item's product set or removed; the same plan when nothing changes. */
@@ -59,7 +50,7 @@ export function createProductsSlice(
 ): ProductsSlice {
   const replaceProduct = (id: string, next: Product) =>
     set((state) => ({
-      plan: settled({
+      plan: withProductSizes({
         ...state.plan,
         products: state.plan.products.map((product) =>
           product.id === id ? next : product,
@@ -105,7 +96,7 @@ export function createProductsSlice(
       replaceProduct(productId, next)
       // Said, because furniture changed its size without being touched.
       if (get().plan.items !== items) set({ notice: 'product-size-applied' })
-      return true
+      return get().plan.products.includes(next)
     },
 
     setProductBought: (productId, bought) => {
@@ -122,7 +113,7 @@ export function createProductsSlice(
         if (!state.plan.products.some((entry) => entry.id === productId))
           return state
         return {
-          plan: settled({
+          plan: withProductSizes({
             ...state.plan,
             products: state.plan.products.filter(
               (entry) => entry.id !== productId,
@@ -146,14 +137,20 @@ export function createProductsSlice(
       )
         return false
       if ((item.productId ?? null) !== productId)
-        set({ plan: settled(withItemProduct(plan, itemId, productId)) })
+        set({
+          plan: withProductSizes(withItemProduct(plan, itemId, productId)),
+        })
       return true
     },
 
     setItemSizeFromProduct: (itemId, isOn) => {
       const { plan } = get()
       const next = withSizeFromProduct(plan, itemId, isOn)
-      if (!next) return false
+      if (!next) {
+        const item = plan.items.find((entry) => entry.id === itemId)
+        if (isOn && item?.locked === true) set({ notice: 'locked' })
+        return false
+      }
       if (next === plan) return true
       set({ plan: settleStacking(next) })
       // Refused when the item is locked.

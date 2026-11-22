@@ -269,7 +269,6 @@ export function parseProductPage(
       plainText(product?.description, MAX_DESCRIPTION_LENGTH),
       plainText(meta.get('og:description'), MAX_DESCRIPTION_LENGTH),
       plainText(meta.get('description'), MAX_DESCRIPTION_LENGTH),
-      name,
     ],
   })
   const { source: sizeSource, ...sides } = size ?? { source: undefined }

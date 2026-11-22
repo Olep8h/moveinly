@@ -45,5 +45,8 @@ describe('priceComparison', () => {
   it('keeps a very long name to what a search box takes', () => {
     const url = priceComparison({ name: 'word '.repeat(100) }, 'en')?.url ?? ''
     expect(new URL(url).searchParams.get('q')?.length).toBeLessThanOrEqual(120)
+    // One long word is cut, not lost.
+    const word = priceComparison({ name: 'A'.repeat(300) }, 'en')?.url ?? ''
+    expect(new URL(word).searchParams.get('q')).toHaveLength(120)
   })
 })

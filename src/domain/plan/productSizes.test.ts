@@ -60,20 +60,20 @@ describe('sidesFromProduct', () => {
     const loose = make()
     delete loose.productId
     expect(sidesFromProduct(plan([loose]), loose)).toEqual({})
-    // Thinner than an item can be, wider than one can be, taller than the room.
+    // Thinner than an item can be, wider than one can be.
     const odd = createProduct({
       name: 'Odd',
       width: 5,
       depth: 20_000,
-      height: 2700,
+      height: 900,
     })
     const item = make({ productId: odd.id })
-    expect(sidesFromProduct(plan([item], [odd]), item)).toEqual({})
-    // On a shelf 500 mm up, a thing 2360 tall no longer fits under a 2600 ceiling.
-    const raised = make({ elevation: 500 })
-    expect(sidesFromProduct(plan([raised]), raised)).toEqual({
-      width: 1500,
-      depth: 600,
+    expect(sidesFromProduct(plan([item], [odd]), item)).toEqual({ height: 900 })
+    // Taller than the room: still the product's height. The plan shows that it does not fit.
+    const tall = createProduct({ name: 'Tall', height: 2700 })
+    const high = make({ productId: tall.id, elevation: 500 })
+    expect(sidesFromProduct(plan([high], [tall]), high)).toEqual({
+      height: 2700,
     })
   })
 })
@@ -155,6 +155,18 @@ describe('settleProductSizes', () => {
     ])
     // Settled already: the very same plan.
     expect(settleProductSizes(settled)).toBe(settled)
+  })
+
+  it('leaves a locked item as it is: it takes the size when it is unlocked', () => {
+    const held = make({ sizeFromProduct: true, locked: true })
+    const settled = settleProductSizes(plan([held]))
+    expect(settled.items[0]).toBe(held)
+    const { locked: _lock, ...free } = held
+    expect(sizeOf(settleProductSizes(plan([free])).items[0])).toEqual({
+      width: 1500,
+      depth: 600,
+      height: 2360,
+    })
   })
 
   it('stops following a product that is gone or has lost its size', () => {

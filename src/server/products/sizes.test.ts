@@ -213,12 +213,13 @@ describe('findSizes', () => {
         texts: ['šířka 2 cm'],
       }),
     ).toEqual({ width: 2280, depth: 950, height: 830, source: 'markup' })
+    // The table gives a side: the description is not asked for the others.
     expect(
       findSizes({
         html: '<th>Šířka</th><td>180 cm</td>',
         texts: ['výška 80 cm'],
       }),
-    ).toEqual({ width: 1800, height: 800, source: 'specification' })
+    ).toEqual({ width: 1800, source: 'specification' })
     expect(findSizes({ html: '<p>nic</p>', texts: ['výška 80 cm'] })).toEqual({
       height: 800,
       source: 'description',
@@ -226,13 +227,13 @@ describe('findSizes', () => {
     expect(findSizes({ html: '<p>nic</p>', texts: [] })).toBeNull()
   })
 
-  it('does not fill from the description a side the table is unsure about', () => {
+  it('does not fill from the description what the table left out', () => {
     expect(
       findSizes({
         html: '<p>Šířka: 180 cm</p><p>Šířka: 225 cm</p><p>Výška: 80 cm</p>',
         texts: ['šířka 180 cm, hloubka 90 cm'],
       }),
-    ).toEqual({ height: 800, depth: 900, source: 'specification' })
+    ).toEqual({ height: 800, source: 'specification' })
   })
 })
 

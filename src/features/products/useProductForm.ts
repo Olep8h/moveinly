@@ -52,7 +52,13 @@ export function useProductForm(
       [field]: value,
       // The picture was read from the page of the old link: with another link it is another product's.
       ...(field === 'url' && value.trim() !== current.url.trim()
-        ? { imageUrl: '' }
+        ? {
+            imageUrl: '',
+            // So was the size, when it came from that page and was not typed over since.
+            ...(typeof sizeNote === 'object' && sizeNote !== null
+              ? { width: '', depth: '', height: '' }
+              : {}),
+          }
         : {}),
     }))
     setInvalid((current) => current.filter((entry) => entry !== field))

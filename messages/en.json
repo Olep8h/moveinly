@@ -466,8 +466,6 @@
   "product_item_choose_placeholder": "Choose…",
   "product_item_edit": "Edit the product",
   "product_item_unlink": "Unlink",
-  "product_item_use_size": "Use the product's size",
-  "product_item_size_refused": "This size does not fit under the ceiling.",
   "product_open_in_shop": "Open in the shop",
   "product_no_price": "no price yet",
   "shopping_title": "Shopping list",
@@ -548,7 +546,7 @@
   "product_item_size_link_locked": "The item is locked: unlock it to change its size.",
   "product_item_swap_sides": "Swap width and depth",
   "product_item_does_not_fit": "With its real size the item does not fit here: it overlaps a wall or another item.",
-  "editor_item_size_follows_product": "follows the product",
   "product_compare_prices": "Compare prices",
-  "product_compare_prices_on": "Search for this product on {site}"
+  "product_compare_prices_on": "Search for this product on {site}",
+  "product_item_too_tall": "With its real height the item does not fit under the ceiling."
 }

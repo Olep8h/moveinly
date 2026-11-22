@@ -59,6 +59,11 @@ export function ProductSizeLink({
           {m.product_item_does_not_fit()}
         </p>
       )}
+      {link.isTooTall && (
+        <p role="status" className="text-destructive text-xs text-pretty">
+          {m.product_item_too_tall()}
+        </p>
+      )}
       {link.isOn && link.canSwap && !link.isLocked && (
         <Button
           variant="ghost"

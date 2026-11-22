@@ -39,9 +39,10 @@ function searchText({ name, store }: Pick<Product, 'name' | 'store'>): string {
   }
   text = text.replace(/[\s|–—-]+$/, '').trim()
   if (text.length <= MAX_QUERY_LENGTH) return text
-  // Cut at a word, not through one.
+  // Cut at a word, not through one (unless the name is one long word).
   const cut = text.slice(0, MAX_QUERY_LENGTH)
-  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).trim()
+  const space = cut.lastIndexOf(' ')
+  return (space > 0 ? cut.slice(0, space) : cut).trim()
 }
 
 /**

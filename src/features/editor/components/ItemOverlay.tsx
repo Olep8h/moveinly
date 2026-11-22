@@ -21,7 +21,9 @@ export function ItemOverlay() {
   )
   // An item whose size follows its product is resized on the product, not by its handles.
   const isSizeHeld = useEditor(
-    (state) => item !== null && heldSides(state.plan, item).length > 0,
+    (state) =>
+      item !== null &&
+      heldSides(state.plan, item).some((side) => side !== 'height'),
   )
   // A column is placed, turned and sized exactly like an item: same handles.
   const target = item ?? structure

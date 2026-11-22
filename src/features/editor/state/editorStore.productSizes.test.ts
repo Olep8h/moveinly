@@ -191,4 +191,45 @@ describe('an item with the size of its product', () => {
     get().updateProduct(product ?? '', { height: 900 })
     expect(lampNow()?.elevation).toBe(900)
   })
+
+  it('a locked item does not stand in the way of a change to its product', () => {
+    const { get, itemId, productId, sizeOf } = setup()
+    const second = get().duplicateItem(itemId)
+    get().setItemSizeFromProduct(itemId, true)
+    get().setItemSizeFromProduct(second ?? '', true)
+    get().setLocked({ kind: 'item', id: itemId }, true)
+    // Saved: the name, the price and the size. The locked item keeps the size it has.
+    expect(
+      get().updateProduct(productId, { name: 'KIVIK 3', width: 2500 }),
+    ).toBe(true)
+    expect(get().plan.products[0]).toMatchObject({
+      name: 'KIVIK 3',
+      width: 2500,
+    })
+    expect(sizeOf().width).toBe(2280)
+    expect(sizeOf(second ?? '').width).toBe(2500)
+    expect(get().swapProductSides(productId)).toBe(true)
+    expect(sizeOf()).toMatchObject({ width: 2280, depth: 950 })
+    get().swapProductSides(productId)
+    // Unlocked, it takes the size of its product.
+    get().setLocked({ kind: 'item', id: itemId }, false)
+    expect(sizeOf().width).toBe(2500)
+    get().setLocked({ kind: 'item', id: itemId }, true)
+    get().updateProduct(productId, { width: 2600 })
+    get().select({ kind: 'item', id: itemId })
+    get().toggleSelectionLock()
+    expect(sizeOf().width).toBe(2600)
+    // Its product can be deleted too: the item stays as it is.
+    get().setLocked({ kind: 'item', id: itemId }, true)
+    get().deleteProduct(productId)
+    expect(get().plan.products).toEqual([])
+    expect(sizeOf().width).toBe(2600)
+  })
+
+  it('takes a height the room is too low for, so that the plan shows it does not fit', () => {
+    const { get, itemId, sizeOf } = setup({ name: 'Tall', height: 2700 })
+    expect(get().plan.ceilingHeight).toBeLessThan(2700)
+    expect(get().setItemSizeFromProduct(itemId, true)).toBe(true)
+    expect(sizeOf().height).toBe(2700)
+  })
 })

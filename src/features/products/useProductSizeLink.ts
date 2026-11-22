@@ -24,7 +24,7 @@ export function useProductSizeLink(item: Item, product: Product) {
   const swapProductSides = useEditor((state) => state.swapProductSides)
   const isColliding = useEditor((state) => state.collidingItemIds.has(item.id))
 
-  const sides = sidesFromProduct({ products: [product], ceilingHeight }, item)
+  const sides = sidesFromProduct({ products: [product] }, item)
   const isOn = item.sizeFromProduct === true
   const withProduct = { ...item, ...sides }
   return {
@@ -38,6 +38,8 @@ export function useProductSizeLink(item: Item, product: Product) {
     wouldChange: sizeText(item) !== sizeText(withProduct),
     /** With the product's size the item is in the way of a wall or of other furniture. */
     doesNotFit: isOn && isColliding,
+    /** With the product's height the item is taller than the room. */
+    isTooTall: isOn && item.elevation + item.height > ceilingHeight,
     canSwap: product.width !== undefined || product.depth !== undefined,
     toggle: () => setItemSizeFromProduct(item.id, !isOn),
     swap: () => swapProductSides(product.id),

@@ -188,8 +188,10 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         ) &&
         Number.isInteger(next.elevation) &&
         next.elevation >= 0 &&
-        // Nothing reaches above the ceiling.
-        next.elevation + next.height <= plan.ceilingHeight
+        // Nothing is made to reach above the ceiling. (An item with the height of its product
+        // may: then its other sides can still be changed.)
+        ((size.height === undefined && size.elevation === undefined) ||
+          next.elevation + next.height <= plan.ceilingHeight)
       if (!isValid) return false
       // Said here, not left to the check on every change: a locked item that stands on another
       // may change its height above the floor with it, but not by hand.

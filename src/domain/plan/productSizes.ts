@@ -9,11 +9,12 @@ const SIDES: ReadonlyArray<ItemSide> = ['width', 'depth', 'height']
 
 /**
  * The sides the product of an item states, as far as an item can have them: a side smaller or
- * larger than an item may be, or a height that does not fit under the ceiling where the item
- * is, is left to the item. Empty without a product.
+ * larger than an item may be is left to the item. A height the room is too low for is still
+ * the product's height: the plan is there to show that the real thing does not fit.
+ * Empty without a product.
  */
 export function sidesFromProduct(
-  plan: Pick<PlanDocument, 'products' | 'ceilingHeight'>,
+  plan: Pick<PlanDocument, 'products'>,
   item: Item,
 ): Partial<Record<ItemSide, number>> {
   const product = plan.products.find((entry) => entry.id === item.productId)
@@ -21,18 +22,15 @@ export function sidesFromProduct(
   const sides: Partial<Record<ItemSide, number>> = {}
   for (const side of SIDES) {
     const value = product[side]
-    if (value === undefined || value < MIN_ITEM_SIZE || value > MAX_ITEM_SIZE)
-      continue
-    if (side === 'height' && item.elevation + value > plan.ceilingHeight)
-      continue
-    sides[side] = value
+    if (value !== undefined && value >= MIN_ITEM_SIZE && value <= MAX_ITEM_SIZE)
+      sides[side] = value
   }
   return sides
 }
 
 /** The sides of an item that its product holds: they cannot be changed on the item itself. */
 export function heldSides(
-  plan: Pick<PlanDocument, 'products' | 'ceilingHeight'>,
+  plan: Pick<PlanDocument, 'products'>,
   item: Item,
 ): ItemSide[] {
   if (item.sizeFromProduct !== true) return []
@@ -47,7 +45,8 @@ function withoutLink(item: Item): Item {
 
 /**
  * Brings every item that follows its product to the product's size, and ends the link of an
- * item whose product is gone or states no size any more. The same plan when nothing changes.
+ * item whose product is gone or states no size any more. A locked item is not resized: it
+ * takes the size when it is unlocked. The same plan when nothing changes.
  * Heights may have changed: follow with `settleStacking`.
  */
 export function settleProductSizes(plan: PlanDocument): PlanDocument {
@@ -55,6 +54,7 @@ export function settleProductSizes(plan: PlanDocument): PlanDocument {
     if (item.sizeFromProduct !== true) return item
     const sides = sidesFromProduct(plan, item)
     if (Object.keys(sides).length === 0) return withoutLink(item)
+    if (item.locked === true) return item
     return SIDES.every((side) => (sides[side] ?? item[side]) === item[side])
       ? item
       : withFittingCut(item, { ...item, ...sides })
@@ -66,8 +66,8 @@ export function settleProductSizes(plan: PlanDocument): PlanDocument {
 
 /**
  * Switches "size as the product" for one item. On, the item takes the product's sides; off,
- * it keeps the size it has. Null when it cannot be switched on: no such item, no product, or
- * a product that states no size an item can have.
+ * it keeps the size it has. Null when it cannot be switched on: no such item, no product, a
+ * product that states no size an item can have, or a locked item.
  */
 export function withSizeFromProduct(
   plan: PlanDocument,
@@ -78,6 +78,8 @@ export function withSizeFromProduct(
   if (!item) return null
   if (isOn && Object.keys(sidesFromProduct(plan, item)).length === 0)
     return null
+  // A locked item keeps its size: the link would be on with nothing following it.
+  if (isOn && item.locked === true) return null
   if ((item.sizeFromProduct === true) === isOn) return plan
   return settleProductSizes({
     ...plan,

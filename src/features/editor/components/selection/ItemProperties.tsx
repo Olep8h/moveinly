@@ -27,7 +27,7 @@ export function ItemProperties({ item }: { item: Item }) {
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
   // Sides that follow the item's product are changed on the product.
   const products = useEditor((state) => state.plan.products)
-  const held = heldSides({ products, ceilingHeight }, item)
+  const held = heldSides({ products }, item)
   // What the item stands on: it goes where that thing goes.
   const supportName = useEditor((state) => {
     const support = state.plan.items.find((entry) => entry.id === item.standsOn)
