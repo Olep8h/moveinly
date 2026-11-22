@@ -8,6 +8,7 @@ import {
   DialogTrigger,
 } from '#/components/ui/dialog'
 import { m } from '#/paraglide/messages'
+import { BuildLabel } from './BuildLabel'
 
 /** Keys of one shortcut; alternatives are separate entries ("Q" and "E"), a chord is one entry ("Ctrl+Z"). */
 type Keys = ReadonlyArray<string>
@@ -136,6 +137,7 @@ export function ShortcutsDialog() {
             </section>
           ))}
         </div>
+        <BuildLabel />
       </DialogContent>
     </Dialog>
   )
