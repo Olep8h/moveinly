@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createEditorStore } from '../state/editorStore'
-import { movableOf, pickAllAt, pickAt, pickBelow, roomEdgeAt } from './picking'
+import {
+  movableOf,
+  pickAllAt,
+  pickAt,
+  pickBelow,
+  roomEdgeAt,
+  wallCursor,
+} from './picking'
 
 const RUG = {
   kind: 'rug',
@@ -76,6 +83,33 @@ describe('picking on the plan', () => {
     expect(onWall?.pointId).toBe(get().plan.rooms[0].points[0].id)
     expect(roomEdgeAt(get(), roomId, { x: 2000, y: 1500 })).toBeNull()
     expect(roomEdgeAt(get(), 'no-room', { x: 2000, y: -70 })).toBeNull()
+  })
+
+  it('takes hold of a wall a few pixels inside the room too, and shows which way it moves', () => {
+    const { get, roomId } = setup()
+    const [topLeft, topRight] = get().plan.rooms[0].points
+    // 10 px per 100 mm: 40 mm inside the room is 4 px from the inner face of the top wall.
+    expect(roomEdgeAt(get(), roomId, { x: 2000, y: 40 })).toMatchObject({
+      pointId: topLeft.id,
+      cursor: 'ns-resize',
+    })
+    // A step further in is the floor.
+    expect(roomEdgeAt(get(), roomId, { x: 2000, y: 80 })).toBeNull()
+    // The right wall runs down the screen: it moves left and right.
+    expect(roomEdgeAt(get(), roomId, { x: 4070, y: 1500 })).toMatchObject({
+      pointId: topRight.id,
+      cursor: 'ew-resize',
+    })
+  })
+
+  it('picks the cursor by the direction of the wall', () => {
+    expect(wallCursor({ x: 1, y: 0 })).toBe('ns-resize')
+    expect(wallCursor({ x: -1, y: 0 })).toBe('ns-resize')
+    expect(wallCursor({ x: 0, y: 1 })).toBe('ew-resize')
+    // A wall going down and to the right moves along the other diagonal.
+    expect(wallCursor({ x: 1, y: 1 })).toBe('nesw-resize')
+    expect(wallCursor({ x: 1, y: -1 })).toBe('nwse-resize')
+    expect(wallCursor({ x: 10, y: 1 })).toBe('ns-resize')
   })
 
   it('knows how to move what is selected, and that a door is not moved this way', () => {

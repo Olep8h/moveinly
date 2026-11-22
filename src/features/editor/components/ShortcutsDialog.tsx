@@ -38,6 +38,7 @@ const GROUPS: ReadonlyArray<{
       { keys: ['Ctrl+Shift+Z'], label: m.shortcuts_redo },
       { keys: ['Delete'], label: m.shortcuts_delete },
       { keys: ['←', '↑', '→', '↓'], label: m.shortcuts_move },
+      { keys: [m.shortcuts_key_drag()], label: m.shortcuts_move_wall },
       { keys: ['Q', 'E'], label: m.shortcuts_rotate },
       { keys: ['Ctrl+D'], label: m.shortcuts_duplicate },
       { keys: ['H', 'F'], label: m.shortcuts_door },
