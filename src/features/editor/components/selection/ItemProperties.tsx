@@ -1,5 +1,5 @@
 import { ArrowDownToLine, ArrowUpToLine, Copy, RotateCw } from 'lucide-react'
-import { formatLength } from '#/domain'
+import { formatLength, heldSides } from '#/domain'
 import { Button } from '#/components/ui/button'
 import { ItemProduct } from '#/features/products/components/ItemProduct'
 import { m } from '#/paraglide/messages'
@@ -25,6 +25,9 @@ export function ItemProperties({ item }: { item: Item }) {
   // Locked: its place and size are shown, and cannot be changed.
   const isHeld = item.locked === true
   const ceilingHeight = useEditor((state) => state.plan.ceilingHeight)
+  // Sides that follow the item's product are changed on the product.
+  const products = useEditor((state) => state.plan.products)
+  const held = heldSides({ products }, item)
   // What the item stands on: it goes where that thing goes.
   const supportName = useEditor((state) => {
     const support = state.plan.items.find((entry) => entry.id === item.standsOn)
@@ -42,7 +45,7 @@ export function ItemProperties({ item }: { item: Item }) {
         onRename={(name) => renameItem(item.id, name)}
       />
       <LengthField
-        disabled={isHeld}
+        disabled={isHeld || held.includes('width')}
         label={m.editor_field_width()}
         testId="item-width"
         valueMm={item.width}
@@ -51,7 +54,7 @@ export function ItemProperties({ item }: { item: Item }) {
         onCommit={(width) => setItemSize(item.id, { width })}
       />
       <LengthField
-        disabled={isHeld}
+        disabled={isHeld || held.includes('depth')}
         label={m.editor_field_depth()}
         testId="item-depth"
         valueMm={item.depth}
@@ -60,7 +63,7 @@ export function ItemProperties({ item }: { item: Item }) {
         onCommit={(depth) => setItemSize(item.id, { depth })}
       />
       <LengthField
-        disabled={isHeld}
+        disabled={isHeld || held.includes('height')}
         label={m.editor_field_height()}
         testId="item-height"
         valueMm={item.height}
@@ -68,6 +71,14 @@ export function ItemProperties({ item }: { item: Item }) {
         invalidText={heightInvalid}
         onCommit={(height) => setItemSize(item.id, { height })}
       />
+      {held.length > 0 && !isHeld && (
+        <p
+          data-testid="item-size-held"
+          className="text-muted-foreground text-xs text-pretty"
+        >
+          {m.editor_notice_size_from_product()}
+        </p>
+      )}
       <LengthField
         disabled={isHeld}
         label={m.editor_field_elevation()}

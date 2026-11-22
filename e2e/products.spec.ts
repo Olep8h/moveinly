@@ -41,11 +41,39 @@ test('adds a product to a piece of furniture and finds it in the shopping list',
   await expect(
     panel.getByRole('link', { name: 'Open in the shop' }),
   ).toHaveAttribute('href', 'https://shop.example/kivik')
+  // Other shops are a search away, on a price comparison site.
+  await expect(panel.getByTestId('item-compare-prices')).toHaveAttribute(
+    'href',
+    'https://www.google.com/search?tbm=shop&q=KIVIK+sofa',
+  )
+  await expect(panel.getByTestId('item-compare-prices')).toHaveAttribute(
+    'title',
+    'Search for this product on Google Shopping',
+  )
 
-  // The shop's size goes onto the plan when asked.
-  await panel.getByTestId('item-use-product-size').click()
+  // "Size as the product": the sofa on the plan takes the shop's width and keeps to it.
+  const sizeLink = panel.getByTestId('item-size-from-product')
+  await expect(panel.getByTestId('item-size-link-note')).toContainText(
+    'With the product’s size: 228 × 95 × 85 cm',
+  )
+  await expect(page.getByTestId('item-resize-handle').first()).toBeVisible()
+  await sizeLink.check()
   await expect(panel.getByLabel('Width, cm')).toHaveValue('228')
-  await expect(panel.getByTestId('item-use-product-size')).toBeHidden()
+  await expect(panel.getByLabel('Width, cm')).toHaveAttribute('readonly', '')
+  await expect(panel.getByTestId('item-size-held')).toBeVisible()
+  await expect(page.getByTestId('item-resize-handle')).toHaveCount(0)
+  // The depth is not from the shop: it stays the sofa's own.
+  await expect(panel.getByLabel('Depth, cm')).not.toHaveAttribute('readonly')
+  // The shop wrote the sides the other way round: one press turns them.
+  await panel.getByTestId('item-swap-product-sides').click()
+  await expect(panel.getByLabel('Depth, cm')).toHaveValue('228')
+  await panel.getByTestId('item-swap-product-sides').click()
+  await expect(panel.getByLabel('Width, cm')).toHaveValue('228')
+  // Switched off, the sofa keeps the size and is free again.
+  await sizeLink.uncheck()
+  await expect(panel.getByLabel('Width, cm')).not.toHaveAttribute('readonly')
+  await expect(page.getByTestId('item-resize-handle').first()).toBeVisible()
+  await sizeLink.check()
 
   // A copy of the sofa is the same product once more.
   await panel.getByRole('button', { name: 'Duplicate' }).click()

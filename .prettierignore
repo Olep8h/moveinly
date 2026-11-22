@@ -10,3 +10,4 @@ project.inlang/cache
 docs
 CLAUDE.md
 .superpowers
+src/server/products/fixtures

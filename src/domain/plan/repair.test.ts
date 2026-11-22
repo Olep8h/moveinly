@@ -140,4 +140,35 @@ describe('repairPlan', () => {
     const [repaired] = repairPlan({ ...base, items: [sofa] }).plan.items
     expect(repaired.shape).toEqual({ kind: 'rect' })
   })
+
+  it("brings an item that follows its product to the product's size, and ends a link to nothing", () => {
+    const product = { id: 'p1', name: 'PAX', width: 1500, depth: 600 }
+    const make = (id: string, productId?: string) => ({
+      ...createItem({
+        kind: 'wardrobe',
+        name: 'Wardrobe',
+        x: 1000,
+        y: 1000,
+        width: 1000,
+        depth: 580,
+        height: 2000,
+        color: '#ffffff',
+      }),
+      id,
+      sizeFromProduct: true,
+      ...(productId ? { productId } : {}),
+    })
+    const { plan } = repairPlan({
+      ...createEmptyPlan(),
+      products: [product],
+      items: [make('a', 'p1'), make('b')],
+    })
+    expect(plan.items[0]).toMatchObject({
+      width: 1500,
+      depth: 600,
+      height: 2000,
+    })
+    expect(plan.items[1]).not.toHaveProperty('sizeFromProduct')
+    expect(plan.items[1].width).toBe(1000)
+  })
 })

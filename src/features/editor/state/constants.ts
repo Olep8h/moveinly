@@ -1,3 +1,4 @@
+import { MAX_ITEM_SIZE, MIN_ITEM_SIZE } from '#/domain'
 import type { Calibration } from './types'
 
 /** Initial zoom: 1 m of the plan takes 100 px. */
@@ -27,8 +28,8 @@ export const MIN_WALL_THICKNESS_MM = 20
 export const MAX_WALL_THICKNESS_MM = 1000
 
 /** Range for the width, depth and height of a furniture item. */
-export const MIN_ITEM_SIZE_MM = 10
-export const MAX_ITEM_SIZE_MM = 10_000
+export const MIN_ITEM_SIZE_MM = MIN_ITEM_SIZE
+export const MAX_ITEM_SIZE_MM = MAX_ITEM_SIZE
 /** Degrees an item turns per key press, and the notch its rotate handle snaps to. */
 export const ITEM_ROTATION_STEP_DEG = 15
 /** Gap left between a new item and the one it would otherwise land on. */

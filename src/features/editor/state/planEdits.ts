@@ -10,6 +10,7 @@ import {
   isOpeningSpanFree,
   isSimplePolygon,
   itemPolygon,
+  settleProductSizes,
   settleStacking,
 } from '#/domain'
 import { ITEM_PLACEMENT_GAP_MM } from './constants'
@@ -141,6 +142,16 @@ export function updateOpening(
       candidate === opening ? updated : candidate,
     ),
   }
+}
+
+/**
+ * A plan after its products, their links or a lock changed: items that follow a product take
+ * its size, links to products that are gone end, and what stands on a resized item follows
+ * its height. The same plan when nothing changes.
+ */
+export function withProductSizes(plan: PlanDocument): PlanDocument {
+  const sized = settleProductSizes(plan)
+  return sized === plan ? plan : settleStacking(sized)
 }
 
 /** Returns a plan with one item replaced, or the same plan when it does not exist or did not change. */

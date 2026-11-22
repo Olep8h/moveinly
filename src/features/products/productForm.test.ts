@@ -5,6 +5,7 @@ import {
   inputOf,
   isWebAddress,
   valuesOf,
+  sizeNoteOf,
   withLookup,
 } from './productForm'
 
@@ -131,5 +132,26 @@ describe('the product form', () => {
     expect(isWebAddress(' https://shop.example/x ')).toBe(true)
     expect(isWebAddress('shop.example/x')).toBe(false)
     expect(isWebAddress('javascript:alert(1)')).toBe(false)
+  })
+
+  it('says where the size of a product was read, and when it was not', () => {
+    const found = {
+      name: 'Sofa',
+      url: 'https://shop.example/sofa',
+      store: 'Shop',
+    }
+    expect(sizeNoteOf(found)).toBe('not-found')
+    expect(
+      sizeNoteOf({
+        ...found,
+        width: 2000,
+        depth: 900,
+        height: 800,
+        sizeSource: 'markup',
+      }),
+    ).toEqual({ source: 'markup', isComplete: true })
+    expect(
+      sizeNoteOf({ ...found, width: 2000, sizeSource: 'description' }),
+    ).toEqual({ source: 'description', isComplete: false })
   })
 })

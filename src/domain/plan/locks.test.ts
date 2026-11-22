@@ -128,6 +128,21 @@ describe('violatesLocks', () => {
     ).toBe(false)
   })
 
+  it('does not hold what the same change unlocks', () => {
+    // Unlocked and resized in one step: an item that takes the size of its product on unlocking.
+    const { locked: _lock, ...free } = item(lockedSofa)
+    expect(
+      violatesLocks(lockedSofa, {
+        ...lockedSofa,
+        items: [{ ...free, width: 2500 }],
+      }),
+    ).toBe(false)
+    // Still locked, it is held.
+    expect(
+      violatesLocks(lockedSofa, withItem(lockedSofa, { width: 2500 })),
+    ).toBe(true)
+  })
+
   it('lets everything else change freely, and new things be added', () => {
     const other = { ...sofa, id: 'other' }
     expect(

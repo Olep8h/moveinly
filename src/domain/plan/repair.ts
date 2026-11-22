@@ -3,6 +3,7 @@
 import { distance } from '../geometry/vec'
 import { isSimplePolygon } from '../geometry/polygon'
 import { clampOpeningOffset, openingHostLine, sameHost } from './openings'
+import { settleProductSizes } from './productSizes'
 import { settleStacking } from './stacking'
 import type { Item, Opening, PlanDocument } from './schema'
 
@@ -46,8 +47,9 @@ export function repairPlan(plan: PlanDocument): {
   const rooms = plan.rooms.filter((room) => isSimplePolygon(room.points))
   const walls = plan.walls.filter((wall) => distance(wall.a, wall.b) > 0)
   // Heights follow what stands on what: a lamp left on the floor under its table is put on it.
+  // And sizes follow products, for the items that are linked so.
   const items = settleStacking(
-    { ...plan, items: plan.items.map(withSoundShape) },
+    settleProductSizes({ ...plan, items: plan.items.map(withSoundShape) }),
     { placed: 'all' },
   ).items
   const structure: PlanDocument = { ...plan, rooms, walls, items, openings: [] }

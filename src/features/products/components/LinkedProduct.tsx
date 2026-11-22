@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { ExternalLink, Link2Off, Pencil, Ruler } from 'lucide-react'
+import { ExternalLink, Link2Off, Pencil, Scale } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
+import { priceComparison } from '../compare'
 import { formatPrice } from '../price'
+import { ProductSizeLink } from './ProductSizeLink'
 import type { Item, Product } from '#/domain'
 
 /** The product an item is: what it costs, the way to the shop, and what can be done with the link between the two. */
@@ -17,11 +18,8 @@ export function LinkedProduct({
 }) {
   const openProductEditor = useEditor((state) => state.openProductEditor)
   const setItemProduct = useEditor((state) => state.setItemProduct)
-  const applyProductSize = useEditor((state) => state.applyProductSize)
-  const [wasSizeRefused, setWasSizeRefused] = useState(false)
-  const hasOtherSize = (['width', 'depth', 'height'] as const).some(
-    (side) => product[side] !== undefined && product[side] !== item[side],
-  )
+  // Other shops may sell the same thing for less: a search for it by name, on another site.
+  const comparison = priceComparison(product, getLocale())
   return (
     <>
       <p data-testid="item-product-name" className="text-sm font-medium">
@@ -42,16 +40,20 @@ export function LinkedProduct({
             </a>
           </Button>
         )}
-        {hasOtherSize && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="justify-start"
-            data-testid="item-use-product-size"
-            onClick={() => setWasSizeRefused(!applyProductSize(item.id))}
-          >
-            <Ruler />
-            {m.product_item_use_size()}
+        {comparison && (
+          <Button variant="ghost" size="sm" className="justify-start" asChild>
+            <a
+              href={comparison.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              // The comparison site is not told which page of ours sent the visitor.
+              referrerPolicy="no-referrer"
+              data-testid="item-compare-prices"
+              title={m.product_compare_prices_on({ site: comparison.site })}
+            >
+              <Scale />
+              {m.product_compare_prices()}
+            </a>
           </Button>
         )}
         <Button
@@ -75,11 +77,7 @@ export function LinkedProduct({
           {m.product_item_unlink()}
         </Button>
       </div>
-      {wasSizeRefused && hasOtherSize && (
-        <p role="alert" className="text-destructive text-xs">
-          {m.product_item_size_refused()}
-        </p>
-      )}
+      <ProductSizeLink item={item} product={product} />
     </>
   )
 }

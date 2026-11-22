@@ -90,6 +90,22 @@ export function withLookup(
   }
 }
 
+/** What to say about the size after a shop's page was read: where it was found, or that it was not. */
+export type SizeNote =
+  | { source: NonNullable<ProductDraft['sizeSource']>; isComplete: boolean }
+  | 'not-found'
+
+export function sizeNoteOf(found: ProductDraft): SizeNote {
+  if (found.sizeSource === undefined) return 'not-found'
+  return {
+    source: found.sizeSource,
+    isComplete:
+      found.width !== undefined &&
+      found.depth !== undefined &&
+      found.height !== undefined,
+  }
+}
+
 /** True when the text is the address of a page on the web. */
 export function isWebAddress(text: string): boolean {
   try {
