@@ -9,6 +9,7 @@ import { wallEndAt } from '../canvas/wallEnds'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { MIN_WALL_LENGTH_MM } from '../state/editorStore'
 import { LengthInput } from './LengthInput'
+import { useWallDivide } from '../hooks/useWallDivide'
 import { DragHandle } from './DragHandle'
 
 const ENDS = ['a', 'b'] as const
@@ -28,6 +29,8 @@ export function WallOverlay() {
       : null,
   )
   const viewport = useEditor((state) => state.viewport)
+  // Asked before the wall is known to be there: hooks run on every render.
+  const divide = useWallDivide(wall?.id ?? '')
   const [isEditingLength, setIsEditingLength] = useState(false)
   const [returnFocus, setReturnFocus] = useState(false)
 
@@ -79,6 +82,8 @@ export function WallOverlay() {
             testId="wall-end-handle"
             label={m.editor_wall_end_label({ number: index + 1 })}
             overlayRef={rootRef}
+            // Let go where the wall reaches from wall to wall: the room is divided, as when a wall is drawn.
+            onDragEnd={divide.divideIfAcross}
             onDrag={(overlayPoint, snapOff) => {
               const state = store.getState()
               const current = state.plan.walls.find(
@@ -145,9 +150,12 @@ export function WallOverlay() {
               setIsEditingLength(false)
               if (keepFocus) setReturnFocus(true)
             }}
-            onSubmit={(lengthMm) =>
-              store.getState().setWallLength(wallId, lengthMm)
-            }
+            onSubmit={(lengthMm) => {
+              if (!store.getState().setWallLength(wallId, lengthMm))
+                return false
+              divide.divideIfAcross()
+              return true
+            }}
           />
         ) : (
           <button

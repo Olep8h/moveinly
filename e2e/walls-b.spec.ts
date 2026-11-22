@@ -116,3 +116,123 @@ test('moves the wall two rooms share, with the pointer and with the keyboard', a
   await page.keyboard.press('Shift+ArrowDown')
   await expect(withArea('11.80 m²')).toHaveCount(2)
 })
+
+test('a wall started on the outer edge of the room still divides it', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  await page.getByRole('button', { name: 'Wall', exact: true }).click()
+  // From the outer edge of the top wall (15 px above its inner face) to 12 px short of the bottom one.
+  await page.mouse.move(editor.originX - 100, editor.originY - 215)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX - 100, editor.originY + 188, {
+    steps: 6,
+  })
+  await page.mouse.up()
+  await expect(rooms(page)).toHaveCount(2)
+  await expect(
+    page.getByText('The wall divided the room in two.'),
+  ).toBeVisible()
+})
+
+test('a wall that stops short says so, and divides the room when asked', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  await page.getByRole('button', { name: 'Wall', exact: true }).click()
+  // Half a metre short of the bottom wall.
+  await page.mouse.move(editor.originX - 100, editor.originY - 195)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX - 100, editor.originY + 150, {
+    steps: 6,
+  })
+  await page.mouse.up()
+
+  await expect(rooms(page)).toHaveCount(1)
+  await expect(
+    page.getByText(/The wall stops short of the room's walls/),
+  ).toBeVisible()
+  const panel = page.getByRole('region', { name: 'Wall', exact: true })
+  await panel
+    .getByRole('button', {
+      name: "Extend to the room's walls and divide the room",
+    })
+    .click()
+  await expect(rooms(page)).toHaveCount(2)
+  await expect(rooms(page).nth(0)).toContainText('15.80 m²')
+
+  // Undone, the wall is the partition that was drawn, half a metre short.
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(rooms(page)).toHaveCount(1)
+  await page.getByRole('application').focus()
+  await page.keyboard.press('n')
+  await page.keyboard.press('n')
+  await expect(
+    page
+      .getByRole('region', { name: 'Wall', exact: true })
+      .getByLabel('Length, cm'),
+  ).toHaveValue('350')
+})
+
+test('says why a wall cannot divide a room, and offers nothing for a wall outside any room', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  // Five centimetres from the left wall: the part beside it would be a sliver.
+  await page.getByRole('button', { name: 'Wall', exact: true }).click()
+  await page.mouse.move(editor.originX - 295, editor.originY - 100)
+  await page.mouse.down({ button: 'left' })
+  await page.keyboard.down('Alt')
+  await page.mouse.move(editor.originX - 295, editor.originY + 100, {
+    steps: 6,
+  })
+  await page.mouse.up()
+  await page.keyboard.up('Alt')
+  const panel = page.getByRole('region', { name: 'Wall', exact: true })
+  const divide = panel.getByTestId('wall-divide')
+  await expect(divide).toHaveAttribute('aria-disabled', 'true')
+  await expect(panel.getByText(/The room cannot be divided here/)).toBeVisible()
+  // Playwright will not click what says it is disabled; a person can, and nothing happens.
+  await divide.click({ force: true })
+  await expect(rooms(page)).toHaveCount(1)
+
+  // A wall out in the open: dividing is not offered at all.
+  await page.getByRole('button', { name: 'Wall', exact: true }).click()
+  await page.mouse.move(editor.originX + 400, editor.originY - 100)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 400, editor.originY + 100, {
+    steps: 6,
+  })
+  await page.mouse.up()
+  await expect(panel.getByTestId('wall-divide')).toHaveCount(0)
+})
+
+test('shows that a wall of a room can be dragged: a cursor, a mark and a hint', async ({
+  page,
+}) => {
+  const editor = await openEditorWithRoom(page)
+  await page.getByRole('button', { name: 'Select' }).click()
+  await page.getByRole('application').focus()
+  await page.keyboard.press('Escape')
+  const hint = page.getByText(/Drag to move this wall/)
+  await expect(hint).toBeHidden()
+
+  // Over the right wall: it moves left and right.
+  await page.mouse.move(editor.originX + 307, editor.originY)
+  await expect(hint).toBeVisible()
+  await expect(editor.canvas).toHaveClass(/cursor-ew-resize/)
+  // Over the top wall: up and down.
+  await page.mouse.move(editor.originX, editor.originY - 207)
+  await expect(editor.canvas).toHaveClass(/cursor-ns-resize/)
+  // On the floor there is nothing to say.
+  await page.mouse.move(editor.originX, editor.originY)
+  await expect(hint).toBeHidden()
+  await expect(editor.canvas).toHaveClass(/cursor-default/)
+
+  // The wall is taken hold of without selecting the room first: 6 m becomes 7 m.
+  await page.mouse.move(editor.originX + 307, editor.originY)
+  await page.mouse.down()
+  await page.mouse.move(editor.originX + 407, editor.originY, { steps: 6 })
+  await page.mouse.up()
+  await expect(rooms(page).nth(0)).toContainText('28.00 m²')
+})

@@ -1,3 +1,5 @@
+import { useId } from 'react'
+import { useWallDivide } from '../../hooks/useWallDivide'
 import { SquareSplitHorizontal } from 'lucide-react'
 import { wallCentreLength } from '#/domain'
 import { Button } from '#/components/ui/button'
@@ -12,14 +14,10 @@ import type { Wall } from '#/domain'
 import { PanelFrame } from './PanelFrame'
 
 export function WallProperties({ wall }: { wall: Wall }) {
+  const reasonId = useId()
   const setWallLength = useEditor((state) => state.setWallLength)
   const setWallThickness = useEditor((state) => state.setWallThickness)
-  const splitRoomAtWall = useEditor((state) => state.splitRoomAtWall)
-  // This wall runs from one wall of a room to another: it can divide the room in two.
-  const canSplit = useEditor((state) => state.canSplitRoomAt(wall.id))
-  const newRoomName = useEditor((state) =>
-    m.editor_room_default_name({ number: state.roomsCreated + 1 }),
-  )
+  const divide = useWallDivide(wall.id)
   return (
     <PanelFrame title={m.editor_wall_title()}>
       <LengthField
@@ -28,7 +26,12 @@ export function WallProperties({ wall }: { wall: Wall }) {
         valueMm={wallCentreLength(wall)}
         minMm={MIN_WALL_LENGTH_MM}
         invalidText={m.editor_wall_length_invalid()}
-        onCommit={(valueMm) => setWallLength(wall.id, valueMm)}
+        onCommit={(valueMm) => {
+          if (!setWallLength(wall.id, valueMm)) return false
+          // Long enough now to reach from wall to wall: the room is divided, as when a wall is drawn.
+          divide.divideIfAcross()
+          return true
+        }}
       />
       <LengthField
         label={m.editor_field_thickness()}
@@ -38,16 +41,27 @@ export function WallProperties({ wall }: { wall: Wall }) {
         invalidText={m.editor_wall_thickness_invalid()}
         onCommit={(valueMm) => setWallThickness(wall.id, valueMm)}
       />
-      {canSplit && (
+      {divide.state !== 'not-in-room' && (
         <Button
           variant="ghost"
           size="sm"
-          className="justify-start"
-          onClick={() => splitRoomAtWall(wall.id, newRoomName)}
+          className="h-auto justify-start py-1.5 text-left whitespace-normal aria-disabled:opacity-50"
+          data-testid="wall-divide"
+          // Kept focusable when it cannot be used, so that the reason under it can be reached and read.
+          aria-disabled={!divide.canDivide}
+          aria-describedby={divide.reason ? reasonId : undefined}
+          onClick={() => {
+            if (divide.canDivide) divide.divide()
+          }}
         >
           <SquareSplitHorizontal />
-          {m.editor_wall_split_room()}
+          {divide.label}
         </Button>
+      )}
+      {divide.reason && (
+        <p id={reasonId} className="text-muted-foreground text-xs text-pretty">
+          {divide.reason}
+        </p>
       )}
     </PanelFrame>
   )

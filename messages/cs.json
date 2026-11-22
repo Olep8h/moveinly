@@ -490,5 +490,13 @@
   "shortcuts_shopping": "Nákupní seznam",
   "editor_item_product": "Zboží…",
   "product_lookup_partial": "Stránka uvádí název, ale ne cenu. Zkontrolujte, že odkaz vede na jedno zboží, a zbytek doplňte.",
-  "product_lookup_slow_down": "Příliš mnoho odkazů za krátkou dobu. Počkejte minutu a zkuste to znovu, nebo údaje vyplňte ručně."
+  "product_lookup_slow_down": "Příliš mnoho odkazů za krátkou dobu. Počkejte minutu a zkuste to znovu, nebo údaje vyplňte ručně.",
+  "build_label": "Verze {commit}, sestaveno {date}",
+  "build_label_no_date": "Verze {commit}",
+  "editor_wall_extend_split": "Dotáhnout ke stěnám místnosti a rozdělit ji",
+  "editor_wall_split_blocked": "Tady místnost rozdělit nelze: v místě napojení jsou dveře nebo okno, nebo by jedna z částí byla příliš malá.",
+  "editor_notice_wall_stops_short": "Stěna nedosahuje ke stěnám místnosti, takže místnost zůstává jedna. Chcete-li dvě místnosti, zvolte ve vlastnostech stěny „Dotáhnout ke stěnám místnosti a rozdělit ji“.",
+  "editor_hint_move_wall": "Tažením stěnu posunete. Stěny sousedních místností se posunou s ní; Alt vypne přichytávání.",
+  "shortcuts_move_wall": "Posunout stěnu místnosti: tažením za stěnu, nebo šipkami na její délce",
+  "shortcuts_key_drag": "Tažení"
 }

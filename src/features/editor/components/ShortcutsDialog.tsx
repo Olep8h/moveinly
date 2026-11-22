@@ -8,6 +8,7 @@ import {
   DialogTrigger,
 } from '#/components/ui/dialog'
 import { m } from '#/paraglide/messages'
+import { BuildLabel } from './BuildLabel'
 
 /** Keys of one shortcut; alternatives are separate entries ("Q" and "E"), a chord is one entry ("Ctrl+Z"). */
 type Keys = ReadonlyArray<string>
@@ -37,6 +38,7 @@ const GROUPS: ReadonlyArray<{
       { keys: ['Ctrl+Shift+Z'], label: m.shortcuts_redo },
       { keys: ['Delete'], label: m.shortcuts_delete },
       { keys: ['←', '↑', '→', '↓'], label: m.shortcuts_move },
+      { keys: [m.shortcuts_key_drag()], label: m.shortcuts_move_wall },
       { keys: ['Q', 'E'], label: m.shortcuts_rotate },
       { keys: ['Ctrl+D'], label: m.shortcuts_duplicate },
       { keys: ['H', 'F'], label: m.shortcuts_door },
@@ -136,6 +138,7 @@ export function ShortcutsDialog() {
             </section>
           ))}
         </div>
+        <BuildLabel />
       </DialogContent>
     </Dialog>
   )

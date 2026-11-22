@@ -19,7 +19,10 @@ export function PlanStage() {
   const collidingItemIds = useEditor((state) => state.collidingItemIds)
   const doorBlockedItemIds = useEditor((state) => state.doorBlockedItemIds)
   const windowBlockedItemIds = useEditor((state) => state.windowBlockedItemIds)
-  const highlightedEdge = useEditor((state) => state.highlightedEdge)
+  // A side pointed at in the panel, or the wall under the pointer on the plan.
+  const highlightedEdge = useEditor(
+    (state) => state.highlightedEdge ?? state.hoveredWall,
+  )
   const selection = useEditor((state) => state.selection)
   const calibration = useEditor((state) => state.calibration)
   const underlayImage = useEditor((state) => state.underlayImage)

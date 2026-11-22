@@ -136,6 +136,18 @@ export function createRoomsSlice(
     highlightedEdge: null,
     highlightEdge: (highlightedEdge) => set({ highlightedEdge }),
 
+    hoveredWall: null,
+    hoverWall: (edge) => {
+      const current = get().hoveredWall
+      // Called on every move of the pointer: nothing is set while it stays on the same wall.
+      if (
+        current?.roomId === edge?.roomId &&
+        current?.pointId === edge?.pointId
+      )
+        return
+      set({ hoveredWall: edge })
+    },
+
     setRoomKind: (roomId, kind) =>
       set((state) => ({
         plan: updateRoom(state.plan, roomId, (room) => {

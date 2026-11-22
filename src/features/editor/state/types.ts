@@ -69,8 +69,13 @@ export type Notice =
   | 'no-room-for-copy'
   /** A wall drawn across a room has divided it in two. */
   | 'room-divided'
+  /** A wall stops a little short of the room's walls: the room is still one. */
+  | 'wall-stops-short'
   /** An item cannot be stood on anything: nothing is under it, or there is no room above. */
   | 'nothing-under'
+
+/** Whether a free wall can divide the room it stands in (see `divideStateOf`). */
+export type DivideState = 'ready' | 'extend' | 'blocked' | 'not-in-room'
 
 /** What stands in a doorway: a hinged, sliding or pocket door, or nothing. */
 export type DoorKind = 'swing' | 'sliding' | 'pocket' | 'passage'
@@ -204,6 +209,9 @@ export interface RoomsSlice {
   /** The side of a room the pointer or the focus is on in the panel: the plan shows which one it is. */
   highlightedEdge: { roomId: string; pointId: string } | null
   highlightEdge: (edge: { roomId: string; pointId: string } | null) => void
+  /** The wall of a room the pointer is over with the Select tool: it is marked, and can be dragged. */
+  hoveredWall: { roomId: string; pointId: string } | null
+  hoverWall: (edge: { roomId: string; pointId: string } | null) => void
   deleteRoom: (roomId: string) => void
   /**
    * Moves a wall of a room across itself, with the facing walls of the rooms on its other side.
@@ -235,10 +243,24 @@ export interface WallsSlice {
    * divides it in two (a second step for undo); the new part gets that name.
    */
   addWall: (a: Point, b: Point, newRoomName?: string) => string | null
-  /** True when a free wall crosses a room from wall to wall, so that it can divide it. */
-  canSplitRoomAt: (wallId: string) => boolean
-  /** Divides the room a free wall crosses; the wall becomes the wall the two parts share. */
+  /**
+   * Whether a free wall can divide the room it stands in: `ready` (it runs from wall to wall),
+   * `extend` (it would, carried to the room's walls), `blocked` (a door or window is in the
+   * way, or a part would be too small), `not-in-room`.
+   */
+  divideStateOf: (wallId: string) => DivideState
+  /**
+   * Divides the room a free wall stands in; the wall becomes the wall the two parts share.
+   * A wall that stops short is first carried to the room's walls: this is what the user asks for.
+   */
   splitRoomAtWall: (wallId: string, newRoomName: string) => boolean
+  /**
+   * Divides the room only when the wall runs from wall to wall, or misses by no more than a
+   * wall's thickness (it was drawn into the room's wall, or let go a touch early): what
+   * happens by itself after a wall is drawn or reshaped. A wall that plainly stops short stays
+   * a partition, and `notice` says so when it comes close.
+   */
+  divideIfAcross: (wallId: string, newRoomName: string) => boolean
   moveWall: (wallId: string, delta: Point) => void
   moveWallEnd: (wallId: string, end: 'a' | 'b', position: Point) => void
   /** Sets the length of a wall by moving its end `b`. */
