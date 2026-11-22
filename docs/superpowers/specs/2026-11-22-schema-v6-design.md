@@ -19,11 +19,17 @@ All three are optional: the migration from version 5 only changes the number. Th
   `settleStacking` (`src/domain/plan/stacking.ts`) sets the elevation of every item that stands on another to that item's top.
 - **The link is kept while the item's middle is over what it stands on.** Dragged off, or with its support deleted or made too small, the item comes down to the floor.
 - **What stands on an item goes where it goes**: moved and turned with it (`moveWithRiders`, `rotateWithRiders`), all levels of a stack.
-- **Some kinds are put on things by themselves.** A kind listed in `SURFACE_KINDS` (now: `table_lamp`) that is on the floor over something that can hold it stands on it.
+- **Some kinds are put on things by themselves, when they are the thing being put down.** A kind listed in `SURFACE_KINDS` (now: `table_lamp`) that is added or moved
+  onto the floor over something that can hold it stands on it. Only the item that was added or moved is looked at (`settleStacking(plan, { placed })`):
+  a table dragged across a lamp on the floor does not take the lamp up, and a lamp sent to the floor stays there until it is moved.
   This replaces the one-off `standsOnThings` of the catalogue. A stool under a table stays on the floor: its kind is not on the list.
 - **Anything can be stood on something by hand** ("Stand on what is under it"), which now stores the link. A height typed by hand removes it.
 - **Not something to stand on**: a rug (on the floor and up to 50 mm high), and a thing that leaves no room under the ceiling.
-- **Older plans** are put right when opened (`repairPlan` runs `settleStacking`): a lamp left on the floor under its table is stood on it.
+- **Older plans** are put right when opened (`repairPlan` runs `settleStacking` with `placed: 'all'`): a table lamp left on the floor under a table,
+  or written at the height of its top without a link, is stood on it.
+- **During a drag**: while a support is resized, what stands on it stays linked (`keepLinks`) and is put down when the drag ends (`settleItems`);
+  a turning drag places what stands on the item from where the drag began, so small steps do not add up their rounding.
+- The dragged item does not snap to what stands on it (`stackOf`).
 - The store settles the stacking in the same step as the edit that caused it, so one undo takes both back.
 
 Rejected: working the height out when the scene is built (no stored link: an implicit rule with disputable cases); writing the height once when the item is dropped

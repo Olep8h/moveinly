@@ -122,10 +122,10 @@ test('a wall started on the outer edge of the room still divides it', async ({
 }) => {
   const editor = await openEditorWithRoom(page)
   await page.getByRole('button', { name: 'Wall', exact: true }).click()
-  // From the outer edge of the top wall (15 px above its inner face) to 12 px short of the bottom one.
+  // From the outer edge of the top wall (15 px above its inner face) into the middle of the bottom one.
   await page.mouse.move(editor.originX - 100, editor.originY - 215)
   await page.mouse.down()
-  await page.mouse.move(editor.originX - 100, editor.originY + 188, {
+  await page.mouse.move(editor.originX - 100, editor.originY + 207, {
     steps: 6,
   })
   await page.mouse.up()

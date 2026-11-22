@@ -24,6 +24,8 @@ describe('wallAcrossRoom', () => {
       b: { x: 2000, y: 3000 },
       gapA: 400,
       gapB: 500,
+      isPastA: false,
+      isPastB: false,
     })
   })
 
@@ -38,6 +40,8 @@ describe('wallAcrossRoom', () => {
       b: { x: 2000, y: 3000 },
       gapA: 150,
       gapB: 200,
+      isPastA: true,
+      isPastB: true,
     })
   })
 
@@ -67,7 +71,18 @@ describe('divideCheck', () => {
 
   it('says how far a wall is from reaching, when extending it would divide the room', () => {
     const { plan, wallId } = withWall({ x: 2000, y: 100 }, { x: 2000, y: 2500 })
-    expect(divideCheck(plan, wallId)).toEqual({ kind: 'extend', gap: 500 })
+    expect(divideCheck(plan, wallId)).toEqual({
+      kind: 'extend',
+      short: 500,
+      past: 0,
+    })
+    // One end in the room's wall, the other short of the far side.
+    const mixed = withWall({ x: 2000, y: -150 }, { x: 2000, y: 2900 })
+    expect(divideCheck(mixed.plan, mixed.wallId)).toEqual({
+      kind: 'extend',
+      short: 100,
+      past: 150,
+    })
   })
 
   it('says why a wall cannot divide anything', () => {
@@ -108,5 +123,25 @@ describe('divideRoomAlongWall', () => {
   it('does nothing where nothing can be divided', () => {
     const { plan, wallId } = withWall({ x: 6000, y: 0 }, { x: 6000, y: 3000 })
     expect(divideRoomAlongWall(plan, wallId, 'Room 2')).toBeNull()
+  })
+
+  it('keeps the part of a wall that runs on into the next room as a wall of its own', () => {
+    const next = createRectRoom({ x: 4150, y: 0, width: 4000, depth: 3000 })
+    const wall = createWall({ a: { x: 500, y: 1500 }, b: { x: 6000, y: 1500 } })
+    const plan: PlanDocument = {
+      ...createEmptyPlan(),
+      rooms: [room, next],
+      walls: [wall],
+    }
+    const split = divideRoomAlongWall(plan, wall.id, 'Room 3')
+    // The first room is divided; the second still has its partition, from where the first ended.
+    expect(split?.plan.rooms).toHaveLength(3)
+    expect(split?.plan.walls).toHaveLength(1)
+    expect(split?.plan.walls[0]).toMatchObject({
+      a: { x: 4000, y: 1500 },
+      b: { x: 6000, y: 1500 },
+      thickness: wall.thickness,
+    })
+    expect(split?.plan.walls[0].id).not.toBe(wall.id)
   })
 })

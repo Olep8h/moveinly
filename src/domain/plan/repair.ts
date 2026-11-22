@@ -46,10 +46,10 @@ export function repairPlan(plan: PlanDocument): {
   const rooms = plan.rooms.filter((room) => isSimplePolygon(room.points))
   const walls = plan.walls.filter((wall) => distance(wall.a, wall.b) > 0)
   // Heights follow what stands on what: a lamp left on the floor under its table is put on it.
-  const items = settleStacking({
-    ...plan,
-    items: plan.items.map(withSoundShape),
-  }).items
+  const items = settleStacking(
+    { ...plan, items: plan.items.map(withSoundShape) },
+    { placed: 'all' },
+  ).items
   const structure: PlanDocument = { ...plan, rooms, walls, items, openings: [] }
 
   // One at a time, so that each opening is checked against the ones already kept.

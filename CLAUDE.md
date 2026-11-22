@@ -122,7 +122,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   that runs from wall to wall into a wall two rooms share, and back; `addWall` does the split as a second undo step. Openings are re-hosted by their place on the plan.
   A free wall being drawn is straightened and joined to the face it reaches (`wallJoin.ts`, `canvas/wallEnds.ts`).
   Dividing is forgiving (review of 2026-11-22, `plan/wallAcross.ts`): `divideCheck` says whether a free wall is `ready`, would divide the room if carried to its walls (`extend`),
-  or cannot (`blocked`, `not-in-room`). `divideIfAcross` runs after a wall is drawn or reshaped and divides when the wall misses by no more than a wall's thickness; the explicit
+  or cannot (`blocked`, `not-in-room`). `divideIfAcross` runs after a wall is drawn or reshaped and divides when the wall reaches, or its ends were drawn into the room's own wall
+  (a gap the user left is never closed by itself); the explicit
   action (`splitRoomAtWall`, in the panel and the menu) carries the wall to the room's walls first. A near miss sets the notice `wall-stops-short`.
   The wall of a room under the pointer is `hoveredWall`: it is marked, the cursor shows which way it moves (`wallCursor`), and `Hint` says it can be dragged.
 - Draw order on the canvas (`RoomsLayer`): floors and walls, columns, openings, items from the lowest up (`itemsInDrawOrder`), then room labels, so a caption is never hidden by furniture;
@@ -145,7 +146,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   UI in `src/features/products` (pure `productForm.ts` and `price.ts`, hooks `useProductForm`, `useProductLookup`, `useShoppingList`, one component per file); which dialog is open is editor state (`productEditor`, `isShoppingListOpen`).
 - Schema version 6 (`docs/superpowers/specs/2026-11-22-schema-v6-design.md`): an item may stand on another (`standsOn`); `locked` on rooms, walls, openings, items and columns and
   `sizeFromProduct` on items are in the schema, their behaviour is not built yet. `settleStacking` (`src/domain/plan/stacking.ts`) keeps `elevation` equal to the top of what an item stands on,
-  drops a link when the item is no longer over its support, and stands the kinds in `SURFACE_KINDS` (a table lamp) on what they are put over. Both the plan and the 3D model read `elevation` only.
+  drops a link when the item is no longer over its support, and stands the item named in `placed` (the one just added or moved) on what it was put over when its kind is in `SURFACE_KINDS` (a table lamp);
+  other items are never taken up by something moved under them. Both the plan and the 3D model read `elevation` only.
   Every change to an item goes through `updateItem` (which settles the stacking) or calls `settleStacking` itself; moving and turning use `moveWithRiders` / `rotateWithRiders`.
 - Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
 - 3D: `planScene` (`src/domain/scene/planScene.ts`) turns a plan into prisms (a footprint and two heights): walls cut around openings, floors, railings, columns, glass, furniture.

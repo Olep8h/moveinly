@@ -85,29 +85,45 @@ describe('plan schema version 6', () => {
 })
 
 describe('settleStacking', () => {
-  it('stands a table lamp on the table it is over, and leaves a stool on the floor', () => {
-    const settled = settleStacking(plan(rug, table, lamp, stool))
+  it('stands a table lamp on the table it is put over, and leaves a stool on the floor', () => {
+    const settled = settleStacking(plan(rug, table, lamp, stool), {
+      placed: lamp.id,
+    })
     expect(find(settled, lamp)).toMatchObject({
       standsOn: table.id,
       elevation: 450,
     })
     expect(find(settled, stool).elevation).toBe(0)
-    expect(find(settled, stool)).not.toHaveProperty('standsOn')
+    // A stool put over a table is under it, not on it.
+    expect(settleStacking(plan(table, stool), { placed: stool.id })).toEqual(
+      plan(table, stool),
+    )
     // Nothing more to do: the very same plan comes back.
     expect(settleStacking(settled)).toBe(settled)
+    expect(settleStacking(settled, { placed: lamp.id })).toEqual(settled)
   })
 
-  it('does not stand a lamp on a rug, nor on what leaves it no room under the ceiling', () => {
-    expect(find(settleStacking(plan(rug, lamp)), lamp)).not.toHaveProperty(
-      'standsOn',
-    )
+  it('takes up only what was put down, not what something is moved under', () => {
+    // A table dragged across a lamp that stands on the floor: the lamp stays where it is.
+    const untouched = settleStacking(plan(table, lamp), { placed: table.id })
+    expect(find(untouched, lamp).elevation).toBe(0)
+    expect(find(untouched, lamp)).not.toHaveProperty('standsOn')
+    // And an edit elsewhere takes up nothing either.
+    expect(settleStacking(plan(table, lamp))).toEqual(plan(table, lamp))
+  })
+
+  it('does not stand a lamp on a rug, on another lamp, nor on what leaves it no room under the ceiling', () => {
+    const on = (...items: Item[]) =>
+      find(settleStacking(plan(...items, lamp), { placed: lamp.id }), lamp)
+    expect(on(rug)).not.toHaveProperty('standsOn')
+    expect(on({ ...lamp, id: 'other-lamp' })).not.toHaveProperty('standsOn')
     const wardrobe = make(
       'wardrobe',
       'Wardrobe',
       { x: 2000, y: 1500 },
       { width: 1500, depth: 600, height: 2400 },
     )
-    expect(find(settleStacking(plan(wardrobe, lamp)), lamp).elevation).toBe(0)
+    expect(on(wardrobe).elevation).toBe(0)
   })
 
   it('keeps what stands on something at the height of its top', () => {
@@ -129,6 +145,23 @@ describe('settleStacking', () => {
     )
     expect(find(orphan, lamp)).toMatchObject({ elevation: 0 })
     expect(find(orphan, lamp)).not.toHaveProperty('standsOn')
+    // Round in a circle: the circle is broken, and what is left is a plan that can be stored.
+    const circle = settleStacking(
+      plan({ ...table, standsOn: lamp.id }, { ...lamp, standsOn: table.id }),
+    )
+    expect(() => parsePlan(circle)).not.toThrow()
+    expect(circle.items.some((item) => item.standsOn === undefined)).toBe(true)
+  })
+
+  it('keeps a thing linked while its support is being resized under it', () => {
+    const narrow = { ...table, width: 300 }
+    const off = { ...lamp, x: 2400, standsOn: table.id, elevation: 450 }
+    const during = settleStacking(plan(narrow, off), { keepLinks: true })
+    expect(find(during, lamp)).toMatchObject({
+      standsOn: table.id,
+      elevation: 450,
+    })
+    expect(find(settleStacking(during), lamp).elevation).toBe(0)
   })
 
   it('stacks more than two: a lamp on a box on a table', () => {
@@ -147,16 +180,67 @@ describe('settleStacking', () => {
     )
     expect(find(settled, box).elevation).toBe(450)
     expect(find(settled, lamp).elevation).toBe(650)
+    // A lamp that stands on the table and is dragged over the box goes up onto the box.
+    const dragged = settleStacking(
+      plan(
+        table,
+        { ...box, standsOn: table.id, elevation: 450 },
+        { ...lamp, standsOn: table.id, elevation: 450 },
+      ),
+      { placed: lamp.id },
+    )
+    expect(find(dragged, lamp)).toMatchObject({
+      standsOn: box.id,
+      elevation: 650,
+    })
   })
 
-  it('leaves alone a lamp the user has hung at a height of their own', () => {
+  it('leaves alone a lamp the user has put on the floor, or hung at a height of their own', () => {
     const raised = { ...lamp, elevation: 1200 }
     expect(settleStacking(plan(table, raised)).items[1]).toBe(raised)
+    expect(
+      settleStacking(plan(table, raised), { placed: raised.id }).items[1],
+    ).toBe(raised)
+    // On the floor under the table, and nothing was moved: it stays there.
+    expect(settleStacking(plan(table, lamp)).items[1]).toBe(lamp)
+  })
+
+  it('puts an older plan right when it is opened', () => {
+    // Left on the floor under the table; and one written at the height of the table without a link.
+    const second = { ...lamp, id: 'second', x: 2300, elevation: 450 }
+    const opened = settleStacking(plan(table, lamp, second), { placed: 'all' })
+    expect(find(opened, lamp)).toMatchObject({
+      standsOn: table.id,
+      elevation: 450,
+    })
+    expect(find(opened, second)).toMatchObject({
+      standsOn: table.id,
+      elevation: 450,
+    })
+  })
+
+  it('is quick on a large plan', () => {
+    const many = Array.from({ length: 2000 }, (_unused, index) => ({
+      ...table,
+      id: `table-${index}`,
+      x: index * 2000,
+    }))
+    const lamps = many.slice(0, 500).map((under, index) => ({
+      ...lamp,
+      id: `lamp-${index}`,
+      x: under.x,
+      standsOn: under.id,
+      elevation: 450,
+    }))
+    const large = plan(...many, ...lamps)
+    const started = performance.now()
+    expect(settleStacking(large)).toBe(large)
+    expect(performance.now() - started).toBeLessThan(200)
   })
 })
 
 describe('what stands on a thing goes where it goes', () => {
-  const stacked = settleStacking(plan(table, lamp))
+  const stacked = settleStacking(plan(table, lamp), { placed: lamp.id })
 
   it('moves with it', () => {
     const moved = moveWithRiders(stacked, table.id, { x: 300, y: -200 })
@@ -170,11 +254,24 @@ describe('what stands on a thing goes where it goes', () => {
   })
 
   it('turns with it, about its centre', () => {
-    const offCentre = settleStacking(plan(table, { ...lamp, x: 2400 }))
+    const offCentre = settleStacking(plan(table, { ...lamp, x: 2400 }), {
+      placed: lamp.id,
+    })
     const turned = rotateWithRiders(offCentre, table.id, 90)
     // 400 mm to the right of the centre becomes 400 mm below it.
     expect(find(turned, lamp)).toMatchObject({ x: 2000, y: 1900, rotation: 90 })
     expect(find(turned, table).rotation).toBe(90)
+  })
+
+  it('does not drift when it is turned in many small steps of one gesture', () => {
+    const offCentre = settleStacking(
+      plan(table, { ...lamp, x: 2400, y: 1700 }),
+      { placed: lamp.id },
+    )
+    let current = offCentre
+    for (let degrees = 1; degrees <= 360; degrees++)
+      current = rotateWithRiders(current, table.id, degrees, offCentre)
+    expect(find(current, lamp)).toMatchObject({ x: 2400, y: 1700, rotation: 0 })
   })
 
   it('moving the lamp alone leaves the table where it is', () => {

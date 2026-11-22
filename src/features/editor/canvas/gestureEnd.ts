@@ -53,7 +53,7 @@ export function finishGesture(
       altKey,
     )
     // Too short to be a wall (for example a plain click): drop the draft, keep the tool.
-    if (state.addWall(gesture.start, end, nextRoomName(state)) === null)
+    if (state.addWall(gesture.start, end, nextRoomName(state), altKey) === null)
       state.setDraftWall(null)
   } else if (gesture.kind === 'place') {
     if (gesture.travelledPx >= CLICK_TOLERANCE_PX) return lastPlacement

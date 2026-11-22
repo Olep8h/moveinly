@@ -102,6 +102,20 @@ describe('picking on the plan', () => {
     })
   })
 
+  it('leaves a small room a floor to be taken hold of', () => {
+    const { get } = setup()
+    // 0.9 x 1.2 m, seen from far away: 9 x 12 px, less than the grab margin on every side.
+    const small = get().addRectRoom(
+      { x: 8000, y: 0 },
+      { x: 8900, y: 1200 },
+      'WC',
+    )
+    get().zoomBy(0.1)
+    expect(get().viewport.scale).toBeCloseTo(0.01)
+    expect(roomEdgeAt(get(), small ?? '', { x: 8450, y: 600 })).toBeNull()
+    expect(roomEdgeAt(get(), small ?? '', { x: 8450, y: 100 })).not.toBeNull()
+  })
+
   it('picks the cursor by the direction of the wall', () => {
     expect(wallCursor({ x: 1, y: 0 })).toBe('ns-resize')
     expect(wallCursor({ x: -1, y: 0 })).toBe('ns-resize')

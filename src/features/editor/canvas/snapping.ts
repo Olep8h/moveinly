@@ -38,6 +38,8 @@ export interface SnapExclusions {
   excludeRoomId?: string
   excludeWallId?: string
   excludeItemId?: string
+  /** Several items to leave out: the dragged one and what stands on it. */
+  excludeItemIds?: ReadonlySet<string>
   excludeStructureId?: string
 }
 
@@ -75,7 +77,11 @@ export function snapTargets(
       .flatMap((wall) => [wall.a, wall.b, ...wallPolygon(wall)]),
     // Furniture lines up with other furniture, and stands flush against columns.
     ...plan.items
-      .filter((item) => item.id !== exclude.excludeItemId)
+      .filter(
+        (item) =>
+          item.id !== exclude.excludeItemId &&
+          !exclude.excludeItemIds?.has(item.id),
+      )
       .flatMap(itemPolygon),
     ...plan.structures
       .filter((structure) => structure.id !== exclude.excludeStructureId)

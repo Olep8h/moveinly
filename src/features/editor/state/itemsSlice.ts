@@ -101,10 +101,11 @@ function turned(
   plan: PlanDocument,
   itemId: string,
   deltaDegrees: number,
+  origin?: PlanDocument,
 ): PlanDocument {
-  return deltaDegrees === 0
+  return deltaDegrees === 0 && !origin
     ? plan
-    : settleStacking(rotateWithRiders(plan, itemId, deltaDegrees))
+    : settleStacking(rotateWithRiders(plan, itemId, deltaDegrees, origin))
 }
 
 export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
@@ -131,6 +132,7 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
           at
             ? { ...state.plan, items: [...state.plan.items, item] }
             : withPlacedItem(state.plan, item, openViewArea(get())),
+          { placed: item.id },
         ),
         ...selected({ kind: 'item', id: item.id }),
         tool: 'select',
@@ -158,7 +160,9 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         x: Math.round(original.x + shift),
       }
       set((state) => ({
-        plan: settleStacking(withPlacedItem(state.plan, copy)),
+        plan: settleStacking(withPlacedItem(state.plan, copy), {
+          placed: copy.id,
+        }),
         ...selected({ kind: 'item', id: copy.id }),
       }))
       return copy.id
@@ -180,6 +184,7 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
               x: moved.x - item.x,
               y: moved.y - item.y,
             }),
+            { placed: itemId },
           ),
         }
       })
@@ -190,17 +195,21 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
       set((state) => ({ plan: turned(state.plan, itemId, deltaDegrees) }))
     },
 
-    setItemRotation: (itemId, degrees) => {
+    setItemRotation: (itemId, degrees, origin) => {
       if (!Number.isFinite(degrees)) return false
       const { plan } = get()
       if (!plan.items.some((item) => item.id === itemId)) return false
-      const item = plan.items.find((entry) => entry.id === itemId)
+      // Counted from the plan the gesture began with, when there is one: what stands on the
+      // item is then turned once from where it was, not a little at every step of the drag.
+      const from = origin?.items.find((entry) => entry.id === itemId)
+      const item = from ?? plan.items.find((entry) => entry.id === itemId)
       if (item)
         set({
           plan: turned(
             plan,
             itemId,
             normalizeRotation(degrees) - item.rotation,
+            from ? origin : undefined,
           ),
         })
       return true
@@ -246,23 +255,31 @@ export function createItemsSlice(set: SetState, get: GetState): ItemsSlice {
         )
       if (!isValid) return false
       set({
-        plan: updateItem(plan, itemId, (item) =>
-          item.x === x &&
-          item.y === y &&
-          item.width === width &&
-          item.depth === depth
-            ? item
-            : withFittingCut(reference ?? item, {
-                ...item,
-                x,
-                y,
-                width,
-                depth,
-              }),
+        plan: updateItem(
+          plan,
+          itemId,
+          (item) =>
+            item.x === x &&
+            item.y === y &&
+            item.width === width &&
+            item.depth === depth
+              ? item
+              : withFittingCut(reference ?? item, {
+                  ...item,
+                  x,
+                  y,
+                  width,
+                  depth,
+                }),
+          // In the middle of a drag (there is a `reference`) what stands on the item stays linked
+          // although the item may be too small under it for now: `settleItems` ends the drag.
+          { keepLinks: reference !== undefined },
         ),
       })
       return true
     },
+
+    settleItems: () => set((state) => ({ plan: settleStacking(state.plan) })),
 
     setItemShape: (itemId, kind) =>
       set((state) => ({

@@ -4,6 +4,7 @@ import {
   normalizeRotation,
   pxToMm,
   resizeFootprint,
+  stackOf,
   vec,
 } from '#/domain'
 import { snapInPlan } from '../canvas/snapping'
@@ -14,7 +15,13 @@ import {
   MAX_ITEM_SIZE_MM,
   MIN_ITEM_SIZE_MM,
 } from '../state/constants'
-import type { Item, Point, ResizeHandle, Structure } from '#/domain'
+import type {
+  Item,
+  PlanDocument,
+  Point,
+  ResizeHandle,
+  Structure,
+} from '#/domain'
 
 /** Sizes set by dragging are whole centimetres, unless snapping is off. */
 const RESIZE_STEP_MM = 10
@@ -30,6 +37,8 @@ export function useItemHandles(target: { id: string; isStructure: boolean }) {
   const { id, isStructure } = target
   /** The item as it was when the current resize drag began. */
   const dragStartRef = useRef<Item | Structure | null>(null)
+  /** The plan as it was when the current turning drag began. */
+  const turnStartRef = useRef<PlanDocument | null>(null)
 
   const current = (): Item | Structure | undefined => {
     const { plan } = store.getState()
@@ -39,10 +48,10 @@ export function useItemHandles(target: { id: string; isStructure: boolean }) {
   }
 
   /** Turns the item or column to an angle. */
-  const turnTo = (degrees: number) => {
+  const turnTo = (degrees: number, origin?: PlanDocument) => {
     const state = store.getState()
     if (isStructure) state.setStructureRotation(id, degrees)
-    else state.setItemRotation(id, degrees)
+    else state.setItemRotation(id, degrees, origin)
   }
 
   /**
@@ -71,6 +80,17 @@ export function useItemHandles(target: { id: string; isStructure: boolean }) {
     startResize: () => {
       dragStartRef.current = current() ?? null
     },
+    /** A resize drag is over: what the item no longer holds comes down. */
+    endResize: () => {
+      dragStartRef.current = null
+      if (!isStructure) store.getState().settleItems()
+    },
+    startRotate: () => {
+      turnStartRef.current = store.getState().plan
+    },
+    endRotate: () => {
+      turnStartRef.current = null
+    },
     /** A resize handle dragged to a point of the overlay (pixels). */
     dragResize: (
       handle: ResizeHandle,
@@ -86,7 +106,10 @@ export function useItemHandles(target: { id: string; isStructure: boolean }) {
       const isSquare = from.rotation % 90 === 0
       if (isSquare && !snapOff) {
         const offset = snapInPlan(state.plan, state.viewport, [point], {
-          ...(isStructure ? { excludeStructureId: id } : { excludeItemId: id }),
+          ...(isStructure
+            ? { excludeStructureId: id }
+            : // Not against what stands on the item either: it moves with it.
+              { excludeItemIds: stackOf(state.plan, id) }),
         })
         resizeTo(from, handle, vec.add(point, offset), 1)
       } else {
@@ -114,7 +137,8 @@ export function useItemHandles(target: { id: string; isStructure: boolean }) {
         overlayPoint,
         snapOff,
       )
-      if (degrees !== null) turnTo(normalizeRotation(degrees))
+      if (degrees !== null)
+        turnTo(normalizeRotation(degrees), turnStartRef.current ?? undefined)
     },
     /** A left or right arrow on the rotate handle. */
     nudgeRotate: (direction: number, isBig: boolean) => {

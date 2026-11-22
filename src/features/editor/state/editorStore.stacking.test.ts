@@ -120,4 +120,57 @@ describe('things that stand on other things', () => {
     expect(get().plan.items.filter((entry) => entry.standsOn)).toHaveLength(1)
     expect(() => parsePlan(get().plan)).not.toThrow()
   })
+
+  it('a table dragged across a lamp on the floor leaves the lamp where it is', () => {
+    const { get, table, item } = setup()
+    const lamp = get().addItem(LAMP, { x: 2000, y: 0 })
+    for (let step = 0; step < 8; step++) get().moveItem(table, { x: 500, y: 0 })
+    expect(item(table).x).toBe(4000)
+    expect(item(lamp)).toMatchObject({ x: 2000, elevation: 0 })
+    expect(item(lamp)).not.toHaveProperty('standsOn')
+  })
+
+  it('a lamp sent to the floor stays there until it is moved', () => {
+    const { get, table, item } = setup()
+    const lamp = get().addItem(LAMP, { x: 0, y: 0 })
+    expect(item(lamp).standsOn).toBe(table)
+    expect(get().setItemSize(lamp, { elevation: 0 })).toBe(true)
+    expect(item(lamp).elevation).toBe(0)
+    expect(item(lamp)).not.toHaveProperty('standsOn')
+    // Something else changes: it is still on the floor.
+    get().setItemSize(table, { height: 500 })
+    expect(item(lamp).elevation).toBe(0)
+    // Moved, while still over the table: it is put on it again.
+    get().moveItem(lamp, { x: 100, y: 0 })
+    expect(item(lamp)).toMatchObject({ standsOn: table, elevation: 500 })
+  })
+
+  it('keeps a thing on a table that is resized in and back out in one drag', () => {
+    const { get, table, item } = setup()
+    const lamp = get().addItem(LAMP, { x: 400, y: 0 })
+    const start = item(table)
+    // Dragged narrower than where the lamp stands, then back: still one gesture.
+    get().setItemFootprint(table, { x: 0, y: 0, width: 400, depth: 600 }, start)
+    expect(item(lamp).standsOn).toBe(table)
+    get().setItemFootprint(
+      table,
+      { x: 0, y: 0, width: 1100, depth: 600 },
+      start,
+    )
+    get().settleItems()
+    expect(item(lamp)).toMatchObject({ standsOn: table, elevation: 450 })
+    // Let go while too narrow: the lamp comes down.
+    get().setItemFootprint(table, { x: 0, y: 0, width: 400, depth: 600 }, start)
+    get().settleItems()
+    expect(item(lamp).elevation).toBe(0)
+  })
+
+  it('turns what stands on a table from where the turning drag began', () => {
+    const { get, table, item } = setup()
+    const lamp = get().addItem(LAMP, { x: 400, y: 200 })
+    const origin = get().plan
+    for (let degrees = 1; degrees <= 360; degrees++)
+      get().setItemRotation(table, degrees % 360, origin)
+    expect(item(lamp)).toMatchObject({ x: 400, y: 200 })
+  })
 })

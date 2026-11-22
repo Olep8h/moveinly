@@ -23,36 +23,46 @@ export function ridersOf(plan: PlanDocument, itemId: string): Item[] {
   return plan.items.filter((item) => item.standsOn === itemId)
 }
 
-/** An item and everything that stands on it, directly or on something that does. */
-function withAllRiders(plan: PlanDocument, itemId: string): Set<string> {
+/** An item and everything that stands on it, directly or on something that does: their ids. */
+export function stackOf(plan: PlanDocument, itemId: string): Set<string> {
+  const riders = new Map<string, string[]>()
+  for (const item of plan.items) {
+    if (item.standsOn === undefined) continue
+    const list = riders.get(item.standsOn)
+    if (list) list.push(item.id)
+    else riders.set(item.standsOn, [item.id])
+  }
   const ids = new Set([itemId])
-  for (let grew = true; grew;) {
-    grew = false
-    for (const item of plan.items) {
-      if (item.standsOn !== undefined && ids.has(item.standsOn)) {
-        if (!ids.has(item.id)) grew = true
-        ids.add(item.id)
-      }
+  const queue = [itemId]
+  for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+    for (const rider of riders.get(next) ?? []) {
+      if (ids.has(rider)) continue
+      ids.add(rider)
+      queue.push(rider)
     }
   }
   return ids
 }
 
+/** True when `support` could hold `item`: it is under the item's middle, and the item fits under the ceiling on it. */
+function canHold(plan: PlanDocument, support: Item, item: Item): boolean {
+  return (
+    // A rug is not something to stand on (a thin shelf on the wall is); nor is a table lamp.
+    !(support.elevation === 0 && support.height <= FLAT_ITEM_MAX_HEIGHT) &&
+    !standsOnSurfaces(support.kind) &&
+    support.elevation + support.height + item.height <= plan.ceilingHeight &&
+    footprintContainsPoint(support, item)
+  )
+}
+
 /**
- * What an item would come down on: the highest thing under its middle that is not above it,
- * is more than a rug, leaves it room under the ceiling, and does not itself stand on the item.
- * Null when it would come down on the floor.
+ * What an item would come down on: the highest thing under its middle that can hold it.
+ * "Under" is what does not start above the item, what the item stands on already, and whatever
+ * stands on one of those (a box on the table is under a lamp put down on the table). A shelf
+ * hanging above an item on the floor is not under it. Null when it would come down on the floor.
  */
 export function supportUnder(plan: PlanDocument, item: Item): Item | null {
-  const own = withAllRiders(plan, item.id)
-  const canHold = (other: Item) =>
-    !own.has(other.id) &&
-    // A rug is not something to stand on; a thin shelf on the wall is.
-    !(other.elevation === 0 && other.height <= FLAT_ITEM_MAX_HEIGHT) &&
-    other.elevation + other.height + item.height <= plan.ceilingHeight &&
-    footprintContainsPoint(other, item)
-  // What is under the item: what does not start above it, what it stands on already, and
-  // whatever stands on one of those (a box on the table is under a lamp put down on the table).
+  const own = stackOf(plan, item.id)
   const under = new Set<string>()
   for (let grew = true; grew;) {
     grew = false
@@ -69,87 +79,135 @@ export function supportUnder(plan: PlanDocument, item: Item): Item | null {
   }
   let best: Item | null = null
   for (const other of plan.items) {
-    if (!under.has(other.id) || !canHold(other)) continue
+    if (!under.has(other.id) || !canHold(plan, other, item)) continue
     if (!best || other.elevation + other.height > best.elevation + best.height)
       best = other
   }
   return best
 }
 
+export interface SettleOptions {
+  /**
+   * The item that was just put down or moved: what it stands on is worked out afresh (it comes
+   * down from what it was dragged off, and a table lamp goes up onto what it is put over).
+   * "all" does this for a whole plan that is being opened: a table lamp left on the floor
+   * under a table, or at the height of its top without being linked to it, is stood on it.
+   * Other items are never taken up by something that is moved under them.
+   */
+  placed?: string
+  /** While a support is being resized: what stands on it stays linked although it may be off it for now. */
+  keepLinks?: boolean
+}
+
+/** A link of a table lamp of an older plan: at the height of the top of something under it. */
+function supportAtElevation(plan: PlanDocument, item: Item): Item | null {
+  return (
+    plan.items.find(
+      (other) =>
+        other.id !== item.id &&
+        other.elevation + other.height === item.elevation &&
+        canHold(plan, other, item),
+    ) ?? null
+  )
+}
+
 /**
  * Brings the heights of the items in line with what stands on what:
  * - a link to an item that is gone, or that the item is no longer over, is dropped, and the
  *   item comes down to the floor;
- * - a thing of a kind that is put on other things (a table lamp), standing on the floor over
- *   something that can hold it, stands on that;
- * - what stands on an item has its bottom at that item's top.
+ * - what stands on an item has its bottom at that item's top;
+ * - the item named in `placed` gets its place worked out afresh (see `SettleOptions`).
  * Returns the same plan when nothing had to change.
  */
-export function settleStacking(plan: PlanDocument): PlanDocument {
-  if (
-    !plan.items.some(
-      (item) => item.standsOn !== undefined || standsOnSurfaces(item.kind),
-    )
-  )
-    return plan
+export function settleStacking(
+  plan: PlanDocument,
+  options: SettleOptions = {},
+): PlanDocument {
+  const { placed } = options
+  const hasLinks = plan.items.some((item) => item.standsOn !== undefined)
+  if (!hasLinks && placed === undefined) return plan
 
-  let current = plan
-  const replace = (item: Item, next: Item) => {
-    current = {
-      ...current,
-      items: current.items.map((entry) =>
-        entry.id === item.id ? next : entry,
-      ),
-    }
-  }
-  const toFloor = (item: Item) => {
-    const { standsOn: _was, ...rest } = item
-    replace(item, { ...rest, elevation: 0 })
-  }
-
-  // From the bottom of every stack up, so that a thing is settled before what stands on it.
-  // Each pass settles at least one level; a plan cannot be deeper than it has items.
-  for (let pass = 0; pass <= plan.items.length; pass++) {
-    let hasChanged = false
-    for (const id of current.items.map((item) => item.id)) {
-      const item = current.items.find((entry) => entry.id === id)
-      if (!item) continue
-      if (item.standsOn !== undefined) {
-        const support = current.items.find(
-          (entry) => entry.id === item.standsOn,
-        )
-        const isHeld =
-          support !== undefined &&
-          support.id !== item.id &&
-          !withAllRiders(current, item.id).has(support.id) &&
-          footprintContainsPoint(support, item) &&
-          support.elevation + support.height + item.height <=
-            current.ceilingHeight
-        if (!isHeld) {
-          toFloor(item)
-          hasChanged = true
-        } else if (item.elevation !== support.elevation + support.height) {
-          replace(item, {
-            ...item,
-            elevation: support.elevation + support.height,
-          })
-          hasChanged = true
+  const changed = new Map<string, Item>()
+  const current = (): PlanDocument =>
+    changed.size === 0
+      ? plan
+      : {
+          ...plan,
+          items: plan.items.map((item) => changed.get(item.id) ?? item),
         }
-      } else if (standsOnSurfaces(item.kind) && item.elevation === 0) {
-        const support = supportUnder(current, item)
-        if (support) {
-          replace(item, {
+  const onFloor = (item: Item): Item => {
+    const { standsOn: _was, ...rest } = item
+    return { ...rest, elevation: 0 }
+  }
+  const put = (item: Item, support: Item | null) =>
+    changed.set(
+      item.id,
+      support
+        ? {
             ...item,
             standsOn: support.id,
             elevation: support.elevation + support.height,
-          })
-          hasChanged = true
-        }
+          }
+        : onFloor(item),
+    )
+
+  // Where what was put down now stands.
+  if (placed === 'all') {
+    for (const item of plan.items) {
+      if (item.standsOn !== undefined || !standsOnSurfaces(item.kind)) continue
+      const support =
+        item.elevation === 0
+          ? supportUnder(current(), item)
+          : supportAtElevation(current(), item)
+      if (support) put(item, support)
+    }
+  } else if (placed !== undefined) {
+    const item = plan.items.find((entry) => entry.id === placed)
+    const isStacked =
+      item !== undefined &&
+      (item.standsOn !== undefined ||
+        (standsOnSurfaces(item.kind) && item.elevation === 0))
+    if (item && isStacked) put(item, supportUnder(plan, item))
+  }
+  if (!hasLinks && changed.size === 0) return plan
+
+  // Every link, from the bottom of each stack up: a thing is settled before what stands on it.
+  const before = current()
+  const byId = new Map(before.items.map((item) => [item.id, item]))
+  const settled = new Map<string, Item>()
+  const visiting = new Set<string>()
+  const settle = (item: Item): Item => {
+    const done = settled.get(item.id)
+    if (done) return done
+    let result = item
+    if (item.standsOn !== undefined) {
+      const below = byId.get(item.standsOn)
+      // Standing on itself, round in a circle, or on something that is gone: on the floor.
+      if (!below || below.id === item.id || visiting.has(item.id)) {
+        result = onFloor(item)
+      } else {
+        visiting.add(item.id)
+        const support = visiting.has(below.id) ? null : settle(below)
+        visiting.delete(item.id)
+        const top = support ? support.elevation + support.height : 0
+        const isHeld =
+          support !== null &&
+          top + item.height <= before.ceilingHeight &&
+          (options.keepLinks === true || footprintContainsPoint(support, item))
+        if (!isHeld) result = onFloor(item)
+        else if (item.elevation !== top) result = { ...item, elevation: top }
       }
     }
-    if (!hasChanged) break
+    settled.set(item.id, result)
+    return result
   }
-  return current
+  let hasChanged = changed.size > 0
+  const items = before.items.map((item) => {
+    const result = item.standsOn === undefined ? item : settle(item)
+    if (result !== item) hasChanged = true
+    return result
+  })
+  return hasChanged ? { ...plan, items } : plan
 }
 
 /** Moves an item, and with it everything that stands on it. */
@@ -158,7 +216,7 @@ export function moveWithRiders(
   itemId: string,
   delta: Point,
 ): PlanDocument {
-  const moved = withAllRiders(plan, itemId)
+  const moved = stackOf(plan, itemId)
   return {
     ...plan,
     items: plan.items.map((item) =>
@@ -172,31 +230,39 @@ export function moveWithRiders(
   }
 }
 
-/** Turns an item by an angle (degrees, clockwise on screen); what stands on it turns about its centre with it. */
+/**
+ * Turns an item by an angle (degrees, clockwise on screen); what stands on it turns about its
+ * centre with it. With `origin` (the plan as it was when a turning gesture began) the angle is
+ * counted from there, and so are the places of what stands on the item: a hundred small turns
+ * of one gesture then round only once.
+ */
 export function rotateWithRiders(
   plan: PlanDocument,
   itemId: string,
   deltaDegrees: number,
+  origin: PlanDocument = plan,
 ): PlanDocument {
-  const centre = plan.items.find((item) => item.id === itemId)
+  const centre = origin.items.find((item) => item.id === itemId)
   if (!centre) return plan
-  const turned = withAllRiders(plan, itemId)
+  const turned = stackOf(plan, itemId)
+  const from = new Map(origin.items.map((item) => [item.id, item]))
   const angle = (deltaDegrees * Math.PI) / 180
   const cos = Math.cos(angle)
   const sin = Math.sin(angle)
   return {
     ...plan,
     items: plan.items.map((item) => {
-      if (!turned.has(item.id)) return item
-      const dx = item.x - centre.x
-      const dy = item.y - centre.y
+      const start = from.get(item.id)
+      if (!turned.has(item.id) || !start) return item
+      const dx = start.x - centre.x
+      const dy = start.y - centre.y
       return {
         ...item,
         ...roundPoint({
           x: centre.x + dx * cos - dy * sin,
           y: centre.y + dx * sin + dy * cos,
         }),
-        rotation: normalizeRotation(item.rotation + deltaDegrees),
+        rotation: normalizeRotation(start.rotation + deltaDegrees),
       }
     }),
   }
