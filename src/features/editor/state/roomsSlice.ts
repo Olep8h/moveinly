@@ -244,7 +244,8 @@ export function createRoomsSlice(
         plan: merged.plan,
         ...selected({ kind: 'room', id: merged.roomId }),
       })
-      return true
+      // Refused when one of the rooms, or something in their walls, is locked.
+      return get().plan === merged.plan
     },
 
     setRoomEdgeLength: (roomId, pointId, lengthMm) => {

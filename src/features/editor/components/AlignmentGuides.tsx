@@ -20,14 +20,17 @@ export function AlignmentGuides() {
           <span
             key={`x${guide.at}`}
             data-testid="align-guide-x"
-            className="border-primary absolute inset-y-0 border-l border-dashed"
+            data-kind={guide.kind}
+            // The middle between two walls is a solid line; a line shared with another piece is dashed.
+            className="border-primary absolute inset-y-0 border-l data-[kind=item]:border-dashed"
             style={{ left: at.x }}
           />
         ) : (
           <span
             key={`y${guide.at}`}
             data-testid="align-guide-y"
-            className="border-primary absolute inset-x-0 border-t border-dashed"
+            data-kind={guide.kind}
+            className="border-primary absolute inset-x-0 border-t data-[kind=item]:border-dashed"
             style={{ top: at.y }}
           />
         )

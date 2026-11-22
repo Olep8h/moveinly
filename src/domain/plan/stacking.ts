@@ -210,13 +210,26 @@ export function settleStacking(
   return hasChanged ? { ...plan, items } : plan
 }
 
-/** Moves an item, and with it everything that stands on it. */
+/**
+ * An item and what goes with it when it is moved: everything that stands on it, except what is
+ * locked (it stays where it is on the plan, with whatever stands on it in turn).
+ */
+function looseStackOf(plan: PlanDocument, itemId: string): Set<string> {
+  const stack = new Set([itemId])
+  // The set grows while it is walked: each item found is asked for its own riders in turn.
+  for (const id of stack)
+    for (const item of plan.items)
+      if (item.standsOn === id && item.locked !== true) stack.add(item.id)
+  return stack
+}
+
+/** Moves an item, and with it everything that stands on it and is not locked. */
 export function moveWithRiders(
   plan: PlanDocument,
   itemId: string,
   delta: Point,
 ): PlanDocument {
-  const moved = stackOf(plan, itemId)
+  const moved = looseStackOf(plan, itemId)
   return {
     ...plan,
     items: plan.items.map((item) =>
@@ -244,7 +257,7 @@ export function rotateWithRiders(
 ): PlanDocument {
   const centre = origin.items.find((item) => item.id === itemId)
   if (!centre) return plan
-  const turned = stackOf(plan, itemId)
+  const turned = looseStackOf(plan, itemId)
   const from = new Map(origin.items.map((item) => [item.id, item]))
   const angle = (deltaDegrees * Math.PI) / 180
   const cos = Math.cos(angle)

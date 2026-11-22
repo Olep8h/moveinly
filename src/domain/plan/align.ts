@@ -29,12 +29,10 @@ function boxOf(item: Pick<Item, 'x' | 'y' | 'width' | 'depth' | 'rotation'>) {
   )
 }
 
-/** A wall face just inside the item (it stands a hair into the wall) still counts as the wall it is against. */
-const INSIDE = 1
-
 /**
  * How far each side of an item is from the wall it faces: the nearest face of a room's wall or
- * of a free wall met going straight out from the middle of that side. Null where there is none.
+ * of a free wall met going straight out from the middle of the item. Null where there is none.
+ * An item that stands partly in a wall is 0 from the face it crosses.
  */
 export function clearances(
   plan: PlanDocument,
@@ -57,24 +55,49 @@ export function clearances(
   }
   const xs = crossings('x', item.y)
   const ys = crossings('y', item.x)
-  const before = (values: number[], edge: number): Clearance | null => {
-    const hits = values.filter((value) => value <= edge + INSIDE)
+  // Looked for from the middle, not from the side: the face a side has gone past is still
+  // the wall that side is against.
+  const before = (
+    values: number[],
+    middle: number,
+    edge: number,
+  ): Clearance | null => {
+    const hits = values.filter((value) => value <= middle)
     if (hits.length === 0) return null
     const at = Math.round(Math.max(...hits))
     return { distance: Math.max(0, Math.round(edge - at)), at }
   }
-  const after = (values: number[], edge: number): Clearance | null => {
-    const hits = values.filter((value) => value >= edge - INSIDE)
+  const after = (
+    values: number[],
+    middle: number,
+    edge: number,
+  ): Clearance | null => {
+    const hits = values.filter((value) => value >= middle)
     if (hits.length === 0) return null
     const at = Math.round(Math.min(...hits))
     return { distance: Math.max(0, Math.round(at - edge)), at }
   }
   return {
-    left: before(xs, box.minX),
-    right: after(xs, box.maxX),
-    top: before(ys, box.minY),
-    bottom: after(ys, box.maxY),
+    left: before(xs, item.x, box.minX),
+    right: after(xs, item.x, box.maxX),
+    top: before(ys, item.y, box.minY),
+    bottom: after(ys, item.y, box.maxY),
   }
+}
+
+/** Where the middle of an item would be between the walls on two of its sides, less where it is; null without both walls. */
+export function offCentre(
+  plan: PlanDocument,
+  item: Item,
+  axis: 'x' | 'y',
+): number | null {
+  const around = clearances(plan, item)
+  const box = boxOf(item)
+  const [first, second, middle] =
+    axis === 'x'
+      ? [around.left, around.right, (box.minX + box.maxX) / 2]
+      : [around.top, around.bottom, (box.minY + box.maxY) / 2]
+  return first && second ? (first.at + second.at) / 2 - middle : null
 }
 
 /** Where the centre of the item goes when its side is `distance` from the wall it faces; null without that wall. */
@@ -86,15 +109,21 @@ function atDistance(
 ): Point | null {
   const clearance = clearances(plan, item)[side]
   if (!clearance) return null
-  const change = clearance.distance - distance
-  return {
-    x: Math.round(
-      item.x - (side === 'left' ? change : side === 'right' ? -change : 0),
-    ),
-    y: Math.round(
-      item.y - (side === 'top' ? change : side === 'bottom' ? -change : 0),
-    ),
-  }
+  const box = boxOf(item)
+  // From the face itself, not from the distance shown: an item partly in the wall comes out of it.
+  const dx =
+    side === 'left'
+      ? clearance.at + distance - box.minX
+      : side === 'right'
+        ? clearance.at - distance - box.maxX
+        : 0
+  const dy =
+    side === 'top'
+      ? clearance.at + distance - box.minY
+      : side === 'bottom'
+        ? clearance.at - distance - box.maxY
+        : 0
+  return { x: Math.round(item.x + dx), y: Math.round(item.y + dy) }
 }
 
 /** The item pushed against the wall on one side. Null when there is no wall that way. */
@@ -123,11 +152,9 @@ export function centredBetweenWalls(
   item: Item,
   axis: 'x' | 'y',
 ): Point | null {
-  const around = clearances(plan, item)
-  const [first, second] =
-    axis === 'x' ? [around.left, around.right] : [around.top, around.bottom]
-  if (!first || !second) return null
-  const shift = Math.round((second.distance - first.distance) / 2)
+  const off = offCentre(plan, item, axis)
+  if (off === null) return null
+  const shift = Math.round(off)
   return axis === 'x'
     ? { x: item.x + shift, y: item.y }
     : { x: item.x, y: item.y + shift }
@@ -188,7 +215,8 @@ export function alignmentGuides(
   for (const axis of ['x', 'y'] as const) {
     const [first, second] =
       axis === 'x' ? [around.left, around.right] : [around.top, around.bottom]
-    if (first && second && Math.abs(first.distance - second.distance) <= 1) {
+    const off = offCentre(plan, item, axis)
+    if (first && second && off !== null && Math.abs(off) <= ON_LINE) {
       guides.push({
         axis,
         at: Math.round((first.at + second.at) / 2),

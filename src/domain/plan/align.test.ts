@@ -66,6 +66,21 @@ describe('clearances', () => {
     })
   })
 
+  it('an item partly in a wall is against the face it has crossed', () => {
+    // 50 mm into the left wall, whose outer face is at -150.
+    const into = make({ x: 950, y: 1000 })
+    expect(clearances(plan(into), into).left).toEqual({ distance: 0, at: 0 })
+    expect(flushToWall(plan(into), into, 'left')).toEqual({ x: 1000, y: 1000 })
+    expect(centredBetweenWalls(plan(into), into, 'x')).toEqual({
+      x: 2000,
+      y: 1000,
+    })
+    expect(withWallOffset(plan(into), into, 'left', 300)).toEqual({
+      x: 1300,
+      y: 1000,
+    })
+  })
+
   it('has nothing to measure to where there is no wall', () => {
     // Outside the room, level with it: only the outer face of its right wall is in the way.
     const outside = make({ x: 9000, y: 1500 })

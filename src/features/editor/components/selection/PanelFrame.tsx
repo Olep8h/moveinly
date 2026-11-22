@@ -31,7 +31,6 @@ export function PanelFrame(props: { title: string; children: ReactNode }) {
         size="sm"
         className="justify-start"
         data-testid="selection-lock"
-        aria-pressed={lock.isOwnLocked}
         aria-keyshortcuts="L"
         title={`${lock.isOwnLocked ? m.editor_unlock() : m.editor_lock()} (L)`}
         onClick={() => lock.toggle()}

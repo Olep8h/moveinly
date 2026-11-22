@@ -34,7 +34,14 @@ const SELECT_CLASS =
  * Where a piece of furniture stands in its room: in the middle or against a wall with one
  * press, at an exact distance from a wall, or on a line with another piece.
  */
-export function ItemAlign({ item }: { item: Item }) {
+export function ItemAlign({
+  item,
+  disabled = false,
+}: {
+  item: Item
+  /** The item is locked: the distances are shown, nothing moves it. */
+  disabled?: boolean
+}) {
   const align = useItemAlign(item)
   const otherId = useId()
   const modeId = useId()
@@ -61,6 +68,7 @@ export function ItemAlign({ item }: { item: Item }) {
             aria-label={label()}
             aria-keyshortcuts={key}
             title={`${label()} (${key})`}
+            disabled={disabled}
             onClick={() => align.centre(axis)}
           >
             <Icon />
@@ -74,6 +82,7 @@ export function ItemAlign({ item }: { item: Item }) {
             data-testid={`align-flush-${side}`}
             aria-label={label()}
             title={label()}
+            disabled={disabled}
             onClick={() => align.flush(side)}
           >
             <Icon />
@@ -90,12 +99,13 @@ export function ItemAlign({ item }: { item: Item }) {
             testId={`align-distance-${side}`}
             valueMm={clearance.distance}
             minMm={0}
+            disabled={disabled}
             invalidText={m.editor_align_distance_invalid()}
             onCommit={(distance) => align.setDistance(side, distance)}
           />
         ) : null
       })}
-      {align.others.length > 0 && (
+      {align.others.length > 0 && !disabled && (
         <div className="flex flex-col gap-1">
           <label htmlFor={otherId} className="text-xs">
             {m.editor_align_with()}

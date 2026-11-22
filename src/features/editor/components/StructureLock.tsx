@@ -26,7 +26,6 @@ export function StructureLock() {
         size="sm"
         className="h-auto w-full justify-start py-1.5 text-left text-xs whitespace-normal"
         data-testid="structure-lock"
-        aria-pressed={isHeld}
         onClick={() => setStructureLocked(!isHeld)}
       >
         {isHeld ? <LockOpen /> : <Lock />}

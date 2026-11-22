@@ -151,14 +151,16 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   other items are never taken up by something moved under them. Both the plan and the 3D model read `elevation` only.
   Every change to an item goes through `updateItem` (which settles the stacking) or calls `settleStacking` itself; moving and turning use `moveWithRiders` / `rotateWithRiders`.
 - Locks (review of 2026-11-22, `src/domain/plan/locks.ts`): `locked` on a room, wall, column, opening or item means it cannot be moved, reshaped or deleted; its name, colour and product can change.
-  A door or window is also held by the room or wall it is in (`isLocked`). The rule is enforced in one place: the `set` every slice gets (`editorStore.ts`) refuses a change for which
+  A door or window is also held by the room or wall it is in, and by the room on the other side of a shared wall (`isLocked`); it is compared by its place on the plan, not by its offset,
+  and no door or window can be put into a held wall. A locked item that stands on another stays where it is on the plan when its support moves (it does not ride) and follows the support's height;
+  its `standsOn` and `elevation` may then change, but not by hand. A copy of a locked thing is not locked. The structure switch sets or clears the flag on everything: it does not remember single locks. The rule is enforced in one place: the `set` every slice gets (`editorStore.ts`) refuses a change for which
   `violatesLocks(before, after)` is true and sets the notice `locked`, so no action needs its own check. Undo and redo are not checked. `setStructureLocked` locks every room, wall, column, door and window at once.
   In the interface: `L`, the panel (`PanelFrame`), the context menu, `LockBadge` on the plan in place of the handles, a mark in the lists, and the switch in the rooms list.
-- Placing furniture by what is around it (review of 2026-11-22, `src/domain/plan/align.ts`): `clearances` measures from each side of an item's bounding box straight out to the nearest wall face
+- Placing furniture by what is around it (review of 2026-11-22, `src/domain/plan/align.ts`): `clearances` measures from each side of an item's bounding box to the nearest wall face met going straight out from the item's middle (so an item partly in a wall is against the face it crossed)
   (a room's wall or a free wall; other furniture is not in the way); `centredBetweenWalls`, `flushToWall`, `withWallOffset` and `alignedWith` return where the item's centre goes, `alignmentGuides` the lines it is on.
   One action, `alignItem(itemId, command)` (`state/alignSlice.ts`), moves through `moveItem`, so riders follow and locks hold; it sets the notice `no-wall-there`.
   In the interface: the "Position" block of the item panel (`selection/ItemAlign.tsx`, `useItemAlign`), `X` / `Y`, the context menu (`menu/ItemAlignMenu.tsx`), the distances written on the plan (`ItemDistances`).
-  While an item is dragged, `middleSnap` (`canvas/alignSnap.ts`) pulls its middle to the middle between two walls or of another piece, and `guides` in the store are drawn by `AlignmentGuides`; Alt turns both off.
+  While an item is dragged, `middleSnap` (`canvas/alignSnap.ts`) pulls its middle to the middle between two walls or of another piece (only on an axis where the ordinary snapping caught no wall or corner: `snapInPlanWithTargets`), and `guides` in the store are drawn by `AlignmentGuides`; Alt turns both off.
   There is no multi-selection: lining up with another piece is a command that names that piece.
 - Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
 - 3D: `planScene` (`src/domain/scene/planScene.ts`) turns a plan into prisms (a footprint and two heights): walls cut around openings, floors, railings, columns, glass, furniture.

@@ -5,7 +5,7 @@ import { pickGridSteps } from './grid'
 import { movableOf } from './picking'
 import { snapPoint, wallEndFor } from './placement'
 import { middleSnap } from './alignSnap'
-import { SNAP_TOLERANCE_PX, snapInPlan } from './snapping'
+import { SNAP_TOLERANCE_PX, snapInPlanWithTargets } from './snapping'
 import type { Point } from '#/domain'
 import type { EditorState } from '../state/editorStore'
 import type { Gesture } from './gesture'
@@ -77,10 +77,12 @@ export function continueGesture(
         movable.points[0],
       )
       const moved = movable.points.map((point) => vec.add(point, wanted))
-      const offset = snapInPlan(state.plan, state.viewport, moved, {
-        disabled: altKey,
-        ...movable.exclude,
-      })
+      const { offset, onTarget } = snapInPlanWithTargets(
+        state.plan,
+        state.viewport,
+        moved,
+        { disabled: altKey, ...movable.exclude },
+      )
       let delta = vec.roundPoint(vec.add(wanted, offset))
       const dragged =
         gesture.target.kind === 'item'
@@ -102,15 +104,18 @@ export function continueGesture(
         x: dragged.x + by.x,
         y: dragged.y + by.y,
       })
-      if (!altKey)
-        delta = vec.add(
-          delta,
-          middleSnap(
-            around,
-            placed(delta),
-            SNAP_TOLERANCE_PX / state.viewport.scale,
-          ),
+      if (!altKey) {
+        const pull = middleSnap(
+          around,
+          placed(delta),
+          SNAP_TOLERANCE_PX / state.viewport.scale,
         )
+        // A wall or a corner the item has caught holds it: the middle only wins over the grid.
+        delta = vec.add(delta, {
+          x: onTarget.x ? 0 : pull.x,
+          y: onTarget.y ? 0 : pull.y,
+        })
+      }
       if (delta.x !== 0 || delta.y !== 0) movable.move(delta)
       state.setGuides(altKey ? [] : alignmentGuides(around, placed(delta)))
       return gesture
