@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { Lock, LockOpen, Trash2 } from 'lucide-react'
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -6,6 +6,7 @@ import {
 } from '#/components/ui/context-menu'
 import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../canvas/focus'
+import { useSelectionLock } from '../hooks/useSelectionLock'
 import { useEditor } from '../state/EditorStoreProvider'
 import { ItemMenuItems } from './menu/ItemMenuItems'
 import { OpeningMenuItems } from './menu/OpeningMenuItems'
@@ -22,6 +23,7 @@ export function SelectionMenu() {
   const selection = useEditor((state) => state.selection)
   const kind = useEditor(deletableKind)
   const deleteSelection = useEditor((state) => state.deleteSelection)
+  const lock = useSelectionLock()
 
   if (!selection || !kind) return null
   const { id } = selection
@@ -45,7 +47,16 @@ export function SelectionMenu() {
       {(kind === 'door' || kind === 'window' || kind === 'passage') && (
         <OpeningMenuItems id={id} kind={kind} />
       )}
-      <ContextMenuItem variant="destructive" onSelect={deleteSelection}>
+      <ContextMenuItem onSelect={() => lock.toggle()}>
+        {lock.isOwnLocked ? <LockOpen /> : <Lock />}
+        {lock.isOwnLocked ? m.editor_unlock() : m.editor_lock()}
+        <ContextMenuShortcut>L</ContextMenuShortcut>
+      </ContextMenuItem>
+      <ContextMenuItem
+        variant="destructive"
+        disabled={lock.isLocked}
+        onSelect={deleteSelection}
+      >
         <Trash2 />
         {DELETE_LABEL[kind]()}
         <ContextMenuShortcut>Del</ContextMenuShortcut>

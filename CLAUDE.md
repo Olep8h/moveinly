@@ -145,10 +145,14 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   A shop's page is read on the server (`src/server/products`: `lookUpProduct` fetches with care, `parseProductPage` reads JSON-LD and OpenGraph); the browser asks through `lookUpProductFn`.
   UI in `src/features/products` (pure `productForm.ts` and `price.ts`, hooks `useProductForm`, `useProductLookup`, `useShoppingList`, one component per file); which dialog is open is editor state (`productEditor`, `isShoppingListOpen`).
 - Schema version 6 (`docs/superpowers/specs/2026-11-22-schema-v6-design.md`): an item may stand on another (`standsOn`); `locked` on rooms, walls, openings, items and columns and
-  `sizeFromProduct` on items are in the schema, their behaviour is not built yet. `settleStacking` (`src/domain/plan/stacking.ts`) keeps `elevation` equal to the top of what an item stands on,
+  `sizeFromProduct` on items is in the schema, its behaviour is not built yet. `settleStacking` (`src/domain/plan/stacking.ts`) keeps `elevation` equal to the top of what an item stands on,
   drops a link when the item is no longer over its support, and stands the item named in `placed` (the one just added or moved) on what it was put over when its kind is in `SURFACE_KINDS` (a table lamp);
   other items are never taken up by something moved under them. Both the plan and the 3D model read `elevation` only.
   Every change to an item goes through `updateItem` (which settles the stacking) or calls `settleStacking` itself; moving and turning use `moveWithRiders` / `rotateWithRiders`.
+- Locks (review of 2026-11-22, `src/domain/plan/locks.ts`): `locked` on a room, wall, column, opening or item means it cannot be moved, reshaped or deleted; its name, colour and product can change.
+  A door or window is also held by the room or wall it is in (`isLocked`). The rule is enforced in one place: the `set` every slice gets (`editorStore.ts`) refuses a change for which
+  `violatesLocks(before, after)` is true and sets the notice `locked`, so no action needs its own check. Undo and redo are not checked. `setStructureLocked` locks every room, wall, column, door and window at once.
+  In the interface: `L`, the panel (`PanelFrame`), the context menu, `LockBadge` on the plan in place of the handles, a mark in the lists, and the switch in the rooms list.
 - Cross-browser: do not put a `Blob` into IndexedDB (Safari refuses in some modes): plan images are stored as bytes plus a media type (`dexieImageStore.ts`).
 - 3D: `planScene` (`src/domain/scene/planScene.ts`) turns a plan into prisms (a footprint and two heights): walls cut around openings, floors, railings, columns, glass, furniture.
   The viewer only extrudes them; anything new on the plan gets into 3D by being added to `planScene`, with a test. The model is a view: no editing there.

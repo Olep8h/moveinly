@@ -1,5 +1,5 @@
 // How a gesture begins, and what the pointer does while nothing is pressed.
-import { locateOnHost, pxToMm, vec } from '#/domain'
+import { isLocked, locateOnHost, pxToMm, vec } from '#/domain'
 import { HOST_REACH_PX } from './gesture'
 import { isOnMovableUnderlay, movableOf, pickAt, roomEdgeAt } from './picking'
 import { polygonTargetAt, snapPoint, wallEndFor } from './placement'
@@ -42,6 +42,11 @@ export function startGesture(
 
   const taken = (gesture: Gesture) => ({ gesture, usesSelectTool: true })
   const picked = pickAt(state, planPoint)
+  if (picked && isLocked(state.plan, picked)) {
+    // What is locked can be selected and looked at; a drag on it moves the view, not the thing.
+    state.select(picked)
+    return taken({ kind: 'pan', travelledPx: 0, deselectOnClick: false })
+  }
   const opening =
     picked?.kind === 'opening'
       ? state.plan.openings.find((entry) => entry.id === picked.id)
@@ -115,8 +120,11 @@ export function hoverAt(
     // (With Space held a press pans: nothing is taken hold of.)
     const point = pxToMm(canvasPoint, state.viewport)
     const picked = pickAt(state, point)
+    // A wall of a locked room is not offered: it cannot be dragged.
     const edge =
-      picked?.kind === 'room' ? roomEdgeAt(state, picked.id, point) : null
+      picked?.kind === 'room' && !isLocked(state.plan, picked)
+        ? roomEdgeAt(state, picked.id, point)
+        : null
     return picked && edge
       ? { roomId: picked.id, pointId: edge.pointId, cursor: edge.cursor }
       : null

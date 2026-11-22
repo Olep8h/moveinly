@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla'
 import {
+  violatesLocks,
   collidingItemIds,
   createEmptyPlan,
   doorBlockingItemIds,
@@ -9,6 +10,7 @@ import { createMemoryImageStore } from '../underlay/imageStore'
 import { createHistory } from './history'
 import { createHistorySlice } from './historySlice'
 import { createItemsSlice } from './itemsSlice'
+import { createLocksSlice } from './locksSlice'
 import { createOpeningsSlice } from './openingsSlice'
 import { createProductsSlice } from './productsSlice'
 import { differOnlyInUnderlay, keptSelection, sameIds } from './planEdits'
@@ -20,7 +22,7 @@ import { createViewSlice } from './viewSlice'
 import { createWallsSlice } from './wallsSlice'
 import type { PlanDocument } from '#/domain'
 import type { UnderlayImageStore } from '../underlay/imageStore'
-import type { EditorState } from './types'
+import type { EditorState, SetState } from './types'
 
 export {
   DEFAULT_SCALE,
@@ -67,7 +69,25 @@ export function createEditorStore(
   /** Set while undo or redo puts a plan back, so that the step is not recorded as a new change. */
   let isRestoring = false
 
-  const store = createStore<EditorState>()((set, get) => {
+  const store = createStore<EditorState>()((rawSet, get) => {
+    /**
+     * Every change the editor makes goes through here. One that would move, reshape or remove
+     * something locked is not made, whatever action it came from: the user is told why instead.
+     */
+    const set: SetState = (partial) => {
+      const before = get()
+      const next = typeof partial === 'function' ? partial(before) : partial
+      if (
+        next.plan !== undefined &&
+        next.plan !== before.plan &&
+        !isRestoring &&
+        violatesLocks(before.plan, next.plan)
+      ) {
+        rawSet({ notice: 'locked' })
+        return
+      }
+      rawSet(next)
+    }
     /** Puts back a plan from the history. The plan image stays as it is now. */
     const restore = (snapshot: PlanDocument | undefined) => {
       if (snapshot === undefined) return
@@ -110,6 +130,7 @@ export function createEditorStore(
       ...createOpeningsSlice(set, get),
       ...createItemsSlice(set, get),
       ...createProductsSlice(set, get),
+      ...createLocksSlice(set, get),
       ...createUnderlaySlice(set, get, images),
     }
   })

@@ -499,5 +499,14 @@
   "editor_hint_move_wall": "Drag to move this wall. The walls of the rooms next to it move with it; Alt turns snapping off.",
   "shortcuts_move_wall": "Move a wall of a room: drag the wall itself, or use the arrows on its length",
   "shortcuts_key_drag": "Drag",
-  "editor_item_stands_on": "Stands on: {name}. It moves with it."
+  "editor_item_stands_on": "Stands on: {name}. It moves with it.",
+  "editor_notice_locked": "This is locked, or held by something that is. Unlock it (L) to change it.",
+  "editor_lock": "Lock",
+  "editor_unlock": "Unlock",
+  "editor_locked_by_host": "Locked with the room or wall it is in.",
+  "editor_locked_mark": "locked",
+  "editor_lock_structure": "Lock rooms, walls, doors and windows",
+  "editor_unlock_structure": "Unlock rooms, walls, doors and windows",
+  "editor_hint_locked_selected": "Locked: it cannot be moved, resized or deleted. L unlocks it.",
+  "shortcuts_lock": "Lock or unlock the selection"
 }

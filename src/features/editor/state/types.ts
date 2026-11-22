@@ -71,6 +71,8 @@ export type Notice =
   | 'wall-stops-short'
   /** An item cannot be stood on anything: nothing is under it, or there is no room above. */
   | 'nothing-under'
+  /** The change would move, reshape or remove something that is locked. */
+  | 'locked'
 
 /** Whether a free wall can divide the room it stands in (see `divideStateOf`). */
 export type DivideState = 'ready' | 'extend' | 'blocked' | 'not-in-room'
@@ -488,6 +490,16 @@ export interface ProductsSlice {
   applyProductSize: (itemId: string) => boolean
 }
 
+/** Locks: what is locked stays where it is and as it is (see `plan/locks.ts`). */
+export interface LocksSlice {
+  /** Locks or unlocks one thing. */
+  setLocked: (target: Selection, locked: boolean) => void
+  /** Locks what is selected when it is not locked, unlocks it when it is. False when nothing is selected. */
+  toggleSelectionLock: () => boolean
+  /** Locks or unlocks the building itself: every room, wall, column, door and window. */
+  setStructureLocked: (locked: boolean) => void
+}
+
 export type EditorState = HistorySlice &
   ViewSlice &
   ToolsSlice &
@@ -497,6 +509,7 @@ export type EditorState = HistorySlice &
   OpeningsSlice &
   ItemsSlice &
   ProductsSlice &
+  LocksSlice &
   UnderlaySlice
 
 /** What every slice gets to read and change the whole editor state. */

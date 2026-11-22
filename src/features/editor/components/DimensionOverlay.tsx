@@ -2,6 +2,7 @@ import { formatLength } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { roomEdgeLabels } from '../canvas/roomView'
+import { isSelectionLocked } from '../state/locksSlice'
 import { useEditor } from '../state/EditorStoreProvider'
 import { DimensionButton } from './DimensionButton'
 import { LengthInput } from './LengthInput'
@@ -13,6 +14,7 @@ import { useEdgeEditing } from './useEdgeEditing'
  * With the focus on a button, the arrow keys move that wall.
  */
 export function DimensionOverlay() {
+  const isLockedSelection = useEditor(isSelectionLocked)
   const room = useEditor(
     (state) =>
       state.plan.rooms.find(
@@ -24,7 +26,8 @@ export function DimensionOverlay() {
   const setRoomEdgeLength = useEditor((state) => state.setRoomEdgeLength)
   const editing = useEdgeEditing()
 
-  if (!room) return null
+  // What is locked has no handles: there is nothing to drag or type.
+  if (!room || isLockedSelection) return null
   const locale = getLocale()
 
   return (
