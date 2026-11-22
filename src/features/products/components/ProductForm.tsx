@@ -89,6 +89,7 @@ export function ProductForm(props: {
         isInvalid={(['width', 'depth', 'height'] as const).some((field) =>
           invalid.includes(field),
         )}
+        note={form.sizeNote}
         onChange={setField}
       />
 

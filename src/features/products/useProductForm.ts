@@ -9,12 +9,13 @@ import {
   emptyValues,
   inputOf,
   isWebAddress,
+  sizeNoteOf,
   valuesOf,
   withLookup,
 } from './productForm'
 import { useProductLookup } from './useProductLookup'
 import type { ProductEditorTarget } from '#/features/editor/state/editorStore'
-import type { ProductField, ProductFormValues } from './productForm'
+import type { ProductField, ProductFormValues, SizeNote } from './productForm'
 
 /**
  * Everything the product form does: the values being typed, reading a shop's page, and
@@ -42,6 +43,8 @@ export function useProductForm(
   })
   const [invalid, setInvalid] = useState<ReadonlyArray<ProductField>>([])
   const [hasFailed, setHasFailed] = useState(false)
+  // Said after a page was read, until the link or a size is changed by hand.
+  const [sizeNote, setSizeNote] = useState<SizeNote | null>(null)
 
   const setField = (field: keyof ProductFormValues, value: string) => {
     setValues((current) => ({
@@ -55,6 +58,7 @@ export function useProductForm(
     setInvalid((current) => current.filter((entry) => entry !== field))
     setHasFailed(false)
     if (field === 'url') lookup.reset()
+    if (['url', 'width', 'depth', 'height'].includes(field)) setSizeNote(null)
   }
 
   const canLookUp = isWebAddress(values.url) && lookup.state !== 'loading'
@@ -63,6 +67,7 @@ export function useProductForm(
     const found = await lookup.look(values.url.trim())
     if (!found) return
     setValues((current) => withLookup(current, found))
+    setSizeNote(sizeNoteOf(found))
     setInvalid([])
   }
 
@@ -88,6 +93,7 @@ export function useProductForm(
     hasFailed,
     isNew: target.productId === undefined,
     lookupState: lookup.state,
+    sizeNote,
     canLookUp,
     lookUp,
     submit,

@@ -533,5 +533,10 @@
   "editor_align_mode_centre_y": "Middles, top to bottom",
   "editor_align_mode_bottom": "Bottom sides",
   "editor_align_apply": "Line up",
-  "editor_align_menu": "Position"
+  "editor_align_menu": "Position",
+  "product_size_from_markup": "The size was read from the product data on the shop's page. Check it against the shop.",
+  "product_size_from_specification": "The size was read from the table of parameters on the shop's page. Check it against the shop.",
+  "product_size_from_description": "The size was read from the description on the shop's page. Check it against the shop.",
+  "product_size_partial": "Not every side was found: fill in the rest.",
+  "product_size_not_found": "The size could not be read from the page for certain. Type it in from the shop."
 }

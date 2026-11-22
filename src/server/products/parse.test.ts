@@ -35,6 +35,7 @@ describe('parseProductPage', () => {
       width: 2280,
       depth: 950,
       height: 830,
+      sizeSource: 'markup',
     })
   })
 
@@ -251,5 +252,39 @@ describe('parseProductPage', () => {
       parseProductPage(html, URL_)
       expect(performance.now() - started).toBeLessThan(250)
     }
+  })
+
+  it('reads the size from the table of characteristics when the product data has none', () => {
+    const html = `<html><head><title>Wardrobe</title></head><body>
+      <script type="application/ld+json">{"@type":"Product","name":"Wardrobe"}</script>
+      <table><tr><th>Rozměry po složení</th><td>Šířka: 120 cm, Výška: 200 cm, Hloubka: 58 cm</td></tr>
+      <tr><th>Rozměry v nesloženém stavu</th><td>Šířka: 66 cm, Délka: 210 cm, Výška: 25 cm</td></tr></table>
+      </body></html>`
+    expect(parseProductPage(html, URL_)).toMatchObject({
+      name: 'Wardrobe',
+      width: 1200,
+      height: 2000,
+      depth: 580,
+      sizeSource: 'specification',
+    })
+  })
+
+  it('reads the size from the description, and says nothing of a size it did not find', () => {
+    const described = `<html><head><title>Sofa</title>
+      <meta property="og:description" content="Pohovka, šířka 218 cm, hloubka 102 cm, hloubka sedáku 60 cm">
+      </head><body></body></html>`
+    const found = parseProductPage(described, URL_)
+    expect(found).toMatchObject({
+      width: 2180,
+      depth: 1020,
+      sizeSource: 'description',
+    })
+    expect(found).not.toHaveProperty('height')
+    const bare = parseProductPage(
+      '<html><head><title>Sofa</title></head></html>',
+      URL_,
+    )
+    expect(bare).not.toHaveProperty('sizeSource')
+    expect(bare).not.toHaveProperty('width')
   })
 })

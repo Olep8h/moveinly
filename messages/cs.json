@@ -533,5 +533,10 @@
   "editor_align_mode_centre_y": "Středy, shora dolů",
   "editor_align_mode_bottom": "Spodní strany",
   "editor_align_apply": "Zarovnat",
-  "editor_align_menu": "Umístění"
+  "editor_align_menu": "Umístění",
+  "product_size_from_markup": "Rozměry jsou načtené z údajů o výrobku na stránce obchodu. Porovnejte je s obchodem.",
+  "product_size_from_specification": "Rozměry jsou načtené z tabulky parametrů na stránce obchodu. Porovnejte je s obchodem.",
+  "product_size_from_description": "Rozměry jsou načtené z popisu na stránce obchodu. Porovnejte je s obchodem.",
+  "product_size_partial": "Nenašly se všechny rozměry: zbytek doplňte.",
+  "product_size_not_found": "Rozměry se ze stránky nepodařilo spolehlivě načíst. Opište je z obchodu."
 }
