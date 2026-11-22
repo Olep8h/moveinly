@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import { devtools } from '@tanstack/devtools-vite'
 import { paraglideVitePlugin } from '@inlang/paraglide-js'
@@ -8,7 +9,24 @@ import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
 
+/** The commit the build is made from ("a1b2c3d", with "+" when files were changed since), or "dev". */
+function buildCommit(): string {
+  try {
+    const run = (command: string) =>
+      execSync(command, { encoding: 'utf8' }).trim()
+    const isDirty = run('git status --porcelain') !== ''
+    return `${run('git rev-parse --short HEAD')}${isDirty ? '+' : ''}`
+  } catch {
+    return 'dev'
+  }
+}
+
 const config = defineConfig({
+  // Shown in the interface (the shortcuts dialog), so that a review says which version it was made on.
+  define: {
+    __BUILD_COMMIT__: JSON.stringify(buildCommit()),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   resolve: { tsconfigPaths: true },
   plugins: [
     devtools(),

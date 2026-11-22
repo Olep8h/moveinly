@@ -490,5 +490,7 @@
   "shortcuts_shopping": "Shopping list",
   "editor_item_product": "Product…",
   "product_lookup_partial": "The page gave the name, but no price. Check that the link leads to one product, and fill in the rest.",
-  "product_lookup_slow_down": "Too many links in a short time. Wait a minute and try again, or fill in the details by hand."
+  "product_lookup_slow_down": "Too many links in a short time. Wait a minute and try again, or fill in the details by hand.",
+  "build_label": "Version {commit}, built {date}",
+  "build_label_no_date": "Version {commit}"
 }

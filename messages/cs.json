@@ -490,5 +490,7 @@
   "shortcuts_shopping": "Nákupní seznam",
   "editor_item_product": "Zboží…",
   "product_lookup_partial": "Stránka uvádí název, ale ne cenu. Zkontrolujte, že odkaz vede na jedno zboží, a zbytek doplňte.",
-  "product_lookup_slow_down": "Příliš mnoho odkazů za krátkou dobu. Počkejte minutu a zkuste to znovu, nebo údaje vyplňte ručně."
+  "product_lookup_slow_down": "Příliš mnoho odkazů za krátkou dobu. Počkejte minutu a zkuste to znovu, nebo údaje vyplňte ručně.",
+  "build_label": "Verze {commit}, sestaveno {date}",
+  "build_label_no_date": "Verze {commit}"
 }
