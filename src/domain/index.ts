@@ -19,6 +19,7 @@ export * from './plan/wallAcross'
 export * from './plan/products'
 export * from './plan/stacking'
 export * from './plan/locks'
+export * from './plan/align'
 export * from './scene/itemModels'
 export * from './scene/planScene'
 
