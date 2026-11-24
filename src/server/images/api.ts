@@ -126,7 +126,7 @@ async function write(
 }
 
 /** The body of a request, or null when it is longer than `limit`: read piece by piece, so that no more than that is ever held. */
-async function readUpTo(
+export async function readUpTo(
   request: Request,
   limit: number,
 ): Promise<ArrayBuffer | null> {

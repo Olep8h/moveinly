@@ -8,7 +8,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
-import type { PlanDocument } from '#/domain'
+import type { PlanDocument, TasteAnswers, TasteProfile } from '#/domain'
 
 /**
  * A project of a signed-in user: one apartment, its plan as a document.
@@ -42,3 +42,21 @@ export const projects = pgTable(
 )
 
 export type ProjectRow = typeof projects.$inferSelect
+
+/**
+ * The taste profile of an account: one row per account, replaced when the quiz is taken again.
+ * The profile is always worked out on the server from `answers`; keeping the answers lets it be
+ * worked out again if the scoring changes. Design: docs/superpowers/specs/2026-11-24-taste-quiz-design.md
+ */
+export const tasteProfiles = pgTable('taste_profiles', {
+  ownerId: text('owner_id').primaryKey(),
+  quizVersion: integer('quiz_version').notNull(),
+  answers: jsonb('answers').$type<TasteAnswers>().notNull(),
+  profile: jsonb('profile').$type<TasteProfile>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .default(sql`now()`),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .default(sql`now()`),
+})
