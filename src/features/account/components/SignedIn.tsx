@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
+import { StyleSummary } from '#/features/taste/components/StyleSummary'
 import { AccountManage } from './AccountManage'
 import type { SessionUser } from '../session'
 
@@ -17,6 +18,7 @@ export function SignedIn(props: {
       <p className="text-muted-foreground text-sm text-pretty">
         {m.account_signed_in_note()}
       </p>
+      <StyleSummary userId={props.user.id} />
       <div className="flex gap-2">
         <Button asChild>
           <Link to="/projects">{m.account_to_projects()}</Link>

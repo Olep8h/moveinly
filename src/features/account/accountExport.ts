@@ -1,4 +1,5 @@
 import type { SessionUser } from './session'
+import type { StoredTaste } from '#/server/taste/store'
 
 /** A project as the export file needs it. */
 interface ExportedProject {
@@ -13,6 +14,7 @@ interface ExportedProject {
 export function accountExportOf(
   user: Pick<SessionUser, 'email' | 'name'>,
   projects: ReadonlyArray<ExportedProject>,
+  taste: StoredTaste | null,
   now: Date,
 ) {
   return {
@@ -26,5 +28,12 @@ export function accountExportOf(
       updatedAt: new Date(project.updatedAt).toISOString(),
       plan: project.plan,
     })),
+    tasteProfile: taste
+      ? {
+          answers: taste.answers,
+          profile: taste.profile,
+          updatedAt: new Date(taste.updatedAt).toISOString(),
+        }
+      : null,
   }
 }

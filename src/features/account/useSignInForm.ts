@@ -21,9 +21,13 @@ export type SignInStep =
 
 /**
  * Signing in and creating an account: the fields, the step the visitor is at, and the
- * requests behind the buttons. `onDone` is called once someone is signed in.
+ * requests behind the buttons. `onDone` is called once someone is signed in; `next` (a path of
+ * this app) is kept through the trip to Google.
  */
-export function useSignInForm(onDone: () => Promise<unknown>) {
+export function useSignInForm(
+  onDone: () => Promise<unknown>,
+  next: string | null,
+) {
   // Sent back from Google without being signed in: say why, once.
   const [redirectFailure] = useState(takeRedirectFailure)
   const [mode, setModeState] = useState<SignInMode>('sign-in')
@@ -75,7 +79,9 @@ export function useSignInForm(onDone: () => Promise<unknown>) {
 
   const continueWithGoogle = async () => {
     // On success the browser leaves for Google; coming back here means it did not work.
-    const result = await run(() => signInWithGoogle('/account'))
+    const returnTo =
+      next === null ? '/account' : `/account?next=${encodeURIComponent(next)}`
+    const result = await run(() => signInWithGoogle(returnTo))
     if (result.ran) setFailure(result.failure)
   }
 
@@ -83,8 +89,8 @@ export function useSignInForm(onDone: () => Promise<unknown>) {
     step,
     mode,
     isSignUp,
-    setMode: (next: SignInMode) => {
-      setModeState(next)
+    setMode: (chosen: SignInMode) => {
+      setModeState(chosen)
       setFailure(null)
     },
     name,
