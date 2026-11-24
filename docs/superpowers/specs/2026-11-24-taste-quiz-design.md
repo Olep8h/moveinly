@@ -107,9 +107,11 @@ Profile: `{ quizVersion, styles: Record<styleId, number>, palettes: Record<palet
 
 - Table `taste_profiles`: `owner_id text primary key`, `quiz_version integer`, `answers jsonb`, `profile jsonb`, `created_at`, `updated_at` (timestamps with time zone, like `projects`). Drizzle migration in `drizzle/`.
 - Store functions in `src/server/taste/store.ts`, tested on PGlite: get, save (insert or replace), remove.
-- `src/server/taste/api.ts`: one request schema with actions `get`, `save` (answers), `remove`, each naming `ownerId`; answers `signed-out`, `other-user`, `unavailable` like the projects API.
-  `save` runs `checkAnswers`, computes the profile with `scoreQuiz` and stores both; the response carries the stored profile.
-- One server function in the browser feature (`src/features/taste/remote.ts`), as `cloud/remote.ts` does for projects.
+- `src/server/taste/api.ts` behind the server route `/api/taste` (`GET` the profile, `PUT` answers, `DELETE`), JSON in and out, the same rules as `/api/images`:
+  the browser names the account in `x-owner-id`; answers `signed-out` (401), `other-user` (409), `unavailable` (503), and `forbidden` (403) to a write from another origin.
+  `PUT` runs `checkAnswers`, computes the profile with `scoreQuiz` and stores both; the response carries the stored profile.
+  A plain route rather than a server function *(implementer, after reading the code)*: browser tests can answer it with `page.route`, as they do for `/api/images`.
+- The browser talks to it through `src/features/taste/remote.ts`.
 - Account export: the file gains `tasteProfile` (answers and profile, or null). Closing the account removes the profile before the account itself, in the same step as the projects' purge; a failure stops the closing, as it does now.
 
 ## Screens
@@ -150,14 +152,14 @@ Visual system: `docs/DESIGN.md`. Photos get a 1px border and the accent ring whe
 
 - `src/domain/taste/`: `styles.ts` (ids and lists), `quiz.ts` (rounds and photos), `score.ts` (`checkAnswers`, `scoreQuiz`, `leadingStyles`), tests beside them. Exported through `#/domain`.
 - `src/db/schema.ts`: the table. `src/server/taste/`: `store.ts`, `api.ts`, tests.
-- `src/features/taste/`: `remote.ts`, hooks (`useTasteProfile`, `useQuizRun`), `components/` (`StyleScreen` composes; `QuizSignedOut`, `QuizIntro`, `QuizRound`, `QuizPhoto`, `QuizResult`, `StyleBars`, one per file).
+- `src/routes/api/taste.ts`: the server route. `src/features/taste/`: `remote.ts`, `quizRun.ts` (the state of one attempt, pure), hooks (`useTasteProfile`, `useQuizRun`), `components/` (`StyleScreen` composes; `QuizSignedOut`, `QuizIntro`, `QuizRound`, `QuizPhoto`, `QuizResult`, `StyleBars`, one per file).
 - `src/routes/style.tsx`. Messages in `messages/en.json` and `messages/cs.json` (photo alt texts in the domain data, both languages, since they belong to the photos).
 
 ## Tests
 
 - Unit: scoring (normalisation, second style at half weight, materials shown once are not reported, ties), `checkAnswers` (wrong version, missing round, three picks, a photo of another round, repeats),
   the quiz data (each round has 4 distinct primary styles of one room type, each style shown 3-5 times, ids unique, files exist), store and API (PGlite: save, replace, get, remove; signed out, other user, invalid answers).
-- e2e (with `e2e/fixtures.ts`, which answers `/api/auth/**`; the taste server function is answered in the browser with `page.route` on its URL: the server cannot see the stand-in session, so it would answer `signed-out`): signed out sees the sign-in link;
+- e2e (with `e2e/fixtures.ts`, which answers `/api/auth/**`; `/api/taste` is answered in the browser with `page.route`: the server cannot see the stand-in session, so it would answer `signed-out`): signed out sees the sign-in link;
   a signed-in user goes through 8 rounds, cannot pick a third photo, goes back and keeps picks, sees the result; a stored profile is shown on return; keyboard only run of one round.
 
 ## Settled after the builder check *(implementer)*
@@ -165,7 +167,7 @@ Visual system: `docs/DESIGN.md`. Photos get a 1px border and the accent ring whe
 - `get` returns the stored answers with the profile: the result screen of a stored profile needs the picked photos for its strips.
 - When the profile cannot be loaded (`unavailable`, network), the screen says so and offers "Try again"; `other-user` reloads the session, as the projects page does.
 - Closing an account removes the profile first, then purges the projects, then deletes the account; any failure stops there.
-- `next` survives the Google round trip: it is kept in `sessionStorage` before leaving for Google and read once on the way back (only a path of this app is accepted).
+- `next` survives the Google round trip: `signInWithGoogle` already takes the address to come back to, which becomes `/account?next=…`.
 - A later quiz version keeps the data and photos of the earlier ones in the code while profiles of that version exist, so they can still be shown and recomputed.
 
 ## Left to the builder
