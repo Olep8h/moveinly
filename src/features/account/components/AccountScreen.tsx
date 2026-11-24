@@ -2,12 +2,17 @@ import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
 import { useAccountSession } from '../useAccountSession'
+import { useReturnAfterSignIn } from '../useReturnAfterSignIn'
 import { SignInForm } from './SignInForm'
 import { SignedIn } from './SignedIn'
 
-/** Signing in, creating an account and signing out. An account is optional: it keeps projects on every device. */
-export function AccountScreen() {
+/**
+ * Signing in, creating an account and signing out. An account is optional: it keeps projects on every device.
+ * `next` is where to go once signed in (already checked to be a path of this app).
+ */
+export function AccountScreen(props: { next: string | null }) {
   const session = useAccountSession()
+  useReturnAfterSignIn(session.user, props.next)
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <header className="flex items-center justify-between py-5">
@@ -28,7 +33,7 @@ export function AccountScreen() {
         ) : session.user ? (
           <SignedIn user={session.user} onSignOut={session.signOut} />
         ) : (
-          <SignInForm onDone={session.refresh} />
+          <SignInForm onDone={session.refresh} next={props.next} />
         )}
       </main>
     </div>
