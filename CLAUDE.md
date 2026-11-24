@@ -23,6 +23,7 @@ The 3D view (Phase 4, the simple viewer) is done: the editor switches between th
 The second round of manual review (`docs/reviews/2026-11-14-manual-testing.md`, 13 items) is done: opening handles and copies, labels over furniture, shared walls that move together, a wall that divides a room,
 schema version 4 (passages, sliding doors, stacking), kitchen units and a larger catalogue, furniture models in 3D.
 Phase 3 (products by link, shopping list, budget) is built: schema version 5.
+Phase 3b has started: the taste quiz (`/style`, `docs/superpowers/specs/2026-11-24-taste-quiz-design.md`) is built; the catalogue from shop feeds waits for the shops' affiliate programs (`docs/plans/2026-11-24-phase-3b-roadmap.md`).
 The third round of manual review (`docs/reviews/2026-11-22-manual-testing.md`, 8 items) is done: all eight items are built (stacking, forgiving room division, the wall grab cue, alignment, locks, sizes from the shop's page, "size as the product", a price comparison link).
 Phase 2 (accounts and cloud) has started: decisions in `docs/PLAN.md`, the plan in `docs/plans/2026-11-14-phase-2-preparation.md`.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
@@ -204,7 +205,15 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Every request about an account's projects names the account it is for (`ownerId`); the server answers `other-user` when someone else is signed in. `currentUserId` is null for an unconfirmed address.
   Server code that needs the Workers environment is tested with the stand-in `src/server/cloudflare.stub.ts` (aliased in `vitest.config.ts`).
 - Account (`src/features/account`; components in `components/`, one per file, their logic in `use*.ts` hooks beside `session.ts`): `/account` signs in (e-mail and password, or Google), creates an account (the address is confirmed with a code from an e-mail) and signs out through `/api/auth/*`; `AccountLink` shows who is signed in. An account is optional.
-  Browser tests import `test` from `e2e/fixtures.ts`, which answers every `/api/auth/**` request itself: no test may reach the real auth service.
+  `/account?next=<path>` goes on to that path once someone is signed in (also through the trip to Google); `safeNextPath` (`nextPath.ts`) accepts only a path of this app, and the page checks it again
+  (the root route passes the raw search on). Closing an account follows `closeAccount` (`closeAccount.ts`): everything comes down, then the taste profile, the projects and the account go; a failure stops the rest.
+  Browser tests import `test` from `e2e/fixtures.ts`, which answers every `/api/auth/**` request itself (and `/api/taste`, as signed out): no test may reach the real auth service.
+- Taste quiz (Phase 3b, `docs/superpowers/specs/2026-11-24-taste-quiz-design.md`): `src/domain/taste` holds the tags (`styles.ts`: 8 styles, 5 palettes, 10 materials), the quiz (`quiz.ts`: 8 rounds of 4 photos, `QUIZ_VERSION`; alt texts in both languages)
+  and `score.ts` (`checkAnswers`: a whole quiz, 1-2 of each round's own photos; `scoreQuiz`: picked / shown per tag, a photo's second style counts half, a material shown once is left out; `leadingStyles`: two, a third at half the first's score or more).
+  The photos are static files (`public/quiz/<id>-640.webp` and `-1280.webp`, made by `scripts/quiz-photos.sh`, sources in `public/quiz/SOURCES.md`); a new quiz version keeps the old data while profiles of it exist.
+  One row per account in `taste_profiles` (`src/server/taste/store.ts`): the answers and the profile the server worked out from them. The browser reaches it through `/api/taste` (`src/server/taste/api.ts`: GET, PUT `{ answers }`, DELETE;
+  `x-owner-id`, the origin check for writes, a body of at most 10 000 bytes; 401/409/503/403/413). UI in `src/features/taste` (`quizRun.ts` is one attempt, pure; `useStyleScreen` decides the view; one component per file).
+  Entry points: `StyleSummary` on `/account`, a link on `/projects`, a line on the home page.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
@@ -225,6 +234,7 @@ src/
                      #   keyboard/   shortcuts.ts (which key does what; tested) and eventTargets.ts
                      #   state/      Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types.ts, constants.ts, planEdits.ts
     account/         # sign-in: session.ts (requests), use*.ts hooks, components/ (AccountScreen composes the forms and steps)
+    taste/           # the style quiz: remote.ts (/api/taste), quizRun.ts (one attempt, pure), use*.ts hooks, components/ (StyleScreen composes)
     viewer3d/        # the 3D view: PlanView3D.tsx (react-three-fiber, loaded lazily) composes Model, the meshes and ViewerControls;
                      # geometry.ts (tested), useCameraControls.ts, theme.ts
     products/        # real products: the product form, the item's product block, the shopping list (hooks + one component per file)
@@ -233,7 +243,7 @@ src/
                      # use*.ts hooks (useProjectsScreen, useOpenProject, useProjectSaving, useProjectLock), components/ (one per file)
   domain/            # plan document schema, geometry, units, scene/ (the plan as solids): pure TS, no React, no canvas or 3D library
   lib/               # shared utils (i18n, storage helpers)
-  server/            # server-side code: projects/store.ts (projects of signed-in users in Postgres; plain functions, tested on PGlite)
+  server/            # server-side code: projects/store.ts (projects of signed-in users in Postgres; plain functions, tested on PGlite), taste/ (taste profiles)
   db/                # Drizzle schema (schema.ts); migrations are generated into /drizzle
   components/ui/     # shadcn/ui components
 docs/

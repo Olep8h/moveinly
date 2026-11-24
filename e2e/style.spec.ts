@@ -222,3 +222,53 @@ test('works in Czech', async ({ page }) => {
     page.getByRole('link', { name: 'Přihlaste se a udělejte kvíz' }),
   ).toBeVisible()
 })
+
+test('the account page offers the quiz, then names the style', async ({
+  page,
+}) => {
+  await signedIn(page)
+  await page.goto('/account')
+  const offer = page.getByRole('link', { name: 'Take the style quiz' })
+  await expect(offer).toBeVisible()
+  expect(await offer.getAttribute('href')).toMatch(/\/style$/)
+})
+
+test('the account page names the stored style', async ({ page }) => {
+  await signedIn(page, {
+    stored: {
+      answers: { quizVersion: 1, picks: {} },
+      profile: {
+        quizVersion: 1,
+        styles: {
+          scandinavian: 1,
+          japandi: 0,
+          minimal: 0,
+          'mid-century': 0,
+          industrial: 0,
+          boho: 0,
+          classic: 0,
+          rustic: 0.58,
+        },
+        palettes: { light: 1, neutral: 0, warm: 0, dark: 0, colourful: 0 },
+        materials: {},
+      },
+      updatedAt: 1,
+    },
+  })
+  await page.goto('/account')
+  await expect(page.getByText('Your style: Scandinavian, Rustic')).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Retake the style quiz' }),
+  ).toBeVisible()
+})
+
+test('the projects page leads to the quiz when signed in', async ({ page }) => {
+  await page.goto('/projects')
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Your style' })).toHaveCount(0)
+  await signedIn(page)
+  await page.reload()
+  const link = page.getByRole('link', { name: 'Your style' })
+  await expect(link).toBeVisible()
+  expect(await link.getAttribute('href')).toMatch(/\/style$/)
+})
