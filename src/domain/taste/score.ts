@@ -119,3 +119,23 @@ export function leadingStyles(profile: TasteProfile): StyleId[] {
   if (profile.styles[third] >= profile.styles[first] / 2) leading.push(third)
   return leading
 }
+
+/** The highest of `ids` that were picked at all, ties in the order of `ids` (never of the record: jsonb reorders keys). */
+function topPicked<T extends string>(
+  ids: readonly T[],
+  scores: Partial<Record<T, number>>,
+  count: number,
+): T[] {
+  const picked: Partial<Record<T, number>> = {}
+  for (const id of ids) {
+    const score = scores[id] ?? 0
+    if (score > 0) picked[id] = score
+  }
+  return topOf(picked, count)
+}
+
+export const topPalettes = (profile: TasteProfile, count: number) =>
+  topPicked(PALETTE_IDS, profile.palettes, count)
+
+export const topMaterials = (profile: TasteProfile, count: number) =>
+  topPicked(MATERIAL_IDS, profile.materials, count)

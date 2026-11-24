@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { scoreQuiz } from '#/domain'
 import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
@@ -45,11 +45,14 @@ export function useStyleScreen() {
   const quiz = useQuizRun()
   const [step, setStep] = useState<Step>('auto')
   const [finished, setFinished] = useState<ShownResult | null>(null)
+  /** The account an attempt (and its result) belongs to: set when it starts. */
+  const [owner, setOwner] = useState<string | null>(null)
 
   const send = async (answers: TasteAnswers, profile: TasteProfile) => {
+    if (owner === null) return
     setFinished({ answers, profile, save: 'saving' })
     try {
-      await taste.save(answers)
+      await taste.save(answers, owner)
       setFinished({ answers, profile, save: 'saved' })
     } catch (error) {
       setFinished({ answers, profile, save: failureOf(error) })
@@ -65,11 +68,16 @@ export function useStyleScreen() {
 
   const view = ((): StyleView => {
     if (session.isPending) return { kind: 'loading' }
-    if (user === null) return { kind: 'signed-out' }
+    const isAttempt = step === 'round' || step === 'result'
+    // Someone else signed in meanwhile (another tab): this attempt is not theirs. A moment
+    // without a session (the auth service did not answer) does not end it: saving says so.
+    if (isAttempt && user !== null && user.id !== owner)
+      return { kind: 'error', reason: 'other-user' }
+    if (user === null && !isAttempt) return { kind: 'signed-out' }
     if (step === 'round') return { kind: 'round' }
     if (step === 'result' && finished)
       return { kind: 'result', result: finished }
-    if (step === 'intro') return { kind: 'intro' }
+    if (step === 'intro' || user === null) return { kind: 'intro' }
     if (taste.isPending) return { kind: 'loading' }
     if (taste.error?.reason === 'signed-out') return { kind: 'signed-out' }
     if (taste.error) return { kind: 'error', reason: taste.error.reason }
@@ -85,11 +93,23 @@ export function useStyleScreen() {
     return { kind: 'intro' }
   })()
 
+  // Leaving the rounds (the result, or another account): the keyboard goes to the page's heading,
+  // not to the top of the document with the button that was pressed.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const previousKind = useRef(view.kind)
+  useEffect(() => {
+    if (previousKind.current === 'round' && view.kind !== 'round')
+      headingRef.current?.focus()
+    previousKind.current = view.kind
+  }, [view.kind])
+
   return {
     view,
     quiz,
+    headingRef,
     isSaving: finished?.save === 'saving' && step === 'round',
     start: () => {
+      setOwner(user?.id ?? null)
       quiz.restart()
       setFinished(null)
       setStep('round')
