@@ -601,5 +601,11 @@
   "style_material_rattan": "ratan",
   "style_material_brick": "cihla",
   "style_material_stone": "kámen",
-  "style_material_plaster": "omítka"
+  "style_material_plaster": "omítka",
+  "style_summary": "Váš styl: {styles}",
+  "style_summary_retake": "Udělat kvíz stylu znovu",
+  "style_summary_take": "Udělejte kvíz stylu",
+  "style_projects_link": "Váš styl",
+  "home_style_question": "Nevíte, jaký styl se vám líbí?",
+  "home_style_link": "Udělejte kvíz stylu"
 }

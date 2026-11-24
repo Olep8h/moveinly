@@ -25,3 +25,17 @@ test('locale switcher navigates between locales', async ({ page }) => {
   await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/?$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
+
+test('home page leads to the style quiz', async ({ page }) => {
+  await page.goto('/')
+  const link = page.getByRole('link', { name: 'Take the style quiz' })
+  await expect(link).toBeVisible()
+  expect(await link.getAttribute('href')).toBe('/style')
+})
+
+test('home page leads to the style quiz in Czech', async ({ page }) => {
+  await page.goto('/cs')
+  const link = page.getByRole('link', { name: 'Udělejte kvíz stylu' })
+  await expect(link).toBeVisible()
+  expect(await link.getAttribute('href')).toBe('/cs/style')
+})

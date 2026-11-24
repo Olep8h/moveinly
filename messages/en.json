@@ -601,5 +601,11 @@
   "style_material_rattan": "rattan",
   "style_material_brick": "brick",
   "style_material_stone": "stone",
-  "style_material_plaster": "plaster"
+  "style_material_plaster": "plaster",
+  "style_summary": "Your style: {styles}",
+  "style_summary_retake": "Retake the style quiz",
+  "style_summary_take": "Take the style quiz",
+  "style_projects_link": "Your style",
+  "home_style_question": "Not sure what style you like?",
+  "home_style_link": "Take the style quiz"
 }

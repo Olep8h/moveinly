@@ -65,6 +65,15 @@ function Home() {
               </li>
             ))}
           </ol>
+          <p className="text-muted-foreground mt-6 text-sm">
+            {m.home_style_question()}{' '}
+            <Link
+              to="/style"
+              className="text-primary focus-visible:ring-ring rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+            >
+              {m.home_style_link()}
+            </Link>
+          </p>
         </section>
       </main>
     </div>
