@@ -26,6 +26,7 @@ export * from './scene/itemModels'
 export * from './scene/planScene'
 export * from './taste/styles'
 export * from './taste/quiz'
+export * from './taste/score'
 
 // Vector helpers have generic names (add, scale, length...), so they live under a namespace.
 export * as vec from './geometry/vec'
