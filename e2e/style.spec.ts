@@ -1,0 +1,224 @@
+import { expect, test } from './fixtures'
+import type { Page, Route } from '@playwright/test'
+
+const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
+
+/** Ann is signed in. `/api/taste` is answered here: the server cannot see this stand-in session. */
+async function signedIn(
+  page: Page,
+  options: {
+    stored?: unknown
+    put?: (route: Route, count: number) => Promise<void>
+  } = {},
+) {
+  await page.route('**/api/auth/**', (route) =>
+    route.request().url().endsWith('/get-session')
+      ? route.fulfill({ json: { user: USER, session: {} } })
+      : route.fulfill({ status: 404, json: {} }),
+  )
+  const sent: { answers: { picks: Record<string, string[]> } }[] = []
+  let stored = options.stored ?? null
+  await page.route('**/api/taste', async (route) => {
+    const request = route.request()
+    expect(request.headers()['x-owner-id']).toBe(USER.id)
+    if (request.method() === 'GET')
+      return route.fulfill({ json: { status: 'ok', taste: stored } })
+    if (request.method() === 'PUT') {
+      const body = request.postDataJSON() as (typeof sent)[number]
+      sent.push(body)
+      if (options.put) return options.put(route, sent.length)
+      stored = { answers: body.answers, profile: {}, updatedAt: Date.now() }
+      // The server works the profile out; the screen shows what it worked out itself.
+      return route.fulfill({ json: { status: 'ok', taste: stored } })
+    }
+    return route.fulfill({ status: 405, json: { status: 'invalid' } })
+  })
+  return { sent }
+}
+
+async function start(page: Page) {
+  await page.goto('/style')
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Start' }).click()
+    await expect(page.getByText('Round 1 of 8')).toBeVisible({ timeout: 2000 })
+  }).toPass()
+}
+
+/** Picks the first photo of every round from `from` on and goes on; the last round is finished too. */
+async function pickThrough(page: Page, from = 1) {
+  for (let round = from; round <= 8; round++) {
+    await expect(page.getByText(`Round ${round} of 8`)).toBeVisible()
+    await page.getByRole('checkbox').first().check()
+    await page
+      .getByRole('button', { name: round === 8 ? 'See my style' : 'Next' })
+      .click()
+  }
+}
+
+test('signed out sees what the quiz is and a way to sign in', async ({
+  page,
+}) => {
+  await page.goto('/style')
+  const link = page.getByRole('link', { name: 'Sign in to take the quiz' })
+  await expect(link).toBeVisible()
+  expect(await link.getAttribute('href')).toMatch(
+    /\/account\?next=(%2F|\/)style$/,
+  )
+})
+
+test('takes the quiz and sees the result', async ({ page }) => {
+  const { sent } = await signedIn(page)
+  await start(page)
+  await expect(page.getByText('Living room')).toBeVisible()
+  await pickThrough(page)
+
+  await expect(page.getByRole('heading', { name: 'Your style' })).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'Leading styles' }),
+  ).toContainText('%')
+  await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
+  await expect(page.getByText('Not saved.')).toBeHidden()
+  expect(sent).toHaveLength(1)
+  expect(Object.keys(sent[0].answers.picks)).toHaveLength(8)
+})
+
+test('refuses a third pick and keeps picks when going back', async ({
+  page,
+}) => {
+  await signedIn(page)
+  await start(page)
+  const photos = page.getByRole('checkbox')
+  await photos.nth(0).check()
+  await photos.nth(1).check()
+  await photos.nth(2).click()
+  await expect(page.getByText('You can pick two at most.')).toBeVisible()
+  await expect(photos.nth(2)).not.toBeChecked()
+  await expect(photos.nth(0)).toBeChecked()
+
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText('Round 2 of 8')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
+  await page.getByRole('checkbox').nth(3).check()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByText('Round 1 of 8')).toBeVisible()
+  await expect(photos.nth(0)).toBeChecked()
+  await expect(photos.nth(1)).toBeChecked()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByRole('checkbox').nth(3)).toBeChecked()
+})
+
+test('shows the stored profile on return', async ({ page }) => {
+  const picks = {
+    L1: ['scandinavian-pexels-9565782'],
+    L2: ['rustic-pexels-9899840'],
+    L3: ['scandinavian-pexels-10767386'],
+    L4: ['rustic-pexels-35433980'],
+    L5: ['scandinavian-pexels-19866414'],
+    L6: ['rustic-unsplash-G8kRVwlZK3Q'],
+    B: ['scandinavian-pexels-3705536'],
+    K: ['scandinavian-pexels-19966790'],
+  }
+  const styles = {
+    scandinavian: 1,
+    japandi: 0,
+    minimal: 0,
+    'mid-century': 0,
+    industrial: 0,
+    boho: 0,
+    classic: 0,
+    rustic: 0.58,
+  }
+  await signedIn(page, {
+    stored: {
+      answers: { quizVersion: 1, picks },
+      profile: {
+        quizVersion: 1,
+        styles,
+        palettes: {
+          light: 0.6,
+          neutral: 0.4,
+          warm: 0.1,
+          dark: 0,
+          colourful: 0,
+        },
+        materials: { 'light-wood': 0.8, fabric: 0.5, wood: 0.3 },
+      },
+      updatedAt: Date.now(),
+    },
+  })
+  await page.goto('/style')
+  const leading = page.getByRole('list', { name: 'Leading styles' })
+  await expect(leading).toContainText('Scandinavian')
+  await expect(leading).toContainText('100%')
+  await expect(leading).toContainText('Rustic')
+  await expect(leading).toContainText('58%')
+  await expect(page.getByText('Light, Neutral')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
+  await page.getByRole('button', { name: 'Retake' }).click()
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible()
+})
+
+test('shows the result when saving fails and saves on retry', async ({
+  page,
+}) => {
+  const { sent } = await signedIn(page, {
+    put: (route, count) =>
+      count === 1
+        ? route.fulfill({ status: 503, json: { status: 'unavailable' } })
+        : route.fulfill({
+            json: {
+              status: 'ok',
+              taste: { answers: sent[1].answers, profile: {}, updatedAt: 1 },
+            },
+          }),
+  })
+  await start(page)
+  await pickThrough(page)
+  await expect(page.getByText('Not saved.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Leading styles' })).toBeVisible()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('Not saved.')).toBeHidden()
+  expect(sent).toHaveLength(2)
+  expect(sent[1]).toEqual(sent[0])
+})
+
+test('a round can be done with the keyboard only', async ({
+  page,
+  browserName,
+}) => {
+  // Safari moves to buttons with Option+Tab: Tab alone skips them (a setting of macOS).
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await signedIn(page)
+  await start(page)
+  await page.getByRole('checkbox').first().focus()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('checkbox').first()).toBeChecked()
+  const next = page.getByRole('button', { name: 'Next' })
+  for (let i = 0; i < 8; i++) {
+    if (await next.evaluate((el) => el === document.activeElement)) break
+    await page.keyboard.press(tab)
+  }
+  await expect(next).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Round 2 of 8')).toBeVisible()
+})
+
+test('says when another account is signed in', async ({ page }) => {
+  await signedIn(page, {
+    put: (route) =>
+      route.fulfill({ status: 409, json: { status: 'other-user' } }),
+  })
+  await start(page)
+  await pickThrough(page)
+  await expect(page.getByText('Another account is signed in')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeHidden()
+})
+
+test('works in Czech', async ({ page }) => {
+  await page.goto('/cs/style')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Váš styl')
+  await expect(
+    page.getByRole('link', { name: 'Přihlaste se a udělejte kvíz' }),
+  ).toBeVisible()
+})

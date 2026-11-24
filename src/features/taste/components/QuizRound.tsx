@@ -1,0 +1,79 @@
+import { Button } from '#/components/ui/button'
+import { QUIZ_ROUNDS, ROUND_IDS } from '#/domain'
+import { m } from '#/paraglide/messages'
+import { canGoOn, isLastRound } from '../quizRun'
+import { roomName } from '../names'
+import { QuizPhoto } from './QuizPhoto'
+import type { QuizRunState } from '../quizRun'
+
+/** One round: four photos in a grid, one or two to pick, and the way on or back. */
+export function QuizRound(props: {
+  run: QuizRunState
+  refusedPick: boolean
+  isSaving: boolean
+  onToggle: (photoId: string) => void
+  onBack: () => void
+  onNext: () => void
+  onFinish: () => void
+}) {
+  const { run } = props
+  const round = QUIZ_ROUNDS[run.round]
+  const isLast = isLastRound(run)
+  return (
+    <div className="flex flex-col gap-5">
+      <fieldset
+        key={round.id}
+        className="motion-safe:animate-in motion-safe:fade-in flex flex-col gap-4 motion-safe:duration-200"
+      >
+        <legend className="mb-1 flex flex-col gap-1">
+          <span className="text-muted-foreground text-sm" aria-live="polite">
+            {m.style_round_label({
+              number: run.round + 1,
+              total: ROUND_IDS.length,
+            })}
+            {' · '}
+            {roomName(round.room)}
+          </span>
+          <span className="text-base font-medium">{m.style_round_hint()}</span>
+        </legend>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {run.order[round.id].map((photoId) => (
+            <QuizPhoto
+              key={photoId}
+              photoId={photoId}
+              isPicked={run.picks[round.id].includes(photoId)}
+              onToggle={() => props.onToggle(photoId)}
+            />
+          ))}
+        </div>
+      </fieldset>
+      <p aria-live="polite" className="text-muted-foreground min-h-5 text-sm">
+        {props.refusedPick ? m.style_too_many() : ''}
+      </p>
+      <div className="flex items-center justify-between gap-3">
+        {run.round > 0 ? (
+          <Button
+            variant="ghost"
+            onClick={props.onBack}
+            disabled={props.isSaving}
+          >
+            {m.style_back()}
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button
+          onClick={isLast ? props.onFinish : props.onNext}
+          disabled={!canGoOn(run) || props.isSaving}
+          aria-busy={props.isSaving}
+        >
+          {props.isSaving
+            ? m.style_saving()
+            : isLast
+              ? m.style_finish()
+              : m.style_next()}
+        </Button>
+      </div>
+    </div>
+  )
+}
