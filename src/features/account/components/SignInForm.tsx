@@ -12,8 +12,12 @@ import { ResetPassword } from './ResetPassword'
 import { Turnstile } from './Turnstile'
 
 /** Signing in or creating an account, with the steps that may follow: a code from an e-mail, a new password. */
-export function SignInForm(props: { onDone: () => Promise<unknown> }) {
-  const form = useSignInForm(props.onDone)
+export function SignInForm(props: {
+  onDone: () => Promise<unknown>
+  /** Where to go once signed in: Google brings the browser back to it too. */
+  next: string | null
+}) {
+  const form = useSignInForm(props.onDone, props.next)
   const nameId = useId()
   const emailId = useId()
   const passwordId = useId()

@@ -4,7 +4,9 @@ import { browserStorage } from '#/features/projects/browserStorage'
 import { accountSync } from '#/features/projects/cloud/accountSync'
 import { remoteProjectsOf } from '#/features/projects/cloud/remote'
 import { downloadText } from '#/features/projects/download'
+import { tasteOf } from '#/features/taste/remote'
 import { accountExportOf } from './accountExport'
+import { closeAccount } from './closeAccount'
 import { SESSION_QUERY_KEY, deleteAccount } from './session'
 import type { SessionUser } from './session'
 
@@ -22,9 +24,17 @@ export function useAccountData(user: SessionUser) {
     // What the account has that this browser does not yet.
     await accountSync(user.id).pull()
     const projects = await browserStorage().repository.list()
+    // A profile that cannot be read now does not stop the copy of the projects.
+    const taste = await tasteOf(user.id)
+      .get()
+      .catch(() => null)
     downloadText(
       'moveinly-export.json',
-      JSON.stringify(accountExportOf(user, projects, new Date()), null, 2),
+      JSON.stringify(
+        accountExportOf(user, projects, taste, new Date()),
+        null,
+        2,
+      ),
     )
   }
 
@@ -33,13 +43,14 @@ export function useAccountData(user: SessionUser) {
     setHasFailed(false)
     try {
       const sync = accountSync(user.id)
-      // First everything the account has comes down, so that nothing is only on the server.
-      // If some of it could not be fetched (a plan image, say), nothing is deleted.
-      if ((await sync.pull()) !== 'done') throw new Error('not in step')
-      await remoteProjectsOf(user.id).purge()
-      if ((await deleteAccount()) !== null) throw new Error('not deleted')
-      // The projects here are projects of this browser again.
-      await sync.detach()
+      // If some of the account could not be fetched (a plan image, say), nothing is deleted.
+      await closeAccount({
+        pull: () => sync.pull(),
+        removeTaste: () => tasteOf(user.id).remove(),
+        purge: () => remoteProjectsOf(user.id).purge(),
+        deleteAccount,
+        detach: () => sync.detach(),
+      })
       await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })
     } catch {
       setHasFailed(true)

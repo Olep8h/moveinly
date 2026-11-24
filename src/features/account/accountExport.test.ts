@@ -16,6 +16,7 @@ describe('accountExportOf', () => {
             plan,
           },
         ],
+        null,
         new Date(Date.UTC(2026, 10, 21)),
       ),
     ).toEqual({
@@ -31,6 +32,31 @@ describe('accountExportOf', () => {
           plan,
         },
       ],
+      tasteProfile: null,
+    })
+  })
+
+  it('carries the taste profile, with its date as text', () => {
+    const taste = {
+      answers: { quizVersion: 1 as const, picks: {} as never },
+      profile: {
+        quizVersion: 1,
+        styles: {} as never,
+        palettes: {} as never,
+        materials: {},
+      },
+      updatedAt: Date.UTC(2026, 10, 24, 9),
+    }
+    const exported = accountExportOf(
+      { email: 'ann@example.com', name: 'Ann' },
+      [],
+      taste,
+      new Date(Date.UTC(2026, 10, 25)),
+    )
+    expect(exported.tasteProfile).toEqual({
+      answers: taste.answers,
+      profile: taste.profile,
+      updatedAt: '2026-11-24T09:00:00.000Z',
     })
   })
 })

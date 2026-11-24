@@ -187,6 +187,49 @@ test('signs in with Google and comes back signed in', async ({ page }) => {
   await expect(page).toHaveURL(/\/account$/)
 })
 
+test('goes on to the page it was sent from after signing in', async ({
+  page,
+}) => {
+  await fakeAuth(page)
+  await page.goto('/account?next=/projects')
+  await page.getByLabel('E-mail').fill('ann@example.com')
+  await page.getByLabel('Password').fill('correct horse')
+  await expect(async () => {
+    await page.getByLabel('Password').press('Enter')
+    await expect(page).toHaveURL(/\/projects$/, { timeout: 3000 })
+  }).toPass()
+})
+
+test('never goes on to another site after signing in', async ({ page }) => {
+  await fakeAuth(page)
+  await page.goto('/account?next=//evil.com')
+  await page.getByLabel('E-mail').fill('ann@example.com')
+  await page.getByLabel('Password').fill('correct horse')
+  await expect(async () => {
+    await page.getByLabel('Password').press('Enter')
+    await expect(
+      page.getByText('You are signed in as ann@example.com.'),
+    ).toBeVisible({ timeout: 3000 })
+  }).toPass()
+  await expect(page).toHaveURL(/\/account$/)
+})
+
+test('keeps the page it was sent from through the trip to Google', async ({
+  page,
+}) => {
+  await fakeAuth(page)
+  const asked = page.waitForRequest('**/api/auth/sign-in/social')
+  await page.goto('/account?next=/projects')
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await expect(page.getByText('You are signed in as')).toBeVisible({
+      timeout: 3000,
+    })
+  }).toPass()
+  const body = (await asked).postDataJSON() as { callbackURL: string }
+  expect(new URL(body.callbackURL).search).toBe('?next=%2Fprojects')
+})
+
 test('works in Czech, and without the service the planner is not affected', async ({
   page,
 }) => {
@@ -233,6 +276,11 @@ test('offers a copy of the data and asks before deleting the account', async ({
 }) => {
   const state = await fakeAuth(page)
   state.signedIn = true
+  await page.route('**/api/taste', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { status: 'ok', taste: null } })
+      : route.fulfill({ status: 503, json: { status: 'unavailable' } }),
+  )
   await page.goto('/account')
   const data = page.getByRole('region', { name: 'Your data' })
   await expect(data).toBeVisible()
