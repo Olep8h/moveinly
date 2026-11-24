@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { RoundId } from './quiz'
 import type { TasteAnswers, TasteProfile } from './score'
-import { checkAnswers, leadingStyles, scoreQuiz, topOf } from './score'
+import {
+  checkAnswers,
+  leadingStyles,
+  scoreQuiz,
+  topMaterials,
+  topOf,
+  topPalettes,
+} from './score'
 
 // The scandinavian photo in L1, L3, L5, B, K and the rustic one in L2, L4, L6.
 const PICKS_A: TasteAnswers = {
@@ -128,5 +135,30 @@ describe('checkAnswers', () => {
       null,
     ]
     for (const input of refused) expect(checkAnswers(input)).toBeNull()
+  })
+})
+
+describe('topPalettes and topMaterials', () => {
+  // As a profile comes back from jsonb: keys in another order than the lists.
+  const stored: TasteProfile = {
+    quizVersion: 1,
+    styles: scoreQuiz(PICKS_A).styles,
+    palettes: { dark: 0, warm: 0.25, light: 0.25, neutral: 0.25, colourful: 0 },
+    materials: { stone: 0.5, wood: 0, fabric: 0.5, 'light-wood': 0.5 },
+  }
+
+  it('breaks ties in the order of the lists, whatever the order of the record', () => {
+    expect(topPalettes(stored, 2)).toEqual(['light', 'neutral'])
+    expect(topMaterials(stored, 3)).toEqual(['light-wood', 'fabric', 'stone'])
+  })
+
+  it('leaves out what was never picked', () => {
+    const one: TasteProfile = {
+      ...stored,
+      palettes: { light: 0.5, neutral: 0, warm: 0, dark: 0, colourful: 0 },
+      materials: { fabric: 0.2, wood: 0 },
+    }
+    expect(topPalettes(one, 2)).toEqual(['light'])
+    expect(topMaterials(one, 3)).toEqual(['fabric'])
   })
 })

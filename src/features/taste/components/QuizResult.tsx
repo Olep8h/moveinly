@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
-import { topOf } from '#/domain'
+import { topMaterials, topPalettes } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { materialName, paletteName } from '../names'
 import { StyleBars } from './StyleBars'
@@ -14,8 +14,8 @@ export function QuizResult(props: {
   onReload: () => void
 }) {
   const { profile, answers, save } = props.result
-  const palettes = topOf(profile.palettes, 2).map(paletteName).join(', ')
-  const materials = topOf(profile.materials, 3).map(materialName).join(', ')
+  const palettes = topPalettes(profile, 2).map(paletteName).join(', ')
+  const materials = topMaterials(profile, 3).map(materialName).join(', ')
   return (
     <section className="flex flex-col gap-6">
       <StyleBars profile={profile} answers={answers} />

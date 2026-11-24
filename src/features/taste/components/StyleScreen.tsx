@@ -28,7 +28,11 @@ export function StyleScreen() {
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1
+          ref={screen.headingRef}
+          tabIndex={-1}
+          className="text-3xl font-semibold tracking-tight outline-none"
+        >
           {m.style_title()}
         </h1>
         {view.kind === 'loading' && (

@@ -22,10 +22,13 @@ export function useTasteProfile(userId: string | null) {
       count < 1,
   })
 
-  const save = async (answers: TasteAnswers): Promise<StoredTaste> => {
-    if (userId === null) throw new TasteUnavailableError('signed-out')
-    const taste = await tasteOf(userId).save(answers)
-    queryClient.setQueryData(TASTE_QUERY_KEY(userId), taste)
+  /** Saves for `ownerId`: the account the quiz was taken for, whoever is signed in now (the server refuses a mismatch). */
+  const save = async (
+    answers: TasteAnswers,
+    ownerId: string,
+  ): Promise<StoredTaste> => {
+    const taste = await tasteOf(ownerId).save(answers)
+    queryClient.setQueryData(TASTE_QUERY_KEY(ownerId), taste)
     return taste
   }
 

@@ -19,21 +19,22 @@ export function QuizRound(props: {
   const { run } = props
   const round = QUIZ_ROUNDS[run.round]
   const isLast = isLastRound(run)
+  const label = `${m.style_round_label({
+    number: run.round + 1,
+    total: ROUND_IDS.length,
+  })} · ${roomName(round.room)}`
   return (
     <div className="flex flex-col gap-5">
+      {/* One region for the whole quiz, so that each new round is read out. */}
+      <p role="status" className="sr-only">
+        {label}
+      </p>
       <fieldset
         key={round.id}
         className="motion-safe:animate-in motion-safe:fade-in flex flex-col gap-4 motion-safe:duration-200"
       >
         <legend className="mb-1 flex flex-col gap-1">
-          <span className="text-muted-foreground text-sm" aria-live="polite">
-            {m.style_round_label({
-              number: run.round + 1,
-              total: ROUND_IDS.length,
-            })}
-            {' · '}
-            {roomName(round.room)}
-          </span>
+          <span className="text-muted-foreground text-sm">{label}</span>
           <span className="text-base font-medium">{m.style_round_hint()}</span>
         </legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
