@@ -1,0 +1,48 @@
+// The nightly import of the catalogue (GitHub Actions, .github/workflows/catalogue-import.yml):
+// every shop whose feed address is set is read as it arrives and written to the database.
+// Run locally only against a development branch of the database: `pnpm catalogue:import`.
+import { neon } from '@neondatabase/serverless'
+import { drizzle } from 'drizzle-orm/neon-http'
+import { decodeFeed, withIdleTimeout } from '#/server/catalogue/feedStream'
+import { importShop } from '#/server/catalogue/importShop'
+import { SHOPS } from '#/server/catalogue/shops'
+
+/** A feed that sends nothing for this long is given up for tonight. */
+const FEED_IDLE_MS = 120_000
+
+export const FEED_AGENT =
+  'moveinly-catalogue/1.0 (+https://moveinly.moveinly.workers.dev)'
+
+async function main() {
+  const url = process.env.DATABASE_URL
+  if (!url) throw new Error('DATABASE_URL is not set')
+  const db = drizzle(neon(url))
+  let failed = 0
+  for (const shop of SHOPS) {
+    const feed = process.env[shop.feedEnv]
+    if (!feed) {
+      console.log(`${shop.id}: skipped, ${shop.feedEnv} is not set`)
+      continue
+    }
+    try {
+      const response = await fetch(feed, {
+        headers: { 'user-agent': FEED_AGENT },
+      })
+      if (!response.ok || !response.body)
+        throw new Error(`the feed answered ${response.status}`)
+      const result = await importShop(
+        db,
+        shop,
+        withIdleTimeout(decodeFeed(response.body), FEED_IDLE_MS),
+        () => new Date(),
+      )
+      console.log(`${shop.id}: ${JSON.stringify(result)}`)
+    } catch (error) {
+      failed++
+      console.error(`${shop.id}: failed:`, error)
+    }
+  }
+  if (failed > 0) process.exitCode = 1
+}
+
+await main()

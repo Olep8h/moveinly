@@ -19,6 +19,8 @@
     "test:e2e": "playwright test",
     "deploy": "vite build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
+    "catalogue:import": "tsx scripts/catalogue/import.ts",
+    "catalogue:page-sizes": "tsx scripts/catalogue/page-sizes.ts",
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
@@ -46,6 +48,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-konva": "^19.3.2",
+    "saxes": "^6.0.0",
     "tailwind-merge": "^3.0.2",
     "tailwindcss": "^4.1.18",
     "three": "^0.187.0",
@@ -70,6 +73,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.8",
     "prettier": "^3.8.1",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
     "vitest": "^5.1.0",

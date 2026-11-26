@@ -25,6 +25,17 @@ const zs = (item: Item) =>
 const round = (value: number) => Math.round(value * 1000) / 1000
 
 describe('itemSolids', () => {
+  it('builds a sideboard as a cabinet, a sofa bed as a sofa and a bench on legs', () => {
+    for (const kind of ['sideboard', 'sofa_bed', 'bench'])
+      expect(itemSolids(make(kind)).length).toBeGreaterThan(1)
+    expect(itemSolids(make('sofa_bed'))).toEqual(itemSolids(make('sofa')))
+    // A pouf and a pendant light are their own round shape, raised.
+    for (const kind of ['pouf', 'pendant_lamp'])
+      expect(
+        itemSolids(make(kind, { shape: { kind: 'ellipse' } })),
+      ).toHaveLength(1)
+  })
+
   it('builds a table as a top on four legs, with nothing between them', () => {
     const solids = itemSolids(make('table', { clearanceUnder: 700 }))
     const tops = solids.filter(

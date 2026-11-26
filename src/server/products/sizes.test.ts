@@ -180,6 +180,22 @@ describe('sizesFromText', () => {
     })
   })
 
+  it("reads Kondela's and Nejlevnějšínábytek's lines of sizes", () => {
+    expect(sizesFromText('Rozměry (ŠxHxV): 95x100x81 cm')).toEqual({
+      width: 950,
+      depth: 1000,
+      height: 810,
+    })
+    expect(sizesFromText('Rozměry (Š x H x V): 95 x 100 x 81,5 cm')).toEqual({
+      width: 950,
+      depth: 1000,
+      height: 815,
+    })
+    expect(
+      sizesFromText('Rozměry (šxvxh): 280 x 205 x 56 cm Materiál: lamino'),
+    ).toEqual({ width: 2800, height: 2050, depth: 560 })
+  })
+
   it('reads three numbers only when the text says which is which', () => {
     expect(sizesFromText('Rozměry (Š x V x H): 120 x 200 x 58 cm')).toEqual({
       width: 1200,
