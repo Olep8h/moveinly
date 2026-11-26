@@ -56,8 +56,8 @@ There is no interface yet, and no catalogue.
 - **Limits**: what the candidate must not overlap. Each one has a kind, `building`, `item`, `door` or `window`.
   - `building`:
     - walls of rooms with thickness > 0, free walls and columns, as in `collidingItemIds`;
-    - and a **railing** (an edge with `boundary: 'railing'`): the candidate must not cross its line, so furniture on a balcony stops at the railing.
-      An edge with `boundary: 'none'` is not a limit.
+    - a **railing** (an edge with `boundary: 'railing'`) is among them: `roomWalls` gives it a 50 mm band, so furniture on a balcony stops at the railing.
+      An edge with `boundary: 'none'` has no band and is not a limit.
   - `item`: every other item the candidate would collide with by the `itemsCollide` rule (heights compared, `fitsUnder`, rugs never limit).
     The following are left out:
     - the stand-in itself;
@@ -193,4 +193,4 @@ Room 4000 × 3000, walls 100 thick.
 
 - How reach and sliding are computed (exact clipping of convex pieces, bisection on a predicate, or another method), as long as the answers are exact to the millimetre and the speed target is met.
 - The names of the shared helper functions.
-- How a railing line is tested against the candidate's pieces.
+- Built (2026-11-26): sliding is exact for rect, L and U products; for an ellipse the places it may slide to are found from the bounding box of its outline and then checked exactly, so a narrow gap can be missed (an answer of "no", never a wrong "fits").
