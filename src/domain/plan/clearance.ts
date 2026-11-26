@@ -7,7 +7,37 @@ import {
 } from '../geometry/items'
 import { doorSwingArea, openingHostLine, pointOnHost } from './openings'
 import { dot, sub } from '../geometry/vec'
-import type { PlanDocument } from './schema'
+import type { HostLine } from './openings'
+import type { Point } from '../geometry/vec'
+import type { Item, PlanDocument } from './schema'
+
+/** The floor a door's leaf sweeps, and the top of the door above the floor. */
+export interface DoorSwing {
+  area: Point[]
+  top: number
+}
+
+/** The quarter circles the doors of a plan sweep. Sliding and pocket doors and passages sweep none. */
+export function doorSwings(plan: PlanDocument): DoorSwing[] {
+  return plan.openings.flatMap((opening) => {
+    if (opening.type !== 'door') return []
+    const line = openingHostLine(plan, opening.host)
+    const area = line ? doorSwingArea(line, opening) : []
+    return area.length >= 3
+      ? [{ area, top: opening.sillHeight + opening.height }]
+      : []
+  })
+}
+
+/** True when the item stands where the door opens. A rug does not stop a door, nor does something hung above it. */
+export function blocksDoor(item: Item, swing: DoorSwing): boolean {
+  const isFlat = item.elevation === 0 && item.height <= FLAT_ITEM_MAX_HEIGHT
+  if (isFlat || item.ignoreOverlap) return false
+  return (
+    item.elevation < swing.top &&
+    footprintParts(item).some((part) => convexPolygonsOverlap(part, swing.area))
+  )
+}
 
 /**
  * Ids of the items a door cannot open past: they stand in the quarter circle its leaf sweeps.
@@ -15,43 +45,33 @@ import type { PlanDocument } from './schema'
  * In the order of `plan.items`.
  */
 export function doorBlockingItemIds(plan: PlanDocument): Set<string> {
-  const swings = plan.openings.flatMap((opening) => {
-    if (opening.type !== 'door') return []
-    const line = openingHostLine(plan, opening.host)
-    const area = line ? doorSwingArea(line, opening) : []
-    // The top of the door, above the floor.
-    return area.length >= 3
-      ? [{ area, height: opening.sillHeight + opening.height }]
-      : []
-  })
-  const blocking = new Set<string>()
-  if (swings.length === 0) return blocking
-
-  for (const item of plan.items) {
-    const isFlat = item.elevation === 0 && item.height <= FLAT_ITEM_MAX_HEIGHT
-    if (isFlat || item.ignoreOverlap) continue
-    const parts = footprintParts(item)
-    const isInTheWay = swings.some(
-      (swing) =>
-        item.elevation < swing.height &&
-        parts.some((part) => convexPolygonsOverlap(part, swing.area)),
-    )
-    if (isInTheWay) blocking.add(item.id)
-  }
-  return blocking
+  const swings = doorSwings(plan)
+  return new Set(
+    plan.items
+      .filter((item) => swings.some((swing) => blocksDoor(item, swing)))
+      .map((item) => item.id),
+  )
 }
 
 /** How far in front of a window (millimetres) furniture counts as standing before it. */
 const WINDOW_FRONT_DEPTH = 300
 
-/**
- * Ids of the items that stand in front of a window and cover more than half of its glass, both
- * sideways and in height: a wardrobe before a window, a tall shelf before one that reaches the
- * floor. For a window of a room only that room's side counts. A warning, not a rule.
- * In the order of `plan.items`.
- */
-export function windowBlockingItemIds(plan: PlanDocument): Set<string> {
-  const windows = plan.openings.flatMap((opening) => {
+/** A window and the floor in front of it, measured along its host line. */
+export interface WindowZone {
+  line: HostLine
+  /** Where the glass starts and ends along the host line. */
+  near: number
+  far: number
+  /** The floor in front of the window (on both sides of a free wall). */
+  area: Point[]
+  /** The glass's bottom and top above the floor. */
+  bottom: number
+  top: number
+}
+
+/** The zones in front of the windows of a plan. For a window of a room only that room's side counts. */
+export function windowZones(plan: PlanDocument): WindowZone[] {
+  return plan.openings.flatMap((opening) => {
     if (opening.type !== 'window') return []
     const line = openingHostLine(plan, opening.host)
     if (!line) return []
@@ -83,33 +103,40 @@ export function windowBlockingItemIds(plan: PlanDocument): Set<string> {
       },
     ]
   })
-  const blocking = new Set<string>()
-  if (windows.length === 0) return blocking
+}
 
-  for (const item of plan.items) {
-    if (item.ignoreOverlap) continue
-    const parts = footprintParts(item)
-    const covers = windows.some((window) => {
-      const height =
-        Math.min(item.elevation + item.height, window.top) -
-        Math.max(item.elevation, window.bottom)
-      if (height * 2 <= window.top - window.bottom) return false
-      const before = parts.filter((part) =>
-        convexPolygonsOverlap(part, window.area),
-      )
-      if (before.length === 0) return false
-      // How much of the window's width the item stands in front of.
-      const along = before
-        .flat()
-        .map((point) =>
-          dot(sub(point, window.line.start), window.line.direction),
-        )
-      const width =
-        Math.min(Math.max(...along), window.far) -
-        Math.max(Math.min(...along), window.near)
-      return width * 2 > window.far - window.near
-    })
-    if (covers) blocking.add(item.id)
-  }
-  return blocking
+/** True when the item stands in front of the window and covers more than half of its glass, sideways and in height. */
+export function coversWindow(item: Item, zone: WindowZone): boolean {
+  if (item.ignoreOverlap) return false
+  const height =
+    Math.min(item.elevation + item.height, zone.top) -
+    Math.max(item.elevation, zone.bottom)
+  if (height * 2 <= zone.top - zone.bottom) return false
+  const before = footprintParts(item).filter((part) =>
+    convexPolygonsOverlap(part, zone.area),
+  )
+  if (before.length === 0) return false
+  // How much of the window's width the item stands in front of.
+  const along = before
+    .flat()
+    .map((point) => dot(sub(point, zone.line.start), zone.line.direction))
+  const width =
+    Math.min(Math.max(...along), zone.far) -
+    Math.max(Math.min(...along), zone.near)
+  return width * 2 > zone.far - zone.near
+}
+
+/**
+ * Ids of the items that stand in front of a window and cover more than half of its glass, both
+ * sideways and in height: a wardrobe before a window, a tall shelf before one that reaches the
+ * floor. For a window of a room only that room's side counts. A warning, not a rule.
+ * In the order of `plan.items`.
+ */
+export function windowBlockingItemIds(plan: PlanDocument): Set<string> {
+  const zones = windowZones(plan)
+  return new Set(
+    plan.items
+      .filter((item) => zones.some((zone) => coversWindow(item, zone)))
+      .map((item) => item.id),
+  )
 }
