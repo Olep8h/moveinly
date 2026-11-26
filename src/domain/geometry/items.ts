@@ -309,7 +309,7 @@ function isFlat(item: Item): boolean {
 }
 
 /** True when two items take up the same space: their footprints overlap and so do their heights. */
-function itemsCollide(a: Item, b: Item): boolean {
+export function itemsCollide(a: Item, b: Item): boolean {
   if (isFlat(a) || isFlat(b)) return false
   if (a.ignoreOverlap || b.ignoreOverlap) return false
   if (fitsUnder(a, b) || fitsUnder(b, a)) return false
@@ -339,17 +339,7 @@ function fitsUnder(lower: Item, upper: Item): boolean {
  * or stick into a wall (of a room, or a free one) or a column. In the order of `plan.items`.
  */
 export function collidingItemIds(plan: PlanDocument): Set<string> {
-  // Everything of the building an item can run into: walls of rooms (not open edges),
-  // free walls, and columns.
-  const obstacles = [
-    ...plan.rooms.flatMap((room) =>
-      roomWalls(room, plan.wallThickness)
-        .filter((wall) => wall.thickness > 0)
-        .map((wall) => wall.polygon),
-    ),
-    ...plan.walls.map(wallPolygon),
-    ...plan.structures.flatMap(footprintParts),
-  ]
+  const obstacles = buildingObstacles(plan)
   const parts = plan.items.map(footprintParts)
   const colliding = new Set<string>()
   plan.items.forEach((item, index) => {
@@ -364,4 +354,20 @@ export function collidingItemIds(plan: PlanDocument): Set<string> {
     if (hitsBuilding || hitsItem) colliding.add(item.id)
   })
   return colliding
+}
+
+/**
+ * Everything of the building an item can run into, as convex pieces: walls of rooms
+ * (railings too, not open edges), free walls, and columns.
+ */
+export function buildingObstacles(plan: PlanDocument): Point[][] {
+  return [
+    ...plan.rooms.flatMap((room) =>
+      roomWalls(room, plan.wallThickness)
+        .filter((wall) => wall.thickness > 0)
+        .map((wall) => wall.polygon),
+    ),
+    ...plan.walls.map(wallPolygon),
+    ...plan.structures.flatMap(footprintParts),
+  ]
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   boundingBox,
+  clipConvex,
+  convexHull,
   isSimplePolygon,
   polygonArea,
   polygonCentroid,
@@ -178,5 +180,38 @@ describe('isSimplePolygon', () => {
         ),
       ),
     ).toBe(false)
+  })
+})
+
+describe('clipConvex', () => {
+  const square = pts([0, 0], [10, 0], [10, 10], [0, 10])
+  const shifted = (dx: number, dy: number) =>
+    square.map((p) => ({ x: p.x + dx, y: p.y + dy }))
+
+  it('gives the shared part of two squares', () => {
+    expect(boundingBox(clipConvex(square, shifted(5, 5)))).toEqual({
+      minX: 5,
+      maxX: 10,
+      minY: 5,
+      maxY: 10,
+    })
+  })
+
+  it('gives nothing for squares apart, whatever the winding', () => {
+    expect(clipConvex(square, shifted(20, 0))).toEqual([])
+    expect(
+      boundingBox(clipConvex(square, [...shifted(5, 0)].reverse())),
+    ).toEqual({ minX: 5, maxX: 10, minY: 0, maxY: 10 })
+  })
+})
+
+describe('convexHull', () => {
+  it('keeps the outer points of a set, dropping the inner ones', () => {
+    const hull = convexHull(
+      pts([0, 0], [10, 0], [5, 5], [10, 10], [0, 10], [3, 2]),
+    )
+    expect(hull).toHaveLength(4)
+    expect(boundingBox(hull)).toEqual({ minX: 0, maxX: 10, minY: 0, maxY: 10 })
+    expect(polygonArea(hull)).toBe(100)
   })
 })

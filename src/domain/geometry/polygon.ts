@@ -171,3 +171,61 @@ export function isSimplePolygon(points: Points): boolean {
   }
   return true
 }
+
+/**
+ * The part two convex polygons share (Sutherland–Hodgman), as a convex polygon; empty when they
+ * share no area. Either point order is accepted for both.
+ */
+export function clipConvex(subject: Points, clip: Points): Point[] {
+  const turn = Math.sign(signedArea(clip))
+  if (turn === 0 || subject.length < 3) return []
+  let result: Point[] = [...subject]
+  for (let index = 0; index < clip.length && result.length > 0; index++) {
+    const a = clip[index]
+    const b = clip[(index + 1) % clip.length]
+    const edge = sub(b, a)
+    const side = (p: Point) => cross(edge, sub(p, a)) * turn
+    const input = result
+    result = []
+    input.forEach((current, i) => {
+      const previous = input[(i + input.length - 1) % input.length]
+      const sideCurrent = side(current)
+      const sidePrevious = side(previous)
+      if (sideCurrent >= 0 !== sidePrevious >= 0) {
+        // The edge of the subject crosses the clipping line: keep the crossing point.
+        const share = sidePrevious / (sidePrevious - sideCurrent)
+        result.push({
+          x: previous.x + (current.x - previous.x) * share,
+          y: previous.y + (current.y - previous.y) * share,
+        })
+      }
+      if (sideCurrent >= 0) result.push(current)
+    })
+  }
+  return result.length >= 3 && Math.abs(signedArea(result)) > EPSILON
+    ? result
+    : []
+}
+
+/** The smallest convex polygon around a set of points (monotone chain). */
+export function convexHull(points: Points): Point[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  if (sorted.length < 3) return sorted
+  const half = (list: Point[]) => {
+    const chain: Point[] = []
+    for (const point of list) {
+      while (
+        chain.length >= 2 &&
+        cross(
+          sub(chain[chain.length - 1], chain[chain.length - 2]),
+          sub(point, chain[chain.length - 2]),
+        ) <= 0
+      )
+        chain.pop()
+      chain.push(point)
+    }
+    chain.pop()
+    return chain
+  }
+  return [...half(sorted), ...half([...sorted].reverse())]
+}
