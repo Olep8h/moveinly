@@ -31,7 +31,7 @@ export async function importShop(
   let waiting: FeedProduct[] = []
   const read = (entry: FeedEntry) =>
     shop.format === 'google'
-      ? productFromGoogle(entry)
+      ? productFromGoogle(entry, startedAt)
       : productFromHeureka(entry, shop.currency, startedAt)
   const reader = feedEntryReader(shop.entryTag, (entry) => {
     const product = read(entry)
@@ -98,6 +98,12 @@ export async function importShop(
     reader.close()
     await flush()
   } catch (error) {
+    // What was read before the feed broke off is kept.
+    try {
+      await flush()
+    } catch {
+      // The error that stopped the import is the one to tell.
+    }
     await finishRun(db, {
       shop: shop.id,
       startedAt,

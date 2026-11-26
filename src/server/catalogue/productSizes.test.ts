@@ -97,6 +97,30 @@ describe('mergeSizes', () => {
     ).toMatchObject({ width: 310, depth: 310 })
   })
 
+  it('a table or a desk with one floor side known keeps neither', () => {
+    // Is 60 cm its long side or its short one? Nobody says.
+    expect(
+      mergeSizes('desk', product({ width: 600, height: 750 }), null),
+    ).toEqual({
+      width: null,
+      depth: null,
+      height: 750,
+      sources: { height: 'feed' },
+    })
+  })
+
+  it("the page's length gives a table its other side", () => {
+    expect(
+      mergeSizes('table', product({ width: 900, height: 750 }), {
+        length: 1800,
+      }),
+    ).toMatchObject({
+      width: 1800,
+      depth: 900,
+      sources: { width: 'page', depth: 'feed' },
+    })
+  })
+
   it('length is ignored for a sofa', () => {
     expect(
       mergeSizes('sofa', product({ width: 2000, length: 900 }), null).depth,

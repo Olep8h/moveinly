@@ -69,6 +69,8 @@ export interface PageSizes {
   width?: number
   depth?: number
   height?: number
+  /** A side on the floor of a bed or a table, in no fixed direction. */
+  length?: number
 }
 
 /** The columns whose change makes a product "changed". */
@@ -185,6 +187,7 @@ export async function pageSizesOf(
       if (row.width !== null) sizes.width = row.width
       if (row.depth !== null) sizes.depth = row.depth
       if (row.height !== null) sizes.height = row.height
+      if (row.length !== null) sizes.length = row.length
       return [row.productId, sizes]
     }),
   )
@@ -289,7 +292,11 @@ export async function takePending(
     .limit(limit)
 }
 
-/** What reading a product's page gave. A failed read is tried again a day later, then two days. */
+/**
+ * What reading a product's page gave. A failed read is tried again a day later, then two days.
+ * A size found before is kept when checking it again fails or finds nothing: a page that is down
+ * or was redone does not take away what it once said.
+ */
 export async function recordPage(
   db: ProjectsDb,
   productId: string,
@@ -301,14 +308,40 @@ export async function recordPage(
 ): Promise<void> {
   const { status, now } = result
   const where = eq(cataloguePageSizes.productId, productId)
+  const current = (
+    await db
+      .select({
+        status: cataloguePageSizes.status,
+        attempts: cataloguePageSizes.attempts,
+      })
+      .from(cataloguePageSizes)
+      .where(where)
+  ).at(0)
+  const wasFound = current?.status === 'found'
   if (status === 'failed') {
+    const attempts = (current?.attempts ?? 0) + 1
+    if (wasFound && attempts >= MAX_ATTEMPTS) {
+      // Checking again keeps failing: keep the size, and look again in 30 days.
+      await db
+        .update(cataloguePageSizes)
+        .set({ attempts: 0, fetchedAt: now, nextAttemptAt: now })
+        .where(where)
+      return
+    }
     await db
       .update(cataloguePageSizes)
       .set({
-        status,
-        attempts: sql`${cataloguePageSizes.attempts} + 1`,
-        nextAttemptAt: sql`${now}::timestamptz + (${cataloguePageSizes.attempts} + 1) * interval '1 day'`,
+        ...(wasFound ? {} : { status }),
+        attempts,
+        nextAttemptAt: new Date(now.getTime() + attempts * DAY),
       })
+      .where(where)
+    return
+  }
+  if (status === 'none' && wasFound) {
+    await db
+      .update(cataloguePageSizes)
+      .set({ attempts: 0, fetchedAt: now, nextAttemptAt: now })
       .where(where)
     return
   }
@@ -319,6 +352,7 @@ export async function recordPage(
       width: result.sizes?.width ?? null,
       depth: result.sizes?.depth ?? null,
       height: result.sizes?.height ?? null,
+      length: result.sizes?.length ?? null,
       attempts: 0,
       fetchedAt: now,
       nextAttemptAt: now,

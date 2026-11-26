@@ -142,6 +142,8 @@ export const cataloguePageSizes = pgTable('catalogue_page_sizes', {
   width: integer('width'),
   depth: integer('depth'),
   height: integer('height'),
+  /** A side on the floor of a bed or a table, in no fixed direction. */
+  length: integer('length'),
   attempts: integer('attempts').notNull().default(0),
   nextAttemptAt: timestamp('next_attempt_at', {
     withTimezone: true,

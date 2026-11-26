@@ -16,6 +16,29 @@ describe('sizesFromBonamiPage', () => {
     })
   })
 
+  it('reads Délka as a length', () => {
+    expect(
+      sizesFromBonamiPage(
+        '{"dimensions":[{"name":"Šířka","value":"90 cm"},{"name":"Délka","value":"180 cm"}]}',
+      ),
+    ).toEqual({ width: 900, length: 1800 })
+  })
+
+  it('leaves out what the page is unclear about', () => {
+    // Two lists: which one is this product's is not known.
+    expect(
+      sizesFromBonamiPage(
+        '{"related":[{"dimensions":[{"name":"Šířka","value":"90 cm"}]}],"product":{"dimensions":[{"name":"Šířka","value":"240 cm"}]}}',
+      ),
+    ).toBeNull()
+    // A side named twice with two values.
+    expect(
+      sizesFromBonamiPage(
+        '{"dimensions":[{"name":"Hloubka","value":"90 cm"},{"name":"Hloubka","value":"160 cm"},{"name":"Výška","value":"80 cm"}]}',
+      ),
+    ).toEqual({ height: 800 })
+  })
+
   it('null without dimensions', () => {
     expect(sizesFromBonamiPage('<html><body>Kočka</body></html>')).toBeNull()
     expect(

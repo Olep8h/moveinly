@@ -1,5 +1,5 @@
 {
-  "id": "94125215-c6eb-48c4-a073-7145ab4ba62f",
+  "id": "33305111-0512-48e2-a6ab-a7146df9d8fe",
   "prevId": "c0b2546c-15ab-43ab-87a2-9817eac11e60",
   "version": "7",
   "dialect": "postgresql",
@@ -126,6 +126,12 @@
         },
         "height": {
           "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "length": {
+          "name": "length",
           "type": "integer",
           "primaryKey": false,
           "notNull": false

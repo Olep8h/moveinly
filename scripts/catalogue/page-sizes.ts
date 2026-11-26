@@ -45,6 +45,8 @@ async function main() {
     PORTION,
   )
   console.log(`page sizes: ${JSON.stringify(result)}`)
+  // A refusal is shown as a failed run, so that someone looks at it.
+  if (result.stopped === 'refused') process.exitCode = 1
 }
 
 await main()

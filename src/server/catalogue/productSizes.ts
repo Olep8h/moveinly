@@ -16,6 +16,7 @@ export interface CatalogueSizes {
 }
 
 type Sides = { width?: number; depth?: number; height?: number }
+type PageSides = Sides & { length?: number }
 
 const SIDES: readonly Side[] = ['width', 'depth', 'height']
 
@@ -52,10 +53,19 @@ function fromFeed(kind: string, fields: FeedProduct['fields']): Sides {
   return sides
 }
 
+/** What the page says; its length is a side on the floor only for the kinds that have no front. */
+function fromPage(kind: string, page: PageSides | null): Sides {
+  if (!page) return {}
+  const { length, ...sides } = page
+  if (sides.depth === undefined && length !== undefined && LONG_SIDE[kind])
+    sides.depth = length
+  return sides
+}
+
 export function mergeSizes(
   kind: string,
   product: FeedProduct,
-  page: Sides | null,
+  page: PageSides | null,
 ): CatalogueSizes {
   const sizes: CatalogueSizes = {
     width: null,
@@ -65,7 +75,7 @@ export function mergeSizes(
   }
   const sources: Array<[SizeSource, () => Sides]> = [
     ['feed', () => fromFeed(kind, product.fields)],
-    ['page', () => page ?? {}],
+    ['page', () => fromPage(kind, page)],
     ['text', () => sizesFromText(product.description)],
   ]
   for (const [source, read] of sources) {
@@ -89,6 +99,14 @@ export function mergeSizes(
     }
   }
   const long = LONG_SIDE[kind]
+  if (long && (sizes.width === null) !== (sizes.depth === null)) {
+    // One side on the floor of a bed or a table, and no way to tell whether it is the long one:
+    // neither is kept, so that the page or a later feed can say.
+    for (const side of ['width', 'depth'] as const) {
+      sizes[side] = null
+      delete sizes.sources[side]
+    }
+  }
   if (long) {
     const short = long === 'width' ? 'depth' : 'width'
     const [longer, shorter] = [sizes[long], sizes[short]]

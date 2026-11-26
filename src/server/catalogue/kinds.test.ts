@@ -17,7 +17,7 @@ function products(file: string, tag: 'entry' | 'SHOPITEM'): FeedProduct[] {
   return entries.flatMap((entry) => {
     const product =
       tag === 'entry'
-        ? productFromGoogle(entry)
+        ? productFromGoogle(entry, new Date('2026-11-27T10:00:00Z'))
         : productFromHeureka(entry, 'CZK')
     return product ? [product] : []
   })

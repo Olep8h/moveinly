@@ -191,6 +191,29 @@ describe('catalogue store', () => {
     ).toEqual(['bonami-cz:sofa'])
   })
 
+  it('a failed or empty recheck keeps the size found before', async () => {
+    await upsertProducts(db, [row('1')], T0)
+    await queuePageSizes(db, ['bonami-cz:1'])
+    await recordPage(db, 'bonami-cz:1', {
+      status: 'found',
+      sizes: { depth: 870 },
+      now: T0,
+    })
+    const recheck = new Date(T0.getTime() + 31 * DAY)
+    await recordPage(db, 'bonami-cz:1', { status: 'failed', now: recheck })
+    expect(await pageSizesOf(db, ['bonami-cz:1'])).toEqual(
+      new Map([['bonami-cz:1', { depth: 870 }]]),
+    )
+    await recordPage(db, 'bonami-cz:1', { status: 'none', now: recheck })
+    expect(await pageSizesOf(db, ['bonami-cz:1'])).toEqual(
+      new Map([['bonami-cz:1', { depth: 870 }]]),
+    )
+    // Checked again: not due for another 30 days.
+    expect(
+      await takePending(db, 10, new Date(recheck.getTime() + 2 * DAY)),
+    ).toEqual([])
+  })
+
   it('recordPage found, none, failed with backoff', async () => {
     await upsertProducts(db, [row('1')], T0)
     await queuePageSizes(db, ['bonami-cz:1'])

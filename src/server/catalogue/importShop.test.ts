@@ -106,6 +106,15 @@ describe('importShop', () => {
     })
   })
 
+  it('a first import cut short keeps what it read', async () => {
+    await expect(
+      importShop(db, bonami, chunks(feed.length / 2), at(T0)),
+    ).rejects.toThrow('connection reset')
+    const products = await db.select().from(catalogueProducts)
+    expect(products.length).toBeGreaterThan(5)
+    expect(products.length).toBeLessThan(25)
+  })
+
   it('uses page sizes already found', async () => {
     await importShop(db, bonami, chunks(), at(T0))
     await queuePageSizes(db, ['bonami-cz:1910276'])

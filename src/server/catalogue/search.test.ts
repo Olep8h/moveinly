@@ -191,6 +191,19 @@ describe('searchProducts', () => {
     expect(narrow.results[0].variants).toHaveLength(1)
   })
 
+  it("a product whose id is another's group id is not hidden", async () => {
+    await upsertProducts(
+      db,
+      [
+        product('842858', { price: 100 }),
+        product('v', { groupId: 'bonami-cz:842858', price: 200 }),
+      ],
+      T0,
+    )
+    const { results } = await searchProducts(db, query({}), null)
+    expect(ids(results)).toEqual(['842858', 'v'])
+  })
+
   it('the cursor gives the next page without repeats', async () => {
     await upsertProducts(
       db,

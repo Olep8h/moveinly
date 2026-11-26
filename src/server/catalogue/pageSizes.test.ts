@@ -92,7 +92,8 @@ describe('readPageSizes', () => {
       read: 1,
       stopped: 'refused',
     })
-    expect(await statuses()).toEqual({ a: 'found', b: 'pending', c: 'pending' })
+    // The refused page steps aside, so that the next run does not stop on it again.
+    expect(await statuses()).toEqual({ a: 'found', b: 'failed', c: 'pending' })
   })
 
   it('a failed page is retried later', async () => {

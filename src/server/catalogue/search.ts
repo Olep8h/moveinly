@@ -212,7 +212,7 @@ export async function searchProducts(
   const result: unknown = await db.execute(sql`
     with filtered as (
       select *, ${scoreOf(profile)} as score, ${tier} as tier,
-        coalesce(group_id, id) as grp
+        coalesce('g:' || group_id, 'p:' || id) as grp
       from catalogue_products
       where ${sql.join(where, sql` and `)}
     ),

@@ -20,6 +20,7 @@ CREATE TABLE "catalogue_page_sizes" (
 	"width" integer,
 	"depth" integer,
 	"height" integer,
+	"length" integer,
 	"attempts" integer DEFAULT 0 NOT NULL,
 	"next_attempt_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"fetched_at" timestamp with time zone

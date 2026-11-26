@@ -54,8 +54,14 @@ export async function readPageSizes(
       })
       continue
     }
-    if (answer.status === 403 || answer.status === 429)
+    if (answer.status === 403 || answer.status === 429) {
+      // The page steps aside (tried again later), so the next run does not stop on it again.
+      await recordPage(db, page.productId, {
+        status: 'failed',
+        now: deps.now(),
+      })
       return { read, stopped: 'refused' }
+    }
     if (answer.status >= 400) {
       await recordPage(db, page.productId, {
         status: 'failed',
@@ -64,8 +70,13 @@ export async function readPageSizes(
       continue
     }
     const sizes = sizesFromBonamiPage(answer.html)
-    if (!sizes && looksLikeBotCheck(answer.html))
+    if (!sizes && looksLikeBotCheck(answer.html)) {
+      await recordPage(db, page.productId, {
+        status: 'failed',
+        now: deps.now(),
+      })
       return { read, stopped: 'refused' }
+    }
     read++
     await recordPage(
       db,

@@ -13,11 +13,14 @@ function entries(): FeedEntry[] {
   reader.close()
   return list
 }
-const byId = (id: string) => {
+/** Inside the sale window of the fixture (2026-11-20 to 2026-12-01). */
+const NOW = new Date('2026-11-27T10:00:00Z')
+const entryOf = (id: string) => {
   const entry = entries().find((item) => item.fields['g:id']?.[0] === id)
   if (!entry) throw new Error(`no ${id}`)
-  return productFromGoogle(entry)
+  return entry
 }
+const byId = (id: string) => productFromGoogle(entryOf(id), NOW)
 
 describe('productFromGoogle', () => {
   it('reads a Bonami sofa', () => {
@@ -64,6 +67,25 @@ describe('productFromGoogle', () => {
     expect(byId('1560862')?.price).toBe(2879900)
   })
 
+  it('the sale price counts only in its window', () => {
+    const entry = entryOf('1910276')
+    expect(
+      productFromGoogle(entry, new Date('2026-12-05T10:00:00Z'))?.price,
+    ).toBe(2649900)
+    expect(
+      productFromGoogle(entry, new Date('2026-11-10T10:00:00Z'))?.price,
+    ).toBe(2649900)
+    expect(
+      productFromGoogle(
+        {
+          ...entry,
+          fields: { ...entry.fields, 'g:sale_price_effective_date': ['soon'] },
+        },
+        NOW,
+      )?.price,
+    ).toBe(2649900)
+  })
+
   it('orderable', () => {
     expect(byId('1585204')?.orderable).toBe(true) // in_stock
     expect(byId('1910276')?.orderable).toBe(true) // preorder
@@ -78,10 +100,13 @@ describe('productFromGoogle', () => {
   it('an entry without a price gives null', () => {
     const [entry] = entries()
     expect(
-      productFromGoogle({
-        ...entry,
-        fields: { ...entry.fields, 'g:price': [], 'g:sale_price': [] },
-      }),
+      productFromGoogle(
+        {
+          ...entry,
+          fields: { ...entry.fields, 'g:price': [], 'g:sale_price': [] },
+        },
+        NOW,
+      ),
     ).toBeNull()
   })
 })
