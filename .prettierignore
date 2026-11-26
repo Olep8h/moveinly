@@ -11,3 +11,4 @@ docs
 CLAUDE.md
 .superpowers
 src/server/products/fixtures
+src/server/catalogue/fixtures
