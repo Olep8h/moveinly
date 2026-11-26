@@ -1,0 +1,119 @@
+// One shop's nightly import: its feed, read as it arrives, becomes catalogue rows written in
+// batches; products missing a size are queued for their page; at the end the run is logged and,
+// if the feed was read whole, what it no longer lists is marked removed.
+import { feedEntryReader } from './feedEntries'
+import { productFromGoogle } from './googleFeed'
+import { productFromHeureka } from './heurekaFeed'
+import { kindOf } from './kinds'
+import { mergeSizes, missingSides } from './productSizes'
+import { finishRun, pageSizesOf, queuePageSizes, upsertProducts } from './store'
+import type { Shop } from './shops'
+import type { CatalogueRow, ImportCounts } from './store'
+import type { FeedEntry, FeedProduct } from './types'
+
+const BATCH = 500
+const MAX_NAME = 200
+
+export async function importShop(
+  db: Parameters<typeof upsertProducts>[0],
+  shop: Shop,
+  chunks: AsyncIterable<string>,
+  now: () => Date,
+): Promise<{ counts: ImportCounts; removed: number; suspicious: boolean }> {
+  const startedAt = now()
+  const counts: ImportCounts = {
+    seen: 0,
+    created: 0,
+    changed: 0,
+    unmapped: 0,
+    withoutSize: 0,
+  }
+  let waiting: FeedProduct[] = []
+  const read = (entry: FeedEntry) =>
+    shop.format === 'google'
+      ? productFromGoogle(entry)
+      : productFromHeureka(entry, shop.currency, startedAt)
+  const reader = feedEntryReader(shop.entryTag, (entry) => {
+    const product = read(entry)
+    if (product) waiting.push(product)
+  })
+
+  const flush = async () => {
+    const batch = waiting
+    waiting = []
+    const kinds = batch.map((product) =>
+      kindOf(shop.id, product.category, product.name),
+    )
+    const ids = batch.map((product) => `${shop.id}:${product.shopProductId}`)
+    const pages = await pageSizesOf(db, ids)
+    const rows: CatalogueRow[] = []
+    const missing: string[] = []
+    batch.forEach((product, index) => {
+      const kind = kinds[index]
+      if (kind === null) {
+        counts.unmapped++
+        return
+      }
+      const id = ids[index]
+      const sizes = mergeSizes(kind, product, pages.get(id) ?? null)
+      if (sizes.width === null && sizes.depth === null && sizes.height === null)
+        counts.withoutSize++
+      if (shop.pageSizes && missingSides(kind, sizes).length > 0)
+        missing.push(id)
+      rows.push({
+        id,
+        shop: shop.id,
+        market: shop.market,
+        groupId:
+          product.groupId === null ? null : `${shop.id}:${product.groupId}`,
+        name: product.name.slice(0, MAX_NAME),
+        url: product.url,
+        imageUrl: product.imageUrl,
+        price: product.price,
+        currency: product.currency,
+        available: product.orderable,
+        deliveryDays: product.deliveryDays,
+        kind,
+        shopCategory: product.category,
+        width: sizes.width,
+        depth: sizes.depth,
+        height: sizes.height,
+        sizeSources: sizes.sources,
+        colour: product.colour,
+        materials: product.materials,
+      })
+    })
+    counts.seen += rows.length
+    const written = await upsertProducts(db, rows, startedAt)
+    counts.created += written.created
+    counts.changed += written.changed
+    await queuePageSizes(db, missing)
+  }
+
+  try {
+    for await (const chunk of chunks) {
+      reader.write(chunk)
+      if (waiting.length >= BATCH) await flush()
+    }
+    reader.close()
+    await flush()
+  } catch (error) {
+    await finishRun(db, {
+      shop: shop.id,
+      startedAt,
+      finishedAt: now(),
+      complete: false,
+      counts,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    throw error
+  }
+  const { removed, suspicious } = await finishRun(db, {
+    shop: shop.id,
+    startedAt,
+    finishedAt: now(),
+    complete: true,
+    counts,
+  })
+  return { counts, removed, suspicious }
+}
