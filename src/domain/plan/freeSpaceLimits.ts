@@ -8,6 +8,7 @@ import {
 } from '../geometry/items'
 import { blocksDoor, coversWindow, doorSwings, windowZones } from './clearance'
 import { stackOf } from './stacking'
+import type { WindowZone } from './clearance'
 import type { Footprint } from '../geometry/items'
 import type { Point } from '../geometry/vec'
 import type { Item, ItemShape, PlanDocument } from './schema'
@@ -21,6 +22,8 @@ export interface Limit {
   /** Convex pieces on the plan: where the limit is. */
   pieces: Point[][]
   blocks: (candidate: Item) => boolean
+  /** For a window: the window, so that where a product would cover half of it can be worked out. */
+  zone?: WindowZone
 }
 
 /** The notch of an L or U, kept in millimetres while the schema still allows it at the new size. */
@@ -89,6 +92,7 @@ export function limitsAround(plan: PlanDocument, item: Item): Limit[] {
     kind: 'window',
     pieces: [zone.area],
     blocks: (candidate) => coversWindow(candidate, zone),
+    zone,
   }))
   return [...building, ...items, ...doors, ...windows]
 }
