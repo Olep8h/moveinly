@@ -27,7 +27,10 @@ export async function importShop(
     changed: 0,
     unmapped: 0,
     withoutSize: 0,
+    unreadable: 0,
   }
+  /** Products already read in this run: a feed that lists one twice gives it once. */
+  const seenIds = new Set<string>()
   let waiting: FeedProduct[] = []
   const read = (entry: FeedEntry) =>
     shop.format === 'google'
@@ -35,7 +38,14 @@ export async function importShop(
       : productFromHeureka(entry, shop.currency, startedAt)
   const reader = feedEntryReader(shop.entryTag, (entry) => {
     const product = read(entry)
-    if (product) waiting.push(product)
+    if (!product) {
+      counts.unreadable++
+      return
+    }
+    const id = `${shop.id}:${product.shopProductId}`
+    if (seenIds.has(id)) return
+    seenIds.add(id)
+    waiting.push(product)
   })
 
   const flush = async () => {
@@ -104,14 +114,18 @@ export async function importShop(
     } catch {
       // The error that stopped the import is the one to tell.
     }
-    await finishRun(db, {
-      shop: shop.id,
-      startedAt,
-      finishedAt: now(),
-      complete: false,
-      counts,
-      error: error instanceof Error ? error.message : String(error),
-    })
+    try {
+      await finishRun(db, {
+        shop: shop.id,
+        startedAt,
+        finishedAt: now(),
+        complete: false,
+        counts,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    } catch {
+      // The error that stopped the import is the one to tell.
+    }
     throw error
   }
   const { removed, suspicious } = await finishRun(db, {

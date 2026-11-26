@@ -15,5 +15,8 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     environment: 'node',
+    // Many test files start their own PGlite database and run its migrations before each test;
+    // with all of them at once that can take longer than the default 10 s on a busy machine.
+    hookTimeout: 30_000,
   },
 })

@@ -92,9 +92,17 @@ describe('mergeSizes', () => {
     expect(
       mergeSizes('table_round', product({ height: 760, length: 1100 }), null),
     ).toMatchObject({ width: 1100, depth: 1100, height: 760 })
-    expect(
-      mergeSizes('pendant_lamp', product({ width: 310, height: 1578 }), null),
-    ).toMatchObject({ width: 310, depth: 310 })
+  })
+
+  it('a hanging light needs only its height, and is not taken for round', () => {
+    expect(neededSides('pendant_lamp')).toEqual(['height'])
+    const bar = mergeSizes(
+      'pendant_lamp',
+      product({ width: 1200, height: 900 }),
+      null,
+    )
+    expect(bar).toMatchObject({ width: 1200, depth: null, height: 900 })
+    expect(missingSides('pendant_lamp', bar)).toEqual([])
   })
 
   it('a table or a desk with one floor side known keeps neither', () => {

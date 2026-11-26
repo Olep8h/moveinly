@@ -24,8 +24,8 @@ import type { ShopId } from './types'
 const DAY = 24 * 60 * 60 * 1000
 /** A size read from a page is read again after this long. */
 const RECHECK_AFTER = 30 * DAY
-/** A page that failed this many times is not tried again. */
-const MAX_ATTEMPTS = 3
+/** A page that failed this many times (a first try and three more) is not tried again. */
+const MAX_ATTEMPTS = 4
 /** Kinds whose depth decides whether they fit: their pages are read first. */
 const DEPTH_FIRST = [
   'sofa',
@@ -59,6 +59,8 @@ export type CatalogueRow = Omit<
 
 export interface ImportCounts {
   seen: number
+  /** Entries that could not be read as a product (no id, name, address or price). */
+  unreadable: number
   created: number
   changed: number
   unmapped: number
@@ -277,8 +279,9 @@ export async function takePending(
             eq(cataloguePageSizes.status, 'failed'),
             lt(cataloguePageSizes.attempts, MAX_ATTEMPTS),
           ),
+          // A size found, or a page that stated none, is looked at again after 30 days.
           and(
-            eq(cataloguePageSizes.status, 'found'),
+            inArray(cataloguePageSizes.status, ['found', 'none']),
             lt(cataloguePageSizes.fetchedAt, stale),
           ),
         ),

@@ -59,6 +59,7 @@ const counts = (seen: number): ImportCounts => ({
   changed: 0,
   unmapped: 0,
   withoutSize: 0,
+  unreadable: 0,
 })
 const run = (startedAt: Date, seen: number, complete = true) =>
   finishRun(db, {
@@ -180,15 +181,22 @@ describe('catalogue store', () => {
       sizes: { depth: 900 },
       now: T0,
     })
+    // A first try and three more.
     for (let attempt = 0; attempt < 3; attempt++)
       await recordPage(db, 'bonami-cz:chair', { status: 'failed', now: T0 })
+    expect(
+      (await takePending(db, 10, new Date(T0.getTime() + 4 * DAY))).map(
+        (page) => page.productId,
+      ),
+    ).toEqual(['bonami-cz:chair', 'bonami-cz:gone'])
+    await recordPage(db, 'bonami-cz:chair', { status: 'failed', now: T0 })
     await recordPage(db, 'bonami-cz:gone', { status: 'none', now: T0 })
     const later = new Date(T0.getTime() + 10 * DAY)
     expect(await takePending(db, 10, later)).toEqual([])
     const much = new Date(T0.getTime() + 31 * DAY)
     expect(
       (await takePending(db, 10, much)).map((page) => page.productId),
-    ).toEqual(['bonami-cz:sofa'])
+    ).toEqual(['bonami-cz:sofa', 'bonami-cz:gone'])
   })
 
   it('a failed or empty recheck keeps the size found before', async () => {

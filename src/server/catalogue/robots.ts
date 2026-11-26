@@ -51,13 +51,14 @@ export function allowedByRobots(
 ): boolean {
   const token = agent.split('/')[0].toLowerCase()
   const all = groups(robotsTxt)
+  // Every group for our agent is read together; without one, every group for everyone.
+  const named = all.filter((group) =>
+    group.agents.some((name) => name !== '*' && token.startsWith(name)),
+  )
   const ours =
-    all.find((group) =>
-      group.agents.some((name) => name !== '*' && token.startsWith(name)),
-    ) ?? all.find((group) => group.agents.includes('*'))
-  if (!ours) return true
+    named.length > 0 ? named : all.filter((group) => group.agents.includes('*'))
   let best: Rule | null = null
-  for (const rule of ours.rules) {
+  for (const rule of ours.flatMap((group) => group.rules)) {
     if (rule.pattern === '' || !matches(rule.pattern, path)) continue
     if (
       !best ||

@@ -4,7 +4,8 @@ import type { Currency, FeedEntry } from './types'
 
 /** "1299.00", "1 299,00", "12.5" in the smallest unit (haléře, cents); null when it is not an amount. */
 export function minorUnits(text: string): number | null {
-  const cleaned = text.replace(/\s/g, '')
+  // "1 299,-" is how Czech shops write a whole amount.
+  const cleaned = text.replace(/\s/g, '').replace(/[.,]-$/, '')
   const match = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(cleaned)
   if (!match) return null
   const [, whole, fraction = ''] = match

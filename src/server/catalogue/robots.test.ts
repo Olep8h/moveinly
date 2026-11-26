@@ -38,6 +38,14 @@ describe('allowedByRobots', () => {
     expect(allowedByRobots(robots, '/c/1', AGENT)).toBe(false)
   })
 
+  it('groups for the same agent are read together', () => {
+    const robots =
+      'User-agent: *\nDisallow: /a\n\nUser-agent: *\nDisallow: /p/\n'
+    expect(allowedByRobots(robots, '/p/x', AGENT)).toBe(false)
+    expect(allowedByRobots(robots, '/a/x', AGENT)).toBe(false)
+    expect(allowedByRobots(robots, '/c/x', AGENT)).toBe(true)
+  })
+
   it('no rules, or an empty Disallow, allow everything', () => {
     expect(allowedByRobots('', '/p/1', AGENT)).toBe(true)
     expect(allowedByRobots('User-agent: *\nDisallow:\n', '/p/1', AGENT)).toBe(

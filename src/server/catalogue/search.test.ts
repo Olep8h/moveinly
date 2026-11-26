@@ -107,7 +107,14 @@ describe('searchProducts', () => {
       startedAt: new Date(T0.getTime() + 1000),
       finishedAt: new Date(T0.getTime() + 2000),
       complete: true,
-      counts: { seen: 3, created: 0, changed: 0, unmapped: 0, withoutSize: 0 },
+      counts: {
+        seen: 3,
+        created: 0,
+        changed: 0,
+        unmapped: 0,
+        withoutSize: 0,
+        unreadable: 0,
+      },
     })
     const { results } = await searchProducts(db, query({}), null)
     expect(ids(results)).toEqual(['here'])

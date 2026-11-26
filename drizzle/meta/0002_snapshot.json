@@ -1,5 +1,5 @@
 {
-  "id": "33305111-0512-48e2-a6ab-a7146df9d8fe",
+  "id": "f18b3840-46d2-498f-98eb-aeb9fa565cf5",
   "prevId": "c0b2546c-15ab-43ab-87a2-9817eac11e60",
   "version": "7",
   "dialect": "postgresql",
@@ -71,6 +71,12 @@
         },
         "without_size": {
           "name": "without_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unreadable": {
+          "name": "unreadable",
           "type": "integer",
           "primaryKey": false,
           "notNull": true

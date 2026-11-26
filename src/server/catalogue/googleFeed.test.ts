@@ -60,6 +60,8 @@ describe('productFromGoogle', () => {
       currency: 'CZK',
     })
     expect(priceFrom('12.5 EUR')).toEqual({ price: 1250, currency: 'EUR' })
+    expect(priceFrom('1299 Kč')).toEqual({ price: 129900, currency: 'CZK' })
+    expect(priceFrom('1 299,- Kč')).toEqual({ price: 129900, currency: 'CZK' })
     expect(priceFrom('1299 USD')).toBeNull()
     expect(priceFrom('free')).toBeNull()
     // The sale price wins when there is one.

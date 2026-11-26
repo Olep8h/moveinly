@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
+import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -46,6 +47,7 @@ describe('importShop', () => {
       changed: 0,
       unmapped: 3,
       withoutSize: 0,
+      unreadable: 0,
     })
     const products = await db.select().from(catalogueProducts)
     expect(products).toHaveLength(25)
@@ -113,6 +115,33 @@ describe('importShop', () => {
     const products = await db.select().from(catalogueProducts)
     expect(products.length).toBeGreaterThan(5)
     expect(products.length).toBeLessThan(25)
+  })
+
+  it('counts an entry it cannot read, and reads a repeated product once', async () => {
+    const first = /<entry>[\s\S]*?<\/entry>/.exec(feed)?.[0] ?? ''
+    const broken = first
+      .replace(/<g:id>\d+</, '<g:id>999<')
+      .replace(/<g:price>[^<]*</, '<g:price>call us<')
+      .replace(/<g:sale_price>[^<]*</, '<g:sale_price><')
+    const twice = feed.replace('</feed>', `${first}${broken}</feed>`)
+    async function* one(): AsyncIterable<string> {
+      yield twice
+    }
+    const result = await importShop(db, bonami, one(), at(T0))
+    expect(result.counts).toMatchObject({
+      seen: 25,
+      created: 25,
+      unreadable: 1,
+    })
+    const [log] = await db.select().from(catalogueImports)
+    expect(log).toMatchObject({ seen: 25, created: 25, unreadable: 1 })
+  })
+
+  it('a failure to log the run does not hide why the import stopped', async () => {
+    await db.execute(sql`drop table catalogue_imports`)
+    await expect(
+      importShop(db, bonami, chunks(feed.length / 2), at(T0)),
+    ).rejects.toThrow(/^connection reset$/)
   })
 
   it('uses page sizes already found', async () => {

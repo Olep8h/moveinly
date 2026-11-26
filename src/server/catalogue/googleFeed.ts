@@ -16,10 +16,12 @@ export function priceFrom(
   text: string | null,
 ): { price: number; currency: Currency } | null {
   if (text === null) return null
-  const match = /^(.{1,20}?)\s*([A-Z]{3})$/.exec(text.trim())
-  if (!match || !isCurrency(match[2])) return null
+  const match = /^(.{1,20}?)\s*([A-Z]{3}|Kč)$/.exec(text.trim())
+  if (!match) return null
+  const currency = match[2] === 'Kč' ? 'CZK' : match[2]
+  if (!isCurrency(currency)) return null
   const price = minorUnits(match[1])
-  return price === null ? null : { price, currency: match[2] }
+  return price === null ? null : { price, currency }
 }
 
 const ORDERABLE = new Set(['in_stock', 'in stock', 'preorder', 'backorder'])

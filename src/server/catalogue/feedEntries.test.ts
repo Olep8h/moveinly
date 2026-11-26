@@ -38,11 +38,32 @@ describe('feedEntryReader', () => {
     expect(first.fields.PARAM_NAME).toBeUndefined()
   })
 
+  it('an unescaped ampersand or an HTML entity does not stop the feed', () => {
+    const xml =
+      '<SHOP><SHOPITEM><PRODUCT>Stůl & židle</PRODUCT></SHOPITEM>' +
+      '<SHOPITEM><PRODUCT>Lampa&nbsp;2&ndash;3 m</PRODUCT></SHOPITEM>' +
+      '<SHOPITEM><PRODUCT>Další</PRODUCT></SHOPITEM></SHOP>'
+    const entries = read(xml, 'SHOPITEM')
+    expect(read(xml, 'SHOPITEM', 3)).toEqual(entries)
+    expect(entries.map((entry) => entry.fields.PRODUCT)).toEqual([
+      ['Stůl & židle'],
+      ['Lampa\u00a02–3 m'],
+      ['Další'],
+    ])
+  })
+
+  it('a feed that breaks off still fails', () => {
+    expect(() =>
+      read('<SHOP><SHOPITEM><PRODUCT>A</PRODUCT></SHOPITEM>', 'SHOPITEM'),
+    ).toThrow()
+  })
+
   it('decodes CDATA and entities', () => {
     const xml =
       '<SHOP><SHOPITEM><PRODUCT><![CDATA[Stůl & židle <b>]]></PRODUCT>' +
       '<DESCRIPTION>A &amp; B &#x161; &lt;</DESCRIPTION></SHOPITEM></SHOP>'
     const [entry] = read(xml, 'SHOPITEM')
+    expect(read(xml, 'SHOPITEM', 4)).toEqual([entry])
     expect(entry.fields.PRODUCT).toEqual(['Stůl & židle <b>'])
     expect(entry.fields.DESCRIPTION).toEqual(['A & B š <'])
   })

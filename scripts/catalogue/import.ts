@@ -3,18 +3,15 @@
 // Run locally only against a development branch of the database: `pnpm catalogue:import`.
 import { neon } from '@neondatabase/serverless'
 import { drizzle } from 'drizzle-orm/neon-http'
+import { decodeFeed, withIdleTimeout } from '#/server/catalogue/feedStream'
 import { importShop } from '#/server/catalogue/importShop'
 import { SHOPS } from '#/server/catalogue/shops'
 
+/** A feed that sends nothing for this long is given up for tonight. */
+const FEED_IDLE_MS = 120_000
+
 export const FEED_AGENT =
   'moveinly-catalogue/1.0 (+https://moveinly.moveinly.workers.dev)'
-
-async function* text(body: ReadableStream<Uint8Array>): AsyncIterable<string> {
-  const decoder = new TextDecoder()
-  for await (const bytes of body) yield decoder.decode(bytes, { stream: true })
-  const rest = decoder.decode()
-  if (rest) yield rest
-}
 
 async function main() {
   const url = process.env.DATABASE_URL
@@ -36,7 +33,7 @@ async function main() {
       const result = await importShop(
         db,
         shop,
-        text(response.body),
+        withIdleTimeout(decodeFeed(response.body), FEED_IDLE_MS),
         () => new Date(),
       )
       console.log(`${shop.id}: ${JSON.stringify(result)}`)

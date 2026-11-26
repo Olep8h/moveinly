@@ -10,6 +10,7 @@ CREATE TABLE "catalogue_imports" (
 	"removed" integer NOT NULL,
 	"unmapped" integer NOT NULL,
 	"without_size" integer NOT NULL,
+	"unreadable" integer NOT NULL,
 	"suspicious" boolean NOT NULL,
 	"error" text
 );

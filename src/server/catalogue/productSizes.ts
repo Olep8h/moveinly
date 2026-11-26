@@ -35,11 +35,14 @@ export const LONG_SIDE: Partial<Record<string, 'width' | 'depth'>> = {
 }
 
 /** Kinds that are round: as deep as they are wide when only one of the two is known. */
-const ROUND = new Set(['table_round', 'pendant_lamp', 'ceiling_lamp'])
+const ROUND = new Set(['table_round'])
 
-/** The sides a kind needs to be placed and checked: all three, for everything. */
-export function neededSides(_kind: string): Side[] {
-  return [...SIDES]
+/** Things that hang: their sides on the floor do not matter for whether they fit. */
+const HANGING = new Set(['pendant_lamp', 'ceiling_lamp', 'mirror'])
+
+/** The sides a kind needs to be placed and checked: all three for what stands, the height for what hangs. */
+export function neededSides(kind: string): Side[] {
+  return HANGING.has(kind) ? ['height'] : [...SIDES]
 }
 
 /** What the feed's fields say. Google's length is a side on the floor only for the kinds that have no front. */

@@ -87,6 +87,12 @@ describe('productFromHeureka', () => {
     })
   })
 
+  it('a price written with ",-"', () => {
+    expect(
+      productFromHeureka(item({ PRICE_VAT: ['1 299,-'] }), 'CZK', NOW)?.price,
+    ).toBe(129900)
+  })
+
   it('delivery days', () => {
     const days = (value: string) =>
       productFromHeureka(item({ DELIVERY_DATE: [value] }), 'EUR', NOW)

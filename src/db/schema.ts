@@ -174,6 +174,8 @@ export const catalogueImports = pgTable('catalogue_imports', {
   removed: integer('removed').notNull(),
   unmapped: integer('unmapped').notNull(),
   withoutSize: integer('without_size').notNull(),
+  /** Entries that could not be read as a product. */
+  unreadable: integer('unreadable').notNull(),
   /** Saw under half of the shop's products: nothing was removed. */
   suspicious: boolean('suspicious').notNull(),
   error: text('error'),
