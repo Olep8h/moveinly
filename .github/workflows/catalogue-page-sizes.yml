@@ -1,0 +1,36 @@
+name: Catalogue page sizes
+
+# Reads the sizes the feeds do not give (the depth of Bonami's sofas and storage) from the
+# products' pages, slowly: a portion per run, one page every three seconds. eHUB allowed it
+# on 2026-11-27. Set the repository variable CATALOGUE_PAGE_SIZES to `off` to stop it.
+on:
+  schedule:
+    - cron: '0 6,12,18 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: catalogue-page-sizes
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    name: Read sizes from product pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm catalogue:page-sizes
+        env:
+          DATABASE_URL: ${{ secrets.CATALOGUE_DATABASE_URL }}
+          CATALOGUE_PAGE_SIZES: ${{ vars.CATALOGUE_PAGE_SIZES }}

@@ -1,0 +1,42 @@
+name: Catalogue import
+
+# Every night the partner shops' feeds are read into the catalogue tables.
+# Design: docs/superpowers/specs/2026-11-27-catalogue-data-design.md
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+# Two imports at once would write the same rows.
+concurrency:
+  group: catalogue-import
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    name: Import the feeds
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm catalogue:import
+        env:
+          # The connection string of the catalogue_writer role (scripts/catalogue/role.sql).
+          DATABASE_URL: ${{ secrets.CATALOGUE_DATABASE_URL }}
+          FEED_BONAMI_CZ: ${{ vars.FEED_BONAMI_CZ }}
+          FEED_BONAMI_SK: ${{ vars.FEED_BONAMI_SK }}
+          FEED_NEJLEVNEJSINABYTEK_CZ: ${{ vars.FEED_NEJLEVNEJSINABYTEK_CZ }}
+          FEED_KONDELA_CZ: ${{ secrets.FEED_KONDELA_CZ }}
+          FEED_KONDELA_SK: ${{ secrets.FEED_KONDELA_SK }}
+          FEED_TVOJREGAL_SK: ${{ vars.FEED_TVOJREGAL_SK }}

@@ -1,0 +1,76 @@
+// A product from a Heureka feed item (Nejlevnějšínábytek, Kondela, Tvojregal): the price has no
+// currency of its own (the shop's is given), sizes and colour come as PARAM pairs, and the
+// delivery time as days or a date. A Heureka feed lists only what can be ordered.
+import {
+  first,
+  httpOrHttps,
+  httpsOnly,
+  minorUnits,
+  sizeOf,
+  words,
+} from './feedValues'
+import type { Currency, FeedEntry, FeedProduct } from './types'
+
+const DAY = 24 * 60 * 60 * 1000
+
+const SIDE_NAMES: Partial<Record<string, 'width' | 'depth' | 'height'>> = {
+  šířka: 'width',
+  šírka: 'width',
+  hloubka: 'depth',
+  hĺbka: 'depth',
+  výška: 'height',
+}
+const COLOUR_NAMES = new Set(['barva', 'farba'])
+
+function deliveryDays(text: string | null, now: Date): number | null {
+  if (text === null) return null
+  if (/^\d{1,3}$/.test(text)) return Number(text)
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
+    const date = Date.parse(text)
+    if (Number.isNaN(date)) return null
+    return Math.max(0, Math.ceil((date - now.getTime()) / DAY))
+  }
+  return null
+}
+
+export function productFromHeureka(
+  entry: FeedEntry,
+  currency: Currency,
+  now: Date = new Date(),
+): FeedProduct | null {
+  const id = first(entry, 'ITEM_ID')
+  const name = first(entry, 'PRODUCTNAME', 'PRODUCT')
+  const url = httpOrHttps(first(entry, 'URL'))
+  const priceText = first(entry, 'PRICE_VAT', 'PRICE')
+  const price = priceText === null ? null : minorUnits(priceText)
+  if (id === null || name === null || url === null || price === null)
+    return null
+  const fields: FeedProduct['fields'] = {}
+  let colour: string | null = null
+  const materials: string[] = []
+  for (const { name: paramName, value } of entry.params) {
+    const key = paramName.toLowerCase()
+    const side = SIDE_NAMES[key]
+    if (side) {
+      const size = sizeOf(value)
+      if (size !== undefined && fields[side] === undefined) fields[side] = size
+    } else if (COLOUR_NAMES.has(key)) colour ??= value
+    else if (/^materi[aá]l/.test(key)) materials.push(...words(value, /,/))
+  }
+  return {
+    shopProductId: id,
+    groupId: first(entry, 'ITEMGROUP_ID'),
+    name,
+    url,
+    imageUrl: httpsOnly(first(entry, 'IMGURL')),
+    price,
+    currency,
+    orderable: true,
+    deliveryDays: deliveryDays(first(entry, 'DELIVERY_DATE'), now),
+    category: first(entry, 'CATEGORYTEXT') ?? '',
+    description: first(entry, 'DESCRIPTION') ?? '',
+    colour,
+    materials,
+    fields,
+  }
+}

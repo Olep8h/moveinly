@@ -1,0 +1,853 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:g="http://base.google.com/ns/1.0">
+	<link rel="self">https://www.bonami.cz/</link>
+	<updated>2026-11-26T08:21:55+0100</updated>
+	<entry>
+		<g:id>1910276</g:id>
+		<g:item_group_id>842858</g:item_group_id>
+		<g:brand>Makamii</g:brand>
+		<g:gtin>5907817008968</g:gtin>
+		<g:mpn>LANI_2S_33_P1_C1</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Světle hnědá žinylková pohovka 174 cm Lani – Makamii</g:title>
+		<g:description>Světle hnědá žinylková pohovka 174 cm Lani – Makamii</g:description>
+		<g:link>https://www.bonami.cz/p/svetle-hneda-zinylkova-pohovka-174-cm-lani-makamii</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/4e/29/4e29fe1345c26ea6e6ad95d4af0544ff7b03e3b3-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/5f/7c/5f7c1f160e74ad6a07361bb01dc442b72a6c8465-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-01-29T01:00:00+0100</g:availability_date>
+		<g:price>26499.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Pohovky a gauče</g:product_type>
+		<g:sale_price>20325.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/svetle-hneda-zinylkova-pohovka-174-cm-lani-makamii</g:canonical_link>
+		<g:material>žinylka</g:material>
+		<g:color>hnědá/světlá</g:color>
+		<g:product_width>174 cm</g:product_width>
+		<g:product_height>75 cm</g:product_height>
+		<g:product_weight>60 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1910778</g:id>
+		<g:item_group_id>842858</g:item_group_id>
+		<g:brand>Makamii</g:brand>
+		<g:gtin>5907817007527</g:gtin>
+		<g:mpn>LANI_3S_1_P1_C4</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Zelená sametová pohovka 244 cm Lani – Makamii</g:title>
+		<g:description>Zelená sametová pohovka 244 cm Lani – Makamii</g:description>
+		<g:link>https://www.bonami.cz/p/zelena-sametova-pohovka-244-cm-lani-makamii</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/e7/0a/e70a6ef1496d7283f7f1331df82d959d7ffe1b71-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/cc/26/cc26d8deffdfb8d3ef03824daa18f0fafbeecbed-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-01-29T01:00:00+0100</g:availability_date>
+		<g:price>37099.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Pohovky a gauče</g:product_type>
+		<g:sale_price>28457.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/zelena-sametova-pohovka-244-cm-lani-makamii</g:canonical_link>
+		<g:material>samet</g:material>
+		<g:color>zelená</g:color>
+		<g:product_width>244 cm</g:product_width>
+		<g:product_height>75 cm</g:product_height>
+		<g:product_weight>84 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1799030</g:id>
+		<g:item_group_id>837567</g:item_group_id>
+		<g:brand>Cosmopolitan Design</g:brand>
+		<g:gtin>5907114158342</g:gtin>
+		<g:mpn>COS_CORF_121_F1_TONALE2</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Béžová sametová rozkládací/s úložným prostorem rohová pohovka Tonale – Cosmopolitan Design</g:title>
+		<g:description>Béžová sametová rozkládací/s úložným prostorem rohová pohovka Tonale – Cosmopolitan Design</g:description>
+		<g:link>https://www.bonami.cz/p/bezova-sametova-rozkladaci-s-uloznym-prostorem-rohova-pohovka-tonale-cosmopolitan-design</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/37/59/375946880f5a7c317af365d4b54b677b47ef73af-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/0d/b0/0db0be6e45c6c99d640400e4b17950e5c16fa169-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-02-10T01:00:00+0100</g:availability_date>
+		<g:price>43799.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Rohové sedací soupravy</g:product_type>
+		<g:sale_price>33598.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/bezova-sametova-rozkladaci-s-uloznym-prostorem-rohova-pohovka-tonale-cosmopolitan-design</g:canonical_link>
+		<g:material>samet</g:material>
+		<g:color>béžová</g:color>
+		<g:product_width>262 cm</g:product_width>
+		<g:product_height>88 cm</g:product_height>
+		<g:product_weight>103 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1407275</g:id>
+		<g:item_group_id>817174</g:item_group_id>
+		<g:brand>Miuform</g:brand>
+		<g:gtin>5902963463258</g:gtin>
+		<g:mpn>Charming Charlie 2QL-LCBKR lin 16</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Světle šedá rozkládací rohová pohovka Miuform Charming Charlie, pravý roh</g:title>
+		<g:description>Jemný a éterický design pohovky Miuform Charming Charlie vnese do obývacího pokoje špetku Boho stylu a elegance. Tato pohovka je elegantní a zároveň velmi funkční. Zajímavým prvkem je například postranní kapsa , díky které budete mít vše potřebné vždy při ruce. Tato stylová pohovka je také velmi praktická, lze totiž rozložit na pohodlné lůžko pro 2 osoby . Upozornění: Rozložená pohovka nenahrazuje</g:description>
+		<g:link>https://www.bonami.cz/p/svetle-seda-rozkladaci-rohova-pohovka-miuform-charming-charlie-pravy-roh</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/74/89/7489e1901f631408b173f9ccd1c22c6a13625fd5-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/64/a4/64a4f80090c0172f17c949bef7fcb80d96428035-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-01-19T01:00:00+0100</g:availability_date>
+		<g:price>26839.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Rohové sedací soupravy</g:product_type>
+		<g:sale_price>21569.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/svetle-seda-rozkladaci-rohova-pohovka-miuform-charming-charlie-pravy-roh</g:canonical_link>
+		<g:material>látka</g:material>
+		<g:color>světlá/šedá</g:color>
+		<g:product_width>228 cm</g:product_width>
+		<g:product_height>90 cm</g:product_height>
+		<g:product_weight>95 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1950210</g:id>
+		<g:item_group_id>848766</g:item_group_id>
+		<g:brand>Bobochic Paris</g:brand>
+		<g:gtin>5907455632037</g:gtin>
+		<g:mpn>111894</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Taupe rozkládací/s elektrickým výsuvem sedu rohová pohovka (levý roh) Abel – Bobochic Paris</g:title>
+		<g:description>Rohová pohovka Abel představuje všestranný kus nábytku, který se hodí jak do menších, tak i do prostornějších interiérů. Její levý roh umožňuje efektivní využití prostoru v místnosti. Potah je vyroben ze žíhané látky, která je příjemná na dotek a poskytuje komfortní posezení, ať už při krátkých pauzách nebo delším odpočinku. Hlavní předností této pohovky je elektrický mechanismus, který umožňuje n</g:description>
+		<g:link>https://www.bonami.cz/p/taupe-rozkladaci-s-elektrickym-vysuvem-sedu-rohova-pohovka-levy-roh-abel-bobochic-paris</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/a6/92/a692df00128f8f8b6ffc30f6ba3845a39f41cc78-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/05/78/057879382626225fc0386f114d12d495797aacb6-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-02-25T01:00:00+0100</g:availability_date>
+		<g:price>71899.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Rohové sedací soupravy</g:product_type>
+		<g:sale_price>58058.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/taupe-rozkladaci-s-elektrickym-vysuvem-sedu-rohova-pohovka-levy-roh-abel-bobochic-paris</g:canonical_link>
+		<g:material>látka</g:material>
+		<g:color>hnědá/šedá</g:color>
+		<g:product_width>284 cm</g:product_width>
+		<g:product_height>72 cm</g:product_height>
+		<g:product_weight>110 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1936920</g:id>
+		<g:item_group_id>788097</g:item_group_id>
+		<g:brand>Karup</g:brand>
+		<g:gtin>5713655000428</g:gtin>
+		<g:mpn>123100423160</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Oranžová/hnědá rozkládací pohovka 160 cm Roots – Karup</g:title>
+		<g:description>Rozkládací pohovka Roots je vysoce variabilní kus nábytku, který se snadno promění z pohodlné pohovky na prostornou postel. Její design umožňuje zvednout opěradlo pro komfortní relaxaci, nebo matraci přeložit a vytvořit tak plnohodnotnou nízkou postel pro dvě osoby. Tato pohovka se rychle přizpůsobí aktuálním potřebám a kombinuje v sobě funkčnost s pohodlím. Matrace je opatřena výrazným pruhovaným</g:description>
+		<g:link>https://www.bonami.cz/p/oranzova-hneda-rozkladaci-pohovka-160-cm-roots-karup</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/bc/b9/bcb9e0864cdf7141ddc848609a89f434950aa964-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/ba/66/ba661f7c8fe8a2909587bce5c18d5a7e0b4ba5b9-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2026-12-18T01:00:00+0100</g:availability_date>
+		<g:price>17799.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Pohovky a gauče</g:product_type>
+		<g:sale_price>13653.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/oranzova-hneda-rozkladaci-pohovka-160-cm-roots-karup</g:canonical_link>
+		<g:material>směsová bavlna</g:material>
+		<g:color>hnědá/oranžová</g:color>
+		<g:product_width>160 cm</g:product_width>
+		<g:product_height>85 cm</g:product_height>
+		<g:product_weight>43 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1560862</g:id>
+		<g:item_group_id>812724</g:item_group_id>
+		<g:brand>Ropez</g:brand>
+		<g:gtin>5905806431223</g:gtin>
+		<g:mpn>Cambridge Sofa 3os. tk. Riviera 100 nogi brąz</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Černá sametová pohovka 230 cm Cambridge – Ropez</g:title>
+		<g:description>Černá sametová pohovka 230 cm Cambridge – Ropez</g:description>
+		<g:link>https://www.bonami.cz/p/cerna-sametova-pohovka-230-cm-cambridge-ropez</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/3b/2b/3b2b5d665daf8262550ffa48ab7c4f261ef23f23-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/b0/a9/b0a9fcea004bbb89828b4c9799e09cee312612ec-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-01-15T01:00:00+0100</g:availability_date>
+		<g:price>28799.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Pohovky a gauče</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/cerna-sametova-pohovka-230-cm-cambridge-ropez</g:canonical_link>
+		<g:material>samet</g:material>
+		<g:color>černá</g:color>
+		<g:product_width>230 cm</g:product_width>
+		<g:product_height>75 cm</g:product_height>
+		<g:product_weight>56 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1585204</g:id>
+		<g:item_group_id>815664</g:item_group_id>
+		<g:brand>Bonami Selection</g:brand>
+		<g:gtin>0727431035455</g:gtin>
+		<g:mpn>TORI3SEATERPOSO47</g:mpn>
+		<g:custom_label_0>in_stock</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>top</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Světle zelená manšestrová rozkládací pohovka 218 cm Tori – Bonami Selection</g:title>
+		<g:description>Přes den jako místo pro sledování oblíbených pořadů, v noci pak jako pohodlné lůžko třeba pro uložení hostů. Díky středně tvrdému sedáku a výplni z PUR pěny nabídne manšestrová pohovka Tori pohodlí při sezení i ležení. Na funkčnosti nábytku dále přidá praktický úložný prostor. Upozornění: Rozložená pohovka nenahrazuje plnohodnotné lůžko, ale slouží pouze k příležitostnému přespání.</g:description>
+		<g:link>https://www.bonami.cz/p/svetle-zelena-mansestrova-rozkladaci-pohovka-218-cm-tori-bonami-selection-1</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/57/51/5751ce3324a4400e4823efa9ac56158da07412b6-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/0c/91/0c91a2532db1342b052e7c2f04d601de42787c79-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>in_stock</g:availability>
+		<g:availability_date />
+		<g:price>26849.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Pohovky a gauče</g:product_type>
+		<g:sale_price>19127.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/svetle-zelena-mansestrova-rozkladaci-pohovka-218-cm-tori-bonami-selection-1</g:canonical_link>
+		<g:material>manšestr</g:material>
+		<g:color>světlá/zelená</g:color>
+		<g:product_width>218 cm</g:product_width>
+		<g:product_height>80 cm</g:product_height>
+		<g:product_weight>101 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1629218</g:id>
+		<g:item_group_id>822762</g:item_group_id>
+		<g:brand>Ropez</g:brand>
+		<g:gtin>5905806434569</g:gtin>
+		<g:mpn>Basti 180x200 z stelażem tk. Solid 99</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Tmavě šedá čalouněná dvoulůžková postel s roštem 180x200 cm Basti – Ropez</g:title>
+		<g:description>Tmavě šedá čalouněná dvoulůžková postel s roštem 180x200 cm Basti – Ropez</g:description>
+		<g:link>https://www.bonami.cz/p/tmave-seda-calounena-dvouluzkova-postel-s-rostem-180x200-cm-basti-ropez</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/e5/a2/e5a2438acee6cc457f42d87bec252387213c058a-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/b3/14/b3146911f27c16622b40a4d03e49f882be85b068-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-01-15T01:00:00+0100</g:availability_date>
+		<g:price>17099.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Postele a matrace &gt; Postele &gt; Dvoulůžkové manželské postele</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/tmave-seda-calounena-dvouluzkova-postel-s-rostem-180x200-cm-basti-ropez</g:canonical_link>
+		<g:material>čalouněné</g:material>
+		<g:color>tmavá/šedá</g:color>
+		<g:product_length>213 cm</g:product_length>
+		<g:product_width>186 cm</g:product_width>
+		<g:product_height>95 cm</g:product_height>
+		<g:product_weight>58 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1820476</g:id>
+		<g:item_group_id>839878</g:item_group_id>
+		<g:brand>Maison de Rêve</g:brand>
+		<g:gtin />
+		<g:mpn>SOLVO140_MDR_P0_KRO17_M0_NF_T0_L1</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Tmavě zelená čalouněná dvoulůžková postel s úložným prostorem s roštem 140x200 cm Solvo – Maison de Rêve</g:title>
+		<g:description>Čalouněná dvoulůžková postel Solvo od značky Maison de Rêve zaujme svým moderním a jedinečným designem. Její výrazné válcové čelo jí dodává osobitý charakter a činí z ní stylový prvek každé ložnice. Tato funkční postel nabízí praktický úložný prostor na lůžkoviny, který se otevírá zepředu a snadno pojme ložní prádlo, přikrývky a další textilie. Dřevěné prvky použité v konstrukci jsou certifikovány</g:description>
+		<g:link>https://www.bonami.cz/p/tmave-zelena-calounena-dvouluzkova-postel-s-uloznym-prostorem-s-rostem-140x200-cm-solvo-maison-de-reve</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/83/c6/83c6f4c85c5ea8ea614e7adb876a742db8aac13d-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/25/50/2550e304981b08af490a74c4675bfd7a6a2f031b-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-01-19T01:00:00+0100</g:availability_date>
+		<g:price>25699.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Postele a matrace &gt; Postele &gt; Dvoulůžkové manželské postele</g:product_type>
+		<g:sale_price>21843.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/tmave-zelena-calounena-dvouluzkova-postel-s-uloznym-prostorem-s-rostem-140x200-cm-solvo-maison-de-reve</g:canonical_link>
+		<g:material>čalouněné</g:material>
+		<g:color>tmavá/zelená</g:color>
+		<g:product_length>236 cm</g:product_length>
+		<g:product_width>151 cm</g:product_width>
+		<g:product_height>66 cm</g:product_height>
+		<g:product_weight>93 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1823058</g:id>
+		<g:item_group_id>840222</g:item_group_id>
+		<g:brand>WOOOD</g:brand>
+		<g:gtin>8714713213641</g:gtin>
+		<g:mpn>375098-TP</g:mpn>
+		<g:custom_label_0>out_of_stock</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3 />
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Jídelní stůl z dubového dřeva 100x220 cm Tablo – WOOOD</g:title>
+		<g:description>Jídelní stůl z dubového dřeva 100x220 cm Tablo – WOOOD</g:description>
+		<g:link>https://www.bonami.cz/p/jidelni-stul-z-duboveho-dreva-100x220-cm-tablo-woood-1</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/dc/93/dc932872b3fbc9c5e8df6b8570b519b39d09c8b8-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/79/7f/797f42f300c11335832334b8c010fa60f60fa6c8-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>out_of_stock</g:availability>
+		<g:availability_date>2026-12-21T01:00:00+0100</g:availability_date>
+		<g:price>35537.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Stoly a stolky &gt; Jídelní stoly</g:product_type>
+		<g:sale_price>28695.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/jidelni-stul-z-duboveho-dreva-100x220-cm-tablo-woood-1</g:canonical_link>
+		<g:material>dřevo masiv</g:material>
+		<g:color>přírodní</g:color>
+		<g:product_length>220 cm</g:product_length>
+		<g:product_width>100 cm</g:product_width>
+		<g:product_height>74 cm</g:product_height>
+		<g:product_weight>41.9 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1952234</g:id>
+		<g:item_group_id>848906</g:item_group_id>
+		<g:brand>Ferrani Interiors</g:brand>
+		<g:gtin>5907114929744</g:gtin>
+		<g:mpn>FER_TAB_110_F1_GRAZIA2</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Kulatý rozkládací jídelní stůl s přídavnou deskou v dekoru dubu ø 110 cm Grazia – Ferrani Interiors</g:title>
+		<g:description>Jídelní stůl Grazia je rozkládací model s kulatou deskou. Jeho deska je vyrobena z dubové dýhy s přírodním lakováním a nohy jsou z dubového dřeva. Pro zvětšení jídelní plochy slouží dvě vkládací desky, každá o rozměrech 50 x 110 x 2 cm. Celková nosnost stolu dosahuje 75 kg.</g:description>
+		<g:link>https://www.bonami.cz/p/kulaty-rozkladaci-jidelni-stul-s-pridavnou-deskou-v-dekoru-dubu-o-110-cm-grazia-ferrani-interiors-1</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/7f/45/7f45499f64f4310c48b41b4386e0e492b8dd9040-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/15/81/1581d9621ec1ac01fcc1af050ce2cf37266c3dcb-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-02-09T01:00:00+0100</g:availability_date>
+		<g:price>45299.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Stoly a stolky &gt; Jídelní stoly</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/kulaty-rozkladaci-jidelni-stul-s-pridavnou-deskou-v-dekoru-dubu-o-110-cm-grazia-ferrani-interiors-1</g:canonical_link>
+		<g:color>hnědá/přírodní</g:color>
+		<g:product_length>110 cm</g:product_length>
+		<g:product_height>76 cm</g:product_height>
+		<g:product_weight>56.68 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1932280</g:id>
+		<g:item_group_id>845928</g:item_group_id>
+		<g:brand>Rowico</g:brand>
+		<g:gtin>7340233302018</g:gtin>
+		<g:mpn>123508</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Krémová/v tmavě přírodní barvě jídelní židle z dubového dřeva Kerwin – Rowico</g:title>
+		<g:description>Jídelní židle Kerwin je inspirována dánským designem 50. a 60. let minulého století. Je vyrobena z masivního dubového dřeva a vyznačuje se kombinací zaoblených a rovných linií. Díky svému univerzálnímu provedení se hodí jak ke kulatým, tak i obdélníkovým jídelním stolům. Sedák je čalouněný odolnou látkou, která přináší zajímavou texturu. Konstrukce židle s plnými bočními panely a promyšlenými deta</g:description>
+		<g:link>https://www.bonami.cz/p/kremova-v-tmave-prirodni-barve-jidelni-zidle-z-duboveho-dreva-kerwin-rowico</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/89/91/89917d9419454a849d17613223ac68dad2c2cd8f-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/2c/18/2c183ffefd578b1a448f2133ba20e69903336fae-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2026-12-14T01:00:00+0100</g:availability_date>
+		<g:price>4990.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Židle &gt; Jídelní židle</g:product_type>
+		<g:sale_price>4216.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/kremova-v-tmave-prirodni-barve-jidelni-zidle-z-duboveho-dreva-kerwin-rowico</g:canonical_link>
+		<g:material>polstrované</g:material>
+		<g:color>béžová/bílá/hnědá/přírodní</g:color>
+		<g:product_width>46 cm</g:product_width>
+		<g:product_height>86 cm</g:product_height>
+		<g:product_weight>6.7 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1938528</g:id>
+		<g:item_group_id />
+		<g:brand>Nova Luce</g:brand>
+		<g:gtin>5212017487568</g:gtin>
+		<g:mpn>9186990</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Matně černé ocelové LED stmívatelné závěsné svítidlo Revια – Nova Luce</g:title>
+		<g:description>Závěsné LED svítidlo Revia je vyrobeno z odolné oceli a hliníku. Je určeno pro montáž na strop v interiérech a poskytuje teplé bílé LED osvětlení s vysokým indexem podání barev nad 80, což zajišťuje přirozené a příjemné světlo. Obsahuje integrovaný LED modul se světelným tokem 351 lumenů a podporuje technologii Triac , díky které je možné regulovat intenzitu světla. Svítidlo je dlouhé 31 cm a širo</g:description>
+		<g:link>https://www.bonami.cz/p/matne-cerne-ocelove-led-stmivatelne-zavesne-svitidlo-rev-nova-luce</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/43/53/4353749d3e3111f917e23adbd04706e43fd908d1-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/cc/3c/cc3c6f23ce596c794565721ae997a0eda4382695-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2026-12-28T01:00:00+0100</g:availability_date>
+		<g:price>6364.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Svítidla &gt; Stropní a závěsná svítidla &gt; Lustry</g:product_type>
+		<g:sale_price>5138.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:energy_efficiency_class>G</g:energy_efficiency_class>
+		<g:canonical_link>https://www.bonami.cz/p/matne-cerne-ocelove-led-stmivatelne-zavesne-svitidlo-rev-nova-luce</g:canonical_link>
+		<g:material>kov</g:material>
+		<g:color>černá</g:color>
+		<g:product_length>31 cm</g:product_length>
+		<g:product_width>31 cm</g:product_width>
+		<g:product_height>157.8 cm</g:product_height>
+		<g:product_weight>2.5 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1911916</g:id>
+		<g:item_group_id>843088</g:item_group_id>
+		<g:brand>Yes Everyday</g:brand>
+		<g:gtin>8051836700192</g:gtin>
+		<g:mpn>0747377</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Krémová kovová uzamykatelná skříň 38x185x46 cm Cambridge – Yes Everyday</g:title>
+		<g:description>Krémová kovová uzamykatelná skříň 38x185x46 cm Cambridge – Yes Everyday</g:description>
+		<g:link>https://www.bonami.cz/p/kremova-kovova-uzamykatelna-skrin-38x185x46-cm-cambridge-yes-everyday</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/68/a2/68a22c724dbbeb0ed806cd2773fbed8f637219d9-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/05/9a/059a74650a3c15994e6cf94adea3a754303e9a8f-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2026-12-17T01:00:00+0100</g:availability_date>
+		<g:price>5989.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Úložné prostory &gt; Komody a skříňky &gt; Skříňky</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/kremova-kovova-uzamykatelna-skrin-38x185x46-cm-cambridge-yes-everyday</g:canonical_link>
+		<g:material>kov</g:material>
+		<g:color>béžová/bílá</g:color>
+		<g:product_width>38 cm</g:product_width>
+		<g:product_height>185 cm</g:product_height>
+		<g:product_weight>22.5 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1911514</g:id>
+		<g:item_group_id>843088</g:item_group_id>
+		<g:brand>Yes Everyday</g:brand>
+		<g:gtin>8051836484894</g:gtin>
+		<g:mpn>0746907</g:mpn>
+		<g:custom_label_0>out_of_stock</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3 />
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Černá kovová uzamykatelná skříň 80x185x50 cm Cambridge – Yes Everyday</g:title>
+		<g:description>Černá kovová uzamykatelná skříň 80x185x50 cm Cambridge – Yes Everyday</g:description>
+		<g:link>https://www.bonami.cz/p/cerna-kovova-uzamykatelna-skrin-80x185x50-cm-cambridge-yes-everyday</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/2c/8b/2c8bf2b8345ac97c213f7f82eda874cc3af9b1c8-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/8f/c4/8fc4056cfa2f02d7723eef5bb808e947b9191164-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>out_of_stock</g:availability>
+		<g:availability_date>2026-12-17T01:00:00+0100</g:availability_date>
+		<g:price>7590.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Úložné prostory &gt; Komody a skříňky &gt; Skříňky</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/cerna-kovova-uzamykatelna-skrin-80x185x50-cm-cambridge-yes-everyday</g:canonical_link>
+		<g:material>kov</g:material>
+		<g:color>černá</g:color>
+		<g:product_width>80 cm</g:product_width>
+		<g:product_height>185 cm</g:product_height>
+		<g:product_weight>35 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1665382</g:id>
+		<g:item_group_id>825484</g:item_group_id>
+		<g:brand>Interia Home &amp; Living</g:brand>
+		<g:gtin>4041908125620</g:gtin>
+		<g:mpn>304805</g:mpn>
+		<g:custom_label_0>out_of_stock</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3 />
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Police na obrázky z dubového dřeva v přírodní barvě 60 cm Kalle – Interia Home &amp; Living</g:title>
+		<g:description>Dobré vědět: Hloubka samotné police (bez zad) je 18 cm.</g:description>
+		<g:link>https://www.bonami.cz/p/police-na-obrazky-z-duboveho-dreva-v-prirodni-barve-60-cm-kalle-interia-home-living</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/eb/4b/eb4b930443bb02fd1496e81f158e376c9a96bf4e-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/b6/e7/b6e7332c99c6178d49b65d86a986894c0a43b1d1-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>out_of_stock</g:availability>
+		<g:availability_date>2026-12-23T01:00:00+0100</g:availability_date>
+		<g:price>1229.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Úložné prostory &gt; Police</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/police-na-obrazky-z-duboveho-dreva-v-prirodni-barve-60-cm-kalle-interia-home-living</g:canonical_link>
+		<g:material>dřevo masiv</g:material>
+		<g:color>přírodní</g:color>
+		<g:product_width>60 cm</g:product_width>
+		<g:product_height>8 cm</g:product_height>
+		<g:product_weight>2.7 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1787192</g:id>
+		<g:item_group_id>801635</g:item_group_id>
+		<g:brand>Tvilum</g:brand>
+		<g:gtin>5713035101349</g:gtin>
+		<g:mpn>79668nknk</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Šedobéžový TV stolek 151x54x38 cm Madrid – Tvilum</g:title>
+		<g:description>Kolekce úložného nábytku Madrid upoutá pozornost především díky koženým úchytkám, které jsou v současné době velmi populární. Pokud však toužíte po klasičtějším vzhledu, stačí jen zvolit kulaté kovové úchytky, které jsou také součástí balení.</g:description>
+		<g:link>https://www.bonami.cz/p/sedobezovy-tv-stolek-151x54x38-cm-madrid-tvilum</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/aa/c0/aac0ee46425b92953e6fd7d918b2600848d1e518-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/12/23/1223b8596eb433c8523c78de651b95ff3c0e7360-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2026-12-16T01:00:00+0100</g:availability_date>
+		<g:price>5099.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Úložné prostory &gt; TV stolky</g:product_type>
+		<g:sale_price>4117.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/sedobezovy-tv-stolek-151x54x38-cm-madrid-tvilum</g:canonical_link>
+		<g:material>dřevotříska</g:material>
+		<g:color>béžová/šedá</g:color>
+		<g:product_width>151 cm</g:product_width>
+		<g:product_height>54 cm</g:product_height>
+		<g:product_weight>38.3 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1928344</g:id>
+		<g:item_group_id>845562</g:item_group_id>
+		<g:brand>ESTE</g:brand>
+		<g:gtin>7899998695113</g:gtin>
+		<g:mpn>02976A CREAM / BROWN</g:mpn>
+		<g:custom_label_0>out_of_stock</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3 />
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Hnědý/krémový koberec 160x230 cm Arcade – ESTE</g:title>
+		<g:description>Hnědý/krémový koberec 160x230 cm Arcade – ESTE</g:description>
+		<g:link>https://www.bonami.cz/p/hnedy-kremovy-koberec-160x230-cm-arcade-este</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/93/c0/93c0ec5ee412c1d6ec3d812d4bd2d13f8ac67d43-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/cd/fa/cdfa78a717b6f5a933829360771747fcf84bdc3e-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>out_of_stock</g:availability>
+		<g:availability_date>2027-02-24T01:00:00+0100</g:availability_date>
+		<g:price>2699.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Koberce a rohožky &gt; Koberce</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/hnedy-kremovy-koberec-160x230-cm-arcade-este</g:canonical_link>
+		<g:material>polypropylen</g:material>
+		<g:color>béžová/bílá/hnědá</g:color>
+		<g:pattern>abstraktní/geometrické</g:pattern>
+		<g:product_length>230 cm</g:product_length>
+		<g:product_width>160 cm</g:product_width>
+		<g:product_weight>5.89 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1911890</g:id>
+		<g:item_group_id>842938</g:item_group_id>
+		<g:brand>Yes Everyday</g:brand>
+		<g:gtin>8051836708723</g:gtin>
+		<g:mpn>0730195</g:mpn>
+		<g:custom_label_0>out_of_stock</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3 />
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Světle šedý taburet z textilie bouclé Anthea – Yes Everyday</g:title>
+		<g:description>Anthea od značky Yes Everyday je multifunkční taburet s příjemnou textilií bouclé, který se stane oblíbeným prvkem vašeho interiéru. Tento kulatý taburet s elegantní opěrkou zad nabízí nejen pohodlné sezení, ale také praktický skrytý úložný prostor pro uschování drobností. Jeho speciální design navíc umožňuje rozložení opěrky, čímž se snadno promění v útulné křesílko pro chvíle odpočinku.</g:description>
+		<g:link>https://www.bonami.cz/p/svetle-sedy-taburet-z-textilie-boucle-anthea-yes-everyday</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/1f/6d/1f6d757ede588ae9c427bb49cddd691cedfe51b6-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/ba/e7/bae7ce620ea8e4681c681ab33256906e9fe04ddf-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>out_of_stock</g:availability>
+		<g:availability_date>2026-12-16T01:00:00+0100</g:availability_date>
+		<g:price>4990.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Lenošky a taburety &gt; Taburety, pufy a podnožky &gt; Taburety a pufy</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/svetle-sedy-taburet-z-textilie-boucle-anthea-yes-everyday</g:canonical_link>
+		<g:material>bouclé</g:material>
+		<g:color>světlá/šedá</g:color>
+		<g:product_width>58 cm</g:product_width>
+		<g:product_height>64 cm</g:product_height>
+		<g:product_weight>8.83 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1948242</g:id>
+		<g:item_group_id>848608</g:item_group_id>
+		<g:brand>Støraa</g:brand>
+		<g:gtin>5711950593973</g:gtin>
+		<g:mpn>15251225</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Antracitová kovová/polstrovaná lavice Watford – Støraa</g:title>
+		<g:description>Lavice Watford se svým moderním designem hodí do jídelny nebo předsíně. Je čalouněna odolnou látkou Flavio a stojí na pevných kovových nohách s matným černým práškovým lakováním. Pohodlná výška sedu činí 49 cm a montáž lavice je snadná.</g:description>
+		<g:link>https://www.bonami.cz/p/antracitova-kovova-polstrovana-lavice-watford-storaa-1</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/b1/f1/b1f1eddf0185da98a9ee0f01dcf6893b4fec19fa-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/74/dd/74dd60631892aa8ae65822d595e610d4985b48dc-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2026-12-16T01:00:00+0100</g:availability_date>
+		<g:price>8549.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Lenošky a taburety &gt; Lavice</g:product_type>
+		<g:sale_price>6902.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/antracitova-kovova-polstrovana-lavice-watford-storaa-1</g:canonical_link>
+		<g:material>kov /polstrované</g:material>
+		<g:color>šedá</g:color>
+		<g:product_width>140 cm</g:product_width>
+		<g:product_height>83 cm</g:product_height>
+		<g:product_weight>20 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1915180</g:id>
+		<g:item_group_id>843206</g:item_group_id>
+		<g:brand>noo.ma</g:brand>
+		<g:gtin>FUR2703</g:gtin>
+		<g:mpn>FUR2703</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Vínový konferenční stolek se skleněnou deskou 55x105 cm Kob – noo.ma</g:title>
+		<g:description>Konferenční stolek Kob od značky noo.ma se stane elegantním doplňkem vašeho obývacího pokoje. Jeho design se skládá z desky s jemně zaoblenými rohy a zajímavě řešené podnože. Deska stolu není pevně připevněna k rámu, což dodává stolku lehkost a vzdušnost.</g:description>
+		<g:link>https://www.bonami.cz/p/vinovy-konferencni-stolek-se-sklenenou-deskou-55x105-cm-kob-nooma</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/03/51/0351ab4acdfcf0a81fff524c0f1aac0abf4fa673-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/5a/a0/5aa0fcb567c879054e54acd42373b53f88aa644e-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2026-12-30T01:00:00+0100</g:availability_date>
+		<g:price>14902.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Stoly a stolky &gt; Konferenční stolky</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/vinovy-konferencni-stolek-se-sklenenou-deskou-55x105-cm-kob-nooma</g:canonical_link>
+		<g:material>sklo</g:material>
+		<g:color>průhledná/červená</g:color>
+		<g:product_length>105 cm</g:product_length>
+		<g:product_width>55 cm</g:product_width>
+		<g:product_height>40.5 cm</g:product_height>
+		<g:product_weight>18 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1900288</g:id>
+		<g:item_group_id>827146</g:item_group_id>
+		<g:brand>Bianca</g:brand>
+		<g:gtin>5057681156286</g:gtin>
+		<g:mpn>BD/57806/R/KQS/GR</g:mpn>
+		<g:custom_label_0>in_stock</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Zelené 3dílné povlečení na dvoulůžko/prodloužené z bavlněného perkálu 230x220 cm Shadow Leaves – Bianca</g:title>
+		<g:description>Povlečení Shadow Leaves od značky Bianca se vyznačuje oboustranným motivem inspirovaným přírodou, který tvoří jemné siluety listů. Díky tomu můžete snadno měnit vzhled vaší ložnice podle nálady. Je vyrobeno z prvotřídního bavlněného perkálu s hustotou 200 nití na palec čtvereční, což zaručuje výjimečnou jemnost a příjemný pocit na dotek. Poskytne vám tak dokonalé pohodlí pro klidný spánek. Celý se</g:description>
+		<g:link>https://www.bonami.cz/p/zelene-3dilne-povleceni-na-dvouluzko-prodlouzene-z-bavlneneho-perkalu-230x220-cm-shadow-leaves-bianca</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/36/a7/36a7e8d45bc318064ecb0fe74bc96f1e1b038aa8-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/dc/3b/dc3bf3f9cc2e713944c519a4da3d65792c81e11b-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>in_stock</g:availability>
+		<g:availability_date />
+		<g:price>1669.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Textil &gt; Textil do ložnice &gt; Povlečení</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/zelene-3dilne-povleceni-na-dvouluzko-prodlouzene-z-bavlneneho-perkalu-230x220-cm-shadow-leaves-bianca</g:canonical_link>
+		<g:material>bavlněný perkál</g:material>
+		<g:color>zelená</g:color>
+		<g:pattern>květiny</g:pattern>
+		<g:product_length>220 cm</g:product_length>
+		<g:product_width>230 cm</g:product_width>
+		<g:product_weight>1.6 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1439839</g:id>
+		<g:item_group_id>801101</g:item_group_id>
+		<g:brand>Moonia</g:brand>
+		<g:gtin>8445027023601</g:gtin>
+		<g:mpn>RYE-120X200</g:mpn>
+		<g:custom_label_0>in_stock</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Středně tvrdá/extra tvrdá pružinová oboustranná matrace 120x200 cm Royal Exclusive – Moonia</g:title>
+		<g:description>Matrace Royal Exclusive s taštičkovými pružinami a viscoelastickou paměťovou pěnou poskytuje vynikající pohodlí a pevnou oporu těla po celou dobu spánku. Taštičkové pružiny Každá pružina v této matraci je umístěna v samostatné textilní taštičce, což umožňuje nezávislý pohyb každé pružiny. Díky tomu mají partneři nezávislý prostor, aniž by je vyrušovaly pohyby druhé osoby a zároveň individuálně při</g:description>
+		<g:link>https://www.bonami.cz/p/stredne-tvrda-extra-tvrda-pruzinova-oboustranna-matrace-120x200-cm-royal-exclusive-moonia</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/81/2a/812a5f0d22526fccce0940c43dadcba309dc35c2-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/37/95/3795bc2d8be607e7a55897540df85beb4a564e4d-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>in_stock</g:availability>
+		<g:availability_date />
+		<g:price>14128.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Postele a matrace &gt; Matrace</g:product_type>
+		<g:sale_price>10199.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/stredne-tvrda-extra-tvrda-pruzinova-oboustranna-matrace-120x200-cm-royal-exclusive-moonia</g:canonical_link>
+		<g:material>polyester</g:material>
+		<g:color>bílá</g:color>
+		<g:product_length>200 cm</g:product_length>
+		<g:product_width>120 cm</g:product_width>
+		<g:product_weight>32.2 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1944382</g:id>
+		<g:item_group_id>847714</g:item_group_id>
+		<g:brand>Thoro</g:brand>
+		<g:gtin>5907073111266</g:gtin>
+		<g:mpn>TH.918</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Světle modré kovové nástěnné svítidlo KLOVER – Thoro</g:title>
+		<g:description>Nástěnné svítidlo KLOVER zaujme svou výraznou organickou formou, která je charakteristická pro celou kolekci. Je navrženo pro moderní interiéry, kde světlo hraje klíčovou roli. Charakteristická, měkce vedená kontura těla kontrastuje s jednoduchými, liniovými vyměnitelnými LED zářivkami, což vytváří výrazný vizuální efekt a utváří silný vizuální dojem. Kolekce KLOVER se uplatní v apartmánech, obýva</g:description>
+		<g:link>https://www.bonami.cz/p/svetle-modre-kovove-nastenne-svitidlo-klover-thoro</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/8c/d7/8cd783d2aa3aadea5f722442f37732d5609b3390-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/cd/57/cd5740a3a61ffa2f52bf94182864c95262c8a34b-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-01-22T01:00:00+0100</g:availability_date>
+		<g:price>4172.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Svítidla &gt; Nástěnná svítidla</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/svetle-modre-kovove-nastenne-svitidlo-klover-thoro</g:canonical_link>
+		<g:material>kov</g:material>
+		<g:color>modrá/světlá</g:color>
+		<g:product_length>43 cm</g:product_length>
+		<g:product_width>5.2 cm</g:product_width>
+		<g:product_height>66 cm</g:product_height>
+		<g:product_weight>3.3 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1552204</g:id>
+		<g:item_group_id>811384</g:item_group_id>
+		<g:brand>Marckeric</g:brand>
+		<g:gtin>8435178397911</g:gtin>
+		<g:mpn>16170</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>top</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Černý/přírodní regál v dekoru dubu 218x180 cm Aviva – Marckeric</g:title>
+		<g:description>Černý/přírodní regál v dekoru dubu 218x180 cm Aviva – Marckeric</g:description>
+		<g:link>https://www.bonami.cz/p/cerny-prirodni-regal-v-dekoru-dubu-218x180-cm-aviva-marckeric-1</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/ba/54/ba54332f10ab58e181238d75f5a546e17a01342d-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/df/fc/dffce27c97275c256b13b54b4fac685f5930e964-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2026-12-18T01:00:00+0100</g:availability_date>
+		<g:price>13543.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Úložné prostory &gt; Knihovny a regály &gt; Regály</g:product_type>
+		<g:sale_price>10386.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/cerny-prirodni-regal-v-dekoru-dubu-218x180-cm-aviva-marckeric-1</g:canonical_link>
+		<g:material>dřevotříska</g:material>
+		<g:color>přírodní/černá</g:color>
+		<g:product_width>218 cm</g:product_width>
+		<g:product_height>180 cm</g:product_height>
+		<g:product_weight>59.5 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1606324</g:id>
+		<g:item_group_id>818238</g:item_group_id>
+		<g:brand>Germania</g:brand>
+		<g:gtin>4005949437128</g:gtin>
+		<g:mpn>4371-84</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>not new</g:custom_label_1>
+		<g:custom_label_2>yes</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>sale</g:custom_label_4>
+		<g:title>Bílá šatní skříň 81x197 cm Mailand – Germania</g:title>
+		<g:description>Bílá šatní skříň 81x197 cm Mailand – Germania</g:description>
+		<g:link>https://www.bonami.cz/p/bila-satni-skrin-81x197-cm-mailand-germania</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/45/8c/458cd50de34fd4b94e6176ce9a974d6ca8e9a2f6-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/3b/82/3b82a0217ac971b9f883b8596709ba994ec94945-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-01-26T01:00:00+0100</g:availability_date>
+		<g:price>14099.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Úložné prostory &gt; Šatní skříně</g:product_type>
+		<g:sale_price>11383.00 CZK</g:sale_price>
+		<g:sale_price_effective_date>2026-11-20T01:00+01:00/2026-12-01T00:59+01:00</g:sale_price_effective_date>
+		<g:canonical_link>https://www.bonami.cz/p/bila-satni-skrin-81x197-cm-mailand-germania</g:canonical_link>
+		<g:material>dřevotříska</g:material>
+		<g:color>bílá</g:color>
+		<g:product_width>81 cm</g:product_width>
+		<g:product_height>197 cm</g:product_height>
+		<g:product_weight>59.513 kg</g:product_weight>
+	</entry>
+	<entry>
+		<g:id>1952072</g:id>
+		<g:item_group_id>848910</g:item_group_id>
+		<g:brand>Ferrani Interiors</g:brand>
+		<g:gtin>5907114993776</g:gtin>
+		<g:mpn>FER_RCF_S_51_F1_LIVORNO5</g:mpn>
+		<g:custom_label_0>preorder</g:custom_label_0>
+		<g:custom_label_1>new</g:custom_label_1>
+		<g:custom_label_2>no</g:custom_label_2>
+		<g:custom_label_3>low</g:custom_label_3>
+		<g:custom_label_4>future_promo_code</g:custom_label_4>
+		<g:title>Zelená sametová rozkládací/s úložným prostorem rohová pohovka (pravý roh/s lenoškou) Livorno – Ferrani Interiors</g:title>
+		<g:description>Zelená sametová rozkládací/s úložným prostorem rohová pohovka (pravý roh/s lenoškou) Livorno – Ferrani Interiors</g:description>
+		<g:link>https://www.bonami.cz/p/zelena-sametova-rozkladaci-s-uloznym-prostorem-rohova-pohovka-pravy-roh-s-lenoskou-livorno-ferrani-interiors</g:link>
+		<g:image_link>https://1.bonami.cz/images/fit-crop-fill/5b/e3/5be336430666ea81232d63537ddf849cea95a21b-1000x1000.jpeg</g:image_link>
+		<g:additional_image_link>https://1.bonami.cz/images/fit-crop-fill/fb/fc/fbfc0cc2c4812dd846548262ae247ac81ef344bd-1000x1000.jpeg</g:additional_image_link>
+		<g:condition>new</g:condition>
+		<g:availability>preorder</g:availability>
+		<g:availability_date>2027-02-10T01:00:00+0100</g:availability_date>
+		<g:price>51899.00 CZK</g:price>
+		<g:product_type>Kategorie &gt; Nábytek &gt; Sedací soupravy a pohovky &gt; Rohové sedací soupravy</g:product_type>
+		<g:sale_price />
+		<g:sale_price_effective_date />
+		<g:canonical_link>https://www.bonami.cz/p/zelena-sametova-rozkladaci-s-uloznym-prostorem-rohova-pohovka-pravy-roh-s-lenoskou-livorno-ferrani-interiors</g:canonical_link>
+		<g:material>samet</g:material>
+		<g:color>zelená</g:color>
+		<g:product_width>260 cm</g:product_width>
+		<g:product_height>82 cm</g:product_height>
+		<g:product_weight>122.397 kg</g:product_weight>
+	</entry>
+</feed>
