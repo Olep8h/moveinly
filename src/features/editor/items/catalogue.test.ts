@@ -13,6 +13,22 @@ const kinds = (query: string) =>
   searchCatalogue(CATALOGUE, query).map((entry) => entry.kind)
 
 describe('catalogue', () => {
+  it('has the kinds the shop catalogue maps to', () => {
+    for (const kind of [
+      'sideboard',
+      'pouf',
+      'bench',
+      'sofa_bed',
+      'pendant_lamp',
+    ])
+      expect(CATALOGUE.map((entry) => entry.kind)).toContain(kind)
+    expect(kinds('příborník')).toContain('sideboard')
+    expect(kinds('rozkládací')).toContain('sofa_bed')
+    expect(kinds('závěsné')).toContain('pendant_lamp')
+    expect(kinds('pouf')).toContain('pouf')
+    expect(kinds('lavice')).toContain('bench')
+  })
+
   it('has unique kinds, known categories, palette colours and sane sizes', () => {
     expect(new Set(CATALOGUE.map((entry) => entry.kind)).size).toBe(
       CATALOGUE.length,
@@ -72,6 +88,7 @@ describe('searchCatalogue', () => {
   it('finds by a part of the name, whatever the case', () => {
     expect(kinds('SOFA')).toEqual([
       'sofa',
+      'sofa_bed',
       'sofa_corner',
       'sofa_small',
       'sofa_u',
@@ -88,12 +105,14 @@ describe('searchCatalogue', () => {
   it('finds by synonyms and by the general word for a thing', () => {
     expect(kinds('couch')).toEqual([
       'sofa',
+      'sofa_bed',
       'sofa_corner',
       'sofa_small',
       'sofa_u',
     ])
     expect(kinds('gauc')).toEqual([
       'sofa',
+      'sofa_bed',
       'sofa_corner',
       'sofa_small',
       'sofa_u',
