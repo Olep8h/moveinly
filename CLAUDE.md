@@ -23,7 +23,7 @@ The 3D view (Phase 4, the simple viewer) is done: the editor switches between th
 The second round of manual review (`docs/reviews/2026-11-14-manual-testing.md`, 13 items) is done: opening handles and copies, labels over furniture, shared walls that move together, a wall that divides a room,
 schema version 4 (passages, sliding doors, stacking), kitchen units and a larger catalogue, furniture models in 3D.
 Phase 3 (products by link, shopping list, budget) is built: schema version 5.
-Phase 3b has started: the taste quiz (`/style`, `docs/superpowers/specs/2026-11-24-taste-quiz-design.md`) is built; the free space around an item and the "does it fit here" check are built in the domain (C1-C2); the catalogue from shop feeds waits for the shops' affiliate programs (`docs/plans/2026-11-24-phase-3b-roadmap.md`).
+Phase 3b has started: the taste quiz (`/style`, `docs/superpowers/specs/2026-11-24-taste-quiz-design.md`) is built; the free space around an item and the "does it fit here" check are built in the domain (C1-C2); the catalogue's data (B2) is built: nightly feed import, sizes from product pages, search; its interface waits (B8) (`docs/plans/2026-11-24-phase-3b-roadmap.md`).
 The third round of manual review (`docs/reviews/2026-11-22-manual-testing.md`, 8 items) is done: all eight items are built (stacking, forgiving room division, the wall grab cue, alignment, locks, sizes from the shop's page, "size as the product", a price comparison link).
 Phase 2 (accounts and cloud) has started: decisions in `docs/PLAN.md`, the plan in `docs/plans/2026-11-14-phase-2-preparation.md`.
 Phase 1 is local-first: projects live in the browser (IndexedDB), no accounts, no database, no backend persistence.
@@ -218,6 +218,12 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   One row per account in `taste_profiles` (`src/server/taste/store.ts`): the answers and the profile the server worked out from them. The browser reaches it through `/api/taste` (`src/server/taste/api.ts`: GET, PUT `{ answers }`, DELETE;
   `x-owner-id`, the origin check for writes, a body of at most 10 000 bytes; 401/409/503/403/413). UI in `src/features/taste` (`quizRun.ts` is one attempt, pure; `useStyleScreen` decides the view; one component per file).
   Entry points: `StyleSummary` on `/account`, a link on `/projects`, a line on the home page.
+- Catalogue from partner feeds (Phase 3b, B2, `docs/superpowers/specs/2026-11-27-catalogue-data-design.md`): products of Bonami (CZ, SK), Nejlevnějšínábytek, Kondela (CZ, SK) and Tvojregal in `catalogue_products` (one row per variant, `group_id` joins them; sizes in mm with a source per side, `size_sources`: `feed`, `page`, `text`; prices in minor units; `removed_at` when a product left its feed).
+  Pure code in `src/server/catalogue/`: `feedEntries.ts` (saxes, streamed), `googleFeed.ts` and `heurekaFeed.ts` (a feed entry to a `FeedProduct`), `kinds.ts` (shop category and name to our item kind; rules are data; no kind means not stored, counted as `unmapped`),
+  `productSizes.ts` (feed, then page, then description, side by side; beds and tables ordered by `LONG_SIDE`), `store.ts` (upsert, removal only after a whole feed that saw at least half, the page queue, the run log `catalogue_imports`), `importShop.ts`.
+  `scripts/catalogue/import.ts` (nightly, `.github/workflows/catalogue-import.yml`) and `scripts/catalogue/page-sizes.ts` (missing sizes from Bonami's pages: `bonamiPage.ts`, `robots.ts`, `pageSizes.ts`; one page every 3 s, stops on 403, 429 or a bot check; `CATALOGUE_PAGE_SIZES=off` stops it) run under `tsx` with the secret `CATALOGUE_DATABASE_URL` (the role in `scripts/catalogue/role.sql`) and the feed addresses `FEED_*`.
+  Search: `POST /api/catalogue` (`api.ts`, signed in, `x-owner-id`) runs `searchProducts` (`search.ts`): market, kinds, sizes in tiers (all limited sides known; some unknown; none known is left out), price, text; sorted by `tasteMatch` (`src/domain/taste/match.ts`, worked out in the same SQL), untagged last, then price; one result per group; `affiliateUrl` from the Worker variable `EHUB_DEEPLINKS`.
+  Style tags are empty until B6. No interface yet (B8).
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
@@ -247,7 +253,7 @@ src/
                      # use*.ts hooks (useProjectsScreen, useOpenProject, useProjectSaving, useProjectLock), components/ (one per file)
   domain/            # plan document schema, geometry, units, scene/ (the plan as solids): pure TS, no React, no canvas or 3D library
   lib/               # shared utils (i18n, storage helpers)
-  server/            # server-side code: projects/store.ts (projects of signed-in users in Postgres; plain functions, tested on PGlite), taste/ (taste profiles)
+  server/            # server-side code: projects/store.ts (projects of signed-in users in Postgres; plain functions, tested on PGlite), taste/ (taste profiles), catalogue/ (partner feeds and search)
   db/                # Drizzle schema (schema.ts); migrations are generated into /drizzle
   components/ui/     # shadcn/ui components
 docs/
@@ -270,6 +276,7 @@ Geometry and unit conversion code must be pure functions with unit tests.
   `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
 - CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, one for e2e against the production build
 
+- `pnpm catalogue:import` / `pnpm catalogue:page-sizes`: the catalogue's import and page reading (run by GitHub Actions; locally only against a development branch of the database, with `DATABASE_URL` and `FEED_*` set)
 - `pnpm db:generate`: writes a migration into `drizzle/` after `src/db/schema.ts` changed (no database needed). `pnpm db:migrate`: applies migrations to the database in `DATABASE_URL`
 
 Update this section in the same commit that adds or changes a script.
