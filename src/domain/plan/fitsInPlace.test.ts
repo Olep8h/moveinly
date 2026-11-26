@@ -189,6 +189,38 @@ describe('fitsInPlace', () => {
     })
   })
 
+  it('a stand-in of odd depth turned round, a little off the wall: the same size fits flush', () => {
+    // Its back faces down, 2.5 mm from the bottom wall.
+    const sofa = item({ y: 2547, depth: 901, rotation: 180 })
+    const result = fit(planOf([sofa]), sofa, { width: 2000, depth: 900 })
+    expect(result).toMatchObject({ fits: true, centre: { x: 2000 } })
+    expect(result?.fits && result.centre.y).toBeGreaterThanOrEqual(2549)
+    expect(
+      fit(planOf([sofa]), sofa, { width: 2000, depth: 800 }),
+    ).toMatchObject({ fits: true })
+  })
+
+  it('turned by 15° a few millimetres off a free wall: the same size fits', () => {
+    const angle = (15 * Math.PI) / 180
+    const back = { x: Math.sin(angle), y: -Math.cos(angle) }
+    const along = { x: Math.cos(angle), y: Math.sin(angle) }
+    const middle = { x: 2000, y: 2000 }
+    // The wall's face 3 mm behind the sofa's back: its centre line 450 + 3 + 50 from the middle.
+    const centre = { x: middle.x + 503 * back.x, y: middle.y + 503 * back.y }
+    const wall = createWall({
+      a: { x: centre.x - 3000 * along.x, y: centre.y - 3000 * along.y },
+      b: { x: centre.x + 3000 * along.x, y: centre.y + 3000 * along.y },
+    })
+    const sofa = item({ ...middle, rotation: 15 })
+    const plan = { ...planOf([sofa], { rooms: [] }), walls: [wall] }
+    expect(fit(plan, sofa, { width: 2000, depth: 900 })).toMatchObject({
+      fits: true,
+    })
+    expect(fit(plan, sofa, { width: 1800, depth: 850 })).toMatchObject({
+      fits: true,
+    })
+  })
+
   it('with nothing around, it fits where the stand-in is', () => {
     const sofa = item({ x: 500, y: 500 })
     expect(

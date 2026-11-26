@@ -225,6 +225,31 @@ describe('freeSpaceAround', () => {
     })
   })
 
+  it('a U sofa stops where its arm meets a side table, though the arm passes it later', () => {
+    const sofa = item({
+      x: 2000,
+      y: 1500,
+      width: 2400,
+      depth: 1600,
+      shape: { kind: 'u', armWidth: 700, seatDepth: 900 },
+    })
+    const side = item({ x: 3400, y: 1950, width: 300, depth: 300, height: 500 })
+    expect(freeSpaceAround(planOf([sofa, side]), sofa.id)?.reach.right).toBe(50)
+  })
+
+  it('a round table stops at a thin stand near its edge', () => {
+    const table = item({
+      x: 2000,
+      y: 1500,
+      width: 1000,
+      depth: 1000,
+      shape: { kind: 'ellipse' },
+    })
+    const stand = item({ x: 2300, y: 1020, width: 40, depth: 40 })
+    const reach = freeSpaceAround(planOf([table, stand]), table.id)?.reach
+    expect(reach?.right).toBeLessThan(150)
+  })
+
   it('null for an unknown id', () => {
     expect(freeSpaceAround(planOf([]), 'nope')).toBeNull()
   })

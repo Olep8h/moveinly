@@ -4,7 +4,7 @@
 // docs/superpowers/specs/2026-11-25-free-space-design.md.
 import { footprintParts } from '../geometry/items'
 import { boundingBox, clipConvex } from '../geometry/polygon'
-import { dot, roundPoint, sub } from '../geometry/vec'
+import { dot, sub } from '../geometry/vec'
 import { candidateOf, itemFrame, limitsAround } from './freeSpaceLimits'
 import { measurePlace } from './freeSpace'
 import type { ItemFrame, Limit } from './freeSpaceLimits'
@@ -29,10 +29,24 @@ function placed(
 ): Item {
   return {
     ...shape,
-    ...roundPoint(
-      frame.toPlan({ x: left + shape.width / 2, y: back + shape.depth / 2 }),
-    ),
+    ...frame.toPlan({ x: left + shape.width / 2, y: back + shape.depth / 2 }),
   }
+}
+
+/**
+ * The product at the whole-millimetre points around where it would ideally stand, nearest first.
+ * Rounding to the nearest alone can push it into the wall it stands against.
+ */
+function onWholeMillimetres(product: Item): Item[] {
+  const xs = [Math.floor(product.x), Math.ceil(product.x)]
+  const ys = [Math.floor(product.y), Math.ceil(product.y)]
+  return xs
+    .flatMap((x) => ys.map((y) => ({ ...product, x, y })))
+    .sort(
+      (a, b) =>
+        Math.hypot(a.x - product.x, a.y - product.y) -
+        Math.hypot(b.x - product.x, b.y - product.y),
+    )
 }
 
 /**
@@ -143,9 +157,12 @@ export function fitsInPlace(
   }
 
   for (const left of lefts) {
-    const product = placed(shape, frame, left, back)
-    if (!limits.some((limit) => limit.blocks(product)))
-      return { fits: true, centre: { x: product.x, y: product.y } }
+    for (const product of onWholeMillimetres(
+      placed(shape, frame, left, back),
+    )) {
+      if (!limits.some((limit) => limit.blocks(product)))
+        return { fits: true, centre: { x: product.x, y: product.y } }
+    }
   }
   return { fits: false, reason: 'no-room' }
 }

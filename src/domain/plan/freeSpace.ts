@@ -2,7 +2,7 @@
 // a wall, other furniture, a door's swing or a window. See
 // docs/superpowers/specs/2026-11-25-free-space-design.md.
 import { convexPolygonsOverlap, footprintParts } from '../geometry/items'
-import { boundingBox, clipConvex } from '../geometry/polygon'
+import { boundingBox, clipConvex, convexHull } from '../geometry/polygon'
 import { candidateOf, itemFrame, limitsAround } from './freeSpaceLimits'
 import type { FreeSide, Limit, LimitKind } from './freeSpaceLimits'
 import type { Point } from '../geometry/vec'
@@ -61,11 +61,30 @@ function grown(base: Item, side: FreeSide, by: number): Item {
   }
 }
 
-function overlapsPieces(candidate: Item, pieces: Point[][]): boolean {
-  return footprintParts(candidate).some((part) =>
-    pieces.some((piece) => convexPolygonsOverlap(part, piece)),
-  )
+/**
+ * True when the candidate, on its way from the item's size out to `by`, has met one of the pieces.
+ * Each part is taken as the hull of where it started and where it ends: its corners move in a
+ * straight line as the side moves out, so every size in between lies inside. The arm of a U or
+ * the edge of an ellipse can pass a thing and leave it behind; this still counts the meeting.
+ */
+function sweptMeets(
+  base: Item,
+  side: FreeSide,
+  by: number,
+  pieces: Point[][],
+): boolean {
+  const start = footprintParts(base)
+  return footprintParts(grown(base, side, by)).some((part, index) => {
+    const swept = convexHull([...(start[index] ?? []), ...part])
+    return pieces.some((piece) => convexPolygonsOverlap(swept, piece))
+  })
 }
+
+/** The candidate as its whole box: whether a limit stops it, by height and kind, wherever they meet. */
+const asBox = (candidate: Item): Item => ({
+  ...candidate,
+  shape: { kind: 'rect' },
+})
 
 /** The smallest whole number in [from, to] for which `test` holds, given it holds at `to` and, once it holds, holds after. */
 function firstTrue(from: number, to: number, test: (n: number) => boolean) {
@@ -81,18 +100,19 @@ function firstTrue(from: number, to: number, test: (n: number) => boolean) {
 
 /**
  * The first growth (whole mm, 1 to MAX_REACH) at which the limit stops the side, or null.
- * The footprints only meet more as the side moves out; whether an item is in the way also
- * depends on their sizes (`fitsUnder`), which may switch once after they meet.
+ * What the side sweeps only grows as it moves out; whether an item is in the way also depends
+ * on their sizes (`fitsUnder`), which may switch once after they meet. A limit that stops the
+ * side only for a stretch in between (both items with room under them) is not found.
  */
 function firstHit(base: Item, side: FreeSide, limit: Limit): number | null {
-  const at = (by: number) => grown(base, side, by)
-  if (!overlapsPieces(at(MAX_REACH), limit.pieces)) return null
-  const meets = firstTrue(1, MAX_REACH, (by) =>
-    overlapsPieces(at(by), limit.pieces),
-  )
-  if (limit.blocks(at(meets))) return meets
-  if (!limit.blocks(at(MAX_REACH))) return null
-  return firstTrue(meets, MAX_REACH, (by) => limit.blocks(at(by)))
+  const meets = (by: number) => sweptMeets(base, side, by, limit.pieces)
+  const stops = (by: number) =>
+    meets(by) && limit.blocks(asBox(grown(base, side, by)))
+  if (!meets(MAX_REACH)) return null
+  const first = firstTrue(1, MAX_REACH, meets)
+  if (stops(first)) return first
+  if (!stops(MAX_REACH)) return null
+  return firstTrue(first, MAX_REACH, stops)
 }
 
 /** The sides a building piece the item already overlaps is on, and the face it meets on each. */

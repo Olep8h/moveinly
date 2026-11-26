@@ -206,3 +206,26 @@ export function clipConvex(subject: Points, clip: Points): Point[] {
     ? result
     : []
 }
+
+/** The smallest convex polygon around a set of points (monotone chain). */
+export function convexHull(points: Points): Point[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  if (sorted.length < 3) return sorted
+  const half = (list: Point[]) => {
+    const chain: Point[] = []
+    for (const point of list) {
+      while (
+        chain.length >= 2 &&
+        cross(
+          sub(chain[chain.length - 1], chain[chain.length - 2]),
+          sub(point, chain[chain.length - 2]),
+        ) <= 0
+      )
+        chain.pop()
+      chain.push(point)
+    }
+    chain.pop()
+    return chain
+  }
+  return [...half(sorted), ...half([...sorted].reverse())]
+}
