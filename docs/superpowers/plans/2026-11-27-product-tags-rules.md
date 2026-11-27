@@ -22,7 +22,7 @@
 ## Review Focus
 
 1. Words as the feeds really write them: capitalised (Kondela "Látka", "Hnedá") and Slovak ("biela", "ekokoža", "masívne drevo") map like the Czech ones (test in Task 1).
-2. Legs are not the product: "kovové nožky", "dřevěné nožky" add no material (test in Task 1).
+2. Legs are not the product of soft furniture ("kovové nožky" on a sofa), but a metal base of a table or chair is its material (test in Task 1).
 3. Chipboard, MDF, laminate count as wood only when the colour names a wood ("dub sonoma"); white laminate is no wood (test in Task 1).
 4. A profile with no material numbers (every material shown once) gives a materials part of 0 for everyone, in TS and SQL alike, never NaN or null (tests in Task 3).
 5. A product with tags the profile does not know ("brick" when the profile has no brick) is neutral, not 0 (test in Task 3).
@@ -36,7 +36,7 @@
 - Test: `src/server/catalogue/productTags.test.ts`
 
 **Interfaces:**
-- Produces: `paletteOf(colour: string | null): PaletteId | null`, `materialsOf(materials: readonly string[], colour: string | null): MaterialId[]` (unique, in `MATERIAL_IDS` order). Both import the id types from `#/domain`.
+- Produces: `paletteOf(colour: string | null): PaletteId | null`, `materialsOf(materials: readonly string[], colour: string | null, kind: string): MaterialId[]` (unique, in `MATERIAL_IDS` order). Both import the id types from `#/domain`. `SOFT_KINDS` (exported): `sofa`, `sofa_bed`, `sofa_corner`, `sofa_small`, `sofa_u`, `armchair`, `bed`, `bed_single`, `pouf`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -45,7 +45,7 @@ describe('paletteOf', () => {
   it.each([
     ['béžová', 'neutral'], ['šedá', 'neutral'], ['sivá', 'neutral'],
     ['bílá', 'light'], ['biela', 'light'], ['světlá/šedá', 'light'],
-    ['tmavá/šedá', 'dark'], ['modrá/tmavá', 'dark'], ['černá', 'dark'], ['čierna', 'dark'],
+    ['tmavá/šedá', 'dark'], ['modrá/tmavá', 'dark'], ['tmavě modrá', 'dark'], ['dub tmavý', 'dark'], ['černá', 'dark'], ['čierna', 'dark'],
     ['přírodní', 'warm'], ['Hnedá', 'warm'], ['dub sonoma', 'warm'],
     ['zelená', 'colourful'], ['barevná', 'colourful'], ['farebná', 'colourful'], ['vzor', 'colourful'],
     ['hnědá/oranžová/červená', 'colourful'],
@@ -60,27 +60,34 @@ describe('paletteOf', () => {
 
 describe('materialsOf', () => {
   it('wood takes its shade from the colour', () => {
-    expect(materialsOf(['dřevo masiv'], 'přírodní')).toEqual(['light-wood'])
-    expect(materialsOf(['masívne drevo'], 'tmavá/hnedá')).toEqual(['dark-wood'])
-    expect(materialsOf(['drevo'], null)).toEqual(['wood'])
+    expect(materialsOf(['dřevo masiv'], 'přírodní', 'table')).toEqual(['light-wood'])
+    expect(materialsOf(['masívne drevo'], 'tmavá/hnedá', 'table')).toEqual(['dark-wood'])
+    expect(materialsOf(['drevo'], null, 'table')).toEqual(['wood'])
+    // A dark word wins over an oak or "natural".
+    expect(materialsOf(['dřevo'], 'dub tmavý', 'table')).toEqual(['dark-wood'])
+    expect(materialsOf(['dřevo'], 'přírodní/tmavá', 'table')).toEqual(['dark-wood'])
+    expect(materialsOf(['lamino'], 'dub wotan', 'dresser')).toEqual(['dark-wood'])
+    expect(materialsOf(['dřevo'], 'jasan', 'table')).toEqual(['light-wood'])
   })
   it('fabric, leather, metal, rattan, stone in Czech and Slovak, any case', () => {
-    expect(materialsOf(['Látka'], null)).toEqual(['fabric'])
-    expect(materialsOf(['kombinace látky a ekokůže'], null)).toEqual(['fabric', 'leather'])
-    expect(materialsOf(['ekokoža'], null)).toEqual(['leather'])
-    expect(materialsOf(['kov+mdf'], null)).toEqual(['metal'])
-    expect(materialsOf(['ratan'], null)).toEqual(['rattan'])
-    expect(materialsOf(['mramor'], 'bílá')).toEqual(['stone'])
+    expect(materialsOf(['Látka'], null, 'sofa')).toEqual(['fabric'])
+    expect(materialsOf(['kombinace látky a ekokůže'], null, 'sofa')).toEqual(['fabric', 'leather'])
+    expect(materialsOf(['ekokoža'], null, 'armchair')).toEqual(['leather'])
+    expect(materialsOf(['kov+mdf'], null, 'bookshelf')).toEqual(['metal'])
+    expect(materialsOf(['ratan'], null, 'chair')).toEqual(['rattan'])
+    expect(materialsOf(['mramor'], 'bílá', 'coffee_table')).toEqual(['stone'])
   })
-  it('legs are not the product', () => {
-    expect(materialsOf(['látka', 'kovové nožky', 'dřevěné nožky'], 'šedá')).toEqual(['fabric'])
+  it('legs are not the product of soft furniture, but are of a table or a chair', () => {
+    expect(materialsOf(['látka', 'kovové nožky', 'dřevěné nožky'], 'šedá', 'sofa')).toEqual(['fabric'])
+    expect(materialsOf(['MDF', 'kovová podnož'], 'dub sonoma', 'table')).toEqual(['light-wood', 'metal'])
+    expect(materialsOf(['látka', 'kovové nožky'], null, 'chair')).toEqual(['fabric', 'metal'])
   })
   it('boards are wood only in a wood colour', () => {
-    expect(materialsOf(['lamino'], 'bílá')).toEqual([])
-    expect(materialsOf(['Dřevotříska'], 'dub sonoma')).toEqual(['light-wood'])
+    expect(materialsOf(['lamino'], 'bílá', 'wardrobe')).toEqual([])
+    expect(materialsOf(['Dřevotříska'], 'dub sonoma', 'wardrobe')).toEqual(['light-wood'])
   })
   it('plastics, glass and unknown words give nothing', () => {
-    expect(materialsOf(['polypropylén', 'sklo', 'kamenina'], null)).toEqual([])
+    expect(materialsOf(['polypropylén', 'sklo', 'kamenina'], null, 'chair')).toEqual([])
   })
 })
 ```
@@ -102,7 +109,7 @@ Words are lower-cased; a colour is split on `/ , ; + &` and on the words " a " /
 5. A light modifier anywhere (`světl`, `svetl`) turns `neutral` or `warm` into `light`.
 6. No colour word → `null`.
 
-`materialsOf`: skip a material string that contains a word starting with `nožk`, `noh`, `podnož`. For each other string collect every family whose pattern matches:
+`materialsOf`: for a kind in `SOFT_KINDS` only, skip a material string that contains a word starting with `nožk`, `noh`, `podnož` (on a sofa the legs are not the product; on a table or chair the base is, owner 2026-11-27). For each other string collect every family whose pattern matches:
 - wood: `dřev`, `drev`, `masiv`, `masív`, `dub`, `buk`, `borovic`, `bambus`, `překližk`, `preglejk`, `dýh`, `eukalypt`, `jasan`, `ořech`, `orech`, `teak`, `akáci`, `mango`, `ohýban`, `bříz`, `brez`;
 - board (wood only if the colour has a wood name from the warm list or `přírodn`/`prírodn`): `lamino`, `mdf`, `dřevotřísk`, `drevotriesk`, `dtd`, `ltd`, `hdf`, `voštinov`;
 - fabric: `látk`, `polyester`, `vln`, `čalou`, `čalún`, `polstrov`, `samet`, `zamat`, `žinylk`, `ženilk`, `bavln`, `textil`, `manšestr`, `menčester`, `buklé`, `bouclé`, `viskóz`, `mikrovlák`, `vlák`, `nylon`, `len` (whole word), `ľan`, `jut`, `polyamid`, `lyocell`, `plyš`;
@@ -111,7 +118,7 @@ Words are lower-cased; a colour is split on `/ , ; + &` and on the words " a " /
 - rattan: `ratan`, `proutí`, `prútie`, `výplet`, `mořsk`, `morsk`, `rákos`;
 - stone: `mramor`, `kámen`, `kameň`, `beton`, `betón`, `cement`, `břidlic`, `bridlic`, `terrazz`, `travertin`, `žul`;
 - plaster: `sádr`, `omítk`, `omietk`; brick: `cihl`, `tehl`.
-Wood (and a board in a wood colour) becomes `light-wood` when the colour has a light wood word (`přírodn`, `prírodn`, `světl`, `svetl`, `bíl`, `biel`, `béžov`, `dub`, `buk`, `borovic`, `jasan`, `bříz`, `brez`), `dark-wood` when it has a dark one (`tmav`, `hněd`, `hned`, `ořech`, `orech`, `wenge`, `čern`, `čiern`, `třešeň`, `čerešň`), `wood` when neither or both.
+Wood (and a board in a wood colour) becomes `light-wood` when the colour has a light wood word (`přírodn`, `prírodn`, `světl`, `svetl`, `bíl`, `biel`, `béžov`, `dub`, `buk`, `borovic`, `jasan`, `bříz`, `brez`), `dark-wood` when it has a dark one (`tmav`, `hněd`, `hned`, `ořech`, `orech`, `wenge`, `wotan`, `lefkas`, `čern`, `čiern`, `třešeň`, `čerešň`), `wood` when neither. A dark word wins: with `tmav` (or another dark word) the wood is `dark-wood` whatever else the colour says (owner 2026-11-27). Dark words also include `wotan`, `lefkas`.
 
 - [ ] **Step 4: Run to verify it passes**
 
@@ -145,7 +152,7 @@ tagSource: 'rules',
 Run: `pnpm vitest run src/server/catalogue/importShop.test.ts`
 Expected: FAIL (palette null).
 
-- [ ] **Step 3: Implement.** In `flush`, each row gets `palette: paletteOf(product.colour)`, `tagMaterials: materialsOf(product.materials, product.colour)`, `tagSource` `'rules'` when either is non-empty, else `null`. Update the `CatalogueRow` type and `DATA_COLUMNS`; give the test helpers `palette: null, tagMaterials: [], tagSource: null`.
+- [ ] **Step 3: Implement.** In `flush`, each row gets `palette: paletteOf(product.colour)`, `tagMaterials: materialsOf(product.materials, product.colour, kind)`, `tagSource` `'rules'` when either is non-empty, else `null`. Update the `CatalogueRow` type and `DATA_COLUMNS`; give the test helpers `palette: null, tagMaterials: [], tagSource: null`.
 
 - [ ] **Step 4: Run** `pnpm vitest run src/server/catalogue` — Expected: PASS (all catalogue tests).
 
