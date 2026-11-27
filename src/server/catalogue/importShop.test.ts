@@ -146,7 +146,7 @@ describe('importShop', () => {
 
   it('uses page sizes already found', async () => {
     await importShop(db, bonami, chunks(), at(T0))
-    await queuePageSizes(db, ['bonami-cz:1910276'])
+    await queuePageSizes(db, ['bonami-cz:1910276'], T0)
     await recordPage(db, 'bonami-cz:1910276', {
       status: 'found',
       sizes: { depth: 870 },

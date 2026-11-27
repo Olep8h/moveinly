@@ -142,14 +142,14 @@ describe('catalogue store', () => {
 
   it('re-import keeps the page row and queues once', async () => {
     await upsertProducts(db, [row('1')], T0)
-    await queuePageSizes(db, ['bonami-cz:1'])
+    await queuePageSizes(db, ['bonami-cz:1'], T0)
     await recordPage(db, 'bonami-cz:1', {
       status: 'found',
       sizes: { depth: 950 },
       now: T0,
     })
     await upsertProducts(db, [row('1', { kind: 'sofa_bed', width: null })], T1)
-    await queuePageSizes(db, ['bonami-cz:1', 'bonami-cz:1'])
+    await queuePageSizes(db, ['bonami-cz:1', 'bonami-cz:1'], T0)
     const pages = await db.select().from(cataloguePageSizes)
     expect(pages).toHaveLength(1)
     expect(pages[0]).toMatchObject({ status: 'found', depth: 950 })
@@ -169,7 +169,7 @@ describe('catalogue store', () => {
       T0,
     )
     const ids = ['bonami-cz:chair', 'bonami-cz:sofa', 'bonami-cz:gone']
-    await queuePageSizes(db, ids)
+    await queuePageSizes(db, ids, T0)
     expect(
       (await takePending(db, 10, T0)).map((page) => page.productId),
     ).toEqual(['bonami-cz:sofa', 'bonami-cz:chair', 'bonami-cz:gone'])
@@ -201,7 +201,7 @@ describe('catalogue store', () => {
 
   it('a failed or empty recheck keeps the size found before', async () => {
     await upsertProducts(db, [row('1')], T0)
-    await queuePageSizes(db, ['bonami-cz:1'])
+    await queuePageSizes(db, ['bonami-cz:1'], T0)
     await recordPage(db, 'bonami-cz:1', {
       status: 'found',
       sizes: { depth: 870 },
@@ -224,7 +224,7 @@ describe('catalogue store', () => {
 
   it('recordPage found, none, failed with backoff', async () => {
     await upsertProducts(db, [row('1')], T0)
-    await queuePageSizes(db, ['bonami-cz:1'])
+    await queuePageSizes(db, ['bonami-cz:1'], T0)
     await recordPage(db, 'bonami-cz:1', { status: 'failed', now: T0 })
     expect(await takePending(db, 10, T0)).toEqual([])
     expect(await takePending(db, 10, T1)).toHaveLength(1)

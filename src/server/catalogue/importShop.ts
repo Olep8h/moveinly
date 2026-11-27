@@ -97,7 +97,7 @@ export async function importShop(
     const written = await upsertProducts(db, rows, startedAt)
     counts.created += written.created
     counts.changed += written.changed
-    await queuePageSizes(db, missing)
+    await queuePageSizes(db, missing, startedAt)
   }
 
   try {
