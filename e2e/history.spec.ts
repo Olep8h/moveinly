@@ -55,7 +55,9 @@ test('undoes and redoes with the keyboard and the toolbar', async ({
 test('a whole drag is one step to undo', async ({ page }) => {
   const editor = await openEditorWithRoom(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
-  await furniture.getByRole('button', { name: 'Add: Chair' }).click()
+  await furniture
+    .getByRole('button', { name: 'Add: Chair', exact: true })
+    .click()
   const panel = page.getByRole('region', { name: 'Item' })
 
   // Drag the chair through many pointer positions, then turn it with a held key.
@@ -91,7 +93,9 @@ test('two arrow keys held together are one step, and Alt does not split a drag',
 }) => {
   const editor = await openEditorWithRoom(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
-  await furniture.getByRole('button', { name: 'Add: Chair' }).click()
+  await furniture
+    .getByRole('button', { name: 'Add: Chair', exact: true })
+    .click()
   await expect(editor.canvas).toBeFocused()
 
   // Right is held, Down joins and keeps repeating after Right is released.
@@ -130,7 +134,7 @@ test('an undone rename stays undone', async ({ page }) => {
   const editor = await openEditorWithRoom(page)
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa' })
+    .getByRole('button', { name: 'Add: Sofa', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
   await panel.getByLabel('Name').fill('Couch')

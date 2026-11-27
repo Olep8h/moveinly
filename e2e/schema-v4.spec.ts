@@ -109,14 +109,18 @@ test('a chair goes under a table, a lamp onto it, and a sofa can be a U', async 
   const placed = page.getByRole('region', { name: 'Furniture on the plan' })
   const item = page.getByRole('region', { name: 'Item', exact: true })
 
-  await furniture.getByRole('button', { name: 'Add: Dining table' }).click()
+  await furniture
+    .getByRole('button', { name: 'Add: Dining table', exact: true })
+    .click()
   const tableX = await item.getByLabel('Width, cm').inputValue()
   expect(tableX).not.toBe('')
   // The table has room under it: the panel shows how much.
   await expect(item.getByLabel('Free under it, cm')).not.toHaveValue('0')
 
   // A new item lands beside the table, not on it: there is nothing under it to stand on.
-  await furniture.getByRole('button', { name: 'Add: Plant' }).click()
+  await furniture
+    .getByRole('button', { name: 'Add: Plant', exact: true })
+    .click()
   await item.getByRole('button', { name: 'Stand on what is under it' }).click()
   await expect(
     page.getByText('Nothing stands under the middle of this item'),

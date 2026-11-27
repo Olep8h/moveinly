@@ -6,7 +6,9 @@ src/paraglide
 .output
 .nitro
 .tanstack
-project.inlang/cache
+# Paraglide writes these on every build; only settings.json is ours.
+project.inlang/*
+!project.inlang/settings.json
 docs
 CLAUDE.md
 .superpowers
