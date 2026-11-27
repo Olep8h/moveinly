@@ -230,10 +230,12 @@ This is how anyone can see that an import ran and what it lost. Above all, the `
 
 ## What the owner supplies before the build is complete
 
-- The feed address of each shop from eHUB, including Bonami.sk's Google feed and Kondela's Mergado feeds.
-- The eHUB deeplink format and partner id.
-- A Neon role for the import. The builder writes the SQL; the owner runs it.
-- (Done: eHUB has allowed reading the pages, 2026-11-27.)
+All done (2026-11-27):
+- The feed address of each shop, from eHUB's "XML feedy". Kondela's (Mergado) and Tvojregal's carry a key and are GitHub secrets.
+- The eHUB deeplink format (`https://ehub.cz/system/scripts/click.php?a_aid=<partner>&a_bid=<program's banner>&desturl=<address>`), in `wrangler.jsonc`.
+- A Neon role for the import (`catalogue_writer`).
+- eHUB has allowed reading the pages.
+- Tvojregal's feed is not in the Heureka category tree: it has its own (`Regály podľa rozmeru a série | …`) and writes sizes as bare numbers in centimetres.
 
 ## Tests
 

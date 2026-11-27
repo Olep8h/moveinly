@@ -6,7 +6,8 @@ import type { Currency, FeedEntry } from './types'
 export function minorUnits(text: string): number | null {
   // "1 299,-" is how Czech shops write a whole amount.
   const cleaned = text.replace(/\s/g, '').replace(/[.,]-$/, '')
-  const match = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(cleaned)
+  // "79.000": some shops write three decimals; the third is always a zero.
+  const match = /^(\d{1,9})(?:[.,](\d{1,2})0?)?$/.exec(cleaned)
   if (!match) return null
   const [, whole, fraction = ''] = match
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))

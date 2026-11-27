@@ -39,4 +39,5 @@ jobs:
           FEED_NEJLEVNEJSINABYTEK_CZ: ${{ vars.FEED_NEJLEVNEJSINABYTEK_CZ }}
           FEED_KONDELA_CZ: ${{ secrets.FEED_KONDELA_CZ }}
           FEED_KONDELA_SK: ${{ secrets.FEED_KONDELA_SK }}
-          FEED_TVOJREGAL_SK: ${{ vars.FEED_TVOJREGAL_SK }}
+          # Its address carries a key: a secret, as Kondela's.
+          FEED_TVOJREGAL_SK: ${{ secrets.FEED_TVOJREGAL_SK }}

@@ -196,6 +196,24 @@ describe('sizesFromText', () => {
     ).toEqual({ width: 2800, height: 2050, depth: 560 })
   })
 
+  it('a line of its own is a clause of its own: the line before does not speak for it', () => {
+    // Kondela's descriptions: one "label: value" per line.
+    expect(
+      sizesFromText(
+        'Regál ODYN\nMateriál: DTD laminovaná\nRozměry (ŠxHxV): 89x29x179,8 cm\nBarevné provedení: třešeň americká',
+      ),
+    ).toEqual({ width: 890, depth: 290, height: 1798 })
+    expect(
+      sizesFromText(
+        'Regál ODYN\r\nMateriál: DTD laminovaná\r\nRozmery(ŠxHxV): 89x29x179,8 cm',
+      ),
+    ).toEqual({ width: 890, depth: 290, height: 1798 })
+    // A part's line still speaks of the part.
+    expect(sizesFromText('Polštář\nRozměry polštáře: šířka 40 cm')).toEqual({})
+    // A label on one line and its value on the next are read together.
+    expect(sizesFromText('Šířka:\n90 cm')).toEqual({ width: 900 })
+  })
+
   it('reads three numbers only when the text says which is which', () => {
     expect(sizesFromText('Rozměry (Š x V x H): 120 x 200 x 58 cm')).toEqual({
       width: 1200,

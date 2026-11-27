@@ -35,7 +35,9 @@ export async function importShop(
   const read = (entry: FeedEntry) =>
     shop.format === 'google'
       ? productFromGoogle(entry, startedAt)
-      : productFromHeureka(entry, shop.currency, startedAt)
+      : productFromHeureka(entry, shop.currency, startedAt, {
+          bareUnit: shop.bareUnit,
+        })
   const reader = feedEntryReader(shop.entryTag, (entry) => {
     const product = read(entry)
     if (!product) {
@@ -97,7 +99,7 @@ export async function importShop(
     const written = await upsertProducts(db, rows, startedAt)
     counts.created += written.created
     counts.changed += written.changed
-    await queuePageSizes(db, missing)
+    await queuePageSizes(db, missing, startedAt)
   }
 
   try {
