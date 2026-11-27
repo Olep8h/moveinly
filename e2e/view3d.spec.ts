@@ -24,7 +24,7 @@ test('shows the plan as a 3D model and goes back to the plan', async ({
   await page.keyboard.press('Enter')
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa' })
+    .getByRole('button', { name: 'Add: Sofa', exact: true })
     .click()
   await page.keyboard.press('3')
   await expect(model).toBeVisible()
@@ -85,8 +85,12 @@ test('switching views leaves nothing half done behind', async ({ page }) => {
 
   // Two things added after coming back are two steps to undo, not one.
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
-  await furniture.getByRole('button', { name: 'Add: Chair' }).click()
-  await furniture.getByRole('button', { name: 'Add: Sofa' }).click()
+  await furniture
+    .getByRole('button', { name: 'Add: Chair', exact: true })
+    .click()
+  await furniture
+    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .click()
   const placed = page.getByRole('region', { name: 'Furniture on the plan' })
   await expect(placed.getByRole('button')).toHaveCount(2)
   await page.keyboard.press('ControlOrMeta+z')

@@ -6,7 +6,7 @@ async function openEditorWithSofa(page: Page) {
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa' })
+    .getByRole('button', { name: 'Add: Sofa', exact: true })
     .click()
   return page.getByRole('region', { name: 'Item' })
 }

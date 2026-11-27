@@ -29,7 +29,7 @@ test('keeps the plan across a reload, and comes back to it from the home page', 
   await startProjectWithRoom(page)
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa' })
+    .getByRole('button', { name: 'Add: Sofa', exact: true })
     .click()
   await expect(page.getByTestId('save-status')).toHaveText('Saved')
   const url = page.url()
