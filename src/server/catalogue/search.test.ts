@@ -59,6 +59,9 @@ const product = (
   sizeSources: { width: 'feed', depth: 'feed', height: 'feed' },
   colour: null,
   materials: [],
+  palette: null,
+  tagMaterials: [],
+  tagSource: null,
   ...extra,
 })
 async function tag(

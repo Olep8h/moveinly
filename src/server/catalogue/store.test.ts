@@ -51,6 +51,9 @@ const row = (id: string, extra: Partial<CatalogueRow> = {}): CatalogueRow => ({
   sizeSources: { width: 'feed', height: 'feed' },
   colour: null,
   materials: [],
+  palette: null,
+  tagMaterials: [],
+  tagSource: null,
   ...extra,
 })
 const counts = (seen: number): ImportCounts => ({

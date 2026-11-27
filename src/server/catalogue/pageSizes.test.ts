@@ -36,6 +36,9 @@ const row = (id: string): CatalogueRow => ({
   sizeSources: {},
   colour: null,
   materials: [],
+  palette: null,
+  tagMaterials: [],
+  tagSource: null,
 })
 
 beforeEach(async () => {

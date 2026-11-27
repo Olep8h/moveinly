@@ -40,6 +40,9 @@ const product = (
   sizeSources: {},
   colour: null,
   materials: [],
+  palette: null,
+  tagMaterials: [],
+  tagSource: null,
   ...extra,
 })
 
