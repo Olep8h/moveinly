@@ -57,7 +57,11 @@ export async function importShop(
       kindOf(shop.id, product.category, product.name),
     )
     const ids = batch.map((product) => `${shop.id}:${product.shopProductId}`)
-    const pages = await pageSizesOf(db, ids)
+    const pageShop = shop.pagesOf ?? shop.id
+    const pageIds = batch.map(
+      (product) => `${pageShop}:${product.shopProductId}`,
+    )
+    const pages = await pageSizesOf(db, pageIds)
     const rows: CatalogueRow[] = []
     const missing: string[] = []
     batch.forEach((product, index) => {
@@ -67,7 +71,7 @@ export async function importShop(
         return
       }
       const id = ids[index]
-      const sizes = mergeSizes(kind, product, pages.get(id) ?? null)
+      const sizes = mergeSizes(kind, product, pages.get(pageIds[index]) ?? null)
       if (sizes.width === null && sizes.depth === null && sizes.height === null)
         counts.withoutSize++
       if (shop.pageSizes && missingSides(kind, sizes).length > 0)
