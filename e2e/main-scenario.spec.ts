@@ -71,10 +71,12 @@ test('plans a flat from the developer plan and finds it saved', async ({
   // 5. Furniture: found by search, then dragged in from the catalogue.
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture.getByRole('searchbox').fill('sofa')
-  await furniture.getByRole('button', { name: 'Add: Sofa' }).click()
+  await furniture
+    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .click()
   await furniture.getByRole('searchbox').fill('bed')
   await furniture
-    .getByRole('button', { name: 'Add: Double bed' })
+    .getByRole('button', { name: 'Add: Double bed', exact: true })
     .dragTo(canvas, {
       targetPosition: { x: ox + 120 - box.x, y: oy - 50 - box.y },
     })
