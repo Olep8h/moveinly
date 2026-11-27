@@ -221,4 +221,12 @@ describe('importShop', () => {
     )
     expect(queued).toEqual(['bonami-cz:1910514'])
   })
+
+  it('a second run leaves the page queue as it is: a page read or found empty is not queued again', async () => {
+    await importShop(db, bonami, chunks(), at(T0))
+    await recordPage(db, 'bonami-cz:1910276', { status: 'none', now: T0 })
+    const before = await db.select().from(cataloguePageSizes)
+    await importShop(db, bonami, chunks(), at(new Date(T0.getTime() + DAY)))
+    expect(await db.select().from(cataloguePageSizes)).toEqual(before)
+  })
 })

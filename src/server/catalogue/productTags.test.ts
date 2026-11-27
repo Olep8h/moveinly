@@ -29,6 +29,15 @@ describe('paletteOf', () => {
     ['béžová/bílá/hnědá/přírodní', 'neutral'],
     ['zelená/modrá', 'colourful'],
     ['béžová/hnědá/zelená', 'colourful'],
+    ['bordová', 'colourful'],
+    ['olivová', 'colourful'],
+    ['grafitová', 'dark'],
+    ['khaki', 'warm'],
+    ['smotanová', 'light'],
+    ['svetlosivá', 'light'],
+    ['světlešedá', 'light'],
+    ['tmavošedá', 'dark'],
+    ['medená', 'warm'],
   ])('%s is %s', (colour, palette) => {
     expect(paletteOf(colour)).toBe(palette)
   })
@@ -45,14 +54,27 @@ describe('materialsOf', () => {
     expect(materialsOf(['dřevo masiv'], 'přírodní', 'table')).toEqual([
       'light-wood',
     ])
+    // The main colour (the first part) and a shade written as its own part tint the wood;
+    // another colour after a slash is of the legs or the frame and does not.
     expect(materialsOf(['masívne drevo'], 'tmavá/hnedá', 'table')).toEqual([
       'dark-wood',
     ])
+    expect(materialsOf(['dřevo'], 'hnědá', 'table')).toEqual(['dark-wood'])
+    expect(materialsOf(['dřevo'], 'hnědá/světlá', 'table')).toEqual([
+      'light-wood',
+    ])
+    expect(materialsOf(['dřevo'], 'dub sonoma/černá', 'table')).toEqual([
+      'light-wood',
+    ])
+    expect(materialsOf(['dřevo'], 'ořech', 'table')).toEqual(['dark-wood'])
     expect(materialsOf(['drevo'], null, 'table')).toEqual(['wood'])
-    // A dark word wins over an oak or "natural".
+    // "Dark" next to a wood's name makes it dark; a dark species does too.
     expect(materialsOf(['dřevo'], 'dub tmavý', 'table')).toEqual(['dark-wood'])
     expect(materialsOf(['dřevo'], 'přírodní/tmavá', 'table')).toEqual([
       'dark-wood',
+    ])
+    expect(materialsOf(['dřevo'], 'bílá/hnědá', 'table')).toEqual([
+      'light-wood',
     ])
     expect(materialsOf(['lamino'], 'dub wotan', 'dresser')).toEqual([
       'dark-wood',
@@ -108,6 +130,15 @@ describe('materialsOf', () => {
       'rattan',
     ])
     expect(materialsOf(['imitace kůže'], null, 'sofa')).toEqual(['leather'])
+  })
+
+  it('a material line with legs in it loses only the legs', () => {
+    expect(materialsOf(['látka, kovové nožky'], 'šedá', 'sofa')).toEqual([
+      'fabric',
+    ])
+    expect(materialsOf(['Masivní dřevo, kovové nohy'], 'dub', 'bed')).toEqual([
+      'light-wood',
+    ])
   })
 
   it('Slovak legs and Czech small legs are legs too', () => {
