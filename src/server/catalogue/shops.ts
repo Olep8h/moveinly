@@ -13,6 +13,8 @@ export interface Shop {
   feedEnv: string
   /** Missing sizes are read from the product's page (allowed by eHUB for Bonami, 2026-11-27). */
   pageSizes: boolean
+  /** The unit of a size the feed gives as a bare number ("180"); such a size is not read without it. */
+  bareUnit?: 'cm'
 }
 
 export const SHOPS: readonly Shop[] = [
@@ -69,5 +71,6 @@ export const SHOPS: readonly Shop[] = [
     entryTag: 'SHOPITEM',
     feedEnv: 'FEED_TVOJREGAL_SK',
     pageSizes: false,
+    bareUnit: 'cm',
   },
 ]

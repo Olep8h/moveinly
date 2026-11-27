@@ -176,6 +176,19 @@ function spaced(text: string): string {
   return text.replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ')
 }
 
+/**
+ * Running text with single spaces, keeping a line break where a line ends: a line ("Materiál:
+ * lamino", then "Rozměry: …") is a clause of its own. A break after a colon joins the label to
+ * its value on the next line.
+ */
+function spacedLines(text: string): string {
+  return text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n\s*/g, '\n')
+    .replace(/:\n/g, ': ')
+}
+
 /** The text of a piece of markup: tags out, spaces single. */
 function textOf(markup: string): string {
   return spaced(markup.replace(/<[^<>]*>?/g, ' ')).trim()
@@ -508,7 +521,7 @@ export function sizesFromText(text: string): Sizes {
 
 function readText(text: string): Readings {
   const readings = new Readings()
-  const source = spaced(text.slice(0, 5000))
+  const source = spacedLines(text.slice(0, 5000))
   for (const match of source.matchAll(TEXT_LABEL)) {
     // A label inside a longer word ("nadšířka") is not one.
     if (/\p{L}/u.test(source.slice(Math.max(0, match.index - 1), match.index)))

@@ -155,16 +155,26 @@ function camel(name: string): string {
   return name.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase())
 }
 
-/** Puts products in the queue of pages to read; one already there is left as it is. */
+/**
+ * Puts products in the queue of pages to read, to be read from `now`; one already there is left
+ * as it is. The time comes from the caller, as everywhere in the import, not from the database.
+ */
 export async function queuePageSizes(
   db: ProjectsDb,
   ids: string[],
+  now: Date,
 ): Promise<void> {
   const unique = [...new Set(ids)]
   if (unique.length === 0) return
   await db
     .insert(cataloguePageSizes)
-    .values(unique.map((productId) => ({ productId, status: 'pending' })))
+    .values(
+      unique.map((productId) => ({
+        productId,
+        status: 'pending',
+        nextAttemptAt: now,
+      })),
+    )
     .onConflictDoNothing()
 }
 

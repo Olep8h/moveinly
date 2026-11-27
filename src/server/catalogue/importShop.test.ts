@@ -146,7 +146,7 @@ describe('importShop', () => {
 
   it('uses page sizes already found', async () => {
     await importShop(db, bonami, chunks(), at(T0))
-    await queuePageSizes(db, ['bonami-cz:1910276'])
+    await queuePageSizes(db, ['bonami-cz:1910276'], T0)
     await recordPage(db, 'bonami-cz:1910276', {
       status: 'found',
       sizes: { depth: 870 },
@@ -159,6 +159,32 @@ describe('importShop', () => {
     expect(sofa).toMatchObject({
       depth: 870,
       sizeSources: { width: 'feed', depth: 'page', height: 'feed' },
+    })
+  })
+
+  it("reads a shop's feed with that shop's ways: Tvojregal's sizes in bare centimetres", async () => {
+    const tvojregal = SHOPS.find((shop) => shop.id === 'tvojregal-sk')
+    if (!tvojregal) throw new Error('no tvojregal-sk')
+    const text = readFileSync(
+      new URL('./fixtures/tvojregal-sk.xml', import.meta.url),
+      'utf8',
+    )
+    async function* whole(): AsyncIterable<string> {
+      yield text
+    }
+    await importShop(db, tvojregal, whole(), at(T0))
+    const [shelving] = (await db.select().from(catalogueProducts)).filter(
+      (product) => product.id === 'tvojregal-sk:52',
+    )
+    expect(shelving).toMatchObject({
+      market: 'sk',
+      kind: 'bookshelf',
+      price: 8890,
+      currency: 'EUR',
+      width: 900,
+      depth: 450,
+      height: 1800,
+      sizeSources: { width: 'feed', depth: 'feed', height: 'feed' },
     })
   })
 })

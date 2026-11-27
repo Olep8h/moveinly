@@ -5,7 +5,7 @@ import { feedEntryReader } from './feedEntries'
 import { productFromGoogle } from './googleFeed'
 import { productFromHeureka } from './heurekaFeed'
 import { RULES, kindOf } from './kinds'
-import type { FeedEntry, FeedProduct } from './types'
+import type { FeedEntry, FeedProduct, ShopId } from './types'
 
 function products(file: string, tag: 'entry' | 'SHOPITEM'): FeedProduct[] {
   const entries: FeedEntry[] = []
@@ -18,7 +18,7 @@ function products(file: string, tag: 'entry' | 'SHOPITEM'): FeedProduct[] {
     const product =
       tag === 'entry'
         ? productFromGoogle(entry, new Date('2026-11-27T10:00:00Z'))
-        : productFromHeureka(entry, 'CZK')
+        : productFromHeureka(entry, 'EUR')
     return product ? [product] : []
   })
 }
@@ -34,6 +34,16 @@ const nejlevnejsi = new Map(
     kindOf('nejlevnejsinabytek-cz', product.category, product.name),
   ]),
 )
+
+/** The kind of every product of a fixture, by its id. */
+function kindsOf(shop: ShopId, file: string, tag: 'entry' | 'SHOPITEM') {
+  return Object.fromEntries(
+    products(file, tag).map((product) => [
+      product.shopProductId,
+      kindOf(shop, product.category, product.name),
+    ]),
+  )
+}
 
 describe('kindOf', () => {
   it('a corner sofa', () => {
@@ -93,6 +103,182 @@ describe('kindOf', () => {
     expect(bonami.get('1900288')).toBeNull()
     expect(bonami.get('1944382')).toBeNull()
     expect(nejlevnejsi.get('252655')).toBeNull()
+  })
+
+  it('Kondela.cz: the Heureka tree, deeper, with sofas, desks, lamps told by the name', () => {
+    expect(kindsOf('kondela-cz', 'kondela-cz.xml', 'SHOPITEM')).toEqual({
+      '0000069564': 'sofa',
+      '0000150972': 'sofa_bed',
+      '0000063776': 'sofa_corner',
+      '0000149899': 'sofa_u',
+      // "pravá": a corner sofa named by the side of its corner.
+      '0000088369': 'sofa_corner',
+      '0000030010': 'bed',
+      '0000062665': 'dresser',
+      '0000063570': 'shelf',
+      '0000006065': 'bookshelf',
+      '0000062671': 'shelf',
+      '0000061468': 'wardrobe',
+      '0000063771': 'armchair',
+      '0000148770': 'pouf',
+      '0000006057': 'coffee_table',
+      '0000188800': 'rug',
+      '0000106303': 'office_chair',
+      '0000083724': 'desk',
+      '0000303768': 'desk',
+      '0000036520': 'table',
+      '0000204514': 'chair',
+      '0000183948': 'chair',
+      '0000062661': 'sideboard',
+      // The top of a cabinet, sold on its own.
+      '0000086326': null,
+      '0000006063': 'shoe_cabinet',
+      '0000039930': 'nightstand',
+      '0000086329': 'mirror',
+      '0000086107': 'tv_stand',
+      '0000006046': 'bookshelf',
+      '0000175174': 'bar_stool',
+      '0000190746': 'table_lamp',
+      '0000290212': 'pendant_lamp',
+      '0000022180': null,
+      '0000108830': null,
+      // No category: unpacked or damaged goods, kitchen units.
+      '0000030201': null,
+    })
+  })
+
+  it('Kondela.sk: the same tree in Slovak', () => {
+    expect(kindsOf('kondela-sk', 'kondela-sk.xml', 'SHOPITEM')).toEqual({
+      '0000088081': 'sofa',
+      '0000150972': 'sofa_bed',
+      '0000060952': 'sofa_bed',
+      '0000063776': 'sofa_corner',
+      '0000136594': 'bench',
+      '0000190544': 'pouf',
+      '0000204514': 'chair',
+      '0000211125': 'desk',
+      '0000264336': 'desk',
+      '0000266175': 'office_chair',
+      '0000190939': 'armchair',
+      '0000062673': 'shelf',
+      '0000006065': 'bookshelf',
+      '0000062671': 'shelf',
+      '0000190746': 'table_lamp',
+      '0000290212': 'pendant_lamp',
+      '0000086329': 'mirror',
+      '0000188800': 'rug',
+      '0000070475': 'office_chair',
+      '0000083724': 'desk',
+      '0000006046': 'bookshelf',
+      '0000061468': 'wardrobe',
+      '0000175174': 'bar_stool',
+      '0000006057': 'coffee_table',
+      '0000063533': 'armchair',
+      '0000022180': null,
+      '0000108052': null,
+    })
+  })
+
+  it('Tvojregal: its own tree; shelving for the home, not for shops, pallets or workshops', () => {
+    expect(kindsOf('tvojregal-sk', 'tvojregal-sk.xml', 'SHOPITEM')).toEqual({
+      '52': 'bookshelf',
+      '507_SIV': 'bookshelf',
+      '96': 'bookshelf',
+      '82': 'bookshelf',
+      VRFUV1800703005P0001: 'bookshelf',
+      'RBS-4-65_BEZ': 'shoe_cabinet',
+      LOCKER_CH_2: 'wardrobe',
+      DOCUCAB_CH_1900_900_400: 'wardrobe',
+      TERRY_COMBO: 'coffee_table',
+      MORRIS_ART: 'desk',
+      DANDY: 'table',
+      KC464: 'chair',
+      COU8187: 'nightstand',
+      SZCZYPCE: null,
+      GWI0878_PAL: null,
+      SCIENNY_4P_133X83X52: null,
+      '903_BEZ': null,
+    })
+  })
+
+  it('Bonami.sk: the Bonami tree in Slovak', () => {
+    expect(kindsOf('bonami-sk', 'bonami-sk.xml', 'entry')).toEqual({
+      '1910514': 'sofa_corner',
+      '1936180': 'sofa_u',
+      '1953656': 'sofa_bed',
+      '1731380': 'sofa',
+      '1929324': 'sofa_corner',
+      // One module of a modular sofa.
+      '1722262': null,
+      '1932568': 'armchair',
+      '1471830': 'bed',
+      '1629230': 'bed_single',
+      '1811778': 'bed',
+      '1412403': 'table_round',
+      '1916164': 'table',
+      '1950954': 'coffee_table',
+      '1950966': 'coffee_table',
+      '1942068': 'nightstand',
+      '1670564': 'desk',
+      '1267806': 'desk',
+      '1371467': null,
+      '1922366': 'chair',
+      '1943596': 'bar_stool',
+      '1921300': 'office_chair',
+      '1930222': 'wardrobe',
+      '1605300': 'dresser',
+      '1941586': 'dresser',
+      '1725854': 'sideboard',
+      '1230176': 'bookshelf',
+      '1355973': 'bookshelf',
+      '1665342': 'shelf',
+      '1951814': 'tv_stand',
+      '1952578': 'shoe_cabinet',
+      '1448584': 'pouf',
+      '1731822': 'pouf',
+      '1932792': 'bench',
+      '926928': 'pendant_lamp',
+      '1938944': 'ceiling_lamp',
+      '1917044': 'floor_lamp',
+      '1921122': 'table_lamp',
+      '1944772': null,
+      '1531868': 'mirror',
+      '1607458': null,
+      '1697000': 'rug',
+      '1781312': 'rug',
+      '1616074': null,
+      '1747522': null,
+    })
+    expect(
+      kindOf(
+        'bonami-sk',
+        'Kategórie > Pre deti > Detské koberce',
+        'Detský koberec 100x150 cm',
+      ),
+    ).toBe('rug')
+  })
+
+  it('a side word makes a corner sofa only of a sofa set, not of a daybed or a one-armed sofa', () => {
+    const sets = 'Heureka.cz | Nábytek | Obývací pokoj | Sedací soupravy'
+    const kind = (name: string) => kindOf('nejlevnejsinabytek-cz', sets, name)
+    expect(kind('Sedací souprava, ekokůže šedohnědá, pravá, BUTON P')).toBe(
+      'sofa_corner',
+    )
+    expect(kind('Válenda PAVONIA 1 pravá, červená látka/bílá ekokůže')).toBe(
+      'sofa_bed',
+    )
+    expect(kind('Pohovka BANBURY, levá, béžová/hnědá')).toBe('sofa')
+    expect(kind('Rozkládací pohovka RAMNA, levá, černošedé')).toBe('sofa_bed')
+  })
+
+  it('a ready set of a modular sofa with a corner is a corner sofa (Bonami.cz too)', () => {
+    expect(
+      kindOf(
+        'bonami-cz',
+        'Kategorie > Nábytek > Sedací soupravy a pohovky > Modulární pohovky > Hotové sestavy modulárních pohovek',
+        'Šedá modulární rohová pohovka (levý roh) Rome – Cosmopolitan Design',
+      ),
+    ).toBe('sofa_corner')
   })
 
   it('every kind a rule names is in the editor catalogue', () => {

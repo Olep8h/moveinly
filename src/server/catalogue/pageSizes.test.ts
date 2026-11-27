@@ -43,7 +43,7 @@ beforeEach(async () => {
   await migrate(database, { migrationsFolder: './drizzle' })
   db = database
   await upsertProducts(db, [row('a'), row('b'), row('c')], T0)
-  await queuePageSizes(db, ['bonami-cz:a', 'bonami-cz:b', 'bonami-cz:c'])
+  await queuePageSizes(db, ['bonami-cz:a', 'bonami-cz:b', 'bonami-cz:c'], T0)
 })
 
 function deps(answers: Record<string, number | Error>, robots = '') {
