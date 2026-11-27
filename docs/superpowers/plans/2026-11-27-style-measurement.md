@@ -18,7 +18,9 @@
 - `@huggingface/transformers` only in devDependencies; `pnpm build` output must not contain `onnxruntime` or `@huggingface`.
 - A hit: the model's two best styles contain any of the owner's one or two styles. "Cannot tell" is left out of the rate and counted.
 - Wilson lower bound at the 80 % level: `z = 1.2816`. Tiers: lower ≥ 0.75 → style ⅓, palette ⅓, materials ⅓; 0.50-0.75 → 0.15 / 0.425 / 0.425; < 0.50 → 0 / 0.5 / 0.5.
-- Shown label: lowest score whose shown labels are right with Wilson lower ≥ 0.90 and at least 30 shown; else no labels.
+- Shown label: lowest score whose shown labels are right with Wilson lower ≥ 0.90 and at least 30 shown; else no labels. Its quality is reported by **two-fold cross-validation** (owner, 2026-11-27): the labelled products split in two halves by the seed; the threshold fitted on one half is checked on the other and back; the report gives the checked figure. `k` is not fitted on the labels at all: it comes from the catalogue's spread (style part spread = palette part spread).
+- The labelling page shows **only the picture and the kind of furniture** (the model sees the same); the name and shop are hidden, `n` shows them. Products come **shuffled** with the seed, not group by group (owner, 2026-11-27).
+- Every figure in the report states the number of answers it rests on (after "cannot tell" is left out).
 - Product vector: raw cosines → minus the product's mean → per style `(x − mean) / sd` over the statistics sample → minus the product's mean again.
 - Pictures: at most 2 downloads at a time per host, 500 ms between requests to one host, cached by URL hash in `.cache/b6/images/` (git-ignored); a picture that fails is left out and counted.
 - Samples are drawn with a fixed seed (`20261127`) and committed.
@@ -56,7 +58,7 @@
 - Test: `src/server/catalogue/style/styleMath.test.ts`
 
 **Interfaces:**
-- Produces: `wilsonLower(hits: number, n: number, z = 1.2816): number`; `centre(row: number[]): number[]`; `styleStats(rows: number[][]): { mean: number[]; sd: number[] }` (population sd; an sd of 0 becomes 1); `productVector(raw: number[], stats): number[]` (the Global Constraints chain); `topTwo(row: number[]): StyleId[]` (indices in `STYLE_IDS` order); `isHit(owner: StyleId[], top: StyleId[]): boolean`; `tierOf(lower: number): { style: number; palette: number; materials: number }`; `labelThreshold(items: Array<{ score: number; right: boolean }>, minShown = 30, target = 0.9): { threshold: number; shown: number; lower: number } | null`.
+- Produces: `wilsonLower(hits: number, n: number, z = 1.2816): number`; `centre(row: number[]): number[]`; `styleStats(rows: number[][]): { mean: number[]; sd: number[] }` (population sd; an sd of 0 becomes 1); `productVector(raw: number[], stats): number[]` (the Global Constraints chain); `topTwo(row: number[]): StyleId[]` (indices in `STYLE_IDS` order); `isHit(owner: StyleId[], top: StyleId[]): boolean`; `tierOf(lower: number): { style: number; palette: number; materials: number }`; `labelThreshold(items: Array<{ score: number; right: boolean }>, minShown = 30, target = 0.9): { threshold: number; shown: number; lower: number } | null`; `crossValidated(items, seed): { folds: Array<{ threshold: number | null; shown: number; right: number }>; shown: number; right: number; lower: number }` (two halves by the seed; each half's threshold checked on the other; totals over both checks; `lower` is `wilsonLower(right, shown)`, 0 when nothing was shown).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -92,6 +94,15 @@ it('the label threshold needs 30 shown and a lower bound of 0.9', () => {
   const found = labelThreshold(mixed)
   expect(found?.shown).toBeGreaterThanOrEqual(35)
   expect(found?.lower).toBeGreaterThanOrEqual(0.9)
+})
+it('cross-validation checks each half's threshold on the other half', () => {
+  const items = Array.from({ length: 120 }, (_, i) => ({ score: 1 - i / 120, right: i < 90 }))
+  const result = crossValidated(items, 20261127)
+  expect(result.folds).toHaveLength(2)
+  expect(result.shown).toBe(result.folds[0].shown + result.folds[1].shown)
+  expect(result.lower).toBeCloseTo(wilsonLower(result.right, result.shown))
+  // too few to fit anything: nothing shown, lower 0
+  expect(crossValidated(items.slice(0, 20), 1)).toMatchObject({ shown: 0, lower: 0 })
 })
 ```
 
@@ -143,9 +154,9 @@ expect(photoKindOf(object, 100, 100, 3)).toBe('packshot')
 - Modify: `package.json` (`catalogue:style-sample`)
 
 **Interfaces:**
-- Produces: `KIND_GROUP: Record<string, KindGroup>` with `KindGroup = 'sofas' | 'beds' | 'tables' | 'chairs' | 'storage' | 'lighting' | 'rugs' | 'other'`; `Candidate = { id: string; groupId: string | null; shop: string; kind: string; name: string; imageUrl: string; colour: string | null; materials: string[]; palette: string | null }`; `drawSample(candidates: Candidate[], size: number, seed: number): Candidate[]` (one per variant group; even over the 8 kind groups; within a kind group, over shops in proportion to their counts, largest remainder; a short group gives all it has and the rest is filled from the others; seeded PRNG mulberry32); `drawRandom(candidates, size, seed)` (one per variant group). Files `data/b6/sample.json` (200) and `data/b6/stats-sample.json` (2000), arrays of `Candidate`.
+- Produces: `KIND_GROUP: Record<string, KindGroup>` with `KindGroup = 'sofas' | 'beds' | 'tables' | 'chairs' | 'storage' | 'lighting' | 'rugs' | 'other'`; `Candidate = { id: string; groupId: string | null; shop: string; kind: string; name: string; imageUrl: string; colour: string | null; materials: string[]; palette: string | null }`; `drawSample(candidates: Candidate[], size: number, seed: number): Candidate[]` (one per variant group; even over the 8 kind groups; within a kind group, over shops in proportion to their counts, largest remainder; a short group gives all it has and the rest is filled from the others; seeded PRNG mulberry32; the result is **shuffled** with the same PRNG, so kind groups are mixed); `drawRandom(candidates, size, seed)` (one per variant group). Files `data/b6/sample.json` (200) and `data/b6/stats-sample.json` (2000), arrays of `Candidate`.
 
-- [ ] **Step 1: Write the failing tests:** 200 from enough candidates gives 25 per kind group; no two share a `groupId`; the same seed gives the same ids, another seed other ids; with only 5 rugs, 5 rugs and 200 in all.
+- [ ] **Step 1: Write the failing tests:** 200 from enough candidates gives 25 per kind group; no two share a `groupId`; the same seed gives the same ids in the same order, another seed other ids; with only 5 rugs, 5 rugs and 200 in all; the order is mixed: the first 25 hold at least 4 kind groups.
 - [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement** `drawSample`, `drawRandom`; the script reads products that can be ordered, are not removed and have a picture (`DATABASE_URL`, read only) and writes both files.
 - [ ] **Step 4: Run** the tests (PASS), then `pnpm catalogue:style-sample` — Expected: `data/b6/sample.json` with 200, `stats-sample.json` with 2000.
 - [ ] **Step 5: Commit** (with both files) — `feat(b6): the measurement samples`
@@ -161,8 +172,8 @@ expect(photoKindOf(object, 100, 100, 3)).toBe('packshot')
 - Produces: `Label = { id: string; styles: StyleId[]; cannotTell: boolean; palette: PaletteId | null }` (zod `labelSchema`: 0-2 distinct styles, none when `cannotTell`); `withAnswer(labels: Label[], answer: Label): Label[]` (replaces by id, keeps order of the sample); `firstUnlabelled(sample: { id: string }[], labels: Label[]): number` (`sample.length` when all are done). File `data/b6/labels.json`, written after every answer.
 
 - [ ] **Step 1: Write the failing tests:** an answer replaces the earlier answer for the same id; three styles or a style with `cannotTell` are refused by `labelSchema`; after answers for the first two of five, `firstUnlabelled` is 2; with all five, 5.
-- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement** the pure part, then the server: `GET /` the page, `GET /state` the sample with labels, `POST /answer` (validated) writes the file. The page shows the picture large, the name and shop, and keys: `1`-`8` toggle a style (in `STYLE_IDS` order, at most 2), `0` cannot tell, `q` `w` `e` `r` `t` the palette (in `PALETTE_IDS` order), `Enter` save and next, `Backspace` previous; a progress line "37 / 200". Labels in English with the Czech style names from `messages/cs.json`.
-- [ ] **Step 4: Run** the tests (PASS), start `pnpm catalogue:label`, answer two products with the keyboard, restart it — Expected: `labels.json` has both, the page opens at product 3.
+- [ ] **Step 2: Run** — Expected: FAIL. **Step 3: Implement** the pure part, then the server: `GET /` the page, `GET /state` the sample with labels, `POST /answer` (validated) writes the file. The page shows the picture large and the kind of furniture (its English and Czech catalogue name); the name and shop are hidden until `n` is pressed (and hidden again on the next product). Keys: `1`-`8` toggle a style (in `STYLE_IDS` order, at most 2), `0` cannot tell, `q` `w` `e` `r` `t` the palette (in `PALETTE_IDS` order), `Enter` save and next, `Backspace` previous; a progress line "37 / 200". Labels in English with the Czech style names from `messages/cs.json`.
+- [ ] **Step 4: Run** the tests (PASS), start `pnpm catalogue:label`, answer two products with the keyboard, restart it — Expected: `labels.json` has both, the page opens at product 3; the name is not in the page until `n`.
 - [ ] **Step 5: Commit** — `feat(b6): the labelling page`
 
 **Stop here.** The owner labels the 200 products. Tasks 6 and 7 run after that.
@@ -187,7 +198,7 @@ expect(photoKindOf(object, 100, 100, 3)).toBe('packshot')
 - Create: `scripts/catalogue/style/report.ts`, `docs/reviews/2026-11-28-b6-style-measurement.md` (written by it)
 - Modify: `package.json` (`catalogue:style-report`), `CLAUDE.md` (the commands), `docs/plans/2026-11-24-phase-3b-roadmap.md` (B6 status)
 
-- [ ] **Step 1: Implement** the report from `results.json`, `labels.json` and the samples. Per variant, with both normalisations (statistics over the whole stats sample; per kind group): the hit rate and its Wilson lower bound, overall, per photo type, per kind group; the tier it gives; the label threshold and how many products of the stats sample it would label. Also: the word baseline's hit rate and how many products it labels at all; the quiz-photo experiment's hit rate; palette rule accuracy (`paletteOf` against the owner's palette, products the owner gave one); materials coverage of the sample; "cannot tell" count; failed pictures; time per picture per variant. Ends with the variant that has the highest lower bound and its tier, as a recommendation for the owner.
+- [ ] **Step 1: Implement** the report from `results.json`, `labels.json` and the samples. Per variant, with both normalisations (statistics over the whole stats sample; per kind group): the hit rate and its Wilson lower bound, overall, per photo type, per kind group; the tier it gives; the label threshold fitted on all labels, its **cross-validated** precision and lower bound (the figure the decision uses), and how many products of the stats sample it would label. Every rate states its number of answers. Also: the word baseline's hit rate and how many products it labels at all; the quiz-photo experiment's hit rate; palette rule accuracy (`paletteOf` against the owner's palette, products the owner gave one); materials coverage of the sample; "cannot tell" count; failed pictures; time per picture per variant. Ends with the variant that has the highest lower bound and its tier, as a recommendation for the owner.
 - [ ] **Step 2: Run** `pnpm catalogue:style-report` — Expected: the report file, every number filled, no NaN.
 - [ ] **Step 3: Run** `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test` — Expected: pass.
 - [ ] **Step 4: Commit** — `docs(b6): the style measurement report`
