@@ -131,7 +131,7 @@ function quotas(available: number[], size: number): number[] {
   )
   while (left > 0) {
     const open = taken
-      .map((count, index) => index)
+      .map((_, index) => index)
       .filter((index) => taken[index] < available[index])
     const each = Math.max(1, Math.floor(left / open.length))
     for (const index of open) {
