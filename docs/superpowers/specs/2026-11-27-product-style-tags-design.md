@@ -93,8 +93,13 @@ The owner picked 2, with 3 measured on the same labelled products.
   - style part: agreement of the profile's normalised 8 numbers with the product's normalised 8 numbers (a dot product, scaled into 0..1);
   - palette and materials parts: as now, from the rule tags;
   - weights: from the measurement tier (above); until the measurement, style 0;
-  - a product without scores has a neutral style part (no null score, nothing sorts last for lack of a style).
-- The profile is normalised the same way: subtract its own mean over the 8 styles, divide by their spread.
+  - a product without scores has the neutral style part 0.5 (no null score, nothing sorts last for lack of a style).
+- **The style part, exactly** (the owner asked for one definition shared by code and SQL):
+  - profile: its 8 style numbers centred (minus their mean) and scaled to length 1, so only its direction counts;
+  - product: its 8 normalised scores (per product, then per style over the catalogue) centred, length kept: the length is the confidence, so an ambiguous product stays small;
+  - `style part = 0.5 + 0.5 · clamp(k · (profile · product), −1, 1)`, with `k` set so the style part's spread over the catalogue equals the palette part's;
+  - **neutral = 0.5 exactly**: a product without scores, and a perfectly flat one. (A plain cosine was considered: it would give a flat product the same pull as a clear one, since it drops the length; so the length is kept on the product side.)
+- **A missing palette or material** (no colour or material words in the feed: all of Tvojregal, 17 % of Nejlevnějšínábytek) gives a neutral part as well: the mean of the profile's palette numbers, or of its material numbers, not 0. Gaps in a feed do not push a product down.
 - Cost in SQL: 8 multiplications and additions per row on top of what the query does now.
 
 ### Order of work
@@ -127,7 +132,7 @@ The owner picked 2, with 3 measured on the same labelled products.
 - **A hit:** the model's two best styles contain any of the owner's one or two styles. "Cannot tell" answers are left out of the rate; their number is in the report.
 - **The scale ("temperature")** is set so that the style part's spread over the catalogue equals the palette part's: then the weights mean what they say.
 - **Per-style statistics:** the report measures both whole-catalogue and per-kind normalisation (a model may lean rugs to boho or armchairs to mid-century, so within one search one style would win everywhere); production takes the more accurate. The statistics table is keyed by model version and, if per kind wins, by kind.
-- **A shown label:** only where, among the owner's labelled products, at least 9 of 10 shown labels are among the owner's styles; the threshold is the lowest score that keeps that. A second label is shown only if it is above the same threshold.
+- **A shown label** (rule tightened by the owner): the threshold is the lowest score at which the shown labels on the owner's products are right with the lower end of the Wilson interval (80 %) at **90 % or more**, and at least **30** labels are shown; if no threshold meets both, no labels are shown. A label is right when it is one of the owner's styles. A second label is shown only if it is above the same threshold.
 
 ## What is left to the builder
 
