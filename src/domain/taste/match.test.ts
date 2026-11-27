@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { tasteMatch } from './match'
+import type { ProductTags } from './match'
+import type { MaterialId, PaletteId } from './styles'
 import type { TasteProfile } from './score'
 
 const profile: TasteProfile = {
@@ -18,64 +20,53 @@ const profile: TasteProfile = {
   materials: { 'light-wood': 0.9, fabric: 0.6, metal: 0.1 },
 }
 
+const PALETTE_MEAN = 0.3
+const MATERIALS_MEAN = (0.9 + 0.6 + 0.1) / 3
+const tags = (
+  palette: PaletteId | null,
+  materials: MaterialId[],
+): ProductTags => ({ style: null, secondStyle: null, palette, materials })
+
 describe('tasteMatch', () => {
-  it('a Japandi product for a Japandi profile scores high', () => {
+  it('palette and materials, half each; the style part is neutral with weight 0', () => {
     expect(
-      tasteMatch(profile, {
-        style: 'japandi',
-        secondStyle: null,
-        palette: 'light',
-        materials: ['light-wood', 'fabric'],
-      }),
-    ).toBeCloseTo(0.6 * 1 + 0.2 * 0.8 + 0.2 * 0.9)
-    expect(
-      tasteMatch(profile, {
-        style: 'industrial',
-        secondStyle: null,
-        palette: 'dark',
-        materials: ['metal'],
-      }),
-    ).toBeCloseTo(0.2 * 0.1)
+      tasteMatch(profile, tags('light', ['light-wood', 'fabric'])),
+    ).toBeCloseTo(0.5 * 0.8 + 0.5 * 0.9)
+    expect(tasteMatch(profile, tags('dark', ['metal']))).toBeCloseTo(
+      0.5 * 0 + 0.5 * 0.1,
+    )
   })
 
-  it('a second style counts half, and the style part stays at most 1', () => {
+  it('a style label does not change the score', () => {
     expect(
-      tasteMatch(profile, {
-        style: 'minimal',
-        secondStyle: 'rustic',
-        palette: null,
-        materials: [],
-      }),
-    ).toBeCloseTo(0.6 * (0.5 + 0.2))
-    expect(
-      tasteMatch(profile, {
-        style: 'japandi',
-        secondStyle: 'minimal',
-        palette: null,
-        materials: [],
-      }),
-    ).toBeCloseTo(0.6)
+      tasteMatch(profile, { ...tags('light', []), style: 'japandi' }),
+    ).toBe(tasteMatch(profile, tags('light', [])))
   })
 
-  it('untagged is null', () => {
-    expect(
-      tasteMatch(profile, {
-        style: null,
-        secondStyle: null,
-        palette: 'light',
-        materials: [],
-      }),
-    ).toBeNull()
+  it("no palette gives the mean of the profile's palettes", () => {
+    expect(tasteMatch(profile, tags(null, ['fabric']))).toBeCloseTo(
+      0.5 * PALETTE_MEAN + 0.5 * 0.6,
+    )
   })
 
-  it('no materials, or ones the profile never saw, give 0 for that part', () => {
+  it('no materials, or only ones the profile never saw, give the mean of its materials', () => {
+    expect(tasteMatch(profile, tags('neutral', []))).toBeCloseTo(
+      0.5 * 0.5 + 0.5 * MATERIALS_MEAN,
+    )
+    expect(tasteMatch(profile, tags('neutral', ['rattan']))).toBeCloseTo(
+      0.5 * 0.5 + 0.5 * MATERIALS_MEAN,
+    )
+  })
+
+  it('a profile without material numbers gives 0 for that part', () => {
     expect(
-      tasteMatch(profile, {
-        style: 'boho',
-        secondStyle: null,
-        palette: null,
-        materials: ['rattan'],
-      }),
-    ).toBe(0)
+      tasteMatch({ ...profile, materials: {} }, tags('light', ['fabric'])),
+    ).toBeCloseTo(0.5 * 0.8)
+  })
+
+  it('an untagged product has a score', () => {
+    expect(tasteMatch(profile, tags(null, []))).toBeCloseTo(
+      0.5 * PALETTE_MEAN + 0.5 * MATERIALS_MEAN,
+    )
   })
 })
