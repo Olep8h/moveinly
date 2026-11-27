@@ -210,7 +210,12 @@ const HEUREKA: KindRule[] = [
     category: last('Koberce a koberečky', 'Koberce a koberčeky'),
     kind: 'rug',
   },
-  { category: last('Zrcadla', 'Zrkadlá'), kind: 'mirror' },
+  // Kondela puts dish drainers among mirrors: only a mirror by its name is one.
+  {
+    category: last('Zrcadla', 'Zrkadlá'),
+    name: /zrcad|zrkad/i,
+    kind: 'mirror',
+  },
   {
     category: LAMPS,
     name: /^(visící|visiaca|závěsn|závesn)/i,
