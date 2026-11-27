@@ -8,7 +8,9 @@ import {
   drawSample,
   pictureKey,
 } from '#/server/catalogue/style/sample'
+import { kindOf } from '#/server/catalogue/kinds'
 import type { Candidate } from '#/server/catalogue/style/sample'
+import type { ShopId } from '#/server/catalogue/types'
 
 const SEED = 20261127
 const url = process.env.DATABASE_URL
@@ -16,7 +18,7 @@ if (!url) throw new Error('DATABASE_URL is not set')
 const sql = neon(url)
 
 const rows = (await sql`
-  select id, group_id, shop, kind, name, image_url, colour, materials, palette
+  select id, group_id, shop, kind, shop_category, name, image_url, colour, materials, palette
   from catalogue_products
   where available and removed_at is null and image_url is not null
   order by id
@@ -25,13 +27,19 @@ const rows = (await sql`
   group_id: string | null
   shop: string
   kind: string
+  shop_category: string
   name: string
   image_url: string
   colour: string | null
   materials: string[]
   palette: string | null
 }>
-const candidates: Candidate[] = rows.map((row) => ({
+// The kind by today's rules: a product whose stored kind the rules no longer give is left out
+// (the nightly import corrects the table).
+const current = rows.filter(
+  (row) => kindOf(row.shop as ShopId, row.shop_category, row.name) === row.kind,
+)
+const candidates: Candidate[] = current.map((row) => ({
   id: row.id,
   groupId: row.group_id,
   shop: row.shop,
