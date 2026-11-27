@@ -43,7 +43,10 @@ const DEPTH_FIRST = [
 
 type ProductInsert = typeof catalogueProducts.$inferInsert
 
-/** One product as the import writes it: everything but the times and the tags (B6 sets those). */
+/**
+ * One product as the import writes it: everything but the times and the style (its label comes
+ * from the style scores, B6). Palette and materials come from the feed's words, by rules.
+ */
 export type CatalogueRow = Omit<
   ProductInsert,
   | 'firstSeenAt'
@@ -55,7 +58,12 @@ export type CatalogueRow = Omit<
   | 'palette'
   | 'tagMaterials'
   | 'tagSource'
-> & { shop: ShopId }
+> & {
+  shop: ShopId
+  palette: string | null
+  tagMaterials: string[]
+  tagSource: 'rules' | null
+}
 
 export interface ImportCounts {
   seen: number
@@ -93,6 +101,9 @@ const DATA_COLUMNS = [
   'size_sources',
   'colour',
   'materials',
+  'palette',
+  'tag_materials',
+  'tag_source',
 ] as const
 const ours = sql.raw(
   DATA_COLUMNS.map((name) => `"catalogue_products"."${name}"`).join(', '),

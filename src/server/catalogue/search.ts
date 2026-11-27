@@ -1,12 +1,21 @@
 // Searching the catalogue: by market, kinds, sizes and price, sorted by how well a product suits
-// the person's taste. With size limits a product comes in a tier: 1 when every limited side is
+// the person's taste (every product has a score for a profile; a gap in a feed gives the
+// profile's mean), then by price. With size limits a product comes in a tier: 1 when every limited side is
 // known and fits, 2 when some are not known ("check the depth"); one with no limited side known,
 // or a known side over a limit, is left out. One result per group of variants. The score is
 // worked out in SQL and must equal `tasteMatch` (a test checks it).
 // See docs/superpowers/specs/2026-11-27-catalogue-data-design.md.
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { MATERIAL_IDS, PALETTE_IDS, STYLE_IDS, TASTE_WEIGHTS } from '#/domain'
+import {
+  MATERIAL_IDS,
+  NEUTRAL_STYLE,
+  PALETTE_IDS,
+  STYLE_IDS,
+  TASTE_WEIGHTS,
+  materialsMean,
+  paletteMean,
+} from '#/domain'
 import type { SQL } from 'drizzle-orm'
 import type {
   MaterialId,
@@ -90,35 +99,41 @@ interface Row {
   variants: SearchResult['variants']
 }
 
-/** `case <column> when 'id' then <value> … else 0 end`, from a profile's numbers. */
+/** `case <column> when 'id' then <value> … else <otherwise> end`, from a profile's numbers. */
 function caseOf<T extends string>(
   column: SQL,
   ids: readonly T[],
   value: (id: T) => number,
+  otherwise: SQL,
 ): SQL {
   const whens = ids.map((id) => sql`when ${id} then ${value(id)}::float8`)
-  return sql`(case ${column} ${sql.join(whens, sql` `)} else 0::float8 end)`
+  return sql`(case ${column} ${sql.join(whens, sql` `)} else ${otherwise} end)`
 }
 
+/** `tasteMatch` in SQL, for each row; it must give the same number (a test checks it). */
 function scoreOf(profile: TasteProfile | null): SQL {
   if (!profile) return sql`null::float8`
-  const style = (column: SQL) =>
-    caseOf(column, STYLE_IDS, (id) => profile.styles[id])
   const palette = caseOf(
     sql`palette`,
     PALETTE_IDS,
     (id) => profile.palettes[id],
+    sql`${paletteMean(profile)}::float8`,
   )
-  const material = caseOf(
-    sql`m`,
-    MATERIAL_IDS,
-    (id) => profile.materials[id] ?? 0,
-  )
-  const materials = sql`coalesce((select max(${material}) from unnest(tag_materials) as m), 0::float8)`
-  const total = sql`${TASTE_WEIGHTS.style}::float8 * least(1::float8, ${style(sql`style`)} + 0.5::float8 * ${style(sql`second_style`)})
+  const known = MATERIAL_IDS.filter((id) => profile.materials[id] !== undefined)
+  const material =
+    known.length === 0
+      ? sql`null::float8`
+      : caseOf(
+          sql`m`,
+          known,
+          (id) => profile.materials[id] ?? 0,
+          sql`null::float8`,
+        )
+  const materials = sql`coalesce((select max(${material}) from unnest(tag_materials) as m), ${materialsMean(profile)}::float8)`
+  const total = sql`${TASTE_WEIGHTS.style}::float8 * ${NEUTRAL_STYLE}::float8
     + ${TASTE_WEIGHTS.palette}::float8 * ${palette}
     + ${TASTE_WEIGHTS.materials}::float8 * ${materials}`
-  return sql`(case when style is null then null else round((${total})::numeric, 6)::float8 end)`
+  return sql`round((${total})::numeric, 6)::float8`
 }
 
 /** The sides a query limits, with how. */

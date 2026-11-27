@@ -63,6 +63,9 @@ describe('importShop', () => {
       depth: null,
       height: 750,
       sizeSources: { width: 'feed', height: 'feed' },
+      palette: 'light',
+      tagMaterials: ['fabric'],
+      tagSource: 'rules',
     })
     const queued = (await db.select().from(cataloguePageSizes)).map(
       (page) => page.productId,
