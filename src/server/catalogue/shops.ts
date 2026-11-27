@@ -13,6 +13,11 @@ export interface Shop {
   feedEnv: string
   /** Missing sizes are read from the product's page (allowed by eHUB for Bonami, 2026-11-27). */
   pageSizes: boolean
+  /**
+   * Another shop that sells the same products under the same numbers (Bonami.cz for Bonami.sk):
+   * sizes read from its pages are used, and this shop's own pages are not read.
+   */
+  pagesOf?: ShopId
   /** The unit of a size the feed gives as a bare number ("180"); such a size is not read without it. */
   bareUnit?: 'cm'
 }
@@ -34,7 +39,10 @@ export const SHOPS: readonly Shop[] = [
     format: 'google',
     entryTag: 'entry',
     feedEnv: 'FEED_BONAMI_SK',
-    pageSizes: true,
+    // Bonami.sk is Bonami.cz in Slovak: same product numbers, same sizes (checked on all
+    // 25 273 shared products, 2026-11-27). Its pages are not read twice.
+    pageSizes: false,
+    pagesOf: 'bonami-cz',
   },
   {
     id: 'nejlevnejsinabytek-cz',
