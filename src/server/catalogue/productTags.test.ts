@@ -24,6 +24,11 @@ describe('paletteOf', () => {
     ['vzor', 'colourful'],
     ['hnědá/oranžová/červená', 'colourful'],
     ['béžová/bílá', 'neutral'],
+    // Several calm colours are not colourful; two bright ones, or a bright one among three, are.
+    ['béžová/bílá/hnědá', 'neutral'],
+    ['béžová/bílá/hnědá/přírodní', 'neutral'],
+    ['zelená/modrá', 'colourful'],
+    ['béžová/hnědá/zelená', 'colourful'],
   ])('%s is %s', (colour, palette) => {
     expect(paletteOf(colour)).toBe(palette)
   })
@@ -84,6 +89,33 @@ describe('materialsOf', () => {
     expect(materialsOf(['lamino'], 'bílá', 'wardrobe')).toEqual([])
     expect(materialsOf(['Dřevotříska'], 'dub sonoma', 'wardrobe')).toEqual([
       'light-wood',
+    ])
+  })
+
+  it('chipboard, fibreboard and veneer are not wood in a colour that names none', () => {
+    expect(materialsOf(['Dřevotříska'], 'bílá', 'wardrobe')).toEqual([])
+    expect(materialsOf(['Drevotrieska'], 'sivá', 'wardrobe')).toEqual([])
+    expect(materialsOf(['dřevovláknitá deska'], 'bílá', 'wardrobe')).toEqual([])
+    expect(materialsOf(['dýha'], 'bílá', 'wardrobe')).toEqual([])
+    expect(materialsOf(['dýha'], 'dub', 'wardrobe')).toEqual(['light-wood'])
+  })
+
+  it('bouclé is no beech, an imitation no leather', () => {
+    expect(materialsOf(['buklé'], 'bílá', 'sofa')).toEqual(['fabric'])
+    expect(materialsOf(['bukové dřevo'], null, 'table')).toEqual(['wood'])
+    expect(materialsOf(['imitace dřeva'], null, 'table')).toEqual(['wood'])
+    expect(materialsOf(['plast s imitací ratanu'], null, 'chair')).toEqual([
+      'rattan',
+    ])
+    expect(materialsOf(['imitace kůže'], null, 'sofa')).toEqual(['leather'])
+  })
+
+  it('Slovak legs and Czech small legs are legs too', () => {
+    expect(materialsOf(['látka', 'kovové nôžky'], 'sivá', 'sofa')).toEqual([
+      'fabric',
+    ])
+    expect(materialsOf(['látka', 'dřevěné nožičky'], null, 'sofa')).toEqual([
+      'fabric',
     ])
   })
 

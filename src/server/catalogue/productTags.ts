@@ -111,7 +111,10 @@ export function paletteOf(colour: string | null): PaletteId | null {
     const base = baseOf(word)
     return base ? [base] : []
   })
-  if (bases.length >= 3) return 'colourful'
+  // Two bright colours, or a bright one among three or more, make a colourful product;
+  // several calm ones ("béžová/bílá/hnědá") do not.
+  const bright = bases.filter((base) => base === 'colourful').length
+  if (bright >= 2 || (bright >= 1 && bases.length >= 3)) return 'colourful'
   if (words.some((word) => DARK_MODIFIER.test(word))) return 'dark'
   const main = bases.at(0)
   if (main === undefined) return null
@@ -119,19 +122,19 @@ export function paletteOf(colour: string | null): PaletteId | null {
   return light && (main === 'neutral' || main === 'warm') ? 'light' : main
 }
 
-const LEGS = startsOf('nožk', 'noh', 'podnož')
+const LEGS = startsOf('nožk', 'nožič', 'nôž', 'noh', 'podnož')
+// Not "dřevotříska" or "dřevovláknitá deska" (boards, below), not "buklé" (a fabric).
 const WOOD = startsOf(
-  'dřev',
-  'drev',
+  'dřev(?!otřísk|ovlákn|oplast)',
+  'drev(?!otriesk|ovlákn|oplast)',
   'masiv',
   'masív',
   'dub',
-  'buk',
+  'buk(?!l)',
   'borovic',
   'bambus',
   'překližk',
   'preglejk',
-  'dýh',
   'eukalypt',
   'jasan',
   'ořech',
@@ -152,6 +155,11 @@ const BOARD = startsOf(
   'ltd',
   'hdf',
   'voštinov',
+  'dřevovlákn',
+  'drevovlákn',
+  'dřevoplast',
+  'drevoplast',
+  'dýh',
 )
 /** A colour that names a wood: a board in it is a wood decor. */
 const WOOD_DECOR = startsOf('přírodn', 'prírodn', ...WOOD_COLOURS)
@@ -223,13 +231,7 @@ const FAMILIES: ReadonlyArray<readonly [MaterialId, RegExp]> = [
     ),
   ],
   // Fur ("kožešina", "kožušina") is not leather.
-  [
-    'leather',
-    new RegExp(
-      `(?<!\\p{L})(?:kůž|ekokůž|ekokož|imitac|imitác|kož(?!eš|uš))`,
-      'u',
-    ),
-  ],
+  ['leather', new RegExp(`(?<!\\p{L})(?:kůž|ekokůž|ekokož|kož(?!eš|uš))`, 'u')],
   [
     'metal',
     startsOf(
