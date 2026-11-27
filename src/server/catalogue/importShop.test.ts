@@ -187,4 +187,35 @@ describe('importShop', () => {
       sizeSources: { width: 'feed', depth: 'feed', height: 'feed' },
     })
   })
+
+  it('Bonami.sk takes the sizes read from the page of the same product at Bonami.cz and queues no pages of its own', async () => {
+    const bonamiSk = SHOPS.find((shop) => shop.id === 'bonami-sk')
+    if (!bonamiSk) throw new Error('no bonami-sk')
+    const text = readFileSync(
+      new URL('./fixtures/bonami-sk.xml', import.meta.url),
+      'utf8',
+    )
+    async function* whole(): AsyncIterable<string> {
+      yield text
+    }
+    await queuePageSizes(db, ['bonami-cz:1910514'], T0)
+    await recordPage(db, 'bonami-cz:1910514', {
+      status: 'found',
+      sizes: { depth: 1820 },
+      now: T0,
+    })
+    await importShop(db, bonamiSk, whole(), at(T0))
+    const [sofa] = (await db.select().from(catalogueProducts)).filter(
+      (product) => product.id === 'bonami-sk:1910514',
+    )
+    expect(sofa).toMatchObject({
+      kind: 'sofa_corner',
+      depth: 1820,
+      sizeSources: { depth: 'page' },
+    })
+    const queued = (await db.select().from(cataloguePageSizes)).map(
+      (page) => page.productId,
+    )
+    expect(queued).toEqual(['bonami-cz:1910514'])
+  })
 })
