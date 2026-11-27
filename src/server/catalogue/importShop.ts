@@ -6,6 +6,7 @@ import { productFromGoogle } from './googleFeed'
 import { productFromHeureka } from './heurekaFeed'
 import { kindOf } from './kinds'
 import { mergeSizes, missingSides } from './productSizes'
+import { materialsOf, paletteOf } from './productTags'
 import { finishRun, pageSizesOf, queuePageSizes, upsertProducts } from './store'
 import type { Shop } from './shops'
 import type { CatalogueRow, ImportCounts } from './store'
@@ -13,6 +14,20 @@ import type { FeedEntry, FeedProduct } from './types'
 
 const BATCH = 500
 const MAX_NAME = 200
+
+/** The palette and materials a product gets from its feed's words. */
+function tagsOf(
+  product: FeedProduct,
+  kind: string,
+): Pick<CatalogueRow, 'palette' | 'tagMaterials' | 'tagSource'> {
+  const palette = paletteOf(product.colour)
+  const tagMaterials = materialsOf(product.materials, product.colour, kind)
+  return {
+    palette,
+    tagMaterials,
+    tagSource: palette !== null || tagMaterials.length > 0 ? 'rules' : null,
+  }
+}
 
 export async function importShop(
   db: Parameters<typeof upsertProducts>[0],
@@ -97,6 +112,7 @@ export async function importShop(
         sizeSources: sizes.sources,
         colour: product.colour,
         materials: product.materials,
+        ...tagsOf(product, kind),
       })
     })
     counts.seen += rows.length

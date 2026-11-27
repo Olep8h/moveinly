@@ -59,6 +59,9 @@ const product = (
   sizeSources: { width: 'feed', depth: 'feed', height: 'feed' },
   colour: null,
   materials: [],
+  palette: null,
+  tagMaterials: [],
+  tagSource: null,
   ...extra,
 })
 async function tag(
@@ -145,7 +148,7 @@ describe('searchProducts', () => {
     )
   })
 
-  it('taste order, untagged last, then price', async () => {
+  it("taste order by palette and materials; an untagged product sits by the profile's means; ties by price", async () => {
     await upsertProducts(
       db,
       [
@@ -163,8 +166,11 @@ describe('searchProducts', () => {
       tagMaterials: ['light-wood'],
     })
     const { results } = await searchProducts(db, query({}), profile)
-    expect(ids(results)).toEqual(['japandi', 'industrial', 'cheap', 'dear'])
-    expect(results[2].score).toBeNull()
+    expect(ids(results)).toEqual(['japandi', 'cheap', 'dear', 'industrial'])
+    expect(results[1].score).toBeCloseTo(
+      0.5 * 0.3 + 0.5 * ((0.9 + 0.6 + 0.1) / 3),
+      6,
+    )
   })
 
   it('without a profile, by price', async () => {
@@ -267,13 +273,12 @@ describe('searchProducts', () => {
       T0,
     )
     for (const [index, tags_] of tags.entries()) await tag(`t${index}`, tags_)
-    const { results } = await searchProducts(db, query({}), profile)
-    expect(results).toHaveLength(4)
-    for (const result of results)
-      expect(result.score).toBeCloseTo(
-        tasteMatch(profile, result.tags) ?? NaN,
-        6,
-      )
+    for (const someone of [profile, { ...profile, materials: {} }]) {
+      const { results } = await searchProducts(db, query({}), someone)
+      expect(results).toHaveLength(4)
+      for (const result of results)
+        expect(result.score).toBeCloseTo(tasteMatch(someone, result.tags), 6)
+    }
   })
 
   it('refuses a query it cannot answer', () => {

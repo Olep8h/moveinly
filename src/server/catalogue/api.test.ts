@@ -40,6 +40,9 @@ const product = (
   sizeSources: {},
   colour: null,
   materials: [],
+  palette: null,
+  tagMaterials: [],
+  tagSource: null,
   ...extra,
 })
 
@@ -54,7 +57,12 @@ beforeEach(async () => {
   )
   await db
     .update(catalogueProducts)
-    .set({ style: 'scandinavian' })
+    // The palette and wood of the quiz's Scandinavian photos: the profile below leans to them.
+    .set({
+      style: 'scandinavian',
+      palette: 'light',
+      tagMaterials: ['light-wood'],
+    })
     .where(eq(catalogueProducts.id, 'bonami-cz:scandi'))
 })
 
