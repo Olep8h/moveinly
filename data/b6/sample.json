@@ -1,0 +1,2595 @@
+[
+ {
+  "id": "kondela-cz:0000404093",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "mirror",
+  "name": "Odkapávač na nádobí do horní skříňky, nerezavějící ocel, KAPIO TYP 3",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1432707000/1432707795/kapio-odkvapkavac-03.png",
+  "colour": "Stříbrná",
+  "materials": [
+   "Nerezová ocel"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:246689",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Boxspring PILANSI 05 180x200, světle šedá látka",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/boxspring-pilansi-180x200-svetle-seda-latka-p-246689-img-el-amber185x210-05-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "látka (celočalouněná)"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000271369",
+  "groupId": "kondela-sk:IMPERO",
+  "shop": "kondela-sk",
+  "kind": "bookshelf",
+  "name": "Regál, 3-policový, jelša, IMPERO",
+  "imageUrl": "https://obrazky.kondela.sk/Files/836407000/836407247/impero-regal-hlavny.png",
+  "colour": "Hnedá",
+  "materials": [
+   "Masív"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1695648",
+  "groupId": "bonami-cz:829450",
+  "shop": "bonami-cz",
+  "kind": "dresser",
+  "name": "Krémová skříňka 90x120 cm Cailin – Marckeric",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/12/cf/12cf6fae971590eca6d98e7462aa1e04899ff9ee-1000x1000.jpeg",
+  "colour": "béžová/bílá",
+  "materials": [
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:589276",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "coffee_table",
+  "name": "Konferenční stolek se zvedací deskou HAVORI, dekor staré dřevo/černý kov",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/konferencni-stolek-se-zvedaci-deskou-havori-dekor-stare-drevo-cerny-kov-img-aut-ct-i1201@olw2-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "MDF",
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1701030",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "mirror",
+  "name": "Nástenné zrkadlo s dreveným rámom ø 110 cm Miro – Blomus",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/12/2d/122d23b834171c7eb01bae81e7c14b5fc2e197b0-1000x1000.jpeg",
+  "colour": "čierna",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000408041",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "coffee_table",
+  "name": "Konferenční stolek 120, kaštan nairobi/onyx, JESI NEW",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1252065000/1252065086/jesi-120-stol-1.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Dřevo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1805310",
+  "groupId": "bonami-cz:838000",
+  "shop": "bonami-cz",
+  "kind": "mirror",
+  "name": "Kosmetické zvětšovací zrcadlo 7x7 cm Daisy – Rex London",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/b8/77/b877a705e6ea59acf3b073d70a211c41863e8a67-1000x1000.jpeg",
+  "colour": "barevná",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:225956",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "mirror",
+  "name": "Zrcadlo GATTON 100 cm, craft tobaco",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/zrcadlo-gatton-craft-tobaco-zaruka-p-225956-img-225956-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:234504",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "office_chair",
+  "name": "Dětská židle INASAN, růžová",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/detska-zidle-inasan-ruzova/-img-pk96077-fd-99.jpg",
+  "colour": null,
+  "materials": [
+   "látka",
+   "síťovina",
+   "plast"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:586107",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_bed",
+  "name": "Rozkládací pohovka IVCANFEN, světle šedá látka, nohy masiv buk",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rozkladaci-pohovka-ivcanfen-svetle-seda-latka-nohy-masiv-buk-img-aut-asb-4720@sil2_1-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "masiv",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1925182",
+  "groupId": "bonami-sk:844828",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Zelený ručne tkaný okrúhly koberec z viskózy ø 200 cm Noemi – Vikosa",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/d0/f7/d0f74b4cb54ce94957dd49b59d953f69bc0bde11-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "viskóza"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:579646",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "coffee_table",
+  "name": "Odkládací stolek BEMUS, dub",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/life-oak-postranni-stul-dub-img-ASG-854KLN2804_1-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "lamino",
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:243527",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "desk",
+  "name": "Rohový psací stůl ZONE s regálem, levý, bílá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rohovy-psaci-stul-zone-regalem-bila-p-243527-img-TK-MINESON-255559-fd-99.jpg",
+  "colour": "bílá",
+  "materials": [
+   "lamino",
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1687842",
+  "groupId": "bonami-sk:827778",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Krémový ručne tkaný vlnený koberec 200x290 cm Leo Scallop – Flair Rugs",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/a1/4c/a14cd49824a19861ed8bd0687ed7425d39af1862-1000x1000.jpeg",
+  "colour": "biela/béžová/farebná",
+  "materials": [
+   "vlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1816774",
+  "groupId": "bonami-sk:839272",
+  "shop": "bonami-sk",
+  "kind": "mirror",
+  "name": "Kozmetické zväčšovacie zrkadlo (zväčšenie 5x) ø 18 cm Akira – Spirella",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/cb/46/cb46fc5ddbd5165c0f802dbb88070af31966c982-1000x1000.jpeg",
+  "colour": "strieborná",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1922208",
+  "groupId": "bonami-sk:844566",
+  "shop": "bonami-sk",
+  "kind": "table_lamp",
+  "name": "Krémovobiela kovová stolová lampa s textilným tienidlom (výška  42 cm) Howie – Light & Living",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/0d/62/0d622a51ad88173224673aa668dc51dee2e309f8-1000x1000.jpeg",
+  "colour": "biela/béžová",
+  "materials": [
+   "kov",
+   "textil"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1938922",
+  "groupId": "bonami-cz:846970",
+  "shop": "bonami-cz",
+  "kind": "pendant_lamp",
+  "name": "Ocelové LED závěsné svítidlo v mosazné barvě se skleněným stínidlem Shelina – Nova Luce",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/ca/52/ca52671413835f850e46c8dfc34329c09ee1e3f9-1000x1000.jpeg",
+  "colour": "zlatá",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1938668",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "table_lamp",
+  "name": "Hliníková LED stolová lampa so stmievačom v zlatej farbe s tienidlom z akrylového skla (výška  28 cm) Valentin – Nova Luce",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/6e/7b/6e7b06ecff1547b7c3b1fec42828018d3ae705bc-1000x1000.jpeg",
+  "colour": "zlatá",
+  "materials": [
+   "kov",
+   "plast"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000362613",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "sofa_bed",
+  "name": "Luxusní rozkládací 3-sed, světle šedá Velvet látka, ROMANO",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1178713000/1178713987/romano-siva-3-sed-01.png",
+  "colour": "Šedá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:584407",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa",
+  "name": "Trojsedák YORSOR, béžová",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/trojsedak-yorsor-bezova-img-ASG-560ARE2195_1-fd-99.jpg",
+  "colour": "béžová",
+  "materials": [
+   "plastové nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:236636",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bookshelf",
+  "name": "Regál LEPON 45S, dub artisan/bílá/žlutá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/regal-lepon-artisanbilazluta-zaruka-p-236636-img-236636-fd-99.jpg",
+  "colour": "bílá,hnědá,žlutá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:138693",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Postel CORIS 90, třešeň antická/černá, masiv/kov",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/postel-coris-tresen-antickacerna-masivkov-p-138693-img-138693-fd-99.jpg",
+  "colour": "černá",
+  "materials": [
+   "masiv",
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238464",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "desk",
+  "name": "PC stůl PRIORA, masiv borovice/moření olše",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/pc-stul-priora-masiv-borovice-moreni-olse/-img-238464-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:247411",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_bed",
+  "name": "Rozkládací pohovka MASSONIA 12, světle šedá látka",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rozkladaci-pohovka-massonia-svetle-seda-latka-p-247411-img-el-megis-12_1-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "kovové nožky",
+   "plastové nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000389132",
+  "groupId": "kondela-sk:KAPY",
+  "shop": "kondela-sk",
+  "kind": "armchair",
+  "name": "Dizajnové kreslo, terakota/čierna, KAPY",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1325819000/1325819877/kapy-terakota-07-01.png",
+  "colour": "Oranžová",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:587022",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bathroom_cabinet",
+  "name": "CANELU koupelnová horní skříňka, tmavě šedý beton/old-wood vintage",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/canelu-koupelnova-horni-skrinka-tmave-sedy-beton-old-wood-vintage-img-fo-verh10-c764_8-fd-99.jpg",
+  "colour": "šedá,hnědá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:586630",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "chair",
+  "name": "Jídelní židle FENVON, krémová látka, černý kov",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/jidelni-zidle-fenvon-kremova-latka-cerny-kov-img-aut-dcl-p3107@crm2-fd-99.jpg",
+  "colour": "béžová",
+  "materials": [
+   "kov",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1827394",
+  "groupId": "bonami-cz:840994",
+  "shop": "bonami-cz",
+  "kind": "mirror",
+  "name": "Nástěnné zrcadlo 60x60 cm Marco – Kave Home",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/8e/b4/8eb45ad675ea157b468cffd636f66482c012cea5-1000x1000.jpeg",
+  "colour": "černá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1379435",
+  "groupId": "bonami-sk:790093",
+  "shop": "bonami-sk",
+  "kind": "pendant_lamp",
+  "name": "Čierne závesné svietidlo Markslöjd Soleil",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/ef/4a/ef4aa689fce9a4e4fa581c665bcd6dd7a1fc71ad-1000x1000.jpeg",
+  "colour": "čierna",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1903548",
+  "groupId": "bonami-sk:842082",
+  "shop": "bonami-sk",
+  "kind": "sideboard",
+  "name": "Zelená závesná vitrína z jedlového dreva 81x122x22 cm Hazem – Bloomingville",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/19/68/1968a5f7e758a559c7c080a626e34576c720b358-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "masív drevo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1829304",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "floor_lamp",
+  "name": "Černá/ve zlaté barvě stojací lampa (výška 172 cm) Closy – Mauro Ferretti",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/90/34/90347341866f803bca5cc3621c3d50d4148806cf-1000x1000.jpeg",
+  "colour": "zlatá/černá",
+  "materials": [
+   "kov",
+   "plast"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:254825",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "dresser",
+  "name": "Komoda BOTAN, dub sanremo",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/komoda-botan-sanremo-p-254825-img-pk108287-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1934108",
+  "groupId": "bonami-cz:829936",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Vnitřní a venkovní koberec v přírodní barvě 200x290 cm Giza 1410 – Ayyildiz Carpets",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/3f/ed/3fed523d80759241bd243ac7bb51f8f537b951f4-1000x1000.jpeg",
+  "colour": "přírodní",
+  "materials": [
+   "polypropylen"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1942300",
+  "groupId": "bonami-sk:848050",
+  "shop": "bonami-sk",
+  "kind": "pendant_lamp",
+  "name": "Ružové sklenené závesné svietidlo ø 15 cm Fall – Jotex",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/89/11/8911001e9982ab6e21154ae318f441bfab8b0e40-1000x1000.jpeg",
+  "colour": "ružová",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:239558",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa",
+  "name": "Pohovka BANBURY, levá, látka s motýly/červená látka",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/pohovka-banbury-leva-latka-motylycervena-latka-p-239558-img-el-aga-l-ag37-mc_1-fd-99.jpg",
+  "colour": "červená",
+  "materials": [
+   "plastové nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:247258",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_corner",
+  "name": "Rozkládací rohová sedačka MENDON 21, tmavě šedá látka/šedá ekokůže, levá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rozkladaci-rohova-sedacka-mendon-tmave-seda-latkaseda-ekokuze-leva-p-247258-img-el-anton-49_3-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "kovové nožky",
+   "kombinace látky a ekokůže"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1910246",
+  "groupId": "bonami-cz:842868",
+  "shop": "bonami-cz",
+  "kind": "pouf",
+  "name": "Zelená žinylková podnožka Kuki – Makamii",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/bd/ce/bdce46f2de540d5980c8cef5b9f1dc96d50a2776-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "žinylka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000194051",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "mirror",
+  "name": "Zrcadlo LS, sosna andersen, PROVANCE",
+  "imageUrl": "https://obrazky.kondela.sk/Files/359160000/359160242/zrkadlo-provance.png",
+  "colour": "Bíla",
+  "materials": [
+   "Dřevotříska"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000411734",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bed",
+  "name": "Boxspringová pocketová postel, 180x200, hnedá, APRIL",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1529981000/1529981368/april-postel-180-hneda-01.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1914342",
+  "groupId": "bonami-cz:843168",
+  "shop": "bonami-cz",
+  "kind": "coffee_table",
+  "name": "Béžový kulatý konferenční stolek ø 69 cm Jason – Zuiver",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/9a/2b/9a2b8a3c8fe60850dc62539b8395a7b2725fc027-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1639242",
+  "groupId": "bonami-sk:822102",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Sivý koberec 240x340 cm Kuza – Asiatic Carpets",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/ef/65/ef65a56786901760ef40d4ba0913d5421388ad19-1000x1000.jpeg",
+  "colour": "sivá",
+  "materials": [
+   "polyester",
+   "polypropylén"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:239419",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "chair",
+  "name": "Stolička WINDOM, masiv buk/moření šedé",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/stolicka-windom-masiv-buk-moreni-sede/-img-239419-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1921326",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "mirror",
+  "name": "Kozmetické zrkadlo s osvetlením/zväčšovacie (zväčšenie 2x) ø 15 cm Cassini – Premier Housewares",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/32/eb/32eb25773b2dec032327c499685f8f745b8570f1-1000x1000.jpeg",
+  "colour": "zlatá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000193193",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "rug",
+  "name": "Koberec, béžová / vintage vzor, 80x150, SONIL",
+  "imageUrl": "https://obrazky.kondela.sk/Files/353150000/353150767/koberec-so-vzorom-sonil.png",
+  "colour": "Vzor",
+  "materials": [
+   "Polyester"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1915460",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "armchair",
+  "name": "Béžové otočné kreslo Renate – White Label",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/cd/4c/cd4c9e4562dd2978ec8cbfbcae98427d7acc9619-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1703502",
+  "groupId": "bonami-cz:829832",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Vínový koberec 240x340 cm Marrakesh – Ayyildiz Carpets",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/32/41/324143de6941c0a4b94899ec1ccf17073f1d3808-1000x1000.jpeg",
+  "colour": "červená",
+  "materials": [
+   "polypropylen"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:254365",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "mirror",
+  "name": "Zrcadlo CLAVER, bílá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/zrcadlo-claver-bila-p-254365-img-el-aruba-b-fd-99.jpg",
+  "colour": "bílá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1914630",
+  "groupId": "bonami-cz:843338",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Béžový/v terakotové barvě koberec 80x150 cm Astra – Universal",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/68/93/6893d966a4b2d209368b19a2249c1d4ed912aa3e-1000x1000.jpeg",
+  "colour": "béžová/hnědá/oranžová/červená",
+  "materials": [
+   "polypropylen"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:250706",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Výklopná postel HOYA XIV 160x200 cm, bílá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/vyklopna-postel-hoya-160x200-bila-p-250706-img-ca-rebecca-bc14-bi-fd-99.jpg",
+  "colour": "bílá",
+  "materials": [
+   "lamino",
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000365103",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "dresser",
+  "name": "Komoda, dub sonoma/bílá, LUNIA",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1195229000/1195229401/lunia-orez-sonoma.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Dřevotříska"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000418885",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "sofa_corner",
+  "name": "Rohová sedací souprava, šedá, pravá, ANTONIA ROH",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1659813000/1659813233/antonia-roh-sedacia-dod-siva-prava-01.png",
+  "colour": "Šedá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000393995",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "sofa_u",
+  "name": "Univerzální sedací souprava, tmavě hnědá/hnědošedá Taupe, ANDRES U UNI",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1342051000/1342051390/andres-u-uni-hneda-1.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238187",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Zábrana k posteli, masiv borovice/moření dub",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/zabrana-k-posteli-masiv-borovice-moreni-dub/-img-238187-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000403374",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bookshelf",
+  "name": "Regál s lavičkou, bílá/šedá, BENKO",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1423470000/1423470233/benko-lavicka-02.png",
+  "colour": "Bíla",
+  "materials": [
+   "DTD"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000404147",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bed",
+  "name": "Boxspringová postel, 120x200, černá látka Velvet, GULIETTE + dárek",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1433041000/1433041294/guliette-cierna-d-dar.png",
+  "colour": "Černá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:239021",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "chair",
+  "name": "Jídelní lavice SPRUCE, masiv borovice/moření šedé",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/jidelni-lavice-spruce-masiv-borovice-moreni-sede/-img-239021-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1954906",
+  "groupId": "bonami-cz:849116",
+  "shop": "bonami-cz",
+  "kind": "bed",
+  "name": "Béžová čalouněná dvoulůžková postel bez čela s matrací/s roštem 140x200 cm Eris – Bonami Essentials",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/c3/e5/c3e53c273d215aa9e506bd5c9b1752879042c065-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "čalouněné"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1797024",
+  "groupId": "bonami-cz:837240",
+  "shop": "bonami-cz",
+  "kind": "table_round",
+  "name": "Kulatý rozkládací jídelní stůl s přídavnou deskou ø 90 cm Jubi – Ragaba",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/f0/b4/f0b46e643ecd93b3af3e289f9af6b2afd20b2b3b-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1923280",
+  "groupId": "bonami-cz:844772",
+  "shop": "bonami-cz",
+  "kind": "pendant_lamp",
+  "name": "Žluté/béžové kovové závěsné svítidlo ø 30 cm Rilu – Sollux",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/c8/ca/c8ca6a004f53150760d3768d3efcc0787cd3663d-1000x1000.jpeg",
+  "colour": "béžová/žlutá",
+  "materials": [
+   "kov",
+   "textil"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1932926",
+  "groupId": "bonami-sk:829548",
+  "shop": "bonami-sk",
+  "kind": "mirror",
+  "name": "Nástenné/kozmetické zrkadlo s osvetlením/zväčšovacie (zväčšenie 5x) 8x23 cm Sensor – simplehuman",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/29/5b/295b7703fcce3615d4ed295df304918ba8df65e3-1000x1000.jpeg",
+  "colour": "čierna",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1709130",
+  "groupId": "bonami-sk:830956",
+  "shop": "bonami-sk",
+  "kind": "pendant_lamp",
+  "name": "Čierne závesné svietidlo s kovovým tienidlom Mezopotamya – Opviq lights",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/c2/bc/c2bc4c486120d871ef422b815e2aa91bb0448d88-1000x1000.jpeg",
+  "colour": "čierna",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:587750",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "shoe_cabinet",
+  "name": "Botník EVINIA, hnědá/černá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/botnik-evinia-hneda-cerna-img-ho-402075_8-fd-99.jpg",
+  "colour": "černá,hnědá",
+  "materials": [
+   "lamino",
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1228432",
+  "groupId": "bonami-cz:305257",
+  "shop": "bonami-cz",
+  "kind": "pendant_lamp",
+  "name": "Hnědé závěsné svítidlo Halat – Opviq lights",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/43/29/4329a647002a95a1cf9e9742bf7d0b94eb5392d7-1000x1000.jpeg",
+  "colour": "hnědá",
+  "materials": [
+   "dřevo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1921170",
+  "groupId": "bonami-cz:844116",
+  "shop": "bonami-cz",
+  "kind": "bar_stool",
+  "name": "Černá/v přírodní barvě barová stolička z jilmového dřeva (výška sedáku 78 cm) District – Premier Housewares",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/42/2b/422be34329e2c56ba7df05efb6341f31ffce0644-1000x1000.jpeg",
+  "colour": "přírodní/černá",
+  "materials": [
+   "dřevo masiv"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1595938",
+  "groupId": "bonami-cz:831958",
+  "shop": "bonami-cz",
+  "kind": "coffee_table",
+  "name": "Skleněný kulatý odkládací stolek ø 30 cm Dakwa – Light & Living",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/e4/17/e417d19c04932f5764c6c976aa5c2cba14590f61-1000x1000.jpeg",
+  "colour": "světlá/zelená",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000404845",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "rug",
+  "name": "Koberec, černá/bubble vzor, 80x150, MAKON",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1443360000/1443360609/makon-koberec-dod-cierna-l.png",
+  "colour": "Černá",
+  "materials": [
+   "Polyester"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000402517",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bed",
+  "name": "Postel, 180x200, dub artisan, BASIS",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1416098000/1416098697/basis-postel-artisan-180-01.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Dřevo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1639712",
+  "groupId": "bonami-cz:822144",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Béžový ručně tkaný koberec s příměsí vlny 120x170 cm Ascot – Asiatic Carpets",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/3b/da/3bdaa6a1c9afacb6ce01f9e5943a0694bce9e669-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "viskóza",
+   "vlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:584235",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "armchair",
+  "name": "Křeslo CORTEL, modrá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/kreslo-cortel-modra-img-ASG-560ARE1743-fd-99.jpg",
+  "colour": "modrá",
+  "materials": [
+   "látka",
+   "plastové nožky"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:251391",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "mirror",
+  "name": "Zrcadlo SWED S12, jasan tmavý",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/zrcadlo-swed-jasan-tmavy-p-251391-img-CA-JRS-IND-I12-JAT-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1911968",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "mirror",
+  "name": "Nástenné zrkadlo 90x90 cm Otilia – Bizzotto",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/2c/a4/2ca4ba2795201d2d0d6270bcdd442c954ac3693d-1000x1000.jpeg",
+  "colour": "čierna",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238913",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Postel EOLUS, 90x200, masiv borovice/moření šedé",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/postel-eolus-90x200-masiv-borovice-moreni-sede/-img-238913-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:198857",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "chair",
+  "name": "Židle MENCHIB, bílá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/zidle-menchib-bila-p-198857-img-198857-fd-99.jpg",
+  "colour": "bílá,šedá",
+  "materials": [
+   "kov",
+   "ekokůže"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:587769",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "chair",
+  "name": "Otočná jídelní židle UTRELA, tmavě šedá látka/kov",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/otocna-jidelni-zidle-utrela-tmave-seda-latka-kov-img-ho-100880_10-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "kov",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000301037",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "armchair",
+  "name": "Designové houpací křeslo, patchwork modrá / zelená, KEMARO",
+  "imageUrl": "https://obrazky.kondela.sk/Files/952778000/952778384/kemaro-kreslo-patch-modra-zelena-01.png",
+  "colour": "Zelená",
+  "materials": [
+   "Kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238949",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Postel SAMSARI, 90x200, masiv borovice/moření olše",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/postel-samsari-90x200-masiv-borovice-moreni-olse/-img-238949-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1799012",
+  "groupId": "bonami-sk:837559",
+  "shop": "bonami-sk",
+  "kind": "sofa_bed",
+  "name": "Béžová zamatová rozkladacia pohovka 206 cm Kemi – Cosmopolitan Design",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/14/59/1459843587019e2cd99f84ef165034b79a9ff57a-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "zamat"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000236872",
+  "groupId": "kondela-sk:RIANA",
+  "shop": "kondela-sk",
+  "kind": "bed",
+  "name": "Boxspringová posteľ 180x200, svetlosivá, RIANA KOMFORT",
+  "imageUrl": "https://obrazky.kondela.sk/Files/665790000/665790525/735966799.png",
+  "colour": "Sivá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1657846",
+  "groupId": "bonami-cz:824644",
+  "shop": "bonami-cz",
+  "kind": "chair",
+  "name": "Světle šedá čalouněná jídelní křesla v sadě 2 ks s područkami Glenda – Actona",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/2b/80/2b801460463cb3495ea01b61fa393e46f30c59dc-1000x1000.jpeg",
+  "colour": "světlá/šedá",
+  "materials": [
+   "kov",
+   "polstrované"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:249819",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Postel CARYO 160x200, masiv borovice, moření: ořech",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/postel-caryo-160x200-masiv-borovice-moreni-orech-p-249819-img-dr-lkeuro-160-or_1-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "masiv"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1951158",
+  "groupId": "bonami-cz:848550",
+  "shop": "bonami-cz",
+  "kind": "chair",
+  "name": "Čalouněná jídelní křesla v sadě 2 ks s područkami/stohovatelná v hořčicové barvě Elva – MOME",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/39/ab/39ab170e9330964f0b7e0d7425801ee3250c0d17-1000x1000.jpeg",
+  "colour": "žlutá",
+  "materials": [
+   "kov",
+   "polstrované"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1949080",
+  "groupId": "bonami-sk:848632",
+  "shop": "bonami-sk",
+  "kind": "armchair",
+  "name": "Fialové/hnedé zamatové kreslo Runi – WOOOD",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/a5/cc/a5ccaf2af226d26b077e80e27340dc3cc773f8d7-1000x1000.jpeg",
+  "colour": "fialová/hnedá",
+  "materials": [
+   "zamat"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000423542",
+  "groupId": "kondela-sk:ERICA",
+  "shop": "kondela-sk",
+  "kind": "sofa_corner",
+  "name": "Rohová sedacia súprava, tmavosivá, ľavá, ERICA ROH",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1725843000/1725843770/erica-roh-siva-694-d-1-lava.png",
+  "colour": "Sivá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000396290",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bar_stool",
+  "name": "Barová židle, černá ekokůže, BAILI",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1357502000/1357502904/baili-bar-stolicka-cierna-01.png",
+  "colour": "Černá",
+  "materials": [
+   "Kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:243261",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "shelf",
+  "name": "Police LEŠEK typ 2, bílá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/police-lesek-bila-p-243261-img-tk-joda-275558-fd-99.jpg",
+  "colour": "bílá",
+  "materials": [
+   "bambus"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000415949",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "wardrobe",
+  "name": "Otevřená šatní skříňka, bílá, JAMES TYP 1",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1588722000/1588722737/james-satnik-dod-typ-1-biela-hl.png",
+  "colour": "Bíla",
+  "materials": [
+   "DTD"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1229374",
+  "groupId": "bonami-cz:613423",
+  "shop": "bonami-cz",
+  "kind": "sofa",
+  "name": "Variabilní pohovka Karup Design Shin Sano Natural Clear/Creamy",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/95/19/95198ea16b220042e00a5d427831397c93faf919-1000x1000.jpeg",
+  "colour": "béžová/bílá",
+  "materials": [
+   "směsová bavlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1572186",
+  "groupId": "bonami-sk:814866",
+  "shop": "bonami-sk",
+  "kind": "bar_stool",
+  "name": "Barová stolička z dubového dreva v prírodnej farbe (výška sedadla 65,5 cm) Vander – White Label",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/db/79/db791abbf1d122b32d2ec546f1ecde378a56ec9b-1000x1000.jpeg",
+  "colour": "prírodná",
+  "materials": [
+   "drevený masív"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:154245",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "desk",
+  "name": "Psací stůl PIMBOW, masiv borovice, vosk",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/psaci-stul-pimbow-masiv-borovice-vosk-p-154245-img-ID-16334-MB-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "masiv",
+   "masiv"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1941546",
+  "groupId": "bonami-cz:848054",
+  "shop": "bonami-cz",
+  "kind": "floor_lamp",
+  "name": "Krémová/v mosazné barvě látková stojací lampa (výška 160 cm) Josho – Ellos Home",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/fe/86/fe862a8dd1da91db9c4c273bec526552baa2ef64-1000x1000.jpeg",
+  "colour": "béžová/bílá/zlatá",
+  "materials": [
+   "kov",
+   "textil"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:588769",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bookshelf",
+  "name": "Regál vysoký NEJBY GIANNI, antracit",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/regal-vysoky-nejby-gianni-antracit-img-la-nejby-jh050-a_1-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1781412",
+  "groupId": "bonami-sk:836456",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Sivý vnútorný a vonkajší koberec 140x200 cm Desert 1302 – Ayyildiz Carpets",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/2f/0b/2f0b968ce09222eb2d3d4c7cea3720d20beaf3f0-1000x1000.jpeg",
+  "colour": "sivá",
+  "materials": [
+   "polypropylén"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1471660",
+  "groupId": "bonami-sk:809512",
+  "shop": "bonami-sk",
+  "kind": "desk",
+  "name": "Pracovný stôl 85x135 cm Luka - Ragaba",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/1d/c9/1dc9a8a8c374024d5c059bdbe9e1dc36d782bbd8-1000x1000.jpeg",
+  "colour": "prírodná/tyrkysová/zelená",
+  "materials": [
+   "drevotrieska"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000203067",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "table",
+  "name": "Jídelní stůl, bílá, 110x70 cm, ASTRO NEW",
+  "imageUrl": "https://obrazky.kondela.sk/Files/416542000/416542375/jedalensky-stol-biela-astro-03.png",
+  "colour": "Bíla",
+  "materials": [
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000405707",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bed",
+  "name": "Boxspringová postel, 90x200, tmavě modrá látka Velvet, levá, GULIETTE + dárek",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1465464000/1465464555/guliette-90-modra-d-l-dar.png",
+  "colour": "Modrá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000251520",
+  "groupId": "kondela-sk:DALUX",
+  "shop": "kondela-sk",
+  "kind": "coffee_table",
+  "name": "Príručné stolíky, set 2 ks, prírodná/meď, DALUX",
+  "imageUrl": "https://obrazky.kondela.sk/Files/714903000/714903334/dalux-set-stolikov-med-hlavny.png",
+  "colour": "Hnedá",
+  "materials": [
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:587989",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "coffee_table",
+  "name": "Skládací stolek ZANLEM na notebook, masiv bambus, přírodní odstín",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/skladaci-stolek-zanlem-na-notebook-masiv-bambus-prirodni-odstin-img-aut-dr-b070@nat-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "bambus",
+   "bambus"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:256224",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "chair",
+  "name": "Čalouněná lavice CHOKUS, černá/bílá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/calounena-lavice-chokus-cernabila-p-256224-img-pk518646-fd-99.jpg",
+  "colour": "bílá,černá,žlutá",
+  "materials": [
+   "kov",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:233819",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "wardrobe",
+  "name": "Skříň DORINDA 2D levá, dub burgundský/bílá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/skrin-dorinda-leva-burgundskybila-zaruka-p-233819-img-233819-fd-99.jpg",
+  "colour": "bílá,hnědá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1921700",
+  "groupId": "bonami-cz:844714",
+  "shop": "bonami-cz",
+  "kind": "pendant_lamp",
+  "name": "Kovové závěsné svítidlo se skleněným stínidlem ø 46 cm Waldorf – Premier Housewares",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/7a/3c/7a3c91fd585c3ff94ecf91903018a994e7a4a97a-1000x1000.jpeg",
+  "colour": "průhledná",
+  "materials": [
+   "kov",
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1545948",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "mirror",
+  "name": "Kosmetické zrcadlo s osvětlením ø 16,5 cm Onno – Wenko",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/70/f7/70f71d857ac49de9653d93681930b10f13828787-1000x1000.jpeg",
+  "colour": "černá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1941394",
+  "groupId": "bonami-cz:847136",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Zelenomodrý ručně tkaný koberec s příměsí vlny 120x170 cm Ember – MADE",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/5a/ff/5affb3eb55a3dbfa1673de8af601502172a3851c-1000x1000.jpeg",
+  "colour": "modrá/tyrkysová/zelená",
+  "materials": [
+   "Recyklovaný polyester",
+   "vlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1827682",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "mirror",
+  "name": "Nástěnné zrcadlo s dřevěným rámem 60x110 cm Magrit – Kave Home",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/bb/96/bb9605112c69fe792914fdc1a358213ed8e4eaee-1000x1000.jpeg",
+  "colour": "černá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1569838",
+  "groupId": "bonami-sk:814248",
+  "shop": "bonami-sk",
+  "kind": "coffee_table",
+  "name": "Okrúhly odkladací stolík s doskou v dekore mramoru ø 40 cm Force – Leitmotiv",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/25/9a/259a890842beb1703f41fd814853c501e85ff59e-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "mramor"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1917686",
+  "groupId": "bonami-sk:815912",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Vlnený koberec 160x240 cm Philip – Agnella",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/b1/a7/b1a74bf6f971ab51ab8d385d7252da625f1a2eb0-1000x1000.jpeg",
+  "colour": "tmavá/zelená",
+  "materials": [
+   "vlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1938928",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "floor_lamp",
+  "name": "Kovová LED stojacia lampa v mosadznej farbe so skleneným tienidlom (výška  165,5 cm) Gloree – Nova Luce",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/d1/88/d188a8c50c7f77a0bf554d083d3177a2f92ffd91-1000x1000.jpeg",
+  "colour": "zlatá",
+  "materials": [
+   "kov",
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:07024876",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "armchair",
+  "name": "Rozkládací křeslo, hnědá / béžová, pravá, KUBOŠ",
+  "imageUrl": "https://obrazky.kondela.sk/Files/2543000/2543401/kreslo-hneda-kubos-hlavna.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1932612",
+  "groupId": "bonami-sk:846098",
+  "shop": "bonami-sk",
+  "kind": "armchair",
+  "name": "Khaki zamatové kreslo Tove – Micadoni",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/62/fc/62fc2323638be82fd8f1ffefac138c5e5d542b4b-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "zamat"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1564720",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "mirror",
+  "name": "Kosmetické zrcadlo 22x25 cm Inge – Bloomingville",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/43/f2/43f28e3b00f237ddaae689e25d644a2e8b8dce0f-1000x1000.jpeg",
+  "colour": "zlatá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000242659",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bed",
+  "name": "Manželská postel s RGB LED osvetlením, bíla/cerná, 160x200, MANILA NEW",
+  "imageUrl": "https://obrazky.kondela.sk/Files/685538000/685538949/manila-postel-160-hlavna.png",
+  "colour": "Bíla",
+  "materials": [
+   "Ekokůže"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:981184",
+  "groupId": "bonami-cz:158251",
+  "shop": "bonami-cz",
+  "kind": "table_lamp",
+  "name": "Stolní lampa ve zlaté barvě Leitmotiv Hood",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/cd/a2/cda20ce32e410c090adb6d8464a1f932e4a77e0f-1000x1000.jpeg",
+  "colour": "zlatá",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1936132",
+  "groupId": "bonami-sk:846430",
+  "shop": "bonami-sk",
+  "kind": "table_lamp",
+  "name": "Hnedá kovová stolová lampa (výška  42 cm) Nocte – Micadoni",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/43/96/43961efc9297563a91ecf03d88af366328eaaf7c-1000x1000.jpeg",
+  "colour": "hnedá",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1662220",
+  "groupId": "bonami-cz:825072",
+  "shop": "bonami-cz",
+  "kind": "bed",
+  "name": "Světle hnědá boxspring postel s úložným prostorem 200x200 cm Imagine – Maison de Rêve",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/a8/8d/a88d1b29ec9b39b6e8bd388c9beef41d9b9d33de-1000x1000.jpeg",
+  "colour": "hnědá/světlá",
+  "materials": [
+   "čalouněné"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238841",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Postel PACARA, 160x200, masiv borovice/moření olše",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/postel-pacara-160x200-masiv-borovice-moreni-olse/-img-238841-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:225980",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "mirror",
+  "name": "Zrcadlo GATTON 120 cm, craft zlatý",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/zrcadlo-gatton-craft-zlaty-zaruka-p-225980-img-225980-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1709606",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "pendant_lamp",
+  "name": "Bílé/v mosazné barvě závěsné svítidlo se skleněným stínidlem Fazli – Opviq lights",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/30/49/304939df3cb1ceaa2fbaafdc0c59fe350f78cd08-1000x1000.jpeg",
+  "colour": "bílá/zlatá",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000373779",
+  "groupId": "kondela-sk:ERMON ROH",
+  "shop": "kondela-sk",
+  "kind": "sofa_bed",
+  "name": "Rozkladacia sedacia súprava, krémová, ľavá, ERMON ROH",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1251485000/1251485460/ermon-roh-toronto-01-lava-hlavna.png",
+  "colour": "Béžová",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1935982",
+  "groupId": "bonami-sk:817602",
+  "shop": "bonami-sk",
+  "kind": "sofa_u",
+  "name": "Svetlozelená zamatová rohová pohovka (do tvaru \"U\") Molino – Micadoni",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/19/16/191698bdd686634761d9045694cc0db2f6aaaf0a-1000x1000.jpeg",
+  "colour": "svetlá/zelená",
+  "materials": [
+   "zamat"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:237184",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Postel LAGRAVE, 160x200, masiv borovice, moření: ...",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/postel-lagrave-160x200-masiv-borovice-moreni-p-237184-img-237184-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "masiv"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000108063",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bookshelf",
+  "name": "Sokl ke skříňce, dub sonoma, TEMPO ASISTENT NEW 032",
+  "imageUrl": "https://obrazky.kondela.sk/Files/180084000/180084390/tempo-as-sokel-dubsonoma-032.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Dřevotříska"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1754320",
+  "groupId": "bonami-cz:804390",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Ručně tkaný vlněný koberec v terakotové barvě 150x240 cm Lozenge Terracotta – Flair Rugs",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/dc/8c/dc8c41e5e39d4c8614f720d1cc95e0bf96ef8b71-1000x1000.jpeg",
+  "colour": "hnědá/oranžová/červená",
+  "materials": [
+   "vlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1704080",
+  "groupId": "bonami-sk:829954",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Svetlosivý koberec 60x110 cm Art – Ayyildiz Carpets",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/7f/70/7f70dacaa63739fd90f2e85ef11379bf5148154e-1000x1000.jpeg",
+  "colour": "sivá/svetlá",
+  "materials": [
+   "polypropylén"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1678266",
+  "groupId": "bonami-sk:826642",
+  "shop": "bonami-sk",
+  "kind": "coffee_table",
+  "name": "Kovový okrúhly odkladací stolík ø 40 cm Sunny – Spinder Design",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/07/ca/07ca6caee9b4b662dac8d1a1b2716d865ecbb11d-1000x1000.jpeg",
+  "colour": "hnedá/sivá",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000195646",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "sofa_u",
+  "name": "Sedací souprava, látka tmavě šedá, pravá, SANTIAGO U",
+  "imageUrl": "https://obrazky.kondela.sk/Files/364552000/364552131/santiago-u-matrix-cel-siva-01.png",
+  "colour": "Šedá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1595392",
+  "groupId": "bonami-sk:836868",
+  "shop": "bonami-sk",
+  "kind": "table",
+  "name": "Jedálenský stôl s doskou v dubovom dekore 95x180 cm Nola – Unique Furniture",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/a9/c6/a9c63ebb5b05accbfab978898dc00f9c998b508d-1000x1000.jpeg",
+  "colour": "prírodná",
+  "materials": [
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:588873",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "office_chair",
+  "name": "Kancelářská židle BELCANWEL, černá látka, plastový kříž, houpací mechanismus",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/kancelarska-zidle-belcanwel-cerna-latka-plastovy-kriz-houpaci-mechanismus-img-aut-ka-w3137@bk-fd-99.jpg",
+  "colour": null,
+  "materials": [
+   "látka",
+   "plast"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1832930",
+  "groupId": "bonami-cz:841512",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Zelený ručně tkaný koberec z materiálu bouclé 200x290 cm Notting Hill Portobello – Ted Baker",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/2e/e2/2ee2ecc62ca0138c3d0fe01ad6179698aa8ee14c-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "polyester"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:256402",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Postel MOCHO 140x200 cm, dub wotan",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/postel-mocho-140x200-wotan-p-256402-img-pk518502-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1525408",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "mirror",
+  "name": "Kozmetické zrkadlo ø 24 cm Riesco – Light & Living",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/a6/23/a6239fc803c6b46740de8d50ad705893620f5231-1000x1000.jpeg",
+  "colour": "zlatá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:579634",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "shelf",
+  "name": "Nástěnná police BENJAMIN, černá/tmavý ořech",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/liliales-nastenna-police-cerna-tmavy-orech-img-ASG-491CRT1133-fd-99.jpg",
+  "colour": "černá,hnědá",
+  "materials": [
+   "masiv",
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1818344",
+  "groupId": "bonami-cz:839564",
+  "shop": "bonami-cz",
+  "kind": "pendant_lamp",
+  "name": "Béžové závěsné svítidlo s kovovým stínidlem ø 35 cm Piny – Markslöjd",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/72/10/7210c23679ae5842684dc70db357b42aeca1114f-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:255923",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_bed",
+  "name": "Rozkládací pohovka MERICI, světle šedá/tmavě šedá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rozkladaci-pohovka-merici-svetle-sedatmave-seda-p-255923-img-el-ario-nu03~nu06_1-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "plastové nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1704482",
+  "groupId": "bonami-sk:829896",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Zelený prateľný koberec 160x230 cm Pouffy – Ayyildiz Carpets",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/5e/6d/5e6de837c6c7f5ae83fd5514d14069083fc8a27a-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "polyester"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:207141",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "desk",
+  "name": "Psací stůl DWAYNE typ 2, masiv borovice",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/psaci-stul-dwayne-masiv-borovice-p-207141-img-ID-8090-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "masiv",
+   "masiv"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:247106",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_u",
+  "name": "Sedačka do U SEDUM 21, šedá látka/šedá ekokůže, levá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/sedacka-sedum-seda-latkaseda-ekokuze-leva-p-247106-img-el-rodrigo-49_1-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "kovové nožky",
+   "kombinace látky a ekokůže"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:234463",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "wardrobe",
+  "name": "Skříň RYDER 3D se zrcadlem, dub sonoma",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/skrin-ryder-zrcadlem-sonoma-p-234463-img-234463-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:581514",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "desk",
+  "name": "Psací stůl TEVER 120 cm, dub artisan",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/psaci-stul-barold-de-bar-lt-oa-120-dub-artisan-img-el-de-bar-lt-oa-120-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "lamino",
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:584635",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "coffee_table",
+  "name": "Konferenční stolek VENTRIS, vlašský ořech",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/konferencni-stolek-ventris-vlassky-orech-img-ASG-552NOS2231_1-fd-99.jpg",
+  "colour": null,
+  "materials": [
+   "sklo",
+   "masiv"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:254419",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa",
+  "name": "Pohovka FULVICEPS, béžová",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/pohovka-fulviceps-bezova-p-254419-img-el-laine-07po_2-fd-99.jpg",
+  "colour": "béžová",
+  "materials": [
+   "plastové nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1683966",
+  "groupId": "bonami-sk:827236",
+  "shop": "bonami-sk",
+  "kind": "mirror",
+  "name": "Nástenné zrkadlo s dreveným rámom 26x120 cm Nyko – White Label",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/02/9a/029ae9661505a5ed75a70c3667f08f06391263a6-1000x1000.jpeg",
+  "colour": "hnedá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:237339",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bookshelf",
+  "name": "Regál LECOTIS, šíře 60 cm, masiv borovice",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/regal-lecotis-sire-60-cm-masiv-borovice/-img-237339-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1721042",
+  "groupId": "bonami-sk:839726",
+  "shop": "bonami-sk",
+  "kind": "dresser",
+  "name": "Čierno-krémová komoda 180x80x40 cm Amira – Marckeric",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/c1/b2/c1b23d92e5b3d88a54a82d8fc9d29bd5e7578ddb-1000x1000.jpeg",
+  "colour": "biela/béžová",
+  "materials": [
+   "drevotrieska"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1909290",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "mirror",
+  "name": "Nástěnné zrcadlo 35x170 cm Hennetved – House Nordic",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/1d/65/1d65f8a0bbdbad9ecbb2346c168975575e87f2b9-1000x1000.jpeg",
+  "colour": "průhledná/stříbrná",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1505248",
+  "groupId": "bonami-sk:809748",
+  "shop": "bonami-sk",
+  "kind": "chair",
+  "name": "Béžová jedálenská stolička Roost – DAN-FORM Denmark",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/78/12/78125163e78bc736addf7c468ae1b8a2bcbb4481-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "kov",
+   "polstrovaný"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1951594",
+  "groupId": "bonami-sk:848802",
+  "shop": "bonami-sk",
+  "kind": "pendant_lamp",
+  "name": "Čierne kovové závesné svietidlo ø45x26,5 cm Clasi  – Nordlux",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/0f/ff/0fff138f8778c620c84dbaf80cc0a1461dcf321d-1000x1000.jpeg",
+  "colour": "čierna",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1914072",
+  "groupId": "bonami-sk:843602",
+  "shop": "bonami-sk",
+  "kind": "table_lamp",
+  "name": "Zelená kovová stolová lampa (výška  33,5 cm) New Retro – Leitmotiv",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/11/58/1158dac496576378baaa480f67271db186721492-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1818428",
+  "groupId": "bonami-cz:839570",
+  "shop": "bonami-cz",
+  "kind": "pendant_lamp",
+  "name": "Zelené závěsné svítidlo s kovovým stínidlem ø 28 cm Pop – Markslöjd",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/c3/96/c396b5e90e6dbc94f81a8e0ba162abcadd202d7f-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1348813",
+  "groupId": "bonami-sk:173177",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Modrý koberec z viskózy Universal Margot Azul, 140 x 200 cm",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/43/72/4372a0c1a238f3c827192cd694fc932a7af69894-1000x1000.jpeg",
+  "colour": "modrá",
+  "materials": [
+   "viskóza"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1952254",
+  "groupId": "bonami-sk:848892",
+  "shop": "bonami-sk",
+  "kind": "sofa_corner",
+  "name": "Svetlozelená zamatová rozkladacia/s úložným priestorom rohová pohovka (pravý roh/s leňoškou) Brera – Ferrani Interiors",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/27/75/2775fa803760da6b59881a270fc0410fabf80311-1000x1000.jpeg",
+  "colour": "svetlá/zelená",
+  "materials": [
+   "zamat"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1737350",
+  "groupId": "bonami-sk:833340",
+  "shop": "bonami-sk",
+  "kind": "table_lamp",
+  "name": "Zelená stolová lampa so skleneným tienidlom (výška  37,5 cm) Astro Glittler – Leitmotiv",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/c0/ff/c0ff179eaeb5d1b27507bdc3c735f1106e7283eb-1000x1000.jpeg",
+  "colour": "zelená",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000086329",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "mirror",
+  "name": "Zrcadlo KC2, samoa king, KORA",
+  "imageUrl": "https://obrazky.kondela.sk/Files/150780000/150780125/zrkadlo-samo-king-kora-hlavna.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Dřevotříska"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1672998",
+  "groupId": "bonami-cz:825694",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Světle hnědý ručně tkaný vlněný koberec 190x280 cm Francois – Villeroy&Boch",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/da/68/da6824617d52a0dccf903727803f636b4554764d-1000x1000.jpeg",
+  "colour": "hnědá/světlá",
+  "materials": [
+   "vlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:233338",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_corner",
+  "name": "Rohová sedačka STRINA, pravá, černá látka/bílá ekokůže",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rohova-sedacka-strina-prava-cerna-latkabila-ekokuze-p-233338-img-el-sorento-p-36_11-fd-99.jpg",
+  "colour": "bílá,černá",
+  "materials": [
+   "chromované nožky",
+   "kombinace látky a ekokůže"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1698998",
+  "groupId": "bonami-cz:829068",
+  "shop": "bonami-cz",
+  "kind": "sofa_bed",
+  "name": "Tmavě modrá manšestrová rozkládací pohovka 225 cm Augustin – Bobochic Paris",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/13/29/13293b1b89ee92becc47852ac0b882bbb4187421-1000x1000.jpeg",
+  "colour": "modrá/tmavá",
+  "materials": [
+   "manšestr"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1942648",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "floor_lamp",
+  "name": "Khaki/krémová látková stojací lampa s ohybatelnou konstrukcí (výška 154 cm) Vivienne – Jotex",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/ed/b8/edb8326ce97301a8048f563fb419ac4e9501bfa1-1000x1000.jpeg",
+  "colour": "béžová/bílá/zelená",
+  "materials": [
+   "kov",
+   "textil"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1711478",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "ceiling_lamp",
+  "name": "Čierne stropné svietidlo s kovovo-ratanovým tienidlom 10,5x70 cm Straw – Fischer & Honsel",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/83/20/832007162a6a6d738fd51b80a0cf7c91f95c6ce7-1000x1000.jpeg",
+  "colour": "čierna",
+  "materials": [
+   "kov",
+   "ratan"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000242650",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "bed",
+  "name": "Manželská postel s bílým osvětlením, černá, 180x200, BIRGET NEW",
+  "imageUrl": "https://obrazky.kondela.sk/Files/685531000/685531063/postel-manzelska-osvetlenie-cierna-birget-04.png",
+  "colour": "Černá",
+  "materials": [
+   "Ekokůže"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000204408",
+  "groupId": "kondela-sk:MALKIA",
+  "shop": "kondela-sk",
+  "kind": "mirror",
+  "name": "Zrkadlo, strieborný drevený rám, MALKIA TYP 11",
+  "imageUrl": "https://obrazky.kondela.sk/Files/437293000/437293366/zrkadlo-malkia-siva-hlavna.png",
+  "colour": "Sivá",
+  "materials": [
+   "Drevo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1941362",
+  "groupId": "bonami-sk:847134",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Biely vlnený koberec 200x290 cm Dala – MADE",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/72/80/7280869e3878ce44e21a82a44a48be70c1983f13-1000x1000.jpeg",
+  "colour": "biela",
+  "materials": [
+   "vlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1707580",
+  "groupId": "bonami-cz:829744",
+  "shop": "bonami-cz",
+  "kind": "nightstand",
+  "name": "Noční stolek v přírodní barvě – Casa Selección",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/55/19/5519df2566a3f063d7b2ed4f946e7d2d857f8c54-1000x1000.jpeg",
+  "colour": "přírodní",
+  "materials": [
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1951952",
+  "groupId": "bonami-cz:848730",
+  "shop": "bonami-cz",
+  "kind": "dresser",
+  "name": "Skříňka v dekoru ořechu v tmavě přírodní barvě 140x80x40 cm Auri – Bonami Essentials",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/a2/f5/a2f52b5749b6efb439c59523c1e63b1b28ef0841-1000x1000.jpeg",
+  "colour": "hnědá/přírodní",
+  "materials": [
+   "dřevotříska"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000184867",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "mirror",
+  "name": "Zrcadlo, stojanové, cappucino, AIDA NEW",
+  "imageUrl": "https://obrazky.kondela.sk/Files/291642000/291642443/zrkladlo-hneda-tmavohneda-aida-new-01.png",
+  "colour": "Hnědá",
+  "materials": [
+   "Masiv"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1937926",
+  "groupId": "bonami-cz:846612",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Khaki/béžový koberec 160x230 cm Ona – Universal",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/2b/2c/2b2c366f51d0d8842f40856854bfdc7f01f32df0-1000x1000.jpeg",
+  "colour": "béžová/zelená",
+  "materials": [
+   "polyester",
+   "polypropylen"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:581266",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "wardrobe",
+  "name": "NATTAN rám k třídveřové skříni, dub divoký",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/vertina-ram-k-tridverove-skrini-dub-divoky-img-he-24dbnh03_1-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:943346",
+  "groupId": "bonami-cz:235553",
+  "shop": "bonami-cz",
+  "kind": "pendant_lamp",
+  "name": "Žluté stropní svítidlo Sollux Bilbao",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/d4/67/d4679d2c6b6e10887e4d384191b8ac16daafbac3-1000x1000.jpeg",
+  "colour": "žlutá",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:579546",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa",
+  "name": "Trojsedák BUS, petrolejová",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/nitta-triple-petrol-green-3mistna-rozkladaci-pohovka-zelena-img-ASG-859FTN1365-fd-99.jpg",
+  "colour": "modrá",
+  "materials": [
+   "plastové nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:230954",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "wardrobe",
+  "name": "Šatní skříň VERMORY, dub sterling/beton",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/satni-skrin-vermory-sterlingbeton-p-230954-img-ca-cordoba250-ds~b-fd-99.jpg",
+  "colour": "šedá,hnědá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1640284",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "mirror",
+  "name": "Kozmetické zrkadlo s bambusovým rámom 20x27 cm – Casa Selección",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/e4/82/e482739006ac35e72e170a013f08a8d5040be91e-1000x1000.jpeg",
+  "colour": "prírodná",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000368872",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "office_chair",
+  "name": "Kancelářské křeslo s funkcí masáže, černá, TYLER NEW",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1215049000/1215049114/tyler-new-cierna-hlavna.png",
+  "colour": "Černá",
+  "materials": [
+   "Ekokůže"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1683674",
+  "groupId": "bonami-cz:827718",
+  "shop": "bonami-cz",
+  "kind": "coffee_table",
+  "name": "Kulatý konferenční stolek se skleněnou deskou v přírodní barvě ø 80 cm Naia – Dutchbone",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/fc/08/fc084e78c47ed9662e8cf69eff4081dc802021ac-1000x1000.jpeg",
+  "colour": "průhledná/přírodní",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1660388",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "coffee_table",
+  "name": "Černý kulatý konferenční stolek se skleněnou deskou ø 80 cm Orbit – Hübsch",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/a2/fb/a2fba9072a279474504cb75a019dadabe5e107fd-1000x1000.jpeg",
+  "colour": "průhledná/černá",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "tvojregal-sk:M180180454",
+  "groupId": "tvojregal-sk:7098",
+  "shop": "tvojregal-sk",
+  "kind": "bookshelf",
+  "name": "Kovový regál série TITAN 180x180x45 4 police nosnosť 1200 kg",
+  "imageUrl": "https://cdn.myshoptet.com/usr/www.tvojregal.sk/user/shop/orig/7098_kovovy-regal-serie-titan-180x180x45-4-police-nosnost-1200-kg.jpg?66976939",
+  "colour": null,
+  "materials": [
+   "Kov+MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:214271",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "mirror",
+  "name": "Kosmetické zvětšovací zrcadlo s osvětlením (5x) ø 21 cm Lumi – Wenko",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/05/2b/052ba9e73114085e41612519765a73f951941260-1000x1000.jpeg",
+  "colour": "stříbrná/šedá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:225846",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "dresser",
+  "name": "Komoda GATTON 4S, craft zlatý/craft bílý",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/komoda-gatton-craft-zlatycraft-bily-zaruka-p-225846-img-225846-fd-99.jpg",
+  "colour": "bílá,hnědá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1910304",
+  "groupId": "bonami-sk:842850",
+  "shop": "bonami-sk",
+  "kind": "bed",
+  "name": "Krémová čalúnená dvojlôžková posteľ s úložným priestorom s roštom 140x200 cm Lemi – Makamii",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/5e/bf/5ebf597d59eb53a7201724d8eb8aa1716f64cd59-1000x1000.jpeg",
+  "colour": "biela/béžová",
+  "materials": [
+   "čalúnené"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:579142",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_corner",
+  "name": "Rohová sedačka AMIENS, oranžová",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/bubble-corner-l1-o1-1r-puf-orange-rohova-pohovka-oranzova-img-ASG-560ARE1614-fd-99.jpg",
+  "colour": "oranžová",
+  "materials": [
+   "plastové nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000415129",
+  "groupId": "kondela-sk:CLAUDIA",
+  "shop": "kondela-sk",
+  "kind": "bed",
+  "name": "Posteľ s kovovým roštom a úložným priestorom, 200x200, hnedá, CLAUDIA",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1567771000/1567771847/claudia-postel-murano-dod-hneda-01.png",
+  "colour": "Hnedá",
+  "materials": [
+   "Látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1222586",
+  "groupId": "bonami-sk:64829",
+  "shop": "bonami-sk",
+  "kind": "bed_single",
+  "name": "Domčeková palanda z borovicového dreva Adeko Mila DMPB, 80 × 160 cm",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/02/bc/02bc5e38f334dac3e269b963f503cf0105ab629a-1000x1000.jpeg",
+  "colour": "prírodná",
+  "materials": [
+   "masívne drevo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:247242",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_corner",
+  "name": "Rozkládací rohová sedačka MENDON 35, světle šedá látka, levá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rozkladaci-rohova-sedacka-mendon-svetle-seda-latka-leva-p-247242-img-el-anton-77_3-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "kovové nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1938710",
+  "groupId": null,
+  "shop": "bonami-sk",
+  "kind": "ceiling_lamp",
+  "name": "Sivé sklenené stropné svietidlo so skleneným tienidlom Gustave – Nova Luce",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/5c/a3/5ca3291d213a283bc8a0fa28230c9b92e0bd87b2-1000x1000.jpeg",
+  "colour": "sivá",
+  "materials": [
+   "kov",
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1811410",
+  "groupId": "bonami-sk:839400",
+  "shop": "bonami-sk",
+  "kind": "table_lamp",
+  "name": "Biela stolová lampa (výška  25,5 cm) Carysa – Yes Everyday",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/4f/c4/4fc40aca71ffe94382ebf617097c3175ddc64a82-1000x1000.jpeg",
+  "colour": "biela/priehľadná",
+  "materials": [
+   "sklo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:583893",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "armchair",
+  "name": "Sedací vak CENVEN, černá",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/sedaci-vak-cenven-cerna-img-ASG-248FRN1153-fd-99.jpg",
+  "colour": "černá",
+  "materials": [
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1915488",
+  "groupId": "bonami-sk:843444",
+  "shop": "bonami-sk",
+  "kind": "coffee_table",
+  "name": "Okrúhly odkladací stolík s doskou v dubovom dekore ø 40 cm Yuri S – White Label",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/75/50/7550ba59dfc8e744da819f9cd5020474a787eda2-1000x1000.jpeg",
+  "colour": "prírodná",
+  "materials": [
+   "MDF"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1726218",
+  "groupId": "bonami-cz:832194",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Krémový ručně tkaný vlněný koberec 200x290 cm Mesmerise Natural – Flair Rugs",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/fb/7f/fb7f31823fb2cfa44dd4a690fc621b993fbe4d74-1000x1000.jpeg",
+  "colour": "béžová/bílá",
+  "materials": [
+   "vlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1756186",
+  "groupId": "bonami-cz:834570",
+  "shop": "bonami-cz",
+  "kind": "rug",
+  "name": "Vnitřní a venkovní běhoun v béžové a slonovinové barvě 80x250 cm Duet Kona – NORTHRUGS",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/08/15/0815c6ff6e0e3e992de204a57b765705541a6a8c-1000x1000.jpeg",
+  "colour": "béžová/bílá",
+  "materials": [
+   "polypropylen"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1704040",
+  "groupId": "bonami-sk:829872",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Sivý okrúhly koberec ø 120 cm Pisa – Ayyildiz Carpets",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/3b/88/3b88c55e47793c3750e807948d8c18244b74cacf-1000x1000.jpeg",
+  "colour": "sivá",
+  "materials": [
+   "polypropylén"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:246875",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Boxspring BARBARIO 23 160x200, středně šedá látka",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/boxspring-barbario-160x200-stredne-seda-latka-p-246875-img-el-meron160-23-fd-99.jpg",
+  "colour": "šedá",
+  "materials": [
+   "látka (celočalouněná)"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1752548",
+  "groupId": null,
+  "shop": "bonami-cz",
+  "kind": "bench",
+  "name": "Béžová lavice z textilie bouclé Shiho – Dutchbone",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/e6/26/e6269e2903a8b6172e1c9f72a57a47fc2af87567-1000x1000.jpeg",
+  "colour": "béžová",
+  "materials": [
+   "polstrované"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:254763",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bed",
+  "name": "Postel SIMILIS 160x200 cm bez roštu a matrace, bílá/černý lesk",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/postel-similis-160x200-rostu-matrace-bilacerny-lesk-p-254763-img-pk110250-fd-99.jpg",
+  "colour": "bílá",
+  "materials": [
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1452312",
+  "groupId": "bonami-sk:802648",
+  "shop": "bonami-sk",
+  "kind": "bed_single",
+  "name": "Domčeková detská posteľ z borovicového dreva 70x140 cm Mila M - Adeko",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/00/30/00308e27d034547ab651d1f5a9486ea20ee49821-1000x1000.jpeg",
+  "colour": "prírodná",
+  "materials": [
+   "masívne drevo"
+  ],
+  "palette": null
+ },
+ {
+  "id": "kondela-cz:0000276676",
+  "groupId": null,
+  "shop": "kondela-cz",
+  "kind": "coffee_table",
+  "name": "Konferenční stolek, gold chrom zlatá/černá, ROSALO",
+  "imageUrl": "https://obrazky.kondela.sk/Files/852110000/852110329/rosalo-zlata-cierna-hlavna.png",
+  "colour": "Černá",
+  "materials": [
+   "Kov"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:255259",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "table",
+  "name": "Rozkládací jídelní stůl BOTRANGE, bílý",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rozkladaci-jidelni-stul-botrange-bily-p-255259-img-CA-MET-KS5-STO-BI-fd-99.jpg",
+  "colour": "bílá",
+  "materials": [
+   "lamino",
+   "lamino"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1229536",
+  "groupId": "bonami-cz:49731",
+  "shop": "bonami-cz",
+  "kind": "sofa",
+  "name": "Variabilní pohovka Karup Design Buckle Up Mocca",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/3a/3f/3a3f94dc6f6e19b7b033444641cdfef740b50513-1000x1000.jpeg",
+  "colour": "hnědá",
+  "materials": [
+   "směsová bavlna"
+  ],
+  "palette": null
+ },
+ {
+  "id": "bonami-sk:1923152",
+  "groupId": "bonami-sk:835302",
+  "shop": "bonami-sk",
+  "kind": "rug",
+  "name": "Čierny obojstranný/ručne tkaný jutový behúň 80x200 cm Juno – Hanse Home",
+  "imageUrl": "https://1.bonami.sk/images/fit-crop-fill/27/64/276498eea23b37e0e89b041dccad13b2242838ee-1000x1000.jpeg",
+  "colour": "čierna",
+  "materials": [
+   "juta"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:237960",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "bookshelf",
+  "name": "Knihovna SINHAGAD, masiv borovice/moření šedé",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/knihovna-sinhagad-masiv-borovice-moreni-sede/-img-237960-fd-99.jpg",
+  "colour": null,
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "bonami-cz:1175616",
+  "groupId": "bonami-cz:815990",
+  "shop": "bonami-cz",
+  "kind": "mirror",
+  "name": "Nástěnné zrcadlo Styler Lustro Jyvaskyla Lento, 60 x 148 cm",
+  "imageUrl": "https://1.bonami.cz/images/fit-crop-fill/59/6f/596fa18f6789e390eaa3f7fa9b90b6a0f5f58243-1000x1000.jpeg",
+  "colour": "bílá",
+  "materials": [],
+  "palette": null
+ },
+ {
+  "id": "kondela-sk:0000399231",
+  "groupId": "kondela-sk:CASTILO",
+  "shop": "kondela-sk",
+  "kind": "rug",
+  "name": "Koberec, mix farieb, 67x120, CASTILO TYP 1",
+  "imageUrl": "https://obrazky.kondela.sk/Files/1385351000/1385351813/castilo-typ-1-koberec-01.png",
+  "colour": "Viacfarebné",
+  "materials": [
+   "Polypropylén"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:257699",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "sofa_u",
+  "name": "Rohová sedačka do U ESSLOR, levá, šedá látka/černá ekokůže",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/rohova-sedacka-esslor-leva-seda-latkacerna-ekokuze-p-257699-img-el-damario-l-01_9-fd-99.jpg",
+  "colour": "černá,šedá",
+  "materials": [
+   "chromované nožky",
+   "látka"
+  ],
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:198756",
+  "groupId": null,
+  "shop": "nejlevnejsinabytek-cz",
+  "kind": "coffee_table",
+  "name": "Konferenční stolek LEHUA , dub sonoma tmavý/dub sonoma",
+  "imageUrl": "https://www.nejlevnejsinabytek.cz/konferencni-stolek-lehua-sonoma-tmavydub-sonoma-zaruka-p-198756-img-198756-fd-99.jpg",
+  "colour": "hnědá",
+  "materials": [
+   "lamino",
+   "lamino"
+  ],
+  "palette": null
+ }
+]
