@@ -50,7 +50,15 @@ const WOOD_COLOURS = [
 const COLOURS: ReadonlyArray<readonly [PaletteId, RegExp]> = [
   [
     'light',
-    startsOf('bíl', 'biel', 'krémov', 'smetanov', 'průhledn', 'priehľadn'),
+    startsOf(
+      'bíl',
+      'biel',
+      'krémov',
+      'smetanov',
+      'smotanov',
+      'průhledn',
+      'priehľadn',
+    ),
   ],
   [
     'neutral',
@@ -66,12 +74,13 @@ const COLOURS: ReadonlyArray<readonly [PaletteId, RegExp]> = [
       'oranžov',
       'zlat',
       'měděn',
-      'medén',
+      'meden',
       'terakot',
+      'khaki',
       ...WOOD_COLOURS,
     ),
   ],
-  ['dark', startsOf('čern', 'čiern')],
+  ['dark', startsOf('čern', 'čiern', 'grafit')],
   [
     'colourful',
     startsOf(
@@ -86,6 +95,8 @@ const COLOURS: ReadonlyArray<readonly [PaletteId, RegExp]> = [
       'tyrkysov',
       'vínov',
       'bordó',
+      'bordov',
+      'oliv',
       'petrolej',
       'mentolov',
     ),
@@ -99,8 +110,14 @@ const colourWords = (colour: string): string[] =>
     .map((word) => word.trim())
     .filter((word) => word !== '')
 
-const baseOf = (word: string): PaletteId | null =>
-  COLOURS.find(([, test]) => test.test(word))?.[0] ?? null
+/** "světlešedá", "svetlosivá", "tmavošedá": the shade is a modifier, the rest is the colour. */
+const SHADE_PREFIX =
+  /(?<!\p{L})(?:světle|svetlo|tmavo|tmavě|tmave)-?(?=\p{L})/gu
+
+const baseOf = (word: string): PaletteId | null => {
+  const plain = word.replace(SHADE_PREFIX, '')
+  return COLOURS.find(([, test]) => test.test(plain))?.[0] ?? null
+}
 
 /** The product's palette from its colour, or null when the colour says nothing we know. */
 export function paletteOf(colour: string | null): PaletteId | null {
@@ -178,21 +195,16 @@ const LIGHT_WOOD = startsOf(
   'bříz',
   'brez',
 )
-const DARK_WOOD = startsOf(
-  'tmav',
-  'hněd',
-  'hned',
+/** Woods that are dark by themselves. */
+const DARK_SPECIES = startsOf(
   'ořech',
   'orech',
   'wenge',
   'wotan',
   'lefkas',
-  'čern',
-  'čiern',
   'třešeň',
   'čerešň',
 )
-
 /** Materials other than wood, by the beginnings of their words. */
 const FAMILIES: ReadonlyArray<readonly [MaterialId, RegExp]> = [
   [
@@ -272,10 +284,29 @@ const FAMILIES: ReadonlyArray<readonly [MaterialId, RegExp]> = [
   ['brick', startsOf('cihl', 'tehl')],
 ]
 
-/** Which wood a wooden product is, by its colour: a dark word wins over oak or "natural". */
-function woodOf(colour: string): MaterialId {
-  if (DARK_WOOD.test(colour)) return 'dark-wood'
-  if (LIGHT_WOOD.test(colour)) return 'light-wood'
+/** A part of a colour that is only a shade ("tmavá", "světlá"): it belongs to the main colour. */
+const SHADE_ONLY = /^(?:tmav|světl|svetl)\p{L}*$/u
+/** Main colours that make a wood dark: brown, black. */
+const DARK_MAIN = startsOf('hněd', 'hned', 'čern', 'čiern')
+
+/**
+ * Which wood a wooden product is, by its colour. The main colour (the first part) and a shade
+ * written as a part of its own ("hnědá/tmavá") tint the wood; another colour after a slash
+ * ("dub sonoma/černá") is of the legs or the frame and does not (owner, 2026-11-27). A dark
+ * species darkens it wherever it is named.
+ */
+function woodOf(colour: string | null): MaterialId {
+  const parts = colour === null ? [] : colourWords(colour)
+  if (parts.some((part) => DARK_SPECIES.test(part))) return 'dark-wood'
+  const main = parts.at(0) ?? ''
+  const shades = [
+    main,
+    ...parts.slice(1).filter((part) => SHADE_ONLY.test(part)),
+  ]
+  if (shades.some((part) => DARK_MODIFIER.test(part))) return 'dark-wood'
+  if (shades.some((part) => LIGHT_MODIFIER.test(part))) return 'light-wood'
+  if (DARK_MAIN.test(main)) return 'dark-wood'
+  if (LIGHT_WOOD.test(main)) return 'light-wood'
   return 'wood'
 }
 
@@ -287,11 +318,12 @@ export function materialsOf(
 ): MaterialId[] {
   const tone = (colour ?? '').toLowerCase()
   const found = new Set<MaterialId>()
-  for (const text of materials) {
-    const words = text.toLowerCase()
+  // "látka, kovové nožky": the parts of one line are read one by one, so only the legs go.
+  const parts = materials.flatMap((text) => text.toLowerCase().split(/[,;/]/))
+  for (const words of parts) {
     if (SOFT_KINDS.has(kind) && LEGS.test(words)) continue
     if (WOOD.test(words) || (BOARD.test(words) && WOOD_DECOR.test(tone)))
-      found.add(woodOf(tone))
+      found.add(woodOf(colour))
     for (const [material, test] of FAMILIES)
       if (test.test(words)) found.add(material)
   }
