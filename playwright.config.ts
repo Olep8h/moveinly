@@ -18,20 +18,7 @@ export default defineConfig({
   // `pnpm test:e2e` runs all three; `--project=chromium` (or firefox, webkit) runs one.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    {
-      name: 'firefox',
-      use: {
-        ...devices['Desktop Firefox'],
-        // The CI runner has no GPU: headless Firefox turns WebGL off unless told to use the
-        // software renderer, and the 3D view cannot start.
-        launchOptions: {
-          firefoxUserPrefs: {
-            'webgl.force-enabled': true,
-            'webgl.disabled': false,
-          },
-        },
-      },
-    },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
