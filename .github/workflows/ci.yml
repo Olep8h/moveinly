@@ -53,6 +53,8 @@ jobs:
       - run: pnpm build
       # The suite runs in Chromium, Firefox and WebKit (the engine of Safari).
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      # The runner has no GPU: Mesa's software renderer (llvmpipe) lets Firefox draw the 3D view.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1-mesa-dri libegl1 libgles2 libglx-mesa0
       # With CI set, Playwright starts the production build itself (pnpm start: the Workers runtime, locally).
       - run: pnpm test:e2e
       - name: Upload the Playwright report
