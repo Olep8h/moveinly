@@ -71,8 +71,8 @@ E (3D-модели магазинов) и F (до запуска) стоят в 
 | B9 | Пометка партнёрских ссылок, обновление юридических текстов | Тексты проверены владельцем |
 
 **Статус 27.11:** B0 и B1 сделаны (проверка 0b, журнал 25-26.11). B2 построен: дизайн `docs/superpowers/specs/2026-11-27-catalogue-data-design.md`, план `docs/superpowers/plans/2026-11-27-catalogue-data.md`.
-Есть таблицы каталога, ночной импорт (GitHub Actions), дочитывание размеров со страниц Bonami, поиск `/api/catalogue`. Пять новых видов мебели в редакторе. Правила видов мебели для Kondela, Tvojregal и Bonami.sk ждут их реальных фидов.
-Чтобы импорт заработал, владелец: запускает `scripts/catalogue/role.sql` в Neon и `pnpm db:migrate`; задаёт в GitHub секрет `CATALOGUE_DATABASE_URL`, переменные и секреты `FEED_*`, `CATALOGUE_PAGE_SIZES`; в Worker переменную `EHUB_DEEPLINKS`.
+Есть таблицы каталога, ночной импорт (GitHub Actions), дочитывание размеров со страниц Bonami, поиск `/api/catalogue`. Пять новых видов мебели в редакторе. Правила видов мебели для Kondela CZ/SK, Tvojregal и Bonami.sk написаны по их реальным фидам (2026-11-27). Партнёрские ссылки eHUB для всех шести программ в `wrangler.jsonc`.
+Импорт работает: роль `catalogue_writer` и таблицы в Neon, секрет и переменные в GitHub заданы 27.11; первый ручной запуск дал 36 303 товара (Bonami.cz 25 288, Nejlevnějšínábytek 11 015).
 
 **Статус B0 на 24.11 (со слов владельца).** Через Rakuten к Westwing не пускает фильтр по трафику: он берётся из Google Analytics и стоит на 499, пока у сайта нет посетителей.
 Владелец написал Westwing напрямую (affiliates@westwing.de). В eHUB поданы 7 заявок в мебельные программы, все ждут одобрения рекламодателя: Bonami.cz и .sk, Nejlevnějšínábytek.cz, Kondela.cz и .sk,

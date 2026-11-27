@@ -93,6 +93,27 @@ describe('productFromHeureka', () => {
     ).toBe(129900)
   })
 
+  it('a price with three decimals, the last a zero (Kondela.sk)', () => {
+    const price = (text: string) =>
+      productFromHeureka(item({ PRICE_VAT: [text] }), 'EUR', NOW)?.price
+    expect(price('79.000')).toBe(7900)
+    expect(price('19.900')).toBe(1990)
+    // A third decimal that is not a zero is not a price.
+    expect(price('19.905')).toBeUndefined()
+  })
+
+  it('a bare number is a size in centimetres only for a shop that writes them so (Tvojregal)', () => {
+    const entry = item({}, [
+      { name: 'Výška', value: '180' },
+      { name: 'Šírka', value: '80' },
+      { name: 'Hĺbka', value: '30,5' },
+    ])
+    expect(
+      productFromHeureka(entry, 'EUR', NOW, { bareUnit: 'cm' })?.fields,
+    ).toEqual({ width: 800, depth: 305, height: 1800 })
+    expect(productFromHeureka(entry, 'EUR', NOW)?.fields).toEqual({})
+  })
+
   it('delivery days', () => {
     const days = (value: string) =>
       productFromHeureka(item({ DELIVERY_DATE: [value] }), 'EUR', NOW)

@@ -33,10 +33,26 @@ function deliveryDays(text: string | null, now: Date): number | null {
   return null
 }
 
+export interface HeurekaOptions {
+  /** The unit of a size given as a bare number ("180"), for a shop that always writes them so. */
+  bareUnit?: 'cm'
+}
+
+/** A size parameter's value: "80 cm", or a bare number in the shop's own unit. */
+function paramSize(
+  value: string,
+  bareUnit: 'cm' | undefined,
+): number | undefined {
+  if (bareUnit && /^\s{0,5}\d{1,4}(?:[.,]\d{1,2})?\s{0,5}$/.test(value))
+    return sizeOf(`${value.trim()} ${bareUnit}`)
+  return sizeOf(value)
+}
+
 export function productFromHeureka(
   entry: FeedEntry,
   currency: Currency,
   now: Date = new Date(),
+  options: HeurekaOptions = {},
 ): FeedProduct | null {
   const id = first(entry, 'ITEM_ID')
   const name = first(entry, 'PRODUCTNAME', 'PRODUCT')
@@ -52,7 +68,7 @@ export function productFromHeureka(
     const key = paramName.toLowerCase()
     const side = SIDE_NAMES[key]
     if (side) {
-      const size = sizeOf(value)
+      const size = paramSize(value, options.bareUnit)
       if (size !== undefined && fields[side] === undefined) fields[side] = size
     } else if (COLOUR_NAMES.has(key)) colour ??= value
     else if (/^materi[aá]l/.test(key)) materials.push(...words(value, /,/))

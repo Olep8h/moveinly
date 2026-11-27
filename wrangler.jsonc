@@ -17,5 +17,9 @@
   // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
   "vars": {
     "NEON_AUTH_URL": "https://ep-fragrant-dew-b99iks39.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
+    // The eHUB partner link of each shop's program (src/server/catalogue/affiliate.ts): the
+    // partner id (a_aid) and the program's banner (a_bid), from eHUB's "Defaultní odkazy".
+    // Public: they are in every link a visitor follows.
+    "EHUB_DEEPLINKS": "{\"bonami-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=600e3982&desturl={url}\",\"bonami-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c4ba796c&desturl={url}\",\"nejlevnejsinabytek-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c63ddb4d&desturl={url}\",\"kondela-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=b38cd869&desturl={url}\",\"kondela-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=71bc1eb4&desturl={url}\",\"tvojregal-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=663d3659&desturl={url}\"}",
   },
 }
