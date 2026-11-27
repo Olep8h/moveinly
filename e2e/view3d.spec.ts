@@ -1,5 +1,14 @@
 import { expect, test } from './fixtures'
 
+// Headless Firefox on the GitHub runner gets no WebGL, so the 3D view cannot start there. Two
+// attempts failed (2026-11-27: Firefox's webgl.force-enabled, then Mesa's software renderer).
+// The 3D view is still checked in Chromium and WebKit; Firefox is checked by hand before a
+// release (docs/plans/2026-11-24-phase-3b-roadmap.md, section F).
+test.skip(
+  ({ browserName }) => browserName === 'firefox' && Boolean(process.env.CI),
+  'no WebGL for headless Firefox on the CI runner',
+)
+
 test('shows the plan as a 3D model and goes back to the plan', async ({
   page,
 }) => {
