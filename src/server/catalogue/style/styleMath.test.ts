@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  auc,
+  bestPair,
+  chanceOfHit,
   crossValidated,
   isHit,
   labelThreshold,
@@ -86,5 +89,31 @@ describe('style measurement maths', () => {
       shown: 0,
       lower: 0,
     })
+  })
+
+  it('the chance of a hit with two random styles out of eight', () => {
+    expect(chanceOfHit(1)).toBeCloseTo(2 / 8)
+    // 1 − C(6,2)/C(8,2)
+    expect(chanceOfHit(2)).toBeCloseTo(1 - 15 / 28)
+  })
+
+  it('the best constant pair, as if every product had the same two styles', () => {
+    const labels = [
+      ['minimal'],
+      ['minimal', 'japandi'],
+      ['scandinavian'],
+      ['boho'],
+    ] as const
+    expect(bestPair(labels.map((styles) => [...styles]))).toEqual({
+      pair: ['scandinavian', 'minimal'],
+      hits: 3,
+    })
+  })
+
+  it('AUC: how well a score tells the products of a style from the others', () => {
+    expect(auc([0.9, 0.8, 0.1, 0.2], [true, true, false, false])).toBe(1)
+    expect(auc([0.1, 0.2, 0.9, 0.8], [true, true, false, false])).toBe(0)
+    expect(auc([0.5, 0.5, 0.5, 0.5], [true, false, true, false])).toBe(0.5)
+    expect(auc([0.5, 0.4], [true, true])).toBeNull()
   })
 })

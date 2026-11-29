@@ -141,3 +141,40 @@ export function crossValidated(
     lower: wilsonLower(rightCount, shown),
   }
 }
+
+/** The chance that two styles drawn at random out of eight include one of `owned` styles. */
+export function chanceOfHit(owned: number): number {
+  const others = STYLE_IDS.length - owned
+  const pairs = (count: number) => (count * (count - 1)) / 2
+  return 1 - pairs(others) / pairs(STYLE_IDS.length)
+}
+
+/** The pair that would hit most often if every product were given it (the labels' own prior). Ties: the first in `STYLE_IDS` order. */
+export function bestPair(labels: StyleId[][]): {
+  pair: StyleId[]
+  hits: number
+} {
+  let best = { pair: [STYLE_IDS[0], STYLE_IDS[1]] as StyleId[], hits: -1 }
+  STYLE_IDS.forEach((first, index) => {
+    for (const second of STYLE_IDS.slice(index + 1)) {
+      const hits = labels.filter((owned) =>
+        isHit(owned, [first, second]),
+      ).length
+      if (hits > best.hits) best = { pair: [first, second], hits }
+    }
+  })
+  return best
+}
+
+/**
+ * The area under the ROC curve: the chance that a product of the style scores higher than one
+ * not of it (ties count half). 0.5 is no signal. Null when either side is empty.
+ */
+export function auc(scores: number[], positive: boolean[]): number | null {
+  const yes = scores.filter((_, index) => positive[index])
+  const no = scores.filter((_, index) => !positive[index])
+  if (yes.length === 0 || no.length === 0) return null
+  let wins = 0
+  for (const a of yes) for (const b of no) wins += a > b ? 1 : a === b ? 0.5 : 0
+  return wins / (yes.length * no.length)
+}
