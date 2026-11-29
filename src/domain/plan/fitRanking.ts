@@ -56,3 +56,42 @@ export function fitForPlace(
   })
   return { status: larger?.fits ? 'fits' : 'snug', centre: own.centre }
 }
+
+/** A catalogue product as the ranking needs it: plain data, no catalogue types. */
+export interface PlaceCandidate extends ProductSize {
+  id: string
+  /** The taste match, 0 to 1; null without a profile. */
+  score: number | null
+  price: number
+}
+
+const ORDER: Record<FitStatus, number> = { fits: 0, snug: 1, unknown: 2, no: 3 }
+
+/**
+ * Every product with its fit status, ordered: fits, snug, unknown, no; then by taste (no score
+ * after any), then by price, then by id. Empty for an unknown stand-in.
+ */
+export function rankForPlace(
+  plan: PlanDocument,
+  itemId: string,
+  products: PlaceCandidate[],
+): Array<{ id: string; fit: PlaceFit }> {
+  if (!plan.items.some((item) => item.id === itemId)) return []
+  return products
+    .flatMap((product) => {
+      const fit = fitForPlace(plan, itemId, product)
+      return fit ? [{ product, fit }] : []
+    })
+    .sort(
+      (a, b) =>
+        ORDER[a.fit.status] - ORDER[b.fit.status] ||
+        (b.product.score ?? -1) - (a.product.score ?? -1) ||
+        a.product.price - b.product.price ||
+        (a.product.id < b.product.id
+          ? -1
+          : a.product.id > b.product.id
+            ? 1
+            : 0),
+    )
+    .map(({ product, fit }) => ({ id: product.id, fit }))
+}
