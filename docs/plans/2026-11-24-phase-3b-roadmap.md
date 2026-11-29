@@ -91,6 +91,8 @@ Dekorhome.cz, Tvojregal.sk. Главное, чего ждём: одобрени�
 
 **Что есть в коде.** `clearances` (расстояния до стен), `doorBlockingItemIds` / `windowBlockingItemIds`, `collidingItemIds`, `sizeFromProduct`.
 
+**Статус 29.11:** C3 сделан (`docs/superpowers/specs/2026-11-29-fit-ranking-design.md`): `fitForPlace` / `rankForPlace` — влезает, впритык (нет запаса 2 см, решение владельца), неизвестно (нет стороны), не влезает; потом вкус, потом цена. 200 товаров на плане из 50 предметов и 20 проёмов — около 0,4 с.
+
 **Статус 26.11:** C1 и C2 сделаны. Дизайн `docs/superpowers/specs/2026-11-25-free-space-design.md` одобрен владельцем; `freeSpaceAround` и `fitsInPlace` в `src/domain/plan` (план `docs/superpowers/plans/2026-11-26-free-space.md`).
 
 | # | Задача | Результат |
