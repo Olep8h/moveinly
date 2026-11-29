@@ -278,6 +278,7 @@ Geometry and unit conversion code must be pure functions with unit tests.
 - CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, one for e2e against the production build
 
 - `pnpm catalogue:import` / `pnpm catalogue:page-sizes`: the catalogue's import and page reading (run by GitHub Actions; locally only against a development branch of the database, with `DATABASE_URL` and `FEED_*` set)
+- `pnpm catalogue:style-sample` / `catalogue:label` / `catalogue:style-measure` / `catalogue:style-report`: the B6 style measurement (draw the samples into `data/b6/`, the owner's local labelling page on http://127.0.0.1:4317, run the models, write the report in `docs/reviews/`); `catalogue:style-smoke` checks the four model variants
 - `pnpm db:generate`: writes a migration into `drizzle/` after `src/db/schema.ts` changed (no database needed). `pnpm db:migrate`: applies migrations to the database in `DATABASE_URL`
 
 Update this section in the same commit that adds or changes a script.
