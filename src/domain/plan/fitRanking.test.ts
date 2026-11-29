@@ -54,6 +54,39 @@ describe('fitForPlace', () => {
     expect(fit(0, 900, 800)).toEqual({ status: 'no', reason: 'no-room' })
   })
 
+  it("a missing side is not judged by the stand-in's own: a shallower product may fit where the stand-in does not", () => {
+    // A table just in front of the stand-in, which already overlaps it (its top edge at y = 850).
+    const table = createItem({
+      kind: 'table',
+      name: 'Table',
+      x: 2000,
+      y: 1250,
+      width: 1600,
+      depth: 800,
+      height: 750,
+      color: '#fff',
+    })
+    const crowded: PlanDocument = { ...plan, items: [standIn, table] }
+    const size = { width: 3000, height: 800 }
+    expect(
+      fitForPlace(crowded, standIn.id, { ...size, depth: 800 })?.status,
+    ).toBe('fits')
+    expect(fitForPlace(crowded, standIn.id, { ...size, depth: null })).toEqual({
+      status: 'unknown',
+      missing: ['depth'],
+    })
+  })
+
+  it("an absent side counts as not stated, never as the stand-in's", () => {
+    const size = { width: 3000, height: 800 } as unknown as Parameters<
+      typeof fitForPlace
+    >[2]
+    expect(fitForPlace(plan, standIn.id, size)).toEqual({
+      status: 'unknown',
+      missing: ['depth'],
+    })
+  })
+
   it('an unknown stand-in gives null', () => {
     expect(
       fitForPlace(plan, 'nothing', { width: 1, depth: 1, height: 1 }),

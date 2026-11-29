@@ -18,8 +18,9 @@ No shop knows the room; this is what sets moveinly apart. Domain and tests only;
 - `fitForPlace(plan, itemId, size)` gives one product a status:
   - `fits`: `fitsInPlace` accepts the product's size, and also the size with 20 mm more width, depth and height;
   - `snug`: it accepts the product's size but not the larger one;
-  - `unknown`: a side is not known; the known sides with the stand-in's own size in place of the missing ones are accepted. The answer says which sides are missing;
-  - `no`: not accepted (with the missing sides filled in as above, if any), with `fitsInPlace`'s reason (`too-tall`, `no-room`).
+  - `unknown`: a side is not known, and the product fits with that side at its smallest (1 mm). The answer says which sides are missing;
+  - `no`: not accepted (with a missing side at its smallest), with `fitsInPlace`'s reason (`too-tall`, `no-room`).
+  - (Changed after the review, my call: the first version filled a missing side with the stand-in's own and could say "does not fit" for a shallower product that fits. The stand-in's size is no guide to a real product's.)
   - `fits` and `snug` carry the centre `fitsInPlace` gave for the product's own size (C4 puts the product there).
 - `rankForPlace(plan, itemId, products)` gives every product its status and orders them: `fits`, `snug`, `unknown`, `no`; within a status by the taste score (higher first; no score after any score), then by price (lower first), then by id, so the order is stable.
 - Products are plain data (`id`, `width`, `depth`, `height` in mm or null, `score` or null, `price`): the domain knows nothing of the catalogue's server types.
