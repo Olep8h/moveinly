@@ -1,0 +1,1664 @@
+[
+ {
+  "id": "bonami-cz:1376805",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-cz:1427967",
+  "styles": [
+   "boho",
+   "japandi"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:587569",
+  "styles": [
+   "industrial",
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "kondela-sk:0000405347",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1824498",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:225247",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:580760",
+  "styles": [
+   "mid-century",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "kondela-cz:0000107266",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1719660",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "colourful"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:584237",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1670780",
+  "styles": [
+   "japandi",
+   "rustic"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:253107",
+  "styles": [
+   "japandi",
+   "boho"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1921168",
+  "styles": [
+   "mid-century",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:249038",
+  "styles": [
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1649668",
+  "styles": [
+   "japandi",
+   "boho"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "kondela-cz:0000405955",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1384009",
+  "styles": [
+   "mid-century",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-sk:1902594",
+  "styles": [
+   "industrial",
+   "boho"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1531852",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1759364",
+  "styles": [
+   "boho",
+   "japandi"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-cz:1642228",
+  "styles": [
+   "scandinavian",
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-sk:1525552",
+  "styles": [
+   "mid-century",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1944816",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:251572",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:245686",
+  "styles": [
+   "rustic",
+   "boho"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-sk:1824290",
+  "styles": [
+   "scandinavian",
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1741130",
+  "styles": [
+   "mid-century",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-sk:1239030",
+  "styles": [
+   "mid-century",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:253102",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "tvojregal-sk:609_BEZ",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:224571",
+  "styles": [
+   "japandi",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1951394",
+  "styles": [
+   "mid-century",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1417703",
+  "styles": [
+   "japandi",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000362194",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1907022",
+  "styles": [
+   "japandi"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1944212",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "kondela-sk:0000404305",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "colourful"
+ },
+ {
+  "id": "bonami-sk:1608324",
+  "styles": [
+   "mid-century",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:239080",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:224553",
+  "styles": [
+   "minimal",
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "kondela-cz:0000362297",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:246667",
+  "styles": [
+   "mid-century",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:247062",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-cz:1825796",
+  "styles": [
+   "boho",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:234463",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000266665",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "kondela-cz:0000373278",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:235462",
+  "styles": [
+   "classic",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1429055",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238887",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "dark"
+ },
+ {
+  "id": "kondela-cz:0000274618",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:580094",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:580108",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:579890",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:586437",
+  "styles": [
+   "scandinavian",
+   "japandi"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:237119",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1922064",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1944188",
+  "styles": [
+   "mid-century",
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:237855",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1452632",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1658796",
+  "styles": [
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "bonami-sk:1441425",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:239455",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-cz:1654478",
+  "styles": [
+   "japandi",
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "kondela-cz:0000403553",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:587824",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:588574",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-sk:0000235353",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1598160",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1934450",
+  "styles": [
+   "mid-century",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "bonami-cz:1916640",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-sk:0000290631",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:585740",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1192348",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238992",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-cz:628428",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000360303",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238968",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1417081",
+  "styles": [
+   "minimal",
+   "japandi"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1817830",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "colourful"
+ },
+ {
+  "id": "bonami-cz:1585226",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1551796",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:207609",
+  "styles": [
+   "scandinavian",
+   "japandi"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-sk:0000393851",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:237982",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:236887",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1953368",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:225980",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1917048",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1941910",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:251712",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1930604",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "kondela-sk:0000293832",
+  "styles": [
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "kondela-cz:0000279343",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1939732",
+  "styles": [
+   "mid-century",
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "bonami-sk:1916484",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "bonami-cz:1937338",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:254801",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1724282",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000326688",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1941928",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1945566",
+  "styles": [
+   "mid-century",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "kondela-cz:0000373280",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000406006",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-cz:1602408",
+  "styles": [
+   "mid-century",
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1924904",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:254975",
+  "styles": [
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:38342",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-sk:1548430",
+  "styles": [
+   "boho"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:243435",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1621528",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000416302",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-sk:0000395610",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1829302",
+  "styles": [
+   "classic",
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:256238",
+  "styles": [
+   "industrial",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:211532",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1949556",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000380991",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1548458",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:588700",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1902162",
+  "styles": [
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:238491",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1906186",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:239063",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-sk:1649578",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-sk:0000263528",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1595994",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:588591",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:579993",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000108482",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000256733",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "kondela-cz:0000261528",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:588803",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1942074",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000408357",
+  "styles": [
+   "scandinavian",
+   "japandi"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:253380",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1701012",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1936290",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1913964",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1939016",
+  "styles": [
+   "boho"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-cz:1902642",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-cz:1705198",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1955280",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "kondela-sk:0000268026",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:579572",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:254365",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:254207",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1906796",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "bonami-cz:1939096",
+  "styles": [
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-cz:1523904",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "kondela-cz:0000402827",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1460164",
+  "styles": [
+   "boho"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:253363",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "bonami-cz:1917728",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": null
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:578773",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1945058",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1719028",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:588417",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-cz:1679226",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:247154",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "kondela-cz:0000409196",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1557792",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1235930",
+  "styles": [
+   "mid-century",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1740872",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1940598",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:579924",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-sk:1911594",
+  "styles": [
+   "japandi",
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:588408",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1936314",
+  "styles": [
+   "classic",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:247096",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "kondela-cz:0000408045",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1916008",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:245681",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1818402",
+  "styles": [
+   "minimal",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1228432",
+  "styles": [
+   "industrial",
+   "rustic"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "kondela-cz:0000420058",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-sk:1581798",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1928222",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1925264",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "bonami-cz:1772368",
+  "styles": [
+   "boho",
+   "classic"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:253255",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-cz:1940476",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:236850",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "kondela-sk:0000263546",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1945546",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:235169",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1798626",
+  "styles": [
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "colourful"
+ },
+ {
+  "id": "bonami-cz:1714918",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "colourful"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:253692",
+  "styles": [
+   "scandinavian"
+  ],
+  "cannotTell": false,
+  "palette": "warm"
+ },
+ {
+  "id": "kondela-cz:0000352102",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1726254",
+  "styles": [],
+  "cannotTell": true,
+  "palette": "colourful"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:245895",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "nejlevnejsinabytek-cz:584997",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1829132",
+  "styles": [
+   "japandi",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1698848",
+  "styles": [
+   "minimal",
+   "mid-century"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1662186",
+  "styles": [
+   "scandinavian",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1545946",
+  "styles": [
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "dark"
+ },
+ {
+  "id": "kondela-cz:0000264789",
+  "styles": [
+   "japandi",
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "light"
+ },
+ {
+  "id": "bonami-sk:1333022",
+  "styles": [
+   "scandinavian",
+   "industrial"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ },
+ {
+  "id": "bonami-cz:1707578",
+  "styles": [
+   "minimal"
+  ],
+  "cannotTell": false,
+  "palette": "neutral"
+ }
+]

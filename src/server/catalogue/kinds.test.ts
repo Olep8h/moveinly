@@ -271,6 +271,16 @@ describe('kindOf', () => {
     expect(kind('Rozkládací pohovka RAMNA, levá, černošedé')).toBe('sofa_bed')
   })
 
+  it('a dish drainer a shop put among mirrors is no mirror', () => {
+    const mirrors = 'Heureka.cz | Dům a zahrada | Bydlení a doplňky | Zrcadla'
+    expect(
+      kindOf('kondela-cz', mirrors, 'Odkapávač na nádobí, černá, KOMETA'),
+    ).toBeNull()
+    expect(kindOf('kondela-cz', mirrors, 'Zrcadlo KC2, samoa king, KORA')).toBe(
+      'mirror',
+    )
+  })
+
   it('a ready set of a modular sofa with a corner is a corner sofa (Bonami.cz too)', () => {
     expect(
       kindOf(
