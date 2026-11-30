@@ -17,6 +17,7 @@ describe('accountExportOf', () => {
           },
         ],
         null,
+        null,
         new Date(Date.UTC(2026, 10, 21)),
       ),
     ).toEqual({
@@ -33,6 +34,7 @@ describe('accountExportOf', () => {
         },
       ],
       tasteProfile: null,
+      catalogueMarket: null,
     })
   })
 
@@ -51,6 +53,7 @@ describe('accountExportOf', () => {
       { email: 'ann@example.com', name: 'Ann' },
       [],
       taste,
+      null,
       new Date(Date.UTC(2026, 10, 25)),
     )
     expect(exported.tasteProfile).toEqual({
@@ -58,5 +61,17 @@ describe('accountExportOf', () => {
       profile: taste.profile,
       updatedAt: '2026-11-24T09:00:00.000Z',
     })
+  })
+
+  it("carries the catalogue's market the person chose", () => {
+    expect(
+      accountExportOf(
+        { email: 'ann@example.com', name: 'Ann' },
+        [],
+        null,
+        'sk',
+        new Date(Date.UTC(2026, 10, 30)),
+      ).catalogueMarket,
+    ).toBe('sk')
   })
 })

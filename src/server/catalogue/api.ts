@@ -1,10 +1,14 @@
 // The catalogue search over HTTP (`POST /api/catalogue`), for a signed-in person: the browser
-// names the account it works for in `x-owner-id`, as for `/api/taste`. Results are sorted by
-// that account's taste profile and carry the partner link. Never cached.
+// names the account it works for in `x-owner-id`, as for `/api/taste`. The market is the query's,
+// else the account's choice, else the visitor's country. Answers carry what a card shows and the
+// partner link; at most 60 searches a minute per account. Never cached.
 import { readUpTo } from '#/server/images/api'
 import { getTaste } from '#/server/taste/store'
 import { affiliateUrl, deeplinkTemplates } from './affiliate'
-import { searchProducts, searchQuerySchema } from './search'
+import { SearchRefused, searchProducts, searchQuerySchema } from './search'
+import { getCatalogueMarket, marketOf } from './settings'
+import type { RateLimiter } from '#/server/products/guard'
+import type { CatalogueCard, SearchResult } from './search'
 import type { ProjectsDb } from '#/server/projects/store'
 
 export const MAX_CATALOGUE_BODY_BYTES = 4000
@@ -23,6 +27,10 @@ export async function answerCatalogueRequest(
     userId: string | null
     db: ProjectsDb | null
     deeplinks: string | undefined
+    /** The visitor's country (Cloudflare), for the market when the account chose none. */
+    country: string | null
+    /** `CATALOGUE_LIMITER`, or null where there is none (tests). */
+    limiter: RateLimiter | null
   },
 ): Promise<Response> {
   const { userId, db } = context
@@ -31,6 +39,11 @@ export async function answerCatalogueRequest(
     return refuse(409, 'other-user')
   if (request.method !== 'POST') return refuse(405, 'invalid')
   if (db === null) return refuse(503, 'unavailable')
+  if (
+    context.limiter &&
+    !(await context.limiter.limit({ key: userId })).success
+  )
+    return refuse(429, 'too-many')
   if (
     Number(request.headers.get('content-length') ?? 0) >
     MAX_CATALOGUE_BODY_BYTES
@@ -47,23 +60,35 @@ export async function answerCatalogueRequest(
   const query = searchQuerySchema.safeParse(json)
   if (!query.success) return refuse(400, 'invalid')
   try {
+    const market =
+      query.data.market ??
+      (await getCatalogueMarket(db, userId)) ??
+      marketOf(context.country)
     const taste = await getTaste(db, userId)
     const { results, nextCursor } = await searchProducts(
       db,
-      { ...query.data, market: query.data.market ?? 'cz' },
+      { ...query.data, market },
       taste?.profile ?? null,
     )
     const templates = deeplinkTemplates(context.deeplinks)
     return answer(200, {
       status: 'ok',
+      market,
       results: results.map((result) => ({
-        ...result,
+        ...cardOf(result),
         affiliateUrl: affiliateUrl(result.url, result.shop, templates),
       })),
       nextCursor,
     })
-  } catch {
+  } catch (error) {
+    if (error instanceof SearchRefused) return refuse(400, 'invalid')
     // A failing database is "not now"; its message (hosts, queries) stays here.
     return refuse(503, 'unavailable')
   }
+}
+
+/** What a card shows: the result without what it was sorted by. */
+function cardOf(result: SearchResult): CatalogueCard {
+  const { tags: _tags, score: _score, ...card } = result
+  return card
 }

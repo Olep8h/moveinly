@@ -15,6 +15,7 @@ export function accountExportOf(
   user: Pick<SessionUser, 'email' | 'name'>,
   projects: ReadonlyArray<ExportedProject>,
   taste: StoredTaste | null,
+  catalogueMarket: 'cz' | 'sk' | null,
   now: Date,
 ) {
   return {
@@ -35,5 +36,6 @@ export function accountExportOf(
           updatedAt: new Date(taste.updatedAt).toISOString(),
         }
       : null,
+    catalogueMarket,
   }
 }

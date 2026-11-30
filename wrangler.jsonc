@@ -13,6 +13,12 @@
       "namespace_id": "1001",
       "simple": { "limit": 10, "period": 60 },
     },
+    // How many catalogue searches one account may make (src/server/catalogue/api.ts): 60 a minute.
+    {
+      "name": "CATALOGUE_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 60, "period": 60 },
+    },
   ],
   // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
   "vars": {

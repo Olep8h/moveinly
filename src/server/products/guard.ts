@@ -10,7 +10,11 @@ export interface RateLimiter {
 
 /** The limiter of the lookups (`LOOKUP_LIMITER` in `wrangler.jsonc`), or null where there is none (tests). */
 export function lookupLimiter(): RateLimiter | null {
-  const binding = env.LOOKUP_LIMITER
+  return limiterOf(env.LOOKUP_LIMITER)
+}
+
+/** A rate-limiting binding of the Worker's environment, or null when it is not one. */
+export function limiterOf(binding: unknown): RateLimiter | null {
   return typeof binding === 'object' &&
     binding !== null &&
     'limit' in binding &&

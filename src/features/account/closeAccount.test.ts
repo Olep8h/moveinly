@@ -14,6 +14,7 @@ function steps(overrides: Partial<Parameters<typeof closeAccount>[0]> = {}) {
     steps: {
       pull: record('pull', 'done' as const),
       removeTaste: record('removeTaste', undefined),
+      removeSettings: record('removeSettings', undefined),
       purge: record('purge', undefined),
       deleteAccount: record('deleteAccount', null),
       detach: record('detach', undefined),
@@ -29,10 +30,19 @@ describe('closeAccount', () => {
     expect(calls).toEqual([
       'pull',
       'removeTaste',
+      'removeSettings',
       'purge',
       'deleteAccount',
       'detach',
     ])
+  })
+
+  it('stops before the projects when the settings cannot be removed', async () => {
+    const { calls, steps: all } = steps({
+      removeSettings: () => Promise.reject(new Error('unavailable')),
+    })
+    await expect(closeAccount(all)).rejects.toThrow()
+    expect(calls).toEqual(['pull', 'removeTaste'])
   })
 
   it('stops before the projects when the taste profile cannot be removed', async () => {
@@ -56,6 +66,6 @@ describe('closeAccount', () => {
       deleteAccount: () => Promise.resolve('unavailable'),
     })
     await expect(closeAccount(all)).rejects.toThrow()
-    expect(calls).toEqual(['pull', 'removeTaste', 'purge'])
+    expect(calls).toEqual(['pull', 'removeTaste', 'removeSettings', 'purge'])
   })
 })
