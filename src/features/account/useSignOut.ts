@@ -29,6 +29,8 @@ export function useSignOut(
   const [isBusy, setIsBusy] = useState(false)
   /** The projects the account does not have yet, while the person is asked about them. */
   const [unsent, setUnsent] = useState<StoredProject[] | null>(null)
+  /** When they were named: how long ago each changed is told from it. */
+  const [askedAt, setAskedAt] = useState(0)
   /** The last sign-out request did not go through: still signed in. */
   const [failed, setFailed] = useState(false)
 
@@ -53,6 +55,7 @@ export function useSignOut(
           result.unsent.map((id) => repository.get(id)),
         )
         setUnsent(projects.filter((project) => project !== null))
+        setAskedAt(Date.now())
         return
       }
       setUnsent(null)
@@ -69,6 +72,7 @@ export function useSignOut(
   return {
     isBusy,
     unsent,
+    askedAt,
     failed,
     start: () => run(startSignOut),
     tryAgain: () => run(startSignOut),

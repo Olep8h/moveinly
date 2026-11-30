@@ -35,6 +35,18 @@ export const test = base.extend<{
           ? route.fulfill({ json: { status: 'ok', taste: null } })
           : route.fulfill({ status: 401, json: { status: 'signed-out' } }),
       )
+      // Nor to the account's settings: the getting-started list starts with nothing ticked.
+      await context.route('**/api/account/getting-started', (route) =>
+        isSignedIn
+          ? route.fulfill({
+              json: {
+                status: 'ok',
+                dismissed: false,
+                choseFromCatalogue: false,
+              },
+            })
+          : route.fulfill({ status: 401, json: { status: 'signed-out' } }),
+      )
       // Nor to Cloudflare's check that a person is at the form: the forms must work without it.
       await context.route('https://challenges.cloudflare.com/**', (route) =>
         route.abort(),

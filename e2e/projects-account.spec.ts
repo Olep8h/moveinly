@@ -50,7 +50,7 @@ async function fakeAuth(page: Page) {
 }
 
 const welcome = (page: Page) =>
-  page.getByRole('heading', { name: 'Your plans live in your account' })
+  page.getByRole('heading', { name: 'Your projects live in your account' })
 
 /** Signs in from the welcome of `/projects`, and lands back on the projects. */
 async function signInFromWelcome(page: Page, email: Email) {
@@ -71,7 +71,9 @@ async function signInFromWelcome(page: Page, email: Email) {
 
 /** Ann makes a project named "Karlín"; resolves to its own address. */
 async function makeKarlin(page: Page) {
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'New project' }).first().click()
   await expect(page.locator('canvas').first()).toBeVisible()
   const name = page.getByRole('textbox', { name: 'Project name' })
@@ -92,7 +94,7 @@ async function signOutKeepingKarlin(page: Page) {
   await page.getByRole('button', { name: 'Sign out' }).click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toContainText('Some projects are not in your account')
-  await expect(dialog.getByRole('listitem')).toHaveText(['Karlín'])
+  await expect(dialog.getByRole('listitem')).toHaveText([/^Karlín.*not sent/])
   await dialog
     .getByRole('button', { name: 'Sign out and keep them here' })
     .click()
@@ -130,7 +132,9 @@ test('another account signed in on the same browser does not see it', async ({
   await signOutKeepingKarlin(page)
 
   await signInFromWelcome(page, 'bob@example.com')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
   await expect(page.getByText('Karlín')).toHaveCount(0)
   await page.goto(address)
   await expect(page.getByText('Project not found')).toBeVisible()
@@ -141,4 +145,37 @@ test('another account signed in on the same browser does not see it', async ({
 
   await signInFromWelcome(page, 'ann@example.com')
   await expect(page.getByRole('link', { name: 'Open Karlín' })).toBeVisible()
+})
+
+test('the welcome shows the six steps, and "Create account" opens on that form', async ({
+  page,
+}) => {
+  await page.goto('/projects')
+  await expect(welcome(page)).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'How it goes' }).getByRole('listitem'),
+  ).toHaveText([
+    'Style (Start here)',
+    'Account (Start here)',
+    'Plan',
+    'Furniture',
+    'Product',
+    'Catalogue',
+  ])
+  // A click made while the page is still starting up can be lost: try until it takes.
+  await expect(async () => {
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Create account' })
+      .click()
+    await expect(page).toHaveURL(/\/account\?.*mode=sign-up/, {
+      timeout: 2000,
+    })
+  }).toPass()
+  await expect(
+    page
+      .getByRole('group', { name: 'Sign in or create an account' })
+      .getByRole('button', { name: 'Create account' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Name')).toBeVisible()
 })

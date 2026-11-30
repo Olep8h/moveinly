@@ -1,0 +1,101 @@
+// The "Getting started" list on the projects page: five steps, each ticked by what the person has
+// really done (worked out from the account and its plans, not from clicks), except the catalogue,
+// whose flag the account keeps. Design: docs/superpowers/specs/2026-11-30-projects-under-account-design.md
+import type { GettingStartedFlags } from './gettingStartedRemote'
+import type { StoredProject } from './repository'
+
+export const GETTING_STARTED_STEPS = [
+  'style',
+  'project',
+  'item',
+  'product',
+  'catalogue',
+] as const
+
+export type GettingStartedStep = (typeof GETTING_STARTED_STEPS)[number]
+
+export type GettingStartedTicks = Record<GettingStartedStep, boolean> & {
+  /** How many of the five are done. */
+  done: number
+}
+
+export function gettingStartedTicks(input: {
+  hasStyle: boolean
+  projectCount: number
+  itemCount: number
+  productCount: number
+  choseFromCatalogue: boolean
+}): GettingStartedTicks {
+  const ticks = {
+    style: input.hasStyle,
+    project: input.projectCount > 0,
+    item: input.itemCount > 0,
+    product: input.productCount > 0,
+    catalogue: input.choseFromCatalogue,
+  }
+  const done = GETTING_STARTED_STEPS.filter((step) => ticks[step]).length
+  return { ...ticks, done }
+}
+
+/** The first step not done yet; null when all are. */
+export function nextGettingStartedStep(
+  ticks: GettingStartedTicks,
+): GettingStartedStep | null {
+  return GETTING_STARTED_STEPS.find((step) => !ticks[step]) ?? null
+}
+
+/** The list goes once the person hid it, or did all five. */
+export function isGettingStartedShown(
+  ticks: GettingStartedTicks,
+  dismissed: boolean,
+): boolean {
+  return !dismissed && ticks.done < GETTING_STARTED_STEPS.length
+}
+
+/** What the account's projects in this browser hold, from the list already read (no plan is read again). */
+export function gettingStartedCounts(projects: ReadonlyArray<StoredProject>) {
+  let itemCount = 0
+  let productCount = 0
+  for (const { plan } of projects) {
+    itemCount += plan?.items.length ?? 0
+    productCount += plan?.products.length ?? 0
+  }
+  return { projectCount: projects.length, itemCount, productCount }
+}
+
+/** The account's flags as read for this page: what it said, or that it could not be asked. */
+export type GettingStartedRead =
+  { status: 'ok'; flags: GettingStartedFlags } | { status: 'failed' }
+
+const NO_FLAGS: GettingStartedFlags = {
+  dismissed: false,
+  choseFromCatalogue: false,
+}
+
+/**
+ * An answer of the account taken in beside the flags this page already holds: a flag is never
+ * turned off (the account only turns flags on), so a true here stays true even when an answer
+ * sent before it reached the account says false.
+ */
+export function mergeFlags(
+  local: GettingStartedFlags | undefined,
+  answer: GettingStartedFlags,
+): GettingStartedFlags {
+  return {
+    dismissed: (local?.dismissed ?? false) || answer.dismissed,
+    choseFromCatalogue:
+      (local?.choseFromCatalogue ?? false) || answer.choseFromCatalogue,
+  }
+}
+
+/**
+ * The flags the list goes by: the account's, or, while it cannot be read (offline), the last ones
+ * this browser heard from it, so a hidden list does not come back. With nothing heard either, none.
+ */
+export function flagsToShow(
+  read: GettingStartedRead,
+  lastKnown: GettingStartedFlags | null,
+): GettingStartedFlags {
+  if (read.status === 'ok') return read.flags
+  return lastKnown ?? NO_FLAGS
+}

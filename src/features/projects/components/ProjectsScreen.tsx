@@ -16,14 +16,14 @@ export function ProjectsScreen() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
-      <header className="flex items-center justify-between py-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-5">
         <Link
           to="/"
           className="focus-visible:ring-ring rounded-sm text-lg font-semibold tracking-tight outline-none focus-visible:ring-2"
         >
           {m.app_name()}
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link
             to="/catalog"
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm text-sm outline-none focus-visible:ring-2"

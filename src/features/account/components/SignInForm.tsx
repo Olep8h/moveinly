@@ -10,6 +10,7 @@ import { FormError } from './FormError'
 import { ModeSwitch } from './ModeSwitch'
 import { ResetPassword } from './ResetPassword'
 import { Turnstile } from './Turnstile'
+import type { SignInMode } from '../useSignInForm'
 
 /** Signing in or creating an account, with the steps that may follow: a code from an e-mail, a new password. */
 export function SignInForm(props: {
@@ -18,8 +19,15 @@ export function SignInForm(props: {
   next: string | null
   /** The claim of a kept quiz result (`keep=taste`): kept through the trip to Google as well. */
   keepTaste: boolean
+  /** The form it opens on. */
+  mode: SignInMode
 }) {
-  const form = useSignInForm(props.onDone, props.next, props.keepTaste)
+  const form = useSignInForm(
+    props.onDone,
+    props.next,
+    props.keepTaste,
+    props.mode,
+  )
   const nameId = useId()
   const emailId = useId()
   const passwordId = useId()

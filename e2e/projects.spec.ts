@@ -51,9 +51,13 @@ test('keeps the plan across a reload, and comes back to it from the home page', 
   await page.goto('/')
   // A click that lands while the page is still starting up can be lost: try until it takes.
   await expect(async () => {
-    await page.getByRole('link', { name: 'Start planning' }).click()
-    await expect(page).toHaveURL(url, { timeout: 2000 })
+    await page.getByRole('link', { name: 'I have an account' }).click()
+    await expect(page).toHaveURL(/\/(account|projects)/, { timeout: 2000 })
   }).toPass()
+  // Signed in already: the account page goes straight on to the projects.
+  await expect(page).toHaveURL(/\/projects$/)
+  await page.getByRole('article').getByRole('link').first().click()
+  await expect(page).toHaveURL(url)
   await expect(rooms(page)).toContainText('12.00 m²')
 })
 
@@ -100,7 +104,9 @@ test('creates, renames, duplicates and deletes projects from the list', async ({
   page,
 }) => {
   await page.goto('/projects')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
 
   await page.getByRole('button', { name: 'New project' }).first().click()
   await expect(page.locator('canvas').first()).toBeVisible()
@@ -315,7 +321,9 @@ test('says what was removed from a plan that held something impossible, and save
   page,
 }) => {
   await page.goto('/projects')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
   // A project as another program might have written it: a door wider than the wall it is in.
   await page.evaluate(
     () =>

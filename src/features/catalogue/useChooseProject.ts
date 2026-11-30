@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { requestPersistentStorage } from '#/features/projects/browserStorage'
 import { useOwnedStorage } from '#/features/projects/useOwnedStorage'
+import { useMarkChoseFromCatalogue } from '#/features/projects/useMarkChoseFromCatalogue'
 import { PROJECTS_QUERY_KEY } from '#/features/projects/useProjectsScreen'
 import { m } from '#/paraglide/messages'
 import { handOffProduct } from './placeOnPlan'
@@ -18,6 +19,7 @@ export function useChooseProject(card: HandedOffCard | null) {
   const navigate = useNavigate()
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const markChosen = useMarkChoseFromCatalogue()
   const projects = useQuery({
     queryKey: [...PROJECTS_QUERY_KEY, ready?.user.id ?? null],
     queryFn: () => ready?.repository.list() ?? [],
@@ -35,6 +37,8 @@ export function useChooseProject(card: HandedOffCard | null) {
     try {
       const id = await projectId()
       handOffProduct(card, id)
+      // "Choose one from the catalogue" in the getting-started list.
+      markChosen()
       await navigate({ to: '/projects/$projectId', params: { projectId: id } })
     } catch {
       setError(m.catalog_choose_project_failed())

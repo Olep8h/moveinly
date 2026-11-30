@@ -24,15 +24,17 @@ export type SignInStep =
  * Signing in and creating an account: the fields, the step the visitor is at, and the
  * requests behind the buttons. `onDone` is called once someone is signed in; `next` (a path of
  * this app) and the claim of a kept quiz result (`keepTaste`) are kept through the trip to Google.
+ * `initialMode`: the form it opens on.
  */
 export function useSignInForm(
   onDone: () => Promise<unknown>,
   next: string | null,
   keepTaste: boolean,
+  initialMode: SignInMode = 'sign-in',
 ) {
   // Sent back from Google without being signed in: say why, once.
   const [redirectFailure] = useState(takeRedirectFailure)
-  const [mode, setModeState] = useState<SignInMode>('sign-in')
+  const [mode, setModeState] = useState<SignInMode>(initialMode)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

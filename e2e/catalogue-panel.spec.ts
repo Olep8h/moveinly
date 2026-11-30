@@ -82,6 +82,23 @@ async function answerCatalogue(page: Page) {
   return control
 }
 
+/** Records what is written to the account's getting-started flags. */
+async function flagWrites(page: Page) {
+  const sent: unknown[] = []
+  await page.route('**/api/account/getting-started', (route) => {
+    const request = route.request()
+    if (request.method() === 'PUT') sent.push(request.postDataJSON())
+    return route.fulfill({
+      json: {
+        status: 'ok',
+        dismissed: false,
+        choseFromCatalogue: request.method() === 'PUT',
+      },
+    })
+  })
+  return sent
+}
+
 /** Opens the editor with a sofa in the middle of a 5 x 3 m room; the sofa is selected. */
 async function sofaInRoom(page: Page) {
   await page.goto('/editor')
@@ -242,6 +259,7 @@ test('shows the ghost of a product, chooses it, and the message undoes it', asyn
 }) => {
   await signIn(page)
   await answerCatalogue(page)
+  const sent = await flagWrites(page)
   const item = await sofaInRoom(page)
   await item.getByRole('button', { name: 'Find in catalogue' }).click()
 
@@ -270,6 +288,8 @@ test('shows the ghost of a product, chooses it, and the message undoes it', asyn
   await expect(
     item.getByRole('button', { name: 'Find another in the catalogue' }),
   ).toBeFocused()
+  // "Choose one from the catalogue" is ticked for the account.
+  await expect.poll(() => sent).toEqual([{ choseFromCatalogue: true }])
 
   const toast = page.getByTestId('action-toast')
   await expect(toast).toContainText('Arlo 3-seat sofa is on the plan')

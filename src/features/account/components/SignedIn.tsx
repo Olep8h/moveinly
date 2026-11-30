@@ -43,6 +43,7 @@ export function SignedIn(props: {
       <AccountManage user={props.user} />
       <SignOutDialog
         unsent={signOut.unsent}
+        now={signOut.askedAt}
         isBusy={signOut.isBusy}
         onTryAgain={() => void signOut.tryAgain()}
         onKeep={() => void signOut.signOutKeepingThem()}

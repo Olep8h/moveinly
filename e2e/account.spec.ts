@@ -280,7 +280,7 @@ test('works in Czech, and without the service the planner is not affected', asyn
   // Without the service and with no account remembered here, nobody is signed in.
   await page.goto('/cs/projects')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Vaše plány jsou ve vašem účtu',
+    'Vaše projekty jsou ve vašem účtu',
   )
 })
 
