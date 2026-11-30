@@ -237,3 +237,76 @@ describe('forwardToAuth: proof that a person is at the form', () => {
     expect(upstream()).toEqual(['sign-in/email'])
   })
 })
+
+describe('signing out (review of 2026-11-30)', () => {
+  /**
+   * A browser's cookies for the app: a cookie is known by its name, its path and whether it is
+   * partitioned (a partitioned and an unpartitioned cookie of one name are two cookies in Chrome).
+   * `Max-Age=0` removes the cookie with the same identity, and only that one.
+   */
+  function cookieJar() {
+    const cookies = new Map<string, string>()
+    const identity = (name: string, attributes: string[]) => {
+      const path =
+        attributes.find((a) => /^path=/i.test(a))?.slice(5) ?? '(default)'
+      const partitioned = attributes.some((a) => /^partitioned$/i.test(a))
+      return `${name}|${path}|${partitioned}`
+    }
+    return {
+      take(response: Response) {
+        for (const header of response.headers.getSetCookie()) {
+          const [pair, ...attributes] = header.split(';').map((p) => p.trim())
+          const [name, value] = pair.split('=')
+          const key = identity(name, attributes)
+          if (attributes.some((a) => /^max-age=0$/i.test(a)))
+            cookies.delete(key)
+          else cookies.set(key, `${name}=${value}`)
+        }
+      },
+      header: () => [...cookies.values()].join('; ') || null,
+    }
+  }
+
+  // What the auth service sets and clears, as it answered on 2026-11-30.
+  const attributes = 'HttpOnly; Secure; Partitioned; Path=/; SameSite=None'
+  const names = ['session_token', 'session_data', 'dont_remember'].map(
+    (name) => `__Secure-neon-auth.${name}`,
+  )
+  const withCookies = (values: (name: string) => string) => {
+    const headers = new Headers({ 'content-type': 'application/json' })
+    for (const name of names)
+      headers.append('set-cookie', `${name}=${values(name)}; ${attributes}`)
+    return new Response('{}', { headers })
+  }
+
+  it('leaves no session cookie behind, so the server knows nobody any more', async () => {
+    const sessions = new Set<string>()
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      asked.push({ url, init })
+      const cookie = new Headers(init.headers).get('cookie') ?? ''
+      const token = /session_token=([^;]+)/.exec(cookie)?.[1]
+      if (url.endsWith('/sign-in/email')) {
+        sessions.add('t1')
+        return Promise.resolve(withCookies(() => 't1; Max-Age=600'))
+      }
+      if (url.endsWith('/sign-out')) {
+        if (token) sessions.delete(token)
+        return Promise.resolve(withCookies(() => '; Max-Age=0'))
+      }
+      return Promise.resolve(
+        Response.json(
+          token && sessions.has(token)
+            ? { user: { id: 'u1', emailVerified: true } }
+            : null,
+        ),
+      )
+    })
+    const jar = cookieJar()
+    jar.take(await post('sign-in/email'))
+    expect(await userIdFromCookies(jar.header())).toBe('u1')
+
+    jar.take(await post('sign-out', { cookie: jar.header() ?? '' }))
+    expect(jar.header()).toBeNull()
+    expect(await userIdFromCookies(jar.header())).toBeNull()
+  })
+})

@@ -394,6 +394,7 @@
   "account_signed_in_note": "Your projects are kept in your account and in this browser.",
   "account_to_projects": "My projects",
   "account_sign_out": "Sign out",
+  "account_sign_out_failed": "Could not sign out. Check the connection and try again.",
   "account_link_signed_out": "Sign in",
   "sync_status_synced": "In your account",
   "sync_status_pending": "Not in your account yet",
