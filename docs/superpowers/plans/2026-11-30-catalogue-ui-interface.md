@@ -23,6 +23,14 @@
 - Every action on the selection three ways: the product block, the key `K`, the context menu. Focus returns to the item when the panel closes.
 - Every new message key in both `messages/en.json` and `messages/cs.json`.
 - One component per file, logic in hooks and pure modules; no file over about 250 lines.
+- Owner's corrections (2026-11-30), binding on every task below:
+  - **Touch:** no hover on a tablet. The ghost shows on hover, on keyboard focus and on the first tap on a row; "Choose" is its own button in the row (a tap on the row never chooses).
+  - **The move message's "Undo"**: the message goes away on any new change to the plan; its "Undo" acts only while the last history step is still the choice of that product, otherwise it does nothing.
+  - **The flight's landing point** is in screen coordinates from the stage's transform (`getAbsoluteTransform()` of the Konva stage) plus the canvas's place on the page (`getBoundingClientRect()` of its container), not from `mmToPx` alone; checked with zoom and a panned view.
+  - **Rows animate in only on the first load of a result page**, never when the virtual list mounts a row while scrolling.
+  - **Errors:** `signed-out`, `too-many`, `invalid` and `unavailable` each get a short plain sentence, and "Try again" where it makes sense (`too-many`, `unavailable`); keys in both languages.
+  - **Images** in `ProductRow` and `ProductCard`: a fixed aspect ratio, `loading="lazy"` and `decoding="async"` except the first 4-6 cards, a placeholder background, no layout shift.
+- Motion feature set: `domAnimation` (owner's condition). It has no layout animations, so a change of sort or filter cross-fades the list (the old result stays until the new one is there) instead of moving rows to their new places; a FLIP reorder would need `domMax` (about 10 kB more), which needs the owner's yes.
 
 ## Review Focus
 
@@ -30,6 +38,7 @@
 2. Changing a filter while a page is loading: the late answer of the old filters never replaces the new list (query keys; test in Task 2).
 3. Choosing a product, then Undo once: the plan is exactly as before (item size, place, product list, `sizeFromProduct`) (test in Task 5).
 4. A product chosen for an item whose stand-in is locked: refused with the notice `locked`, nothing half done (test in Task 5).
+6. A tap on a touch screen shows the ghost and never chooses; a second tap on another row moves the ghost (e2e with `hasTouch` in Task 5).
 5. `/catalog` opened with hand-edited search params (unknown sort, `kind=sofa%20bed`, negative price): falls back to defaults, never an error page (test in Task 6).
 
 ---
@@ -37,6 +46,8 @@
 ### Task 1: Foundations: dependencies, motion tokens, the quiz's way back
 
 **Files:** `package.json` (`motion`, `@tanstack/react-virtual`); `src/styles.css` (motion tokens); create `src/features/catalogue/motion.ts`; modify `src/routes/style.tsx` (`validateSearch` with `next` through `safeNextPath`), `src/features/taste/components/QuizResult.tsx` (the "continue" link goes to `next` when given); `playwright.config.ts` (`use.reducedMotion: 'reduce'`); `CLAUDE.md` (stack line).
+
+**Before anything:** the three items the owner asked to close before part 2 are done (commit `8e17ef7`: the cursor carries a hash of the filters, a mismatch is 400; no height limit above the ceiling; `m.bonami.cz` and other subdomains are the shop's main site and a partner link). `K` is free in `shortcuts.ts` (checked 2026-11-30).
 
 **Interfaces:** Produces `MOTION = { fast: 0.15, base: 0.2, slow: 0.25, enter: [0.2, 0.8, 0.2, 1], move: [0.4, 0, 0.2, 1] }` and `CatalogueMotion` (a `LazyMotion features={domAnimation}` + `MotionConfig reducedMotion="user"` wrapper component, own file).
 
@@ -78,9 +89,9 @@
 
 **Interfaces:**
 - Consumes: Tasks 2-3; `placeLimits`, `catalogueKindsFor`, `useSignedInUser`, `useTasteProfile`.
-- Produces: store `catalogueFinder`, `openCatalogueFinder(itemId: string): boolean` (false + notice `no-catalogue-kind` for a kind the catalogue lacks), `closeCatalogueFinder()`; `ProductRow` props `{ card; status: CardStatus; onHover(card | null); onChoose(card) }`.
-- [ ] **Step 1: Failing tests:** store: `K` on a selected sofa opens the finder for it; `K` on a `generic` item sets notice `no-catalogue-kind`; deleting the item closes the finder. e2e `e2e/catalogue-panel.spec.ts` (signed in; `**/api/catalogue` and `**/api/catalogue/market` answered by the test with 4 cards: fits, snug, unknown, no): the panel lists "Fits · 3", "Snug · 1", "Size not stated · 1", the not-fitting card only after "Show what does not fit"; arrows move between rows, Esc closes and focus is back on the item's panel; a guest sees the invitation with a link to `/account?next=`.
-- [ ] **Step 2:** FAIL. **Step 3:** implement as mockup B with A's chips; rows appear with a short stagger (`MOTION.fast`, 30 ms apart), skeleton rows while the first page loads, the list cross-fades on a filter change. Virtual list (`useVirtualizer`) when more than 60 rows.
+- Produces: `errorMessageOf(reason: CatalogueUnavailable['reason']): string`, `canRetry(reason): boolean` (`src/features/catalogue/catalogueErrors.ts`); store `catalogueFinder`, `openCatalogueFinder(itemId: string): boolean` (false + notice `no-catalogue-kind` for a kind the catalogue lacks), `closeCatalogueFinder()`; `ProductRow` props `{ card; status: CardStatus; onHover(card | null); onChoose(card) }`.
+- [ ] **Step 1: Failing tests:** store: `K` on a selected sofa opens the finder for it; `K` on a `generic` item sets notice `no-catalogue-kind`; deleting the item closes the finder. e2e `e2e/catalogue-panel.spec.ts` (signed in; `**/api/catalogue` and `**/api/catalogue/market` answered by the test with 4 cards: fits, snug, unknown, no): the panel lists "Fits · 3", "Snug · 1", "Size not stated · 1", the not-fitting card only after "Show what does not fit"; arrows move between rows, Esc closes and focus is back on the item's panel; a guest sees the invitation with a link to `/account?next=`; `/api/catalogue` answering `429 too-many` shows "Too many searches in a minute. Try again in a moment." with "Try again", and the retry lists the cards. Unit (`catalogueErrors.test.ts`): `errorMessageOf(reason)` gives a sentence for each of `signed-out`, `too-many`, `invalid`, `unavailable` and `canRetry` is true only for `too-many` and `unavailable`. Each row has its own "Choose" button; a tap on the row (not on the button) only marks it (`aria-current`).
+- [ ] **Step 2:** FAIL. **Step 3:** implement as mockup B with A's chips; rows appear with a short stagger (`MOTION.fast`, 30 ms apart), skeleton rows while the first page loads, the list cross-fades on a filter change. Virtual list (`useVirtualizer`) when more than 60 rows. Rows animate in only for the first load of a result set (a ref of the query key that has played), never when the virtual list mounts a row while scrolling. Images: `aspect-ratio: 1`, a muted placeholder background, `loading="lazy"` and `decoding="async"` from the 7th row on, the first 6 eager.
 - [ ] **Step 4:** PASS; `pnpm build`: `motion` and `@tanstack/react-virtual` are only in the finder's chunk. **Step 5: Commit** — `feat(catalogue): find in catalogue, a panel by the place`
 
 ### Task 5: The ghost, choosing, the flight and the move message
@@ -89,8 +100,8 @@
 
 **Interfaces:**
 - Consumes: `ghostOf`, `placementFor`, `addProduct`, `setItemSizeFromProduct`, `moveItem`, `beginHistoryGroup`/`endHistoryGroup`, `mmToPx`.
-- Produces: `chooseCatalogueProduct` adds the product (name, `url` = the shop's own address, `store` = the shop's name, price, currency, image, sizes), links it, turns `sizeFromProduct` on and moves the item to `placementFor(...).centre` when `moved > 0` — one undo step; sets `toast: { text, undo: true }` when moved ("Moved 12 cm away from the door").
-- [ ] **Step 1: Failing tests:** store: choose on the sofa of `placement.test.ts` with a door → item at x 1950, width 2400, product linked, `sizeFromProduct` true, toast "Moved 5 cm away from the door"; one `undo()` → the plan equals the plan before (deep equal); a locked item → returns null, notice `locked`, plan unchanged; hover sets `catalogueGhost`, leaving clears it. e2e (continue `catalogue-panel.spec.ts`): hovering a row shows the ghost (`data-testid="catalogue-ghost"` on an overlay label for tests), choosing shows the product in the item's block, Undo removes it.
+- Produces: `flightTarget(input: { point: Point; stageTransform: { m: number[] }; canvasRect: { left: number; top: number } }): Point` (`src/features/catalogue/flightTarget.ts`, pure: the plan point through the stage's absolute transform, mm→px via the viewport, plus the canvas's place on the page); `chooseCatalogueProduct(...)` returns `{ placement: Placement; historyStep: number } | null`, and `undoCatalogueChoice(historyStep)` undoes only when the last history step is that one; `chooseCatalogueProduct` adds the product (name, `url` = the shop's own address, `store` = the shop's name, price, currency, image, sizes), links it, turns `sizeFromProduct` on and moves the item to `placementFor(...).centre` when `moved > 0` — one undo step; sets `toast: { text, undo: true }` when moved ("Moved 12 cm away from the door").
+- [ ] **Step 1: Failing tests:** store: choose on the sofa of `placement.test.ts` with a door → item at x 1950, width 2400, product linked, `sizeFromProduct` true, toast "Moved 5 cm away from the door"; one `undo()` → the plan equals the plan before (deep equal); a locked item → returns null, notice `locked`, plan unchanged; hover, keyboard focus and a first tap set `catalogueGhost`, leaving clears it; the toast goes away on any later change to the plan; **the toast's Undo after another change does nothing**: choose a product, move another item, press the toast's Undo (call its handler) → the second move is not undone and the choice stays (the toast is gone already; its handler checks that the last history step is the choice's, by a history step id the store returns from `chooseCatalogueProduct`). Unit `flightTarget.test.ts`: `flightTarget({ point, stageTransform, canvasRect })` gives the screen point for a plan point with scale 2 and offset (−300, 120) and the canvas at (64, 48) on the page. e2e (continue `catalogue-panel.spec.ts`): hovering a row shows the ghost (`data-testid="catalogue-ghost"` on an overlay label for tests), choosing shows the product in the item's block, the toast's Undo removes it; **touch** (`test.use({ hasTouch: true })`, a tablet viewport 1024 × 768): a tap on a row shows the ghost and does not choose, a tap on another row moves the ghost, a tap on "Choose" chooses.
 - [ ] **Step 2:** FAIL. **Step 3:** implement; the flight and the outline's change of size are skipped under reduced motion.
 - [ ] **Step 4:** PASS. **Step 5: Commit** — `feat(c4): the ghost on the plan, choosing a product, and where it went`
 
@@ -105,6 +116,7 @@
 
 ### Task 7: The quiz note, the partner mark in e2e, docs
 
-**Files:** `QuizNote` links to `/style?next=<here>`; after the quiz the finder or the page shows "By taste" (the default with a profile); e2e: a product with a Bonami link shows "Partner link" in the item's block and the shopping list (part 1's deferred check); `CLAUDE.md` (the catalogue's interface), `docs/plans/2026-11-24-phase-3b-roadmap.md` (B8/C4 done), `docs/PLAN.md` if a decision was made on the way.
+**Files:** the images of `ProductCard` like `ProductRow` (aspect ratio 1, placeholder, first 6 eager, then lazy and `decoding="async"`); `QuizNote` links to `/style?next=<here>`; after the quiz the finder or the page shows "By taste" (the default with a profile); e2e: a product with a Bonami link shows "Partner link" in the item's block and the shopping list (part 1's deferred check); `CLAUDE.md` (the catalogue's interface), `docs/plans/2026-11-24-phase-3b-roadmap.md` (B8/C4 done), `docs/PLAN.md` if a decision was made on the way.
+- [ ] **Measure once** (Chromium, production build `pnpm build && pnpm start`, warm cache, `/api/catalogue` answered by the real dev database or a recorded answer): open the panel → first cards on screen under 300 ms (Performance API marks `catalogue:open` and `catalogue:first-cards`); CLS under 0.1 on the panel and on `/catalog` while images load (`PerformanceObserver` for `layout-shift`). Write the numbers in the final report and the roadmap's status.
 - [ ] **Step 1: Failing e2e:** without a profile "By taste" is disabled and the note links to `/style?next=…`; with one (route answering `/api/taste` with a profile) the default sort is "By taste"; the partner mark.
 - [ ] **Step 2:** FAIL. **Step 3:** implement. **Step 4:** `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e --project=chromium` pass. **Step 5: Commit** — `feat(catalogue): the quiz's note and the partner mark, docs`
