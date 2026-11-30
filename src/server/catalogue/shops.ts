@@ -20,6 +20,11 @@ export interface Shop {
   pagesOf?: ShopId
   /** The unit of a size the feed gives as a bare number ("180"); such a size is not read without it. */
   bareUnit?: 'cm'
+  /**
+   * Whether the shop's price before a sale is shown. `hide` for a shop that marks nearly everything
+   * as discounted all the time (decision of 2026-11-30: checked on 2-3 December).
+   */
+  oldPrice: 'show' | 'hide'
 }
 
 export const SHOPS: readonly Shop[] = [
@@ -30,6 +35,7 @@ export const SHOPS: readonly Shop[] = [
     format: 'google',
     entryTag: 'entry',
     feedEnv: 'FEED_BONAMI_CZ',
+    oldPrice: 'show',
     pageSizes: true,
   },
   {
@@ -41,6 +47,7 @@ export const SHOPS: readonly Shop[] = [
     feedEnv: 'FEED_BONAMI_SK',
     // Bonami.sk is Bonami.cz in Slovak: same product numbers, same sizes (checked on all
     // 25 273 shared products, 2026-11-27). Its pages are not read twice.
+    oldPrice: 'show',
     pageSizes: false,
     pagesOf: 'bonami-cz',
   },
@@ -51,6 +58,7 @@ export const SHOPS: readonly Shop[] = [
     format: 'heureka',
     entryTag: 'SHOPITEM',
     feedEnv: 'FEED_NEJLEVNEJSINABYTEK_CZ',
+    oldPrice: 'show',
     pageSizes: false,
   },
   {
@@ -60,6 +68,7 @@ export const SHOPS: readonly Shop[] = [
     format: 'heureka',
     entryTag: 'SHOPITEM',
     feedEnv: 'FEED_KONDELA_CZ',
+    oldPrice: 'show',
     pageSizes: false,
   },
   {
@@ -69,6 +78,7 @@ export const SHOPS: readonly Shop[] = [
     format: 'heureka',
     entryTag: 'SHOPITEM',
     feedEnv: 'FEED_KONDELA_SK',
+    oldPrice: 'show',
     pageSizes: false,
   },
   {
@@ -78,6 +88,7 @@ export const SHOPS: readonly Shop[] = [
     format: 'heureka',
     entryTag: 'SHOPITEM',
     feedEnv: 'FEED_TVOJREGAL_SK',
+    oldPrice: 'show',
     pageSizes: false,
     bareUnit: 'cm',
   },

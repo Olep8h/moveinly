@@ -7,6 +7,7 @@ import { catalogueProducts } from '#/db/schema'
 import { PICKS_A } from '#/server/taste/answers.fixture'
 import { saveTaste } from '#/server/taste/store'
 import { answerCatalogueRequest } from './api'
+import { setCatalogueMarket } from './settings'
 import { upsertProducts } from './store'
 import type { CatalogueRow } from './store'
 import type { ProjectsDb } from '#/server/projects/store'
@@ -29,6 +30,7 @@ const product = (
   url: `https://www.bonami.cz/p/${id}`,
   imageUrl: null,
   price: 1000,
+  oldPrice: null,
   currency: 'CZK',
   available: true,
   deliveryDays: null,
@@ -91,11 +93,17 @@ async function send(
   req: Request,
   userId: string | null = 'ann',
   database: ProjectsDb | null = db,
+  extra: {
+    country?: string | null
+    limiter?: { limit: () => Promise<{ success: boolean }> } | null
+  } = {},
 ) {
   const response = await answerCatalogueRequest(req, {
     userId,
     db: database,
     deeplinks: DEEPLINKS,
+    country: extra.country ?? null,
+    limiter: extra.limiter ?? null,
   })
   return { response, json: (await response.json()) as Record<string, unknown> }
 }
@@ -138,7 +146,9 @@ describe('answerCatalogueRequest', () => {
     ).toEqual(['bonami-cz:plain', 'bonami-cz:scandi'])
     // PICKS_A makes Scandinavian the leading style.
     await saveTaste(db, 'ann', PICKS_A)
-    const tasted = await send(request())
+    const tasted = await send(
+      request({ body: { market: 'cz', kinds: ['sofa'], sort: 'taste' } }),
+    )
     expect(
       (tasted.json.results as Array<{ id: string }>).map((result) => result.id),
     ).toEqual(['bonami-cz:scandi', 'bonami-cz:plain'])
@@ -151,5 +161,88 @@ describe('answerCatalogueRequest', () => {
     expect(first.affiliateUrl).toBe(
       'https://ehub.cz/c?a=1&url=https%3A%2F%2Fwww.bonami.cz%2Fp%2Fplain',
     )
+  })
+
+  it('the market: the account’s choice, else the visitor’s country; the answer names it', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('sk', {
+          id: 'bonami-sk:sk',
+          shop: 'bonami-sk',
+          market: 'sk',
+          currency: 'EUR',
+        }),
+      ],
+      new Date('2026-11-27T02:00:00Z'),
+    )
+    const body = { body: { kinds: ['sofa'] } }
+    const fromCountry = await send(request(body), 'ann', db, { country: 'SK' })
+    expect(fromCountry.json.market).toBe('sk')
+    expect(
+      (fromCountry.json.results as Array<{ id: string }>).map((r) => r.id),
+    ).toEqual(['bonami-sk:sk'])
+    expect((await send(request(body))).json.market).toBe('cz')
+    await setCatalogueMarket(db, 'ann', 'sk', new Date())
+    expect(
+      (await send(request(body), 'ann', db, { country: 'CZ' })).json.market,
+    ).toBe('sk')
+    // A market named in the query wins.
+    expect(
+      (await send(request({ body: { market: 'cz', kinds: ['sofa'] } }))).json
+        .market,
+    ).toBe('cz')
+  })
+
+  it('cards carry what a card shows, and not the taste details', async () => {
+    const { json } = await send(request())
+    const [first] = json.results as Array<Record<string, unknown>>
+    expect(Object.keys(first).sort()).toEqual(
+      [
+        'affiliateUrl',
+        'available',
+        'currency',
+        'depth',
+        'height',
+        'id',
+        'imageUrl',
+        'kind',
+        'name',
+        'oldPrice',
+        'price',
+        'shop',
+        'tier',
+        'unknownSides',
+        'url',
+        'variantCount',
+        'width',
+      ].sort(),
+    )
+  })
+
+  it('a taste sort without a profile, or a bad cursor, is a bad request', async () => {
+    expect(
+      (
+        await send(
+          request({ body: { market: 'cz', kinds: ['sofa'], sort: 'taste' } }),
+        )
+      ).json,
+    ).toEqual({ status: 'invalid' })
+    expect(
+      (
+        await send(
+          request({
+            body: { market: 'cz', kinds: ['sofa'], cursor: 'garbage' },
+          }),
+        )
+      ).response.status,
+    ).toBe(400)
+  })
+
+  it('too many searches a minute', async () => {
+    const limiter = { limit: () => Promise.resolve({ success: false }) }
+    const { response, json } = await send(request(), 'ann', db, { limiter })
+    expect(response.status).toBe(429)
+    expect(json).toEqual({ status: 'too-many' })
   })
 })

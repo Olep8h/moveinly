@@ -6,6 +6,7 @@ import { getLocale } from '#/paraglide/runtime'
 import { priceComparison } from '../compare'
 import { formatPrice } from '../price'
 import { ProductSizeLink } from './ProductSizeLink'
+import { usePartnerLink } from '../usePartnerLink'
 import type { Item, Product } from '#/domain'
 
 /** The product an item is: what it costs, the way to the shop, and what can be done with the link between the two. */
@@ -20,6 +21,7 @@ export function LinkedProduct({
   const setItemProduct = useEditor((state) => state.setItemProduct)
   // Other shops may sell the same thing for less: a search for it by name, on another site.
   const comparison = priceComparison(product, getLocale())
+  const shopLink = usePartnerLink(product.url)
   return (
     <>
       <p data-testid="item-product-name" className="text-sm font-medium">
@@ -32,11 +34,27 @@ export function LinkedProduct({
         {product.store ? ` · ${product.store}` : ''}
       </p>
       <div className="-mx-2 flex flex-col">
-        {product.url && (
+        {shopLink && (
           <Button variant="ghost" size="sm" className="justify-start" asChild>
-            <a href={product.url} target="_blank" rel="noopener noreferrer">
+            <a
+              href={shopLink.href}
+              target="_blank"
+              rel={
+                shopLink.partner
+                  ? 'sponsored noopener noreferrer'
+                  : 'noopener noreferrer'
+              }
+              title={
+                shopLink.partner ? m.product_partner_link_hint() : undefined
+              }
+            >
               <ExternalLink />
               {m.product_open_in_shop()}
+              {shopLink.partner && (
+                <span className="text-muted-foreground ml-auto text-xs font-normal">
+                  {m.product_partner_link()}
+                </span>
+              )}
             </a>
           </Button>
         )}

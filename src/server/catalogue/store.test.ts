@@ -39,6 +39,7 @@ const row = (id: string, extra: Partial<CatalogueRow> = {}): CatalogueRow => ({
   url: `https://www.bonami.cz/p/${id}`,
   imageUrl: null,
   price: 1000000,
+  oldPrice: null,
   currency: 'CZK',
   available: true,
   deliveryDays: null,
@@ -98,6 +99,15 @@ describe('catalogue store', () => {
       updatedAt: T1,
     })
     expect(first.style).toBeNull()
+  })
+
+  it("keeps the shop's price before a sale, and its change counts as a change", async () => {
+    await upsertProducts(db, [row('1', { oldPrice: 1200000 })], T0)
+    expect(
+      await upsertProducts(db, [row('1', { oldPrice: null })], T1),
+    ).toEqual({ created: 0, changed: 1 })
+    const [stored] = await db.select().from(catalogueProducts)
+    expect(stored.oldPrice).toBeNull()
   })
 
   it('the same id twice in a batch', async () => {

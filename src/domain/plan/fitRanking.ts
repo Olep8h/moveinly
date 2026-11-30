@@ -4,6 +4,7 @@
 // is ordered by it, then by taste, then by price. Two `fitsInPlace` calls per product.
 // See docs/superpowers/specs/2026-11-29-fit-ranking-design.md.
 import { fitsInPlace } from './fitsInPlace'
+import { freeSpaceAround } from './freeSpace'
 import type { Fit } from './fitsInPlace'
 import type { Point } from '../geometry/vec'
 import type { PlanDocument } from './schema'
@@ -22,7 +23,9 @@ export interface ProductSize {
 }
 
 export type PlaceFit =
-  | { status: 'fits' | 'snug'; centre: Point }
+  | { status: 'fits'; centre: Point }
+  /** `corner`: it fits the stand-in's corner or U shape, but not as a whole rectangle (check which side the corner is on). */
+  | { status: 'snug'; centre: Point; corner?: true }
   | { status: 'unknown'; missing: ProductSide[] }
   | { status: 'no'; reason: 'too-tall' | 'no-room' }
 
@@ -30,7 +33,10 @@ export type PlaceFit =
  * How a product of this size fits the stand-in's place. A side the product does not state (null,
  * or absent in loose data) is unknown: the product does not fit only if it fails even with that
  * side at its smallest (1 mm), otherwise it is unknown. The stand-in's own size is no guide: a
- * real product may be shallower. Null for an unknown stand-in.
+ * real product may be shallower. A stand-in that is not a rectangle (a corner or U sofa, a round
+ * table) judges the product by its own shape, but "fits" needs the product's whole rectangle free:
+ * the shop's sizes are the box, and the corner may be on the other side (decision of 2026-11-30).
+ * Null for an unknown stand-in.
  */
 export function fitForPlace(
   plan: PlanDocument,
@@ -40,18 +46,59 @@ export function fitForPlace(
   if (!plan.items.some((item) => item.id === itemId)) return null
   // `== null` also catches a side absent from data that did not keep to the type.
   const missing = SIDES.filter((side) => size[side] == null)
-  const check = (smallest: number, margin: number): Fit =>
+  const check = (on: PlanDocument, smallest: number, margin: number): Fit =>
     // fitsInPlace gives null only for a size that is not a positive number: no room for it.
-    fitsInPlace(plan, itemId, {
+    fitsInPlace(on, itemId, {
       width: (size.width ?? smallest) + margin,
       depth: (size.depth ?? smallest) + margin,
       height: (size.height ?? smallest) + margin,
     }) ?? { fits: false, reason: 'no-room' }
-  const own = check(1, 0)
+  const own = check(plan, 1, 0)
   if (!own.fits) return { status: 'no', reason: own.reason }
   if (missing.length > 0) return { status: 'unknown', missing }
-  const larger = check(1, SNUG_MARGIN)
+  const box = asRectangle(plan, itemId)
+  if (box !== plan && !check(box, 1, 0).fits)
+    return { status: 'snug', centre: own.centre, corner: true }
+  const larger = check(box, 1, SNUG_MARGIN)
   return { status: larger.fits ? 'fits' : 'snug', centre: own.centre }
+}
+
+/** The plan with the stand-in as a plain rectangle; the plan itself when it is one already. */
+function asRectangle(plan: PlanDocument, itemId: string): PlanDocument {
+  const item = plan.items.find((candidate) => candidate.id === itemId)
+  if (!item || item.shape.kind === 'rect') return plan
+  return {
+    ...plan,
+    items: plan.items.map((candidate) =>
+      candidate.id === itemId
+        ? { ...candidate, shape: { kind: 'rect' } }
+        : candidate,
+    ),
+  }
+}
+
+/**
+ * How much room a product leaves in the place, or how far it is over: the smallest spare of the
+ * limited sides (the free width and depth around the stand-in, the room's height above it), or
+ * the largest overrun, in mm. Null when a side is not stated, or for an unknown stand-in.
+ */
+export function fitAmount(
+  plan: PlanDocument,
+  itemId: string,
+  size: ProductSize,
+): { spare: number } | { over: number } | null {
+  const item = plan.items.find((candidate) => candidate.id === itemId)
+  const { width, depth, height } = size
+  if (!item || width == null || depth == null || height == null) return null
+  const space = freeSpaceAround(plan, itemId, { height })
+  if (!space) return null
+  const gaps = [
+    space.maxWidth === null ? null : space.maxWidth - width,
+    space.maxDepth === null ? null : space.maxDepth - depth,
+    plan.ceilingHeight - item.elevation - height,
+  ].filter((gap) => gap !== null)
+  const smallest = Math.min(...gaps)
+  return smallest >= 0 ? { spare: smallest } : { over: -smallest }
 }
 
 /** A catalogue product as the ranking needs it: plain data, no catalogue types. */

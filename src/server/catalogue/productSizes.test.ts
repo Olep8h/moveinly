@@ -18,6 +18,7 @@ const product = (
   url: 'https://shop.test/1',
   imageUrl: null,
   price: 100,
+  oldPrice: null,
   currency: 'CZK',
   orderable: true,
   deliveryDays: null,

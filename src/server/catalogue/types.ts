@@ -25,6 +25,8 @@ export interface FeedProduct {
   url: string
   imageUrl: string | null
   price: number
+  /** The shop's price before a sale that holds now (a "was" price), higher than `price`; null otherwise. */
+  oldPrice: number | null
   currency: Currency
   orderable: boolean
   deliveryDays: number | null

@@ -46,10 +46,16 @@ export function productFromGoogle(
   const id = first(entry, 'g:id')
   const name = first(entry, 'g:title', 'title')
   const url = httpOrHttps(first(entry, 'g:link', 'link'))
+  const regular = priceFrom(first(entry, 'g:price'))
   const sale = saleHolds(first(entry, 'g:sale_price_effective_date'), now)
     ? priceFrom(first(entry, 'g:sale_price'))
     : null
-  const price = sale ?? priceFrom(first(entry, 'g:price'))
+  // A sale price counts only below the price, in the same currency.
+  const onSale =
+    sale !== null &&
+    (regular === null ||
+      (sale.currency === regular.currency && sale.price < regular.price))
+  const price = onSale ? sale : regular
   if (id === null || name === null || url === null || price === null)
     return null
   const fields: FeedProduct['fields'] = {}
@@ -66,6 +72,7 @@ export function productFromGoogle(
     url,
     imageUrl: httpsOnly(first(entry, 'g:image_link')),
     ...price,
+    oldPrice: onSale && regular !== null ? regular.price : null,
     orderable: ORDERABLE.has(
       (first(entry, 'g:availability') ?? '').toLowerCase(),
     ),
