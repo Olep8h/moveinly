@@ -36,6 +36,13 @@ describe('placeLimits', () => {
     )
   })
 
+  it('an item hung at or above the ceiling gives no height limit, never a limit the search refuses', () => {
+    const high = { ...standIn, elevation: 2600 }
+    const limits = placeLimits({ ...plan, items: [high] }, high.id)
+    expect(limits).not.toHaveProperty('maxHeight')
+    expect(limits?.maxWidth).toBe(4000)
+  })
+
   it('null for an unknown item', () => {
     expect(placeLimits(plan, 'nothing')).toBeNull()
   })

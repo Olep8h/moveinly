@@ -19,9 +19,12 @@ export function placeLimits(
   if (!item) return null
   const space = freeSpaceAround(plan, itemId)
   if (!space) return null
+  // An item hung at or above the ceiling has no room above it: no height limit then (the
+  // statuses say "too tall"), never a limit the search would refuse.
+  const maxHeight = plan.ceilingHeight - item.elevation
   return {
     ...(space.maxWidth === null ? {} : { maxWidth: space.maxWidth }),
     ...(space.maxDepth === null ? {} : { maxDepth: space.maxDepth }),
-    maxHeight: plan.ceilingHeight - item.elevation,
+    ...(maxHeight > 0 ? { maxHeight } : {}),
   }
 }
