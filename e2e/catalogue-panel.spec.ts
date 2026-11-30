@@ -145,6 +145,10 @@ test('lists products by how they fit the place', async ({ page }) => {
   // Every row has its own "Choose"; a tap on the row only marks it.
   const rows = finder.getByTestId('catalogue-row')
   await expect(rows).toHaveCount(6)
+  // A screen reader hears how to choose a row (review of 2026-11-30).
+  await expect(rows.first()).toHaveAccessibleDescription(
+    'Press Enter to choose it.',
+  )
   await expect(
     rows.first().getByRole('button', { name: 'Choose' }),
   ).toBeVisible()

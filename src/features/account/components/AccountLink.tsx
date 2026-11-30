@@ -1,11 +1,17 @@
 import { Link } from '@tanstack/react-router'
 import { CircleUserRound } from 'lucide-react'
 import { m } from '#/paraglide/messages'
-import { useSignedInUser } from '../useSignedInUser'
+import { useSignedInState } from '../useSignedInUser'
 
-/** The way to the account page: the e-mail of whoever is signed in, or an offer to sign in. */
+/**
+ * The way to the account page: the e-mail of whoever is signed in, or an offer to sign in.
+ * While that is not known yet the place stays empty, so "Sign in" never flashes for someone
+ * who is signed in (review of 2026-11-30).
+ */
 export function AccountLink() {
-  const user = useSignedInUser()
+  const { user, isPending } = useSignedInState()
+  if (isPending)
+    return <span aria-hidden="true" className="block h-5 w-24 max-w-56" />
   return (
     <Link
       to="/account"

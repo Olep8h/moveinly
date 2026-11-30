@@ -356,3 +356,30 @@ test('explains why Google could not sign in to an account whose address is not c
   await expect(page).toHaveURL(/\/account$/)
   await expect(page.getByLabel('E-mail')).toBeVisible()
 })
+
+test('the header keeps its place empty until it knows who is signed in (review of 2026-11-30)', async ({
+  page,
+}) => {
+  let answer: () => void = () => undefined
+  const asked = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route('**/api/auth/get-session', async (route) => {
+    await asked
+    await route.fulfill({
+      json: {
+        user: { id: 'user-1', name: 'Ann', email: 'ann@example.com' },
+        session: {},
+      },
+    })
+  })
+  await page.goto('/projects')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // Signed in all along: "Sign in" never shows while the session is asked.
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeHidden()
+  answer()
+  await expect(
+    page.getByRole('link', { name: 'ann@example.com' }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeHidden()
+})

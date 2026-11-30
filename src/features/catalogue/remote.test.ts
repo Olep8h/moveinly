@@ -8,19 +8,41 @@ const answer = (status: number, json: unknown) =>
 
 afterEach(() => vi.unstubAllGlobals())
 
+/** A card as the server sends it. */
+const CARD = {
+  id: 'bonami-cz:arlo',
+  name: 'Arlo 3-seat sofa',
+  shop: 'bonami-cz',
+  url: 'https://www.bonami.cz/p/arlo',
+  imageUrl: null,
+  price: 1899000,
+  oldPrice: null,
+  currency: 'CZK',
+  available: true,
+  kind: 'sofa',
+  width: 2180,
+  depth: 920,
+  height: null,
+  unknownSides: ['height'],
+  tier: 2,
+  variantCount: 1,
+  affiliateUrl: 'https://ehub.cz/c?url=x',
+  matchesStyle: false,
+}
+
 describe('searchCatalogue', () => {
   it('names the account and returns the page', async () => {
     const fetchMock = answer(200, {
       status: 'ok',
       market: 'cz',
-      results: [{ id: 'p1' }],
+      results: [CARD],
       nextCursor: null,
     })
     vi.stubGlobal('fetch', fetchMock)
     const page = await searchCatalogue('user-1', body)
     expect(page).toEqual({
       market: 'cz',
-      results: [{ id: 'p1' }],
+      results: [CARD],
       nextCursor: null,
     })
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
@@ -58,5 +80,41 @@ describe('searchCatalogue', () => {
     await expect(searchCatalogue('user-1', body)).rejects.toMatchObject({
       reason: 'unavailable',
     })
+  })
+
+  it('checks every card at the boundary (review of 2026-11-30): one that does not parse is left out', async () => {
+    vi.stubGlobal(
+      'fetch',
+      answer(200, {
+        status: 'ok',
+        market: 'cz',
+        results: [
+          CARD,
+          { ...CARD, id: 'x:price', price: '18 990' },
+          { ...CARD, id: 'x:shop', shop: 'ikea' },
+          { ...CARD, id: 'x:sides', unknownSides: ['length'] },
+          { name: 'no id' },
+          null,
+        ],
+        nextCursor: 'c2',
+      }),
+    )
+    const page = await searchCatalogue('user-1', body)
+    expect(page.results.map((card) => card.id)).toEqual(['bonami-cz:arlo'])
+    expect(page.nextCursor).toBe('c2')
+  })
+
+  it('takes nothing it does not know about a card', async () => {
+    vi.stubGlobal(
+      'fetch',
+      answer(200, {
+        status: 'ok',
+        market: 'cz',
+        results: [{ ...CARD, score: 0.9, tags: {} }],
+        nextCursor: null,
+      }),
+    )
+    const [card] = (await searchCatalogue('user-1', body)).results
+    expect(card).toEqual(CARD)
   })
 })

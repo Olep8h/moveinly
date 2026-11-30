@@ -167,6 +167,9 @@ describe('choosing a catalogue product', () => {
     expect(item(chair.id).x).toBe(1100)
     expect(item().productId).toBeDefined()
     expect(item().width).toBe(2400)
+    // Said, not silent (review of 2026-11-30): the plan changed since the choice.
+    expect(get().notice).toBe('choice-not-last')
+    expect(get().toast).toBeNull()
   })
 })
 

@@ -82,6 +82,7 @@ export function Hint() {
       return m.editor_notice_no_catalogue_kind()
     if (notice === 'product-not-placed')
       return m.editor_notice_product_not_placed()
+    if (notice === 'choice-not-last') return m.editor_notice_choice_not_last()
     if (isHoveringWall) return m.editor_hint_move_wall()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {
