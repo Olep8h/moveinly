@@ -5,7 +5,12 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { tasteMatch } from '#/domain'
 import { catalogueProducts } from '#/db/schema'
-import { SearchRefused, searchProducts, searchQuerySchema } from './search'
+import {
+  SearchRefused,
+  filtersKey,
+  searchProducts,
+  searchQuerySchema,
+} from './search'
 import { finishRun, upsertProducts } from './store'
 import type { TasteProfile } from '#/domain'
 import type { CatalogueRow } from './store'
@@ -514,12 +519,41 @@ describe('searchProducts', () => {
   it('a hand-edited cursor is refused, never a database error (final review)', async () => {
     await upsertProducts(db, [product('a'), product('b')], T0)
     const edited = (cursor: unknown[]) => btoa(JSON.stringify(cursor))
+    const key = filtersKey(query({}))
     for (const cursor of [
-      ['price-asc', 3000000000, 1, 0, 0, 'bonami-cz:a'],
-      ['price-asc', 0, 1, 0, 0, 'bonami-cz:\u0000a'],
+      ['price-asc', key, 3000000000, 1, 0, 0, 'bonami-cz:a'],
+      ['price-asc', key, 0, 1, 0, 0, 'bonami-cz:\u0000a'],
     ])
       await expect(
         searchProducts(db, query({ cursor: edited(cursor) }), null),
+      ).rejects.toEqual(new SearchRefused('bad-cursor'))
+  })
+
+  it('a cursor belongs to its filters: with others it is refused (owner, 2026-11-30)', async () => {
+    await upsertProducts(
+      db,
+      [product('a', { price: 1 }), product('b', { price: 2 })],
+      T0,
+    )
+    await tag('a', { style: null, palette: 'light' })
+    await tag('b', { style: null, palette: 'light' })
+    const { nextCursor } = await searchProducts(db, query({ limit: 1 }), null)
+    const cursor = nextCursor ?? undefined
+    // The same filters (and another page size) go on.
+    expect(
+      ids(
+        (await searchProducts(db, query({ limit: 5, cursor }), null)).results,
+      ),
+    ).toEqual(['b'])
+    for (const changed of [
+      { palettes: ['light'] },
+      { maxPrice: 10 },
+      { market: 'sk' },
+      { inStock: false },
+      { kinds: ['sofa', 'sofa_bed'] },
+    ])
+      await expect(
+        searchProducts(db, query({ ...changed, limit: 1, cursor }), null),
       ).rejects.toEqual(new SearchRefused('bad-cursor'))
   })
 })
