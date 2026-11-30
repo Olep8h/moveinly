@@ -615,5 +615,19 @@
   "style_summary_take": "Take the style quiz",
   "style_projects_link": "Your style",
   "home_style_question": "Not sure what style you like?",
-  "home_style_link": "Take the style quiz"
+  "home_style_link": "Take the style quiz",
+  "catalogue_status_fits": "Fits · {cm} cm to spare",
+  "catalogue_status_fits_plain": "Fits",
+  "catalogue_status_snug": "Snug · only {cm} cm to spare",
+  "catalogue_status_snug_under_cm": "Snug · less than 1 cm to spare",
+  "catalogue_status_snug_plain": "Snug",
+  "catalogue_status_snug_corner": "Snug · check which side the corner is on",
+  "catalogue_status_unknown_width": "The shop does not state the width",
+  "catalogue_status_unknown_depth": "The shop does not state the depth",
+  "catalogue_status_unknown_height": "The shop does not state the height",
+  "catalogue_status_unknown_size": "The shop does not state the size",
+  "catalogue_status_no_width": "Does not fit · {cm} cm too wide",
+  "catalogue_status_no_depth": "Does not fit · {cm} cm too deep",
+  "catalogue_status_no_height": "Does not fit · {cm} cm too tall",
+  "catalogue_status_no_plain": "Does not fit"
 }

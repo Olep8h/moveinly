@@ -13,7 +13,7 @@ import type { PlanDocument } from './schema'
 export const SNUG_MARGIN = 20
 
 export type FitStatus = 'fits' | 'snug' | 'unknown' | 'no'
-type ProductSide = 'width' | 'depth' | 'height'
+export type ProductSide = 'width' | 'depth' | 'height'
 const SIDES: readonly ProductSide[] = ['width', 'depth', 'height']
 
 export interface ProductSize {
@@ -80,25 +80,38 @@ function asRectangle(plan: PlanDocument, itemId: string): PlanDocument {
 /**
  * How much room a product leaves in the place, or how far it is over: the smallest spare of the
  * limited sides (the free width and depth around the stand-in, the room's height above it), or
- * the largest overrun, in mm. Null when a side is not stated, or for an unknown stand-in.
+ * the largest overrun, in mm, with the side it is on. Null when a side is not stated, or for an
+ * unknown stand-in.
  */
 export function fitAmount(
   plan: PlanDocument,
   itemId: string,
   size: ProductSize,
-): { spare: number } | { over: number } | null {
+):
+  | { spare: number; side: ProductSide }
+  | { over: number; side: ProductSide }
+  | null {
   const item = plan.items.find((candidate) => candidate.id === itemId)
   const { width, depth, height } = size
   if (!item || width == null || depth == null || height == null) return null
   const space = freeSpaceAround(plan, itemId, { height })
   if (!space) return null
-  const gaps = [
-    space.maxWidth === null ? null : space.maxWidth - width,
-    space.maxDepth === null ? null : space.maxDepth - depth,
-    plan.ceilingHeight - item.elevation - height,
-  ].filter((gap) => gap !== null)
-  const smallest = Math.min(...gaps)
-  return smallest >= 0 ? { spare: smallest } : { over: -smallest }
+  const gaps: Array<{ gap: number; side: ProductSide }> = [
+    ...(space.maxWidth === null
+      ? []
+      : [{ gap: space.maxWidth - width, side: 'width' as const }]),
+    ...(space.maxDepth === null
+      ? []
+      : [{ gap: space.maxDepth - depth, side: 'depth' as const }]),
+    { gap: plan.ceilingHeight - item.elevation - height, side: 'height' },
+  ]
+  // The first of equal gaps: width, then depth, then height.
+  const smallest = gaps.reduce((least, entry) =>
+    entry.gap < least.gap ? entry : least,
+  )
+  return smallest.gap >= 0
+    ? { spare: smallest.gap, side: smallest.side }
+    : { over: -smallest.gap, side: smallest.side }
 }
 
 /** A catalogue product as the ranking needs it: plain data, no catalogue types. */

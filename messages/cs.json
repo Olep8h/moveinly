@@ -615,5 +615,19 @@
   "style_summary_take": "Udělejte kvíz stylu",
   "style_projects_link": "Váš styl",
   "home_style_question": "Nevíte, jaký styl se vám líbí?",
-  "home_style_link": "Udělejte kvíz stylu"
+  "home_style_link": "Udělejte kvíz stylu",
+  "catalogue_status_fits": "Vejde se · zbývá {cm} cm",
+  "catalogue_status_fits_plain": "Vejde se",
+  "catalogue_status_snug": "Těsně · zbývá jen {cm} cm",
+  "catalogue_status_snug_under_cm": "Těsně · zbývá méně než 1 cm",
+  "catalogue_status_snug_plain": "Těsně",
+  "catalogue_status_snug_corner": "Těsně · zkontrolujte, na které straně je roh",
+  "catalogue_status_unknown_width": "Obchod neuvádí šířku",
+  "catalogue_status_unknown_depth": "Obchod neuvádí hloubku",
+  "catalogue_status_unknown_height": "Obchod neuvádí výšku",
+  "catalogue_status_unknown_size": "Obchod neuvádí rozměry",
+  "catalogue_status_no_width": "Nevejde se · chybí {cm} cm na šířku",
+  "catalogue_status_no_depth": "Nevejde se · chybí {cm} cm na hloubku",
+  "catalogue_status_no_height": "Nevejde se · chybí {cm} cm na výšku",
+  "catalogue_status_no_plain": "Nevejde se"
 }
