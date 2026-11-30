@@ -1,8 +1,9 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { m as animated } from 'motion/react'
 import { VIRTUAL_FROM, finderEntries, rowCount } from '../finderEntries'
 import { MOTION } from '../motion'
 import { shouldAnimateRows } from '../rowAnimation'
+import { afterNextPaint, markFirstCards } from '../timing'
 import { usePlayedKey } from '../usePlayedKey'
 import { useNearEnd } from '../useNearEnd'
 import { useRovingFocus } from '../useRovingFocus'
@@ -35,6 +36,11 @@ export function FinderResults({ finder }: { finder: CatalogueFinderState }) {
   )
   const roving = useRovingFocus(ids)
   const playedKey = usePlayedKey(results.shownKey, view === 'results')
+  const hasRows = view === 'results' && results.shownCount > 0
+  useEffect(
+    () => (hasRows ? afterNextPaint(markFirstCards) : undefined),
+    [hasRows],
+  )
   const onScroll = useNearEnd(scrollRef, {
     hasMore: results.hasMore && view === 'results',
     onMore: results.loadMore,

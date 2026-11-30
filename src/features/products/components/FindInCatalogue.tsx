@@ -4,6 +4,7 @@ import { Button } from '#/components/ui/button'
 import { catalogueKindsFor } from '#/domain'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { FINDER_TRIGGER_ATTRIBUTE } from '#/features/catalogue/finderFocus'
+import { useFinderWarmUp } from '#/features/catalogue/useFinderWarmUp'
 import { m } from '#/paraglide/messages'
 import type { Item } from '#/domain'
 
@@ -21,6 +22,7 @@ export function FindInCatalogue({
   const openCatalogueFinder = useEditor((state) => state.openCatalogueFinder)
   const noteId = useId()
   const hasKind = catalogueKindsFor(item.kind).length > 0
+  useFinderWarmUp(hasKind)
   return (
     <>
       <Button

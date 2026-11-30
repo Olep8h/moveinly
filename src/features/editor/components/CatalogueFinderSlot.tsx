@@ -1,15 +1,11 @@
 import { ClientOnly } from '@tanstack/react-router'
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { focusFinderTrigger } from '#/features/catalogue/finderFocus'
+import { useCatalogueFinderComponent } from '#/features/catalogue/finderModule'
+import { markCatalogueOpen } from '#/features/catalogue/timing'
 import { useEditor } from '../state/EditorStoreProvider'
 import type { ChoiceFlightPlan } from '#/features/catalogue/choiceFlight'
 
-// The catalogue (with Motion and the virtual list) is its own chunk, loaded when first opened.
-const CatalogueFinder = lazy(() =>
-  import('#/features/catalogue/components/CatalogueFinder').then((module) => ({
-    default: module.CatalogueFinder,
-  })),
-)
 // Shown only after a choice, so the finder's chunk is there already.
 const ChoiceFlight = lazy(() =>
   import('#/features/catalogue/components/ChoiceFlight').then((module) => ({
@@ -25,10 +21,17 @@ export function CatalogueFinderSlot() {
   const finder = useEditor((state) => state.catalogueFinder)
   const close = useEditor((state) => state.closeCatalogueFinder)
   const [flight, setFlight] = useState<ChoiceFlightPlan | null>(null)
+  const openItemId = finder?.itemId ?? null
+  // The panel's own chunk (`finderModule.ts`): rendered once it is there, without `Suspense`.
+  const CatalogueFinder = useCatalogueFinderComponent(finder !== null)
+  // The start of "open to the first rows" (`catalogue/timing.ts`): before the chunk is loaded.
+  useEffect(() => {
+    if (openItemId !== null) markCatalogueOpen()
+  }, [openItemId])
   return (
     <ClientOnly>
       <Suspense>
-        {finder !== null && (
+        {finder !== null && CatalogueFinder !== null && (
           <CatalogueFinder
             key={finder.itemId}
             itemId={finder.itemId}

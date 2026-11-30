@@ -68,8 +68,13 @@ export function ProductRow(props: ProductRowProps) {
         ease: MOTION.enter,
         delay: props.animateIn ? Math.min(props.index, STAGGERED) * 0.03 : 0,
       }}
-      onMouseEnter={() => onHover(card)}
-      onMouseLeave={() => onHover(null)}
+      // A mouse only: a tap shows the ghost by its click, and a touch leaves nothing hovered.
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') onHover(card)
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') onHover(null)
+      }}
       onFocus={() => onHover(card)}
       onBlur={onBlur}
       onClick={onClick}

@@ -54,20 +54,21 @@ async function signIn(page: Page) {
   )
 }
 
-/** The catalogue answers; `first` may answer the first search its own way. */
-async function answerCatalogue(
-  page: Page,
-  first?: { status: number; json: unknown },
-) {
+/**
+ * The catalogue answers; while `refusal` is set, every search gets that answer instead (a
+ * search may be asked twice: under React's strict mode a search started on mount is repeated).
+ */
+async function answerCatalogue(page: Page) {
+  const control: { refusal: { status: number; json: unknown } | null } = {
+    refusal: null,
+  }
   await page.route('**/api/catalogue/market', (route) =>
     route.fulfill({ json: { status: 'ok', market: null } }),
   )
-  let count = 0
   await page.route('**/api/catalogue', (route) => {
     const body = route.request().postDataJSON() as { outside?: boolean }
     expect(route.request().headers()['x-owner-id']).toBe(USER.id)
-    count += 1
-    if (count === 1 && first) return route.fulfill(first)
+    if (control.refusal) return route.fulfill(control.refusal)
     return route.fulfill({
       json: {
         status: 'ok',
@@ -77,6 +78,7 @@ async function answerCatalogue(
       },
     })
   })
+  return control
 }
 
 /** Opens the editor with a sofa in the middle of a 5 x 3 m room; the sofa is selected. */
@@ -190,10 +192,8 @@ test('K and the menu open it; a guest is invited to sign in', async ({
 
 test('too many searches: says so, and tries again', async ({ page }) => {
   await signIn(page)
-  await answerCatalogue(page, {
-    status: 429,
-    json: { status: 'too-many' },
-  })
+  const catalogue = await answerCatalogue(page)
+  catalogue.refusal = { status: 429, json: { status: 'too-many' } }
   const item = await sofaInRoom(page)
   await item.getByRole('button', { name: 'Find in catalogue' }).click()
 
@@ -201,6 +201,7 @@ test('too many searches: says so, and tries again', async ({ page }) => {
   await expect(
     finder.getByText('Too many searches in a minute. Try again in a moment.'),
   ).toBeVisible()
+  catalogue.refusal = null
   await finder.getByRole('button', { name: 'Try again' }).click()
   await expect(finder.getByRole('heading', { name: 'Fits · 3' })).toBeVisible()
 })
