@@ -5,7 +5,11 @@ import type { CatalogueCard } from '#/server/catalogue/search'
 import type { CatalogueMarket, CatalogueSearchBody } from './catalogueQuery'
 
 /** A card as the browser gets it: what it shows, plus the partner link to the shop. */
-export type CatalogueCardView = CatalogueCard & { affiliateUrl: string }
+export type CatalogueCardView = CatalogueCard & {
+  affiliateUrl: string
+  /** The person's taste profile clearly lifts this product (`matchesStyle`); false without a profile. */
+  matchesStyle: boolean
+}
 
 export interface CataloguePage {
   /** The market the server searched. */

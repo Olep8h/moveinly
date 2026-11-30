@@ -13,6 +13,7 @@ import { FinderHeader } from './FinderHeader'
 import { FinderResults } from './FinderResults'
 import { PlaceSummary } from './PlaceSummary'
 import { QuizNote } from './QuizNote'
+import { SortNote } from './SortNote'
 import { SortTabs } from './SortTabs'
 import type { KeyboardEvent } from 'react'
 import type { ChoiceFlightPlan } from '../choiceFlight'
@@ -69,6 +70,7 @@ export function CatalogueFinder(props: {
                     hasProfile={finder.hasProfile}
                     onSort={finder.setSort}
                   />
+                  <SortNote sort={finder.sort} />
                 </div>
                 <Button
                   variant="outline"

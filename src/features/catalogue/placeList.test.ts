@@ -21,6 +21,7 @@ const card = (id: string): CatalogueCardView => ({
   unknownSides: [],
   tier: 1,
   variantCount: 1,
+  matchesStyle: false,
 })
 
 // What the browser says of each card, by its id's first letter.

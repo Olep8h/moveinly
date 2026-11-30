@@ -29,6 +29,7 @@ function card(
     unknownSides: depth === null ? ['depth'] : [],
     tier: null,
     variantCount: 1,
+    matchesStyle: false,
     affiliateUrl: `https://partner.example/?url=${encodeURIComponent(url)}`,
   }
 }

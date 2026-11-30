@@ -23,12 +23,14 @@ function card(id: string, name: string, kind: string, width: number) {
     unknownSides: [],
     tier: 1,
     variantCount: 1,
+    matchesStyle: false,
     affiliateUrl: `https://partner.example/?url=${encodeURIComponent(url)}`,
   }
 }
 
 const SOFAS = [
-  card('arlo', 'Arlo 3-seat sofa', 'sofa', 2180),
+  // The profile lifts Arlo: it carries the mark.
+  { ...card('arlo', 'Arlo 3-seat sofa', 'sofa', 2180), matchesStyle: true },
   card('teo', 'Teo 3-seat sofa', 'sofa', 2050),
 ]
 
@@ -127,6 +129,9 @@ test('without a taste profile: "By taste" is off, and the note leads to the quiz
   // The page: the same note, and back to the page after the quiz.
   await page.goto('/catalog')
   await expect(page.getByTestId('catalog-card')).toHaveCount(2)
+  await expect(
+    page.getByTestId('catalog-card').first().getByText('Matches your style'),
+  ).toBeVisible()
   const pageSorts = sortsOf(page.getByRole('main'))
   await expect(
     pageSorts.getByRole('button', { name: 'Price ↑' }),
@@ -168,6 +173,15 @@ test('with a taste profile, both the panel and the page sort by taste', async ({
   ).toHaveAttribute('aria-pressed', 'true')
   await expect(finder.getByTestId('catalogue-row')).toHaveCount(2)
   await expect(finder.getByRole('link', { name: 'Take the quiz' })).toBeHidden()
+  // What "By taste" means, and the product it lifts (review of 2026-11-30, 2.2).
+  await expect(
+    finder.getByText(
+      'Your style first: the colours and materials of your quiz, then the price.',
+    ),
+  ).toBeVisible()
+  const rows = finder.getByTestId('catalogue-row')
+  await expect(rows.first().getByText('Matches your style')).toBeVisible()
+  await expect(rows.nth(1).getByText('Matches your style')).toBeHidden()
 
   await page.goto('/catalog')
   await expect(page.getByTestId('catalog-card')).toHaveCount(2)

@@ -10,6 +10,7 @@ import { MOTION } from '../motion'
 import { STATUS_TEXT } from '../statusStyle'
 import { ProductPhoto } from './ProductPhoto'
 import { RoomBar } from './RoomBar'
+import { StyleMark } from './StyleMark'
 import type { FocusEvent, KeyboardEvent, MouseEvent } from 'react'
 import type { CardStatus } from '../cardStatus'
 import type { CatalogueCardView } from '../remote'
@@ -103,6 +104,7 @@ export function ProductRow(props: ProductRowProps) {
         <p className="text-muted-foreground text-xs">{detailsText(card)}</p>
         <RoomBar status={status} />
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          {card.matchesStyle && <StyleMark />}
           <span
             className={cn('text-xs font-medium', STATUS_TEXT[status.status])}
           >

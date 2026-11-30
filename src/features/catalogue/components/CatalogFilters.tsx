@@ -6,6 +6,7 @@ import { PAGE_SORTS } from '../catalogSearch'
 import { ActiveFilterChips } from './ActiveFilterChips'
 import { FilterMenu } from './FilterMenu'
 import { SortTabs } from './SortTabs'
+import { SortNote } from './SortNote'
 import type { CatalogPageState } from '../useCatalogPage'
 
 /** The page's filters (behind one button, then as chips) and its sorts, without "Best fit". */
@@ -28,13 +29,14 @@ export function CatalogFilters({ page }: { page: CatalogPageState }) {
             : m.catalogue_filters()}
         </Button>
         <ActiveFilterChips chips={page.chips} onRemove={page.removeFilter} />
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-col items-end gap-1">
           <SortTabs
             sort={page.sort}
             hasProfile={page.hasProfile}
             onSort={page.setSort}
             sorts={PAGE_SORTS}
           />
+          <SortNote sort={page.sort} />
         </div>
       </div>
       {page.isFilterMenuOpen && (

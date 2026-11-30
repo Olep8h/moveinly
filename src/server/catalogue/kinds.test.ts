@@ -5,7 +5,7 @@ import { CATALOGUE } from '#/features/editor/items/catalogue'
 import { feedEntryReader } from './feedEntries'
 import { productFromGoogle } from './googleFeed'
 import { productFromHeureka } from './heurekaFeed'
-import { RULES, kindOf } from './kinds'
+import { RULES, bedKindBySize, kindOf } from './kinds'
 import type { FeedEntry, FeedProduct, ShopId } from './types'
 
 function products(file: string, tag: 'entry' | 'SHOPITEM'): FeedProduct[] {
@@ -114,7 +114,7 @@ describe('kindOf', () => {
       '0000149899': 'sofa_u',
       // "pravá": a corner sofa named by the side of its corner.
       '0000088369': 'sofa_corner',
-      '0000030010': 'bed',
+      '0000030010': 'bed_single', // "…, 90x200, OTO" (review of 2026-11-30)
       '0000062665': 'dresser',
       '0000063570': 'shelf',
       '0000006065': 'bookshelf',
@@ -290,6 +290,119 @@ describe('kindOf', () => {
         'Šedá modulární rohová pohovka (levý roh) Rome – Cosmopolitan Design',
       ),
     ).toBe('sofa_corner')
+  })
+
+  describe('review of 2026-11-30', () => {
+    const HEUREKA_BEDS =
+      'Heureka.cz | Nábytek | Ložnice | Postele a futony | Postele'
+    const HEUREKA_SOFAS =
+      'Heureka.cz | Nábytek | Obývací pokoj | Sedací soupravy'
+    const BONAMI_BEDS = 'Kategorie > Nábytek > Postele > Čalouněné postele'
+    const BONAMI_KIDS =
+      'Kategorie > Pro děti > Dětský nábytek > Dětské postele a postýlky > Dětské postele'
+
+    it('2.1: a single bed among double ones is told by its mattress size or its words', () => {
+      const bed = (name: string) =>
+        kindOf('nejlevnejsinabytek-cz', HEUREKA_BEDS, name)
+      expect(bed('Postel IMOGEN 90x200, masiv buk')).toBe('bed_single')
+      expect(bed('Postel CAPREOL, 120x200, masiv borovice/moření olše')).toBe(
+        'bed_single',
+      )
+      expect(
+        kindOf(
+          'kondela-cz',
+          HEUREKA_BEDS,
+          'Válenda s úložným prostorem, hnědá/vzor, DANA',
+        ),
+      ).toBe('bed_single')
+      expect(
+        kindOf('kondela-cz', HEUREKA_BEDS, 'Jednolůžková postel, bílá, LUCIA'),
+      ).toBe('bed_single')
+      expect(bed('EULEM čalouněná postel s roštem 160x200 cm, šedá')).toBe(
+        'bed',
+      )
+      expect(bed('Manželská postel MERIDA, dub sonoma')).toBe('bed')
+      // No size and no word: the category's kind (sizes may tell later, `bedKindBySize`).
+      expect(bed('Postel ALBA, masiv borovice')).toBe('bed')
+    })
+
+    it('2.1: a double size wins over a single category, a single size over a double one', () => {
+      expect(
+        kindOf(
+          'bonami-cz',
+          BONAMI_KIDS,
+          'Béžová dětská postel bez roštu 140x200 cm Cosy – Meise Möbel',
+        ),
+      ).toBe('bed')
+      expect(
+        kindOf(
+          'bonami-cz',
+          BONAMI_BEDS,
+          'Šedá čalouněná postel 90x200 cm Tina – Ropez',
+        ),
+      ).toBe('bed_single')
+    })
+
+    it('2.3: an accessory sold among the furniture is left out', () => {
+      expect(
+        kindOf(
+          'kondela-cz',
+          HEUREKA_SOFAS,
+          'Opěrka hlavy, béžová látka, VERONY',
+        ),
+      ).toBeNull()
+      expect(
+        kindOf(
+          'kondela-sk',
+          'Heureka.sk | Nábytok | Obývacia izba | Sedacie súpravy',
+          'Opierka hlavy, béžová látka, VERONY',
+        ),
+      ).toBeNull()
+      expect(
+        kindOf(
+          'nejlevnejsinabytek-cz',
+          HEUREKA_BEDS,
+          'Zásuvka pod postel ASAKA, výška 22 cm, masiv borovice',
+        ),
+      ).toBeNull()
+      expect(
+        kindOf(
+          'nejlevnejsinabytek-cz',
+          HEUREKA_BEDS,
+          'Zábrana k posteli, masiv borovice/moření olše',
+        ),
+      ).toBeNull()
+      // A product that only has arms or cushions is still the product.
+      expect(
+        kindOf(
+          'bonami-cz',
+          'Kategorie > Nábytek > Sedací soupravy a pohovky > Pohovky a gauče',
+          'Modrá pohovka s područkami Kave Home Compo',
+        ),
+      ).toBe('sofa')
+    })
+  })
+
+  it('2.1: a bed without a size in its name is told by its own width', () => {
+    expect(
+      bedKindBySize('bed', 'Postel ALBA', { width: 870, depth: 2020 }),
+    ).toBe('bed_single')
+    expect(
+      bedKindBySize('bed', 'Postel ALBA', { width: 1660, depth: 2100 }),
+    ).toBe('bed')
+    // The name decides when it can; unknown sizes change nothing; other kinds are left alone.
+    expect(
+      bedKindBySize('bed', 'Manželská postel MERIDA', {
+        width: 1000,
+        depth: 2000,
+      }),
+    ).toBe('bed')
+    expect(
+      bedKindBySize('bed', 'Postel ALBA', { width: null, depth: null }),
+    ).toBe('bed')
+    expect(bedKindBySize('sofa', 'Pohovka', { width: 900, depth: 900 })).toBe(
+      'sofa',
+    )
   })
 
   it('every kind a rule names is in the editor catalogue', () => {

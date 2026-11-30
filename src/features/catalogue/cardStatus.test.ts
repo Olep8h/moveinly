@@ -49,6 +49,7 @@ const card = (
   unknownSides: [],
   tier: 1,
   variantCount: 1,
+  matchesStyle: false,
 })
 
 const status = (overrides: Partial<CardStatus>): CardStatus => ({

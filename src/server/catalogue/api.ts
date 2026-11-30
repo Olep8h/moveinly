@@ -2,6 +2,7 @@
 // names the account it works for in `x-owner-id`, as for `/api/taste`. The market is the query's,
 // else the account's choice, else the visitor's country. Answers carry what a card shows and the
 // partner link; at most 60 searches a minute per account. Never cached.
+import { matchesStyle } from '#/domain'
 import { readUpTo } from '#/server/images/api'
 import { getTaste } from '#/server/taste/store'
 import { affiliateUrl, deeplinkTemplates } from './affiliate'
@@ -65,10 +66,11 @@ export async function answerCatalogueRequest(
       (await getCatalogueMarket(db, userId)) ??
       marketOf(context.country)
     const taste = await getTaste(db, userId)
+    const profile = taste?.profile ?? null
     const { results, nextCursor } = await searchProducts(
       db,
       { ...query.data, market },
-      taste?.profile ?? null,
+      profile,
     )
     const templates = deeplinkTemplates(context.deeplinks)
     return answer(200, {
@@ -76,6 +78,7 @@ export async function answerCatalogueRequest(
       market,
       results: results.map((result) => ({
         ...cardOf(result),
+        matchesStyle: profile !== null && matchesStyle(profile, result.score),
         affiliateUrl: affiliateUrl(result.url, result.shop, templates),
       })),
       nextCursor,
@@ -87,7 +90,7 @@ export async function answerCatalogueRequest(
   }
 }
 
-/** What a card shows: the result without what it was sorted by. */
+/** What a card shows: the result without what it was sorted by (`matchesStyle` is added beside it). */
 function cardOf(result: SearchResult): CatalogueCard {
   const { tags: _tags, score: _score, ...card } = result
   return card
