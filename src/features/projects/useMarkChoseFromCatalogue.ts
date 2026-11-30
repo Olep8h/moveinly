@@ -25,19 +25,17 @@ export function useMarkChoseFromCatalogue() {
     // Ticked at once where the list is already known (after any read on its way, which would land
     // over it); never made up where it is not.
     if (before)
-      void queryClient
-        .cancelQueries({ queryKey: key })
-        .then(() =>
-          queryClient.setQueryData<GettingStartedFlags>(
-            key,
-            (current) =>
-              current &&
-              mergeFlags(current, {
-                dismissed: false,
-                choseFromCatalogue: true,
-              }),
-          ),
-        )
+      void queryClient.cancelQueries({ queryKey: key }).then(() =>
+        queryClient.setQueryData<GettingStartedFlags>(
+          key,
+          (current) =>
+            current &&
+            mergeFlags(current, {
+              dismissed: false,
+              choseFromCatalogue: true,
+            }),
+        ),
+      )
     gettingStartedOf(user.id)
       .turnOn({ choseFromCatalogue: true })
       .then(
