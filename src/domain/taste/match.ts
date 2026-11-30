@@ -53,3 +53,24 @@ export function tasteMatch(profile: TasteProfile, tags: ProductTags): number {
     TASTE_WEIGHTS.materials * materials
   )
 }
+
+/**
+ * How far over a product with no tags (the profile's means) a score must be for the product to
+ * be marked "Matches your style": the mark is for what the profile clearly lifts.
+ */
+export const MATCH_MARGIN = 0.1
+
+/** True when a product's taste score is clearly over the profile's neutral one; false without a score. */
+export function matchesStyle(
+  profile: TasteProfile,
+  score: number | null,
+): boolean {
+  if (score === null) return false
+  const neutral = tasteMatch(profile, {
+    style: null,
+    secondStyle: null,
+    palette: null,
+    materials: [],
+  })
+  return score >= neutral + MATCH_MARGIN
+}

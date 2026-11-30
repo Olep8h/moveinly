@@ -9,6 +9,8 @@ import type { SessionUser } from '../session'
 export function SignedIn(props: {
   user: SessionUser
   onSignOut: () => Promise<void>
+  /** The last sign-out did not go through. */
+  signOutFailed: boolean
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -27,6 +29,11 @@ export function SignedIn(props: {
           {m.account_sign_out()}
         </Button>
       </div>
+      {props.signOutFailed ? (
+        <p role="alert" className="text-destructive text-sm">
+          {m.account_sign_out_failed()}
+        </p>
+      ) : null}
       <AccountManage user={props.user} />
     </div>
   )

@@ -4,6 +4,7 @@ import {
   createItem,
   createOpening,
   createRectRoom,
+  ghostOf,
   openingHostLine,
 } from '#/domain'
 import type { Item, Opening, PlanDocument } from '#/domain'
@@ -166,6 +167,59 @@ describe('choosing a catalogue product', () => {
     expect(item(chair.id).x).toBe(1100)
     expect(item().productId).toBeDefined()
     expect(item().width).toBe(2400)
+    // Said, not silent (review of 2026-11-30): the plan changed since the choice.
+    expect(get().notice).toBe('choice-not-last')
+    expect(get().toast).toBeNull()
+  })
+})
+
+describe('choosing over a product the stand-in already follows (review of 2026-11-30, 3.1)', () => {
+  const OLD: ProductInput = {
+    ...ARLO,
+    name: 'Old sofa',
+    url: 'https://www.bonami.cz/p/old',
+    width: 1800,
+    depth: 850,
+    height: 750,
+  }
+  const NEW: ProductInput = {
+    ...ARLO,
+    name: 'Nord',
+    url: 'https://www.bonami.cz/p/nord',
+    width: 1900,
+    depth: 950,
+    height: 820,
+  }
+
+  it("takes the new product's size, where its ghost showed it", () => {
+    const { get, item } = setup()
+    get().chooseCatalogueProduct(sofa.id, OLD)
+    expect(item()).toMatchObject({ width: 1800, depth: 850, height: 750 })
+
+    const ghost = ghostOf(get().plan, sofa.id, {
+      width: 1900,
+      depth: 950,
+      height: 820,
+    })?.footprint
+    expect(ghost).toBeDefined()
+    get().chooseCatalogueProduct(sofa.id, NEW)
+    expect(item()).toMatchObject({
+      width: 1900,
+      depth: 950,
+      height: 820,
+      sizeFromProduct: true,
+      x: ghost?.x,
+      y: ghost?.y,
+    })
+  })
+
+  it('one undo gives back the old product and its size', () => {
+    const { get, item } = setup()
+    get().chooseCatalogueProduct(sofa.id, OLD)
+    const before = item()
+    get().chooseCatalogueProduct(sofa.id, NEW)
+    get().undo()
+    expect(item()).toEqual(before)
   })
 })
 

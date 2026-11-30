@@ -24,6 +24,7 @@ const card: CatalogueCardView = {
   unknownSides: ['depth'],
   tier: null,
   variantCount: 1,
+  matchesStyle: false,
 }
 
 /** A `sessionStorage` of its own for each test. */

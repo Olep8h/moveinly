@@ -27,6 +27,7 @@ function card(
     unknownSides: depth === null ? ['depth'] : [],
     tier: depth === null ? 2 : 1,
     variantCount: 1,
+    matchesStyle: false,
     affiliateUrl: `https://partner.example/?url=${encodeURIComponent(url)}`,
   }
 }
@@ -128,9 +129,13 @@ test('lists products by how they fit the place', async ({ page }) => {
 
   // What does not fit waits behind the switch.
   await expect(finder.getByText('Giant corner sofa')).toBeHidden()
-  await finder
-    .getByRole('button', { name: 'Show what does not fit (1)' })
-    .click()
+  // One switch with a label that stays put: the screen reader says on or off.
+  const notFitting = finder.getByRole('switch', {
+    name: 'Show what does not fit (1)',
+  })
+  await expect(notFitting).toHaveAttribute('aria-checked', 'false')
+  await notFitting.click()
+  await expect(notFitting).toHaveAttribute('aria-checked', 'true')
   await expect(
     finder.getByRole('heading', { name: 'Does not fit · 1' }),
   ).toBeVisible()
@@ -140,6 +145,10 @@ test('lists products by how they fit the place', async ({ page }) => {
   // Every row has its own "Choose"; a tap on the row only marks it.
   const rows = finder.getByTestId('catalogue-row')
   await expect(rows).toHaveCount(6)
+  // A screen reader hears how to choose a row (review of 2026-11-30).
+  await expect(rows.first()).toHaveAccessibleDescription(
+    'Press Enter to choose it.',
+  )
   await expect(
     rows.first().getByRole('button', { name: 'Choose' }),
   ).toBeVisible()

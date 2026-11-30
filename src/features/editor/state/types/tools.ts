@@ -41,6 +41,8 @@ export type Notice =
   | 'no-catalogue-kind'
   /** A product from the catalogue could not be put on the plan: too many products, or one the plan cannot hold. */
   | 'product-not-placed'
+  /** "Undo" of a choice from the catalogue came after something else: the plan changed since. */
+  | 'choice-not-last'
 
 /** What is selected on the plan: one thing at a time. */
 export interface Selection {

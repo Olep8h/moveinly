@@ -6,7 +6,12 @@ import type { Page } from '@playwright/test'
  * One known user; the session lives in this object, as the cookie would in the browser.
  */
 async function fakeAuth(page: Page) {
-  const state = { signedIn: false, codesSent: 0, password: 'correct horse' }
+  const state = {
+    signedIn: false,
+    codesSent: 0,
+    password: 'correct horse',
+    signOutFails: false,
+  }
   const user = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
   await page.route('**/api/auth/**', async (route) => {
     const url = new URL(route.request().url())
@@ -74,6 +79,11 @@ async function fakeAuth(page: Page) {
       return route.fulfill({ json: { success: true } })
     }
     if (path === 'sign-out') {
+      if (state.signOutFails)
+        return route.fulfill({
+          status: 503,
+          json: { code: 'AUTH_UNAVAILABLE' },
+        })
       state.signedIn = false
       return route.fulfill({ json: { success: true } })
     }
@@ -115,6 +125,29 @@ test('signs in, shows who is signed in on the projects page, and signs out', asy
     page.getByRole('link', { name: 'ann@example.com' }),
   ).toBeVisible()
   await page.getByRole('link', { name: 'ann@example.com' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
+})
+
+test('says so when signing out did not work, and still signs out on the next try', async ({
+  page,
+}) => {
+  const state = await fakeAuth(page)
+  state.signedIn = true
+  state.signOutFails = true
+  await page.goto('/account')
+  await expect(
+    page.getByText('You are signed in as ann@example.com.'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'Could not sign out. Check the connection and try again.',
+  )
+  await expect(
+    page.getByText('You are signed in as ann@example.com.'),
+  ).toBeVisible()
+
+  state.signOutFails = false
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
 })
@@ -322,4 +355,31 @@ test('explains why Google could not sign in to an account whose address is not c
   // The note does not stay in the address.
   await expect(page).toHaveURL(/\/account$/)
   await expect(page.getByLabel('E-mail')).toBeVisible()
+})
+
+test('the header keeps its place empty until it knows who is signed in (review of 2026-11-30)', async ({
+  page,
+}) => {
+  let answer: () => void = () => undefined
+  const asked = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route('**/api/auth/get-session', async (route) => {
+    await asked
+    await route.fulfill({
+      json: {
+        user: { id: 'user-1', name: 'Ann', email: 'ann@example.com' },
+        session: {},
+      },
+    })
+  })
+  await page.goto('/projects')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // Signed in all along: "Sign in" never shows while the session is asked.
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeHidden()
+  answer()
+  await expect(
+    page.getByRole('link', { name: 'ann@example.com' }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeHidden()
 })

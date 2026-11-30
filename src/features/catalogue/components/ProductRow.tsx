@@ -10,6 +10,7 @@ import { MOTION } from '../motion'
 import { STATUS_TEXT } from '../statusStyle'
 import { ProductPhoto } from './ProductPhoto'
 import { RoomBar } from './RoomBar'
+import { StyleMark } from './StyleMark'
 import type { FocusEvent, KeyboardEvent, MouseEvent } from 'react'
 import type { CardStatus } from '../cardStatus'
 import type { CatalogueCardView } from '../remote'
@@ -39,6 +40,7 @@ export interface ProductRowProps {
 export function ProductRow(props: ProductRowProps) {
   const { card, status, onHover, onChoose } = props
   const nameId = useId()
+  const hintId = useId()
   const isPartner = isPartnerLink(card)
   const onClick = (event: MouseEvent<HTMLElement>) => {
     if ((event.target as Element).closest('a, button')) return
@@ -60,6 +62,9 @@ export function ProductRow(props: ProductRowProps) {
       data-roving-id={card.id}
       tabIndex={props.tabIndex}
       aria-labelledby={nameId}
+      // Said after the name: the row is chosen with Enter (review of 2026-11-30).
+      aria-describedby={hintId}
+      aria-keyshortcuts="Enter"
       aria-current={props.isMarked || undefined}
       initial={props.animateIn ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
@@ -84,6 +89,9 @@ export function ProductRow(props: ProductRowProps) {
         props.isMarked && 'bg-accent',
       )}
     >
+      <span id={hintId} className="sr-only">
+        {m.catalogue_row_hint()}
+      </span>
       <ProductPhoto src={card.imageUrl} index={props.index} className="w-24" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline gap-2">
@@ -103,6 +111,7 @@ export function ProductRow(props: ProductRowProps) {
         <p className="text-muted-foreground text-xs">{detailsText(card)}</p>
         <RoomBar status={status} />
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          {card.matchesStyle && <StyleMark />}
           <span
             className={cn('text-xs font-medium', STATUS_TEXT[status.status])}
           >

@@ -20,6 +20,7 @@ const card: CatalogueCardView = {
   unknownSides: [],
   tier: 1,
   variantCount: 1,
+  matchesStyle: false,
 }
 
 describe('productInputOf', () => {

@@ -19,23 +19,31 @@ export function ShoppingListDialog() {
     // The product form opens over the list, which stays where it is: when the form closes, the
     // focus goes back to the button it was opened with.
     <Dialog open={isOpen} onOpenChange={setOpen}>
+      // Large, and only the list scrolls (review of 2026-11-30): the title and
+      Close stay put.
       <DialogContent
         closeLabel={m.shopping_close()}
         aria-describedby={undefined}
+        className="flex max-h-[85dvh] w-[min(1100px,92vw)] max-w-none flex-col overflow-hidden sm:max-w-none"
         {...returnFocus}
       >
-        <DialogTitle>{m.shopping_title()}</DialogTitle>
-        {lines.length === 0 ? (
-          <p className="text-muted-foreground text-sm text-pretty">
-            {m.shopping_empty()}
-          </p>
-        ) : (
-          <ul className="flex flex-col">
-            {lines.map((line) => (
-              <ShoppingRow key={line.product.id} line={line} />
-            ))}
-          </ul>
-        )}
+        <DialogTitle className="pr-8">{m.shopping_title()}</DialogTitle>
+        <div
+          data-testid="shopping-scroll"
+          className="-mx-2 min-h-0 flex-1 overflow-auto px-2"
+        >
+          {lines.length === 0 ? (
+            <p className="text-muted-foreground text-sm text-pretty">
+              {m.shopping_empty()}
+            </p>
+          ) : (
+            <ul className="flex min-w-max flex-col">
+              {lines.map((line) => (
+                <ShoppingRow key={line.product.id} line={line} />
+              ))}
+            </ul>
+          )}
+        </div>
         <BudgetSummary budget={budget} />
         <div>
           <Button

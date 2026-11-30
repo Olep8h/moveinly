@@ -32,7 +32,7 @@ export function FindInCatalogue({
         aria-keyshortcuts="K"
         disabled={!hasKind}
         aria-describedby={hasKind ? undefined : noteId}
-        {...{ [FINDER_TRIGGER_ATTRIBUTE]: '' }}
+        {...{ [FINDER_TRIGGER_ATTRIBUTE]: item.id }}
         onClick={() => openCatalogueFinder(item.id)}
       >
         <Search />
