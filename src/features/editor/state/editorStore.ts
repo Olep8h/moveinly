@@ -148,6 +148,7 @@ export function createEditorStore(
 
     return {
       ...createHistorySlice(
+        set,
         get,
         history,
         restore,

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { placeLimits } from '#/domain'
-import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { cardStatusOf } from './cardStatus'
 import { catalogueQueryKey } from './catalogueQuery'
 import { placeList } from './placeList'
 import { CatalogueUnavailable } from './remote'
 import { useCatalogueSearch } from './useCatalogueSearch'
 import { useNextPage } from './useNextPage'
+import { useSettledPlan } from './useSettledPlan'
 import type { PlaceLimits, PlanDocument } from '#/domain'
 import type { CardStatus } from './cardStatus'
 import type { CatalogueFilters } from './catalogueQuery'
@@ -42,8 +42,8 @@ const reasonOf = (error: Error | null): CatalogueUnavailableReason | null =>
 
 /**
  * The panel's two lists for the place: what fits (grouped by the browser's status) and, once
- * asked for, what does not. Statuses follow the plan as it is now; the search keeps the place
- * as it was when the panel opened.
+ * asked for, what does not. Statuses follow the plan once a drag ends (`useSettledPlan`); the
+ * search keeps the place as it was when the panel opened.
  */
 export function useFinderResults(input: {
   ownerId: string | null
@@ -53,7 +53,8 @@ export function useFinderResults(input: {
   enabled: boolean
 }) {
   const { ownerId, itemId, filters, place, enabled } = input
-  const plan = useEditor((state) => state.plan)
+  // Statuses cost much: they follow the plan once a drag has ended, at low priority.
+  const plan = useSettledPlan()
   const limits = useMemo(() => placeLimits(plan, itemId), [plan, itemId])
   const statusOf = useMemo(
     () => statusesOf(plan, itemId, limits),

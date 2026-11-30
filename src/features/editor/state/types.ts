@@ -150,6 +150,8 @@ export interface HistorySlice {
   redo: () => void
   /** Everything changed until `endHistoryGroup` is one undo step: a drag, a held arrow key. */
   beginHistoryGroup: () => void
+  /** True between `beginHistoryGroup` and `endHistoryGroup`: views that cost much may wait for the end. */
+  isHistoryGroupOpen: boolean
   endHistoryGroup: () => void
   /** Names the step `undo` would take back (it keeps its name through undo and redo); null when there is none. */
   lastHistoryStep: () => number | null
