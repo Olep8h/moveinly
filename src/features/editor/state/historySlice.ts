@@ -34,5 +34,6 @@ export function createHistorySlice(
     },
     beginHistoryGroup: () => history.beginGroup(),
     endHistoryGroup: () => history.endGroup(),
+    lastHistoryStep: () => history.lastStep,
   }
 }

@@ -15,6 +15,7 @@ import { PlaceSummary } from './PlaceSummary'
 import { QuizNote } from './QuizNote'
 import { SortTabs } from './SortTabs'
 import type { KeyboardEvent } from 'react'
+import type { ChoiceFlightPlan } from '../choiceFlight'
 
 /**
  * "Find in catalogue" for one stand-in (mockup B): the place's room on top, the sort and the
@@ -24,8 +25,10 @@ import type { KeyboardEvent } from 'react'
 export function CatalogueFinder(props: {
   itemId: string
   onClose: () => void
+  /** A product was chosen: the panel is to close; the flight is null under reduced motion. */
+  onChosen: (flight: ChoiceFlightPlan | null) => void
 }) {
-  const finder = useCatalogueFinder(props.itemId)
+  const finder = useCatalogueFinder(props.itemId, props.onChosen)
   const titleId = useId()
   const filtersId = useId()
   if (!finder.item) return null

@@ -76,10 +76,10 @@ export function cardStatusOf(
 }
 
 export type StatusMessageKey =
-  | 'catalogue_status_fits'
+  | `catalogue_status_fits_${ProductSide}`
   | 'catalogue_status_fits_plain'
-  | 'catalogue_status_snug'
-  | 'catalogue_status_snug_under_cm'
+  | `catalogue_status_snug_${ProductSide}`
+  | `catalogue_status_snug_under_cm_${ProductSide}`
   | 'catalogue_status_snug_plain'
   | 'catalogue_status_snug_corner'
   | `catalogue_status_unknown_${ProductSide | 'size'}`
@@ -93,27 +93,28 @@ export interface StatusMessage {
 
 /**
  * Which sentence says the status, and its numbers: the room left rounded down to whole
- * centimetres, the overrun rounded up (never more room than there is).
+ * centimetres, the overrun rounded up (never more room than there is). An amount always names
+ * its side ("22 cm to spare in width"): the room bar shows the width, the amount may be another side.
  */
 export function statusMessage(status: CardStatus): StatusMessage {
   const { amountMm, side } = status
   switch (status.status) {
     case 'fits':
-      return amountMm === null
+      return amountMm === null || side === null
         ? { key: 'catalogue_status_fits_plain', params: {} }
         : {
-            key: 'catalogue_status_fits',
+            key: `catalogue_status_fits_${side}`,
             params: { cm: Math.floor(amountMm / 10) },
           }
     case 'snug':
       if (status.corner)
         return { key: 'catalogue_status_snug_corner', params: {} }
-      if (amountMm === null)
+      if (amountMm === null || side === null)
         return { key: 'catalogue_status_snug_plain', params: {} }
       return amountMm < 10
-        ? { key: 'catalogue_status_snug_under_cm', params: {} }
+        ? { key: `catalogue_status_snug_under_cm_${side}`, params: {} }
         : {
-            key: 'catalogue_status_snug',
+            key: `catalogue_status_snug_${side}`,
             params: { cm: Math.floor(amountMm / 10) },
           }
     case 'unknown':

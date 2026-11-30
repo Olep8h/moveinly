@@ -1,6 +1,8 @@
 import type { StoreApi } from 'zustand/vanilla'
 import type {
   AlignMode,
+  Placement,
+  ProductBox,
   AlignmentGuide,
   EdgeBoundary,
   Item,
@@ -149,6 +151,8 @@ export interface HistorySlice {
   /** Everything changed until `endHistoryGroup` is one undo step: a drag, a held arrow key. */
   beginHistoryGroup: () => void
   endHistoryGroup: () => void
+  /** Names the step `undo` would take back (it keeps its name through undo and redo); null when there is none. */
+  lastHistoryStep: () => number | null
 }
 
 /** Pan, zoom and the size of the canvas. */
@@ -514,6 +518,49 @@ export interface ProductsSlice {
   swapProductSides: (productId: string) => boolean
 }
 
+/** A product of the catalogue as it would stand in a stand-in's place, drawn over the plan. */
+export interface CatalogueGhost {
+  itemId: string
+  size: ProductBox
+}
+
+/** A short message about what just happened to the plan, with "Undo" (see `ActionToast`). */
+export type EditorToast = {
+  /** The history step the message is about: "Undo" acts only while it is the last one. */
+  historyStep: number
+} & (
+  | { kind: 'chosen'; name: string }
+  | { kind: 'moved'; cm: number; awayFrom: Placement['awayFrom'] }
+)
+
+/** Products from the catalogue on the plan: the ghost of one, and choosing it (C4). */
+export interface CatalogueSlice {
+  /** The product the pointer or the focus is on in "Find in catalogue"; null when none. */
+  catalogueGhost: CatalogueGhost | null
+  /**
+   * Shows a product's ghost, or hides it (null). With `coveredRight` (the pixels of the canvas's
+   * right side a panel covers) the view pans when the ghost or its stand-in would be under it.
+   */
+  showCatalogueGhost: (
+    ghost: CatalogueGhost | null,
+    options?: { coveredRight?: number },
+  ) => void
+  /**
+   * Chooses a product for an item, as one undo step: adds it, links it, gives the item its size
+   * and puts the item where the ghost showed it. Null when refused (a locked item: the notice
+   * `locked`; no room for another product); nothing is changed then.
+   */
+  chooseCatalogueProduct: (
+    itemId: string,
+    product: ProductInput,
+  ) => { placement: Placement; historyStep: number } | null
+  /** Takes back a choice, only while it is still the last step. False when it did nothing. */
+  undoCatalogueChoice: (historyStep: number) => boolean
+  /** The message about the last choice; it goes away on any later change to the plan. */
+  toast: EditorToast | null
+  dismissToast: () => void
+}
+
 /** How an item is to be placed: by the walls around it, or by another item (see `plan/align.ts`). */
 export type AlignCommand =
   /** In the middle between the walls on its left and right (`x`), or above and below it (`y`). */
@@ -555,6 +602,7 @@ export type EditorState = HistorySlice &
   ProductsSlice &
   LocksSlice &
   AlignSlice &
+  CatalogueSlice &
   UnderlaySlice
 
 /** What every slice gets to read and change the whole editor state. */

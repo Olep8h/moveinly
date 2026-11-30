@@ -204,3 +204,78 @@ test('too many searches: says so, and tries again', async ({ page }) => {
   await finder.getByRole('button', { name: 'Try again' }).click()
   await expect(finder.getByRole('heading', { name: 'Fits · 3' })).toBeVisible()
 })
+
+test('shows the ghost of a product, chooses it, and the message undoes it', async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  const item = await sofaInRoom(page)
+  await item.getByRole('button', { name: 'Find in catalogue' }).click()
+
+  const finder = finderOf(page)
+  const rows = finder.getByTestId('catalogue-row')
+  const ghost = page.getByTestId('catalogue-ghost')
+  await expect(rows.first()).toBeVisible()
+  await expect(ghost).toBeHidden()
+
+  // The pointer on a row: the product at its size where the sofa stands; off it, gone.
+  await rows.first().hover()
+  await expect(ghost).toHaveText('218 × 92 cm')
+  await finder.getByRole('heading', { name: 'Find in catalogue' }).hover()
+  await expect(ghost).toBeHidden()
+
+  // The focus on a row shows it too.
+  await rows.nth(1).focus()
+  await expect(ghost).toHaveText('205 × 88 cm')
+
+  await rows.first().getByRole('button', { name: 'Choose' }).click()
+  await expect(finder).toBeHidden()
+  await expect(ghost).toBeHidden()
+  await expect(item.getByTestId('item-product-name')).toHaveText(
+    'Arlo 3-seat sofa',
+  )
+  await expect(
+    item.getByRole('button', { name: 'Find another in the catalogue' }),
+  ).toBeFocused()
+
+  const toast = page.getByTestId('action-toast')
+  await expect(toast).toContainText('Arlo 3-seat sofa is on the plan')
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(item.getByTestId('item-product-name')).toBeHidden()
+  await expect(toast).toBeEmpty()
+})
+
+test.describe('on a tablet', () => {
+  test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } })
+
+  test('a tap shows the ghost and never chooses; "Choose" chooses', async ({
+    page,
+  }) => {
+    await signIn(page)
+    await answerCatalogue(page)
+    const item = await sofaInRoom(page)
+    await item.getByRole('button', { name: 'Find in catalogue' }).tap()
+
+    const finder = finderOf(page)
+    const ghost = page.getByTestId('catalogue-ghost')
+    await finder.getByText('Teo 3-seat sofa').tap()
+    await expect(ghost).toHaveText('205 × 88 cm')
+    await expect(item.getByTestId('item-product-name')).toBeHidden()
+
+    // A tap on another row moves the ghost to that product.
+    await finder.getByText('Arlo 3-seat sofa').tap()
+    await expect(ghost).toHaveText('218 × 92 cm')
+    await expect(item.getByTestId('item-product-name')).toBeHidden()
+
+    await finder
+      .getByTestId('catalogue-row')
+      .filter({ hasText: 'Oslo 2-seat sofa' })
+      .getByRole('button', { name: 'Choose' })
+      .tap()
+    await expect(finder).toBeHidden()
+    await expect(item.getByTestId('item-product-name')).toHaveText(
+      'Oslo 2-seat sofa',
+    )
+  })
+})

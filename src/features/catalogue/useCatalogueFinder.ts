@@ -13,16 +13,22 @@ import type { CatalogueMarket } from './catalogueQuery'
 import { activeFilters, changedFilterCount, filtersOf } from './finderChoice'
 import { useCatalogueMarket } from './useCatalogueMarket'
 import { useFinderChoice } from './useFinderChoice'
+import { useFinderPicking } from './useFinderPicking'
 import { useFinderResults } from './useFinderResults'
+import type { ChoiceFlightPlan } from './choiceFlight'
 import type { CatalogueCardView } from './remote'
 
 export type FinderView = 'signed-out' | 'loading' | 'error' | 'results'
 
 /**
  * Everything "Find in catalogue" shows for one stand-in: who asks, the sort and filters, the
- * place, the results with their statuses, and what a row may do.
+ * place, the results with their statuses, and what a row may do. `onChosen` is called once a
+ * product is chosen, with its flight (null under reduced motion).
  */
-export function useCatalogueFinder(itemId: string) {
+export function useCatalogueFinder(
+  itemId: string,
+  onChosen: (flight: ChoiceFlightPlan | null) => void,
+) {
   const store = useEditorStore()
   const item = useEditor((state) =>
     state.plan.items.find((entry) => entry.id === itemId),
@@ -59,6 +65,7 @@ export function useCatalogueFinder(itemId: string) {
   // Opened by a key or a button: the focus moves into the panel.
   const panelRef = useRef<HTMLElement>(null)
   useEffect(() => panelRef.current?.focus({ preventScroll: true }), [])
+  const picking = useFinderPicking(itemId, panelRef, onChosen)
 
   const shownMarket: CatalogueMarket | null = market.market ?? results.market
   const currency = shownMarket === 'sk' ? 'EUR' : 'CZK'
@@ -95,12 +102,12 @@ export function useCatalogueFinder(itemId: string) {
     isFilterMenuOpen,
     toggleFilterMenu: () => setFilterMenuOpen((isOpen) => !isOpen),
     markedId,
-    /** A tap on a row: marks it (and, with Task 5, shows its ghost); it never chooses. */
+    /** A tap on a row: marks it (the row shows its ghost too); it never chooses. */
     mark: (card: CatalogueCardView) => setMarkedId(card.id),
-    // TODO(Task 5): show the product's ghost on the plan (`showCatalogueGhost`).
-    hover: (_card: CatalogueCardView | null) => {},
-    // TODO(Task 5): choose the product (`chooseCatalogueProduct`), fly, close the panel.
-    choose: (_card: CatalogueCardView) => {},
+    /** The pointer or the focus is on a card (or on none): its ghost on the plan. */
+    hover: picking.hover,
+    /** Chooses the product for the stand-in, as one undo step. */
+    choose: picking.choose,
   }
 }
 

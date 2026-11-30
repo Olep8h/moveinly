@@ -8,6 +8,7 @@ import {
 } from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createAlignSlice } from './alignSlice'
+import { createCatalogueSlice } from './catalogueSlice'
 import { createHistory } from './history'
 import { createHistorySlice } from './historySlice'
 import { createItemsSlice } from './itemsSlice'
@@ -59,7 +60,8 @@ export type {
 
 /**
  * The change, with "Find in catalogue" closed when it takes the finder's item off the plan
- * (deleted, or gone by undo): the panel never stays open for nothing.
+ * (deleted, or gone by undo): the panel never stays open for nothing. The product's ghost goes
+ * with the panel.
  */
 function withFinderOf(
   before: EditorState,
@@ -69,10 +71,20 @@ function withFinderOf(
     next.catalogueFinder === undefined
       ? before.catalogueFinder
       : next.catalogueFinder
+  const ghost =
+    next.catalogueGhost === undefined
+      ? before.catalogueGhost
+      : next.catalogueGhost
   const plan = next.plan ?? before.plan
-  if (finder === null || plan.items.some((item) => item.id === finder.itemId))
-    return next
-  return { ...next, catalogueFinder: null }
+  const isFinderGone =
+    finder !== null && !plan.items.some((item) => item.id === finder.itemId)
+  const isGhostLeft = ghost !== null && (finder === null || isFinderGone)
+  if (!isFinderGone && !isGhostLeft) return next
+  return {
+    ...next,
+    ...(isFinderGone ? { catalogueFinder: null } : {}),
+    ...(isGhostLeft ? { catalogueGhost: null } : {}),
+  }
 }
 
 /** One store per open editor, so nothing is shared between server requests or editor instances. */
@@ -151,6 +163,7 @@ export function createEditorStore(
       ...createProductsSlice(set, get),
       ...createLocksSlice(set, get),
       ...createAlignSlice(set, get),
+      ...createCatalogueSlice(set, get),
       ...createUnderlaySlice(set, get, images),
     }
   })
@@ -190,6 +203,9 @@ export function createEditorStore(
     // A notice explains a refusal; once the plan has changed it is out of date.
     if (state.notice !== null && state.notice === previous.notice)
       store.setState({ notice: null })
+    // So is a message about the last choice, and its "Undo" with it.
+    if (state.toast !== null && state.toast === previous.toast)
+      store.setState({ toast: null })
   })
   return store
 }

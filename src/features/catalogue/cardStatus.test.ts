@@ -74,7 +74,7 @@ describe('cardStatusOf', () => {
   it('snug: fits, but not with the margin', () => {
     const result = cardStatusOf(plan, standIn.id, card('a', 3990))
     expect(result).toMatchObject({ status: 'snug', amountMm: 10 })
-    expect(statusText(result)).toBe('Snug · only 1 cm to spare')
+    expect(statusText(result)).toBe('Snug · only 1 cm to spare in width')
   })
 
   it('unknown: the side the shop does not state', () => {
@@ -136,7 +136,7 @@ describe('cardStatusOf', () => {
 describe('statusMessage', () => {
   it('rounds the room left down and the overrun up, to whole centimetres', () => {
     expect(statusMessage(status({ amountMm: 229, side: 'width' }))).toEqual({
-      key: 'catalogue_status_fits',
+      key: 'catalogue_status_fits_width',
       params: { cm: 22 },
     })
     expect(
@@ -147,7 +147,7 @@ describe('statusMessage', () => {
   it('snug with less than a centimetre, and without an amount', () => {
     expect(
       statusMessage(status({ status: 'snug', amountMm: 6, side: 'width' })),
-    ).toEqual({ key: 'catalogue_status_snug_under_cm', params: {} })
+    ).toEqual({ key: 'catalogue_status_snug_under_cm_width', params: {} })
     expect(statusMessage(status({ status: 'snug' }))).toEqual({
       key: 'catalogue_status_snug_plain',
       params: {},
@@ -180,9 +180,21 @@ describe('statusMessage', () => {
 })
 
 describe('statusText', () => {
+  it('names the side of the room it speaks of', () => {
+    expect(statusText(status({ amountMm: 1760, side: 'height' }))).toBe(
+      'Fits · 176 cm to spare in height',
+    )
+    expect(
+      statusText(status({ status: 'snug', amountMm: 30, side: 'depth' })),
+    ).toBe('Snug · only 3 cm to spare in depth')
+    expect(
+      statusText(status({ status: 'snug', amountMm: 4, side: 'height' })),
+    ).toBe('Snug · less than 1 cm to spare in height')
+  })
+
   it('the sentences in English', () => {
     expect(statusText(status({ amountMm: 220, side: 'width' }))).toBe(
-      'Fits · 22 cm to spare',
+      'Fits · 22 cm to spare in width',
     )
     expect(statusText(status({ status: 'unknown', side: 'depth' }))).toBe(
       'The shop does not state the depth',

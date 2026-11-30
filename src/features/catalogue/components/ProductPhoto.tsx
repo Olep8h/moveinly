@@ -1,4 +1,5 @@
 import { cn } from '#/lib/utils'
+import { PHOTO_ATTRIBUTE } from '../choiceFlight'
 
 /** The first rows' photos load at once; the rest when they come near the screen. */
 export const EAGER_PHOTOS = 6
@@ -15,6 +16,7 @@ export function ProductPhoto(props: {
   const isEager = props.index < EAGER_PHOTOS
   return (
     <div
+      {...{ [PHOTO_ATTRIBUTE]: '' }}
       className={cn(
         'bg-accent aspect-square shrink-0 overflow-hidden rounded-lg',
         props.className,
