@@ -47,6 +47,10 @@ export function ProjectsScreen() {
         <ProjectsMain storage={storage} />
       ) : (
         <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">
+          {/* The title keeps its place while it is asked who is signed in. */}
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {m.projects_title()}
+          </h1>
           <p role="status" className="text-muted-foreground">
             {m.projects_loading()}
           </p>
