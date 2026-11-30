@@ -7,7 +7,7 @@ import { downloadText } from '#/features/projects/download'
 import { catalogueMarketOf } from '#/features/catalogue/marketRemote'
 import { tasteOf } from '#/features/taste/remote'
 import { accountExportOf } from './accountExport'
-import { closeAccount } from './closeAccount'
+import { closeAccount, closeFailureOf } from './closeAccount'
 import { SESSION_QUERY_KEY, deleteAccount } from './session'
 import type { SessionUser } from './session'
 
@@ -18,7 +18,10 @@ import type { SessionUser } from './session'
 export function useAccountData(user: SessionUser) {
   const queryClient = useQueryClient()
   const [isBusy, setIsBusy] = useState(false)
-  const [hasFailed, setHasFailed] = useState(false)
+  /** Why the last closing stopped: the projects only this browser has (by name), or a failure. */
+  const [failure, setFailure] = useState<
+    { kind: 'unsent'; names: string[] } | { kind: 'failed' } | null
+  >(null)
 
   const download = async () => {
     // What the account has that this browser does not yet.
@@ -43,12 +46,14 @@ export function useAccountData(user: SessionUser) {
 
   const close = async () => {
     setIsBusy(true)
-    setHasFailed(false)
+    setFailure(null)
     try {
       const sync = accountSync(user.id)
       // If some of the account could not be fetched (a plan image, say), nothing is deleted.
       await closeAccount({
         pull: () => sync.pull(),
+        // A project only this browser has (never sent, in conflict, refused) stops it all.
+        unsent: () => sync.unsentProjects(),
         removeTaste: () => tasteOf(user.id).remove(),
         removeSettings: () => catalogueMarketOf(user.id).remove(),
         purge: () => remoteProjectsOf(user.id).purge(),
@@ -57,12 +62,21 @@ export function useAccountData(user: SessionUser) {
         removeProjects: () => sync.removeFromBrowser({ keepUnsent: false }),
       })
       await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })
-    } catch {
-      setHasFailed(true)
+    } catch (error) {
+      const reason = closeFailureOf(error)
+      if (reason.kind === 'failed') return setFailure(reason)
+      const repository = ownedBrowserRepository(user.id)
+      const projects = await Promise.all(
+        reason.ids.map((id) => repository.get(id).catch(() => null)),
+      )
+      setFailure({
+        kind: 'unsent',
+        names: projects.flatMap((project) => (project ? [project.name] : [])),
+      })
     } finally {
       setIsBusy(false)
     }
   }
 
-  return { isBusy, hasFailed, download, close }
+  return { isBusy, failure, download, close }
 }

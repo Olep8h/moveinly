@@ -37,9 +37,11 @@ export function AccountManage({ user }: { user: SessionUser }) {
           {m.account_delete()}
         </Button>
       </div>
-      {data.hasFailed && (
+      {data.failure && (
         <p role="alert" className="text-destructive text-sm text-pretty">
-          {m.account_delete_failed()}
+          {data.failure.kind === 'unsent'
+            ? m.account_delete_unsent({ names: data.failure.names.join(', ') })
+            : m.account_delete_failed()}
         </p>
       )}
       <DeleteAccountDialog
