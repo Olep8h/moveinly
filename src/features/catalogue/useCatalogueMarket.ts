@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { catalogueQueryOptions } from './catalogueQuery'
 import { catalogueMarketOf } from './marketRemote'
 import type { CatalogueMarket } from './catalogueQuery'
 
@@ -20,7 +21,7 @@ export function useCatalogueMarket(ownerId: string | null) {
       return catalogueMarketOf(ownerId).get()
     },
     enabled: ownerId !== null,
-    staleTime: 5 * 60_000,
+    ...catalogueQueryOptions,
   })
 
   const choose = (market: CatalogueMarket): void => {

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueQueryKey, defaultSort, searchBody } from './catalogueQuery'
+import {
+  catalogueQueryKey,
+  catalogueQueryOptions,
+  defaultSort,
+  searchBody,
+} from './catalogueQuery'
 import type { CatalogueFilters } from './catalogueQuery'
 
 const filters: CatalogueFilters = {
@@ -109,5 +114,15 @@ describe('catalogueQueryKey', () => {
       false,
     )
     expect(before).not.toEqual(after)
+  })
+})
+
+describe('catalogueQueryOptions', () => {
+  it('keeps results ten minutes and does not ask again when the window gets focus', () => {
+    // Feeds change once a night; a refetch of an infinite query asks for every loaded page.
+    expect(catalogueQueryOptions).toEqual({
+      staleTime: 10 * 60_000,
+      refetchOnWindowFocus: false,
+    })
   })
 })

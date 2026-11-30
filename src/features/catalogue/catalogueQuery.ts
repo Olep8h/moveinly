@@ -93,3 +93,14 @@ export function catalogueQueryKey(
 ) {
   return ['catalogue', ownerId, searchBody(filters, place, outside)] as const
 }
+
+/**
+ * Freshness of the catalogue's queries (search and market). Feeds change once a night, and a
+ * refetch of an infinite query asks for every page loaded, so a result stays ten minutes and a
+ * window coming back into focus does not ask again. There is no `maxPages`: the search has no
+ * way back (no previous cursor), so dropping the first pages would lose cards scrolled past.
+ */
+export const catalogueQueryOptions = {
+  staleTime: 10 * 60_000,
+  refetchOnWindowFocus: false,
+} as const

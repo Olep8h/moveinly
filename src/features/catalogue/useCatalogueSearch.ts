@@ -1,5 +1,9 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
-import { catalogueQueryKey, searchBody } from './catalogueQuery'
+import {
+  catalogueQueryKey,
+  catalogueQueryOptions,
+  searchBody,
+} from './catalogueQuery'
 import { CatalogueUnavailable, searchCatalogue } from './remote'
 import type { CatalogueFilters } from './catalogueQuery'
 import type { PlaceLimits } from '#/domain'
@@ -36,7 +40,7 @@ export function useCatalogueSearch({
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: enabled && ownerId !== null && filters.kinds.length > 0,
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
+    ...catalogueQueryOptions,
     // Asking again helps only when the server was not there; the rest will answer the same.
     retry: (count, error) =>
       error instanceof CatalogueUnavailable &&
