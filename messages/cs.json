@@ -769,5 +769,7 @@
   "getting_started_project": "Založte projekt",
   "getting_started_item": "Umístěte kus nábytku",
   "getting_started_product": "Přidejte skutečný produkt",
-  "getting_started_catalogue": "Vyberte něco z katalogu"
+  "getting_started_catalogue": "Vyberte něco z katalogu",
+  "account_unsent_changed": "Změněno {when}, neodesláno",
+  "projects_move_changed": "Změněno {when}"
 }

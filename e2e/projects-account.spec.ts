@@ -94,7 +94,7 @@ async function signOutKeepingKarlin(page: Page) {
   await page.getByRole('button', { name: 'Sign out' }).click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toContainText('Some projects are not in your account')
-  await expect(dialog.getByRole('listitem')).toHaveText(['Karlín'])
+  await expect(dialog.getByRole('listitem')).toHaveText([/^Karlín.*not sent/])
   await dialog
     .getByRole('button', { name: 'Sign out and keep them here' })
     .click()

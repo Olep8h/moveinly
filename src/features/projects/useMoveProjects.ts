@@ -57,6 +57,8 @@ export function useMoveProjects(user: SessionUser | null) {
 
   return {
     projects,
+    /** When they were read: how long ago each changed is told from it. */
+    readAt: nobodys.dataUpdatedAt,
     isOpen: user !== null && !isAsked && projects.length > 0,
     /** Answered, or nothing to ask: what waits for the answer (opening the editor) can go on. */
     isSettled:

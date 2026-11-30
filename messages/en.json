@@ -769,5 +769,7 @@
   "getting_started_project": "Create a project",
   "getting_started_item": "Place a piece of furniture",
   "getting_started_product": "Add a real product",
-  "getting_started_catalogue": "Choose one from the catalogue"
+  "getting_started_catalogue": "Choose one from the catalogue",
+  "account_unsent_changed": "Changed {when}, not sent",
+  "projects_move_changed": "Changed {when}"
 }
