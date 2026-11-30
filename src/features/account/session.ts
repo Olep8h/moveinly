@@ -1,5 +1,11 @@
 // Who is signed in, and signing in and out. The browser talks to the app's own `/api/auth/*`,
 // which passes everything on to the auth service (see src/server/auth.ts).
+import { z } from 'zod'
+import {
+  forgetAccount,
+  rememberAccount,
+  rememberedAccount,
+} from './rememberedAccount'
 
 export interface SessionUser {
   id: string
@@ -74,19 +80,103 @@ async function post(
   )
 }
 
-/** The signed-in user, or null. Null also when the service cannot be reached: the app then works as without an account. */
-export async function fetchSession(): Promise<SessionUser | null> {
+/**
+ * What the auth service said about who is signed in. "nobody" is only the service's own answer;
+ * "unknown" is everything else (no network, a timeout, an error, an answer that does not read),
+ * so a person who was signed in is not taken for signed out while offline.
+ */
+export type SessionAnswer =
+  { kind: 'user'; user: SessionUser } | { kind: 'nobody' } | { kind: 'unknown' }
+
+const sessionBodySchema = z.union([
+  z.null(),
+  z.object({
+    user: z
+      .object({
+        id: z.string(),
+        email: z.string(),
+        name: z.string().optional(),
+      })
+      .nullish(),
+  }),
+])
+
+/** Reads an answer of `get-session`: 200 with a user, 200 with no user or 401 (nobody), anything else (unknown). */
+export function sessionAnswerOf(status: number, body: unknown): SessionAnswer {
+  if (status === 401) return { kind: 'nobody' }
+  if (status !== 200) return { kind: 'unknown' }
+  const parsed = sessionBodySchema.safeParse(body)
+  if (!parsed.success) return { kind: 'unknown' }
+  const user = parsed.data?.user
+  return user
+    ? {
+        kind: 'user',
+        user: { id: user.id, email: user.email, name: user.name ?? '' },
+      }
+    : { kind: 'nobody' }
+}
+
+/** Asks the auth service who is signed in. Never throws: a failed request is "unknown". */
+export async function readSession(): Promise<SessionAnswer> {
+  let answer: Response
   try {
-    const answer = await fetch('/api/auth/get-session')
-    if (!answer.ok) return null
-    const session: unknown = await answer.json()
-    const user = (session as { user?: Partial<SessionUser> } | null)?.user
-    return typeof user?.id === 'string' && typeof user.email === 'string'
-      ? { id: user.id, email: user.email, name: user.name ?? '' }
-      : null
+    answer = await fetch('/api/auth/get-session')
+  } catch {
+    return { kind: 'unknown' }
+  }
+  if (answer.status === 401) return { kind: 'nobody' }
+  try {
+    return sessionAnswerOf(answer.status, await answer.json())
+  } catch {
+    // A body that is not JSON (a proxy's error page) says nothing about the session.
+    return { kind: 'unknown' }
+  }
+}
+
+type SessionEndedHandler = (ownerId: string) => Promise<void>
+
+let onSessionEnded: SessionEndedHandler = () => Promise.resolve()
+
+/**
+ * What to do when the service says nobody while this browser remembers an account: the session
+ * ended without our sign-out (expired, revoked, signed out elsewhere). Set once by the app.
+ */
+export function setSessionEndedHandler(handler: SessionEndedHandler) {
+  onSessionEnded = handler
+}
+
+/** `localStorage`, or null where there is none or it is blocked (it then acts as empty). */
+function browserStorage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage
   } catch {
     return null
   }
+}
+
+/**
+ * The signed-in user, or null for nobody. When the service cannot be asked, the account this
+ * browser last saw (or null when there is none): an offline person keeps their plans.
+ */
+export async function fetchSession(): Promise<SessionUser | null> {
+  const storage = browserStorage()
+  const answer = await readSession()
+  if (answer.kind === 'user') {
+    if (storage) rememberAccount(storage, answer.user)
+    return answer.user
+  }
+  const remembered = storage ? rememberedAccount(storage) : null
+  if (answer.kind === 'unknown') return remembered
+  if (remembered && storage) {
+    // Forgotten before the handler runs, so two questions at once tell the end only once.
+    forgetAccount(storage)
+    try {
+      await onSessionEnded(remembered.id)
+    } catch {
+      // What could not be tidied up stays in the browser, held for that account and hidden.
+    }
+  }
+  return null
 }
 
 /** Signs in. An account whose address is not confirmed gets a fresh code sent (by the server) and fails with 'email-not-verified'. */

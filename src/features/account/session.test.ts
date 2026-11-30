@@ -1,5 +1,104 @@
-import { describe, expect, it } from 'vitest'
-import { authFailureOf } from './session'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  authFailureOf,
+  fetchSession,
+  sessionAnswerOf,
+  setSessionEndedHandler,
+} from './session'
+
+describe('sessionAnswerOf', () => {
+  it('reads a user', () => {
+    expect(
+      sessionAnswerOf(200, { user: { id: 'u1', email: 'a@b', name: 'A' } }),
+    ).toEqual({ kind: 'user', user: { id: 'u1', email: 'a@b', name: 'A' } })
+    // A name is not required.
+    expect(sessionAnswerOf(200, { user: { id: 'u1', email: 'a@b' } })).toEqual({
+      kind: 'user',
+      user: { id: 'u1', email: 'a@b', name: '' },
+    })
+  })
+
+  it("takes only the service's own answer for nobody", () => {
+    expect(sessionAnswerOf(200, null)).toEqual({ kind: 'nobody' })
+    expect(sessionAnswerOf(200, { session: null, user: null })).toEqual({
+      kind: 'nobody',
+    })
+    expect(sessionAnswerOf(401, null)).toEqual({ kind: 'nobody' })
+  })
+
+  it('does not know when the service did not really answer', () => {
+    expect(sessionAnswerOf(500, null)).toEqual({ kind: 'unknown' })
+    expect(sessionAnswerOf(503, { user: null })).toEqual({ kind: 'unknown' })
+    expect(sessionAnswerOf(200, { user: { id: 1 } })).toEqual({
+      kind: 'unknown',
+    })
+    expect(sessionAnswerOf(200, 'Bad gateway')).toEqual({ kind: 'unknown' })
+  })
+})
+
+describe('fetchSession', () => {
+  const data = new Map<string, string>()
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key),
+  }
+  const fetchMock = vi.fn<typeof fetch>()
+  const ended = vi.fn((_ownerId: string) => Promise.resolve())
+
+  beforeEach(() => {
+    data.clear()
+    fetchMock.mockReset()
+    ended.mockClear()
+    vi.stubGlobal('window', { localStorage: storage })
+    vi.stubGlobal('fetch', fetchMock)
+    setSessionEndedHandler(ended)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    setSessionEndedHandler(() => Promise.resolve())
+  })
+
+  const answer = (status: number, body: unknown) =>
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify(body), { status }),
+    )
+
+  it('remembers the user, falls back on it without an answer, and forgets it when the service says nobody', async () => {
+    const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
+    answer(200, { user, session: {} })
+    expect(await fetchSession()).toEqual(user)
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await fetchSession()).toEqual(user)
+
+    answer(503, null)
+    expect(await fetchSession()).toEqual(user)
+    expect(ended).not.toHaveBeenCalled()
+
+    answer(200, null)
+    expect(await fetchSession()).toBeNull()
+    expect(ended).toHaveBeenCalledTimes(1)
+    expect(ended).toHaveBeenCalledWith('u1')
+
+    // Forgotten: without an answer there is nobody to fall back on, and the end is told once.
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await fetchSession()).toBeNull()
+    answer(401, null)
+    expect(await fetchSession()).toBeNull()
+    expect(ended).toHaveBeenCalledTimes(1)
+  })
+
+  it('still says nobody when the ended-session handler fails', async () => {
+    const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
+    answer(200, { user })
+    await fetchSession()
+    ended.mockRejectedValueOnce(new Error('database closed'))
+    answer(401, null)
+    expect(await fetchSession()).toBeNull()
+  })
+})
 
 describe('authFailureOf', () => {
   it('reads the codes the auth service answers with', () => {
