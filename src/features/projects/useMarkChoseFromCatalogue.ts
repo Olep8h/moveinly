@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useSignedInUser } from '#/features/account/useSignedInUser'
+import { mergeFlags } from './gettingStarted'
 import {
   GETTING_STARTED_QUERY_KEY,
   gettingStartedOf,
@@ -21,18 +22,31 @@ export function useMarkChoseFromCatalogue() {
     const key = GETTING_STARTED_QUERY_KEY(user.id)
     const before = queryClient.getQueryData<GettingStartedFlags>(key)
     if (before?.choseFromCatalogue) return
-    // Ticked at once where the list is already known; never made up where it is not.
+    // Ticked at once where the list is already known (after any read on its way, which would land
+    // over it); never made up where it is not.
     if (before)
-      queryClient.setQueryData<GettingStartedFlags>(key, {
-        ...before,
-        choseFromCatalogue: true,
-      })
+      void queryClient
+        .cancelQueries({ queryKey: key })
+        .then(() =>
+          queryClient.setQueryData<GettingStartedFlags>(
+            key,
+            (current) =>
+              current &&
+              mergeFlags(current, {
+                dismissed: false,
+                choseFromCatalogue: true,
+              }),
+          ),
+        )
     gettingStartedOf(user.id)
       .turnOn({ choseFromCatalogue: true })
       .then(
         (flags) => {
           browserLastKnownFlags().write(user.id, flags)
-          queryClient.setQueryData(key, flags)
+          // The answer may be older than a flag turned on here since: it never turns one off.
+          queryClient.setQueryData<GettingStartedFlags>(key, (current) =>
+            mergeFlags(current, flags),
+          )
         },
         () => {
           // Not told now: the tick stays for this page, and the next visit asks again.

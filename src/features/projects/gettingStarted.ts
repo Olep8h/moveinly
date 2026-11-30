@@ -73,6 +73,22 @@ const NO_FLAGS: GettingStartedFlags = {
 }
 
 /**
+ * An answer of the account taken in beside the flags this page already holds: a flag is never
+ * turned off (the account only turns flags on), so a true here stays true even when an answer
+ * sent before it reached the account says false.
+ */
+export function mergeFlags(
+  local: GettingStartedFlags | undefined,
+  answer: GettingStartedFlags,
+): GettingStartedFlags {
+  return {
+    dismissed: (local?.dismissed ?? false) || answer.dismissed,
+    choseFromCatalogue:
+      (local?.choseFromCatalogue ?? false) || answer.choseFromCatalogue,
+  }
+}
+
+/**
  * The flags the list goes by: the account's, or, while it cannot be read (offline), the last ones
  * this browser heard from it, so a hidden list does not come back. With nothing heard either, none.
  */

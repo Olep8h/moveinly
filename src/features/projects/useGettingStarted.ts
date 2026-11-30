@@ -6,6 +6,7 @@ import {
   gettingStartedCounts,
   gettingStartedTicks,
   isGettingStartedShown,
+  mergeFlags,
   nextGettingStartedStep,
 } from './gettingStarted'
 import {
@@ -36,7 +37,8 @@ export function useGettingStarted(
     queryFn: async () => {
       const answer = await gettingStartedOf(user.id).get()
       lastKnown.write(user.id, answer)
-      return answer
+      // A flag turned on in this page while the read was on its way stays on.
+      return mergeFlags(queryClient.getQueryData(key), answer)
     },
     // A flag turned on in this page stays on, even when its write failed: nothing reads it again.
     staleTime: Infinity,
@@ -61,16 +63,27 @@ export function useGettingStarted(
     isShown: isKnown && isGettingStartedShown(ticks, shown.dismissed),
     /** Hides the list here at once, and for the account when the server can be told. */
     dismiss: () => {
-      queryClient.setQueryData<GettingStartedFlags>(key, (before) => ({
-        ...(before ?? shown),
-        dismissed: true,
-      }))
-      gettingStartedOf(user.id)
-        .turnOn({ dismissed: true })
-        .then((answer) => lastKnown.write(user.id, answer))
-        .catch(() => {
+      void (async () => {
+        // A read still on its way must not land over the hide.
+        await queryClient.cancelQueries({ queryKey: key })
+        queryClient.setQueryData<GettingStartedFlags>(key, (before) =>
+          mergeFlags(before ?? shown, {
+            dismissed: true,
+            choseFromCatalogue: false,
+          }),
+        )
+        try {
+          const answer = await gettingStartedOf(user.id).turnOn({
+            dismissed: true,
+          })
+          lastKnown.write(user.id, answer)
+          queryClient.setQueryData<GettingStartedFlags>(key, (before) =>
+            mergeFlags(before, answer),
+          )
+        } catch {
           // Offline: hidden for this page; it comes back on the next visit, which may tell it.
-        })
+        }
+      })()
     },
   }
 }

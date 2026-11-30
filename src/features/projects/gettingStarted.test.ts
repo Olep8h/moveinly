@@ -5,6 +5,7 @@ import {
   gettingStartedCounts,
   gettingStartedTicks,
   isGettingStartedShown,
+  mergeFlags,
   nextGettingStartedStep,
 } from './gettingStarted'
 import type { StoredProject } from './repository'
@@ -162,5 +163,37 @@ describe('flagsToShow', () => {
 
   it('knows nothing when the read failed and nothing was kept: as a new account', () => {
     expect(flagsToShow({ status: 'failed' }, null)).toEqual(NONE)
+  })
+})
+
+describe('mergeFlags', () => {
+  it('never turns a flag on in this page back off by an answer of the account', () => {
+    // A read sent before the hide reached the account answers that nothing is hidden.
+    expect(
+      mergeFlags(
+        { dismissed: true, choseFromCatalogue: false },
+        { dismissed: false, choseFromCatalogue: false },
+      ),
+    ).toEqual({ dismissed: true, choseFromCatalogue: false })
+    expect(
+      mergeFlags(
+        { dismissed: true, choseFromCatalogue: true },
+        { dismissed: false, choseFromCatalogue: false },
+      ),
+    ).toEqual({ dismissed: true, choseFromCatalogue: true })
+  })
+
+  it('takes what the account turned on', () => {
+    expect(
+      mergeFlags(
+        { dismissed: true, choseFromCatalogue: false },
+        { dismissed: false, choseFromCatalogue: true },
+      ),
+    ).toEqual({ dismissed: true, choseFromCatalogue: true })
+  })
+
+  it('is the answer when nothing is known in this page', () => {
+    const answer = { dismissed: false, choseFromCatalogue: true }
+    expect(mergeFlags(undefined, answer)).toEqual(answer)
   })
 })
