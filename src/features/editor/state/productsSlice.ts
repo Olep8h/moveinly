@@ -94,7 +94,10 @@ export function createProductsSlice(
         plan:
           itemId === undefined
             ? withProduct
-            : withItemProduct(withProduct, itemId, product.id),
+            : // An item that follows its product's size takes the new one's.
+              withProductSizes(
+                withItemProduct(withProduct, itemId, product.id),
+              ),
       })
       return product.id
     },
