@@ -57,6 +57,24 @@ export type {
   Tool,
 } from './types'
 
+/**
+ * The change, with "Find in catalogue" closed when it takes the finder's item off the plan
+ * (deleted, or gone by undo): the panel never stays open for nothing.
+ */
+function withFinderOf(
+  before: EditorState,
+  next: Partial<EditorState>,
+): Partial<EditorState> {
+  const finder =
+    next.catalogueFinder === undefined
+      ? before.catalogueFinder
+      : next.catalogueFinder
+  const plan = next.plan ?? before.plan
+  if (finder === null || plan.items.some((item) => item.id === finder.itemId))
+    return next
+  return { ...next, catalogueFinder: null }
+}
+
 /** One store per open editor, so nothing is shared between server requests or editor instances. */
 export function createEditorStore(
   options: {
@@ -87,7 +105,7 @@ export function createEditorStore(
         rawSet({ notice: 'locked' })
         return
       }
-      rawSet(next)
+      rawSet(withFinderOf(before, next))
     }
     /** Puts back a plan from the history. The plan image stays as it is now. */
     const restore = (snapshot: PlanDocument | undefined) => {

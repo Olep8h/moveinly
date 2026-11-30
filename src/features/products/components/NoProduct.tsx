@@ -3,9 +3,15 @@ import { Plus } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { m } from '#/paraglide/messages'
+import { FindInCatalogue } from './FindInCatalogue'
+import type { Item } from '#/domain'
 
-/** An item that is no product yet: add one by link, or say it is one of those already on the list. */
-export function NoProduct({ itemId }: { itemId: string }) {
+/**
+ * An item that is no product yet: find one in the catalogue, add one by link, or say it is one
+ * of those already on the list.
+ */
+export function NoProduct({ item }: { item: Item }) {
+  const itemId = item.id
   const products = useEditor((state) => state.plan.products)
   const openProductEditor = useEditor((state) => state.openProductEditor)
   const setItemProduct = useEditor((state) => state.setItemProduct)
@@ -25,6 +31,7 @@ export function NoProduct({ itemId }: { itemId: string }) {
         <Plus />
         {m.product_item_add()}
       </Button>
+      <FindInCatalogue item={item} />
       {products.length > 0 && (
         <div className="flex flex-col gap-1">
           <label htmlFor={selectId} className="text-xs">

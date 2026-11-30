@@ -6,6 +6,7 @@ import { ShoppingPanel } from '#/features/products/components/ShoppingPanel'
 import { m } from '#/paraglide/messages'
 import { AlignmentGuides } from './AlignmentGuides'
 import { CalibrationPrompt } from './CalibrationPrompt'
+import { CatalogueFinderSlot } from './CatalogueFinderSlot'
 import { CataloguePanel } from './CataloguePanel'
 import { DimensionOverlay } from './DimensionOverlay'
 import { Hint } from './Hint'
@@ -61,6 +62,7 @@ export function PlanWorkspace() {
       </aside>
       <ViewControls />
       <Hint />
+      <CatalogueFinderSlot />
       <ShoppingListDialog />
       <ProductDialog />
     </Workspace>

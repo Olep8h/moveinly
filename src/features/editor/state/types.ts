@@ -82,6 +82,8 @@ export type Notice =
   | 'size-from-product'
   /** A product's size was changed, and the items that follow it took the new size. */
   | 'product-size-applied'
+  /** The catalogue has nothing of the item's kind, so it cannot be looked for there. */
+  | 'no-catalogue-kind'
 
 /** Whether a free wall can divide the room it stands in (see `divideStateOf`). */
 export type DivideState = 'ready' | 'extend' | 'blocked' | 'not-in-room'
@@ -483,6 +485,14 @@ export interface ProductsSlice {
   closeProductEditor: () => void
   isShoppingListOpen: boolean
   setShoppingListOpen: (isOpen: boolean) => void
+  /** Present while "Find in catalogue" is open for an item; it closes when the item goes away. */
+  catalogueFinder: { itemId: string } | null
+  /**
+   * Opens "Find in catalogue" for an item. False (and the notice `no-catalogue-kind`) for a kind
+   * the catalogue does not have, false for an item that is not on the plan.
+   */
+  openCatalogueFinder: (itemId: string) => boolean
+  closeCatalogueFinder: () => void
   /**
    * Adds a product, linked to an item when one is given. Returns its id, or null when it is
    * not something the plan can hold (no name, not a web address, a price without a currency).

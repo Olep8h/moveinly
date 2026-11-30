@@ -5,6 +5,7 @@ import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { priceComparison } from '../compare'
 import { formatPrice } from '../price'
+import { FindInCatalogue } from './FindInCatalogue'
 import { ProductSizeLink } from './ProductSizeLink'
 import { usePartnerLink } from '../usePartnerLink'
 import type { Item, Product } from '#/domain'
@@ -94,6 +95,7 @@ export function LinkedProduct({
           <Link2Off />
           {m.product_item_unlink()}
         </Button>
+        <FindInCatalogue item={item} another />
       </div>
       <ProductSizeLink item={item} product={product} />
     </>

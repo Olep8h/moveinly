@@ -22,6 +22,9 @@
   --accent-foreground: rgb(0 0 0 / 0.95);
   --destructive: #e32d14;
   --destructive-foreground: #ffffff;
+  /* Catalogue statuses: there is room, there is only just room (text and icon say which too). */
+  --fit: #1a7f4b;
+  --snug: #9a5800;
   --border: rgb(0 0 0 / 0.08);
   --input: rgb(0 0 0 / 0.16);
   --ring: #0075de;
@@ -73,6 +76,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-fit: var(--fit);
+  --color-snug: var(--snug);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
