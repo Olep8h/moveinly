@@ -112,6 +112,28 @@ describe('a repository of one account', () => {
     expect(await names(ann)).toEqual(['Karlín'])
   })
 
+  // Review of 2026-11-30: deleted in another tab while the server could not be told, the
+  // project was written back by the editor's autosave under a state marked removed; the sync then
+  // told the server and dropped the state, and the project was nobody's.
+  it('makes a project deleted here under an open editor the account’s again, as new, when the editor saves it', async () => {
+    const ann = ownedRepository(base, states, 'ann')
+    const karlin = await ann.create({ name: 'Karlín' })
+    const state = await states.get(karlin.id)
+    if (state) await states.put({ ...state, revision: 3, removed: true })
+    await base.remove(karlin.id)
+
+    await ann.save({ ...karlin, plan: createEmptyPlan() })
+
+    expect(await states.get(karlin.id)).toEqual({
+      id: karlin.id,
+      ownerId: 'ann',
+      revision: null,
+      syncedUpdatedAt: null,
+      syncedName: null,
+    })
+    expect(await names(ann)).toEqual(['Karlín'])
+  })
+
   it('takes in a project new to this browser, the way the sync adopts one', async () => {
     const ann = ownedRepository(base, states, 'ann')
     const written = await ann.replaceIfUnchanged(

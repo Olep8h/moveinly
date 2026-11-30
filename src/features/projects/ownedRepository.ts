@@ -69,6 +69,12 @@ export function ownedRepository(
 
     save: async (project) => {
       const kind = await mayWrite(project.id)
+      // Deleted here (in another tab) while an editor had it open, and the server not told yet:
+      // the editor's save brings it back as a new project of this account. The state goes first,
+      // so the project is never here without one (the sync would tell the server of the
+      // deletion and drop a state still marked removed, leaving the project nobody's).
+      if (kind === 'own' && (await states.get(project.id))?.removed)
+        await states.put(ownerState(project.id, ownerId))
       await base.save(project)
       // Stored again after it was deleted (by the sync, or a sign-out in another tab) while an
       // editor had it open: it stays this account's, held here until it is sent.

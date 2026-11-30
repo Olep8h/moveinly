@@ -13,7 +13,7 @@ import {
 } from '#/server/projects/store'
 import { createProjectDatabase } from '../database'
 import { createDexieRepository } from '../dexieRepository'
-import { ownedRepository } from '../ownedRepository'
+import { ownedRepository, projectsOfNobody } from '../ownedRepository'
 import { createDexieSyncStateStore } from './dexieSyncStateStore'
 import { createImageSync } from './imageSync'
 import { createProjectSync } from './sync'
@@ -1002,6 +1002,57 @@ describe('createProjectSync: plan images', () => {
     const bobs = browser()
     await bobs.signIn('bob').pull()
     expect(await bobs.database.images.count()).toBe(0)
+  })
+})
+
+describe('a project deleted while an editor has it open (review of 2026-11-30)', () => {
+  it('stays the account’s when the editor saves it after a deletion the server has not heard of', async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    isOnline = false
+    // Deleted in one tab; the server cannot be told yet.
+    await laptop.sync.remove(flat.id)
+    expect(await laptop.local.get(flat.id)).toBeNull()
+    // The editor in another tab still has it open, and saves.
+    await laptop.local.save({ ...flat, plan: withRoom(5000) })
+    isOnline = true
+
+    await laptop.sync.pull()
+
+    expect(await projectsOfNobody(laptop.base, laptop.states)).toEqual([])
+    expect(await laptop.states.get(flat.id)).toMatchObject({ ownerId: 'ann' })
+    expect(await names(laptop.local)).toEqual(['Flat'])
+  })
+
+  it('stays the account’s when the editor saves it while a project never sent is being deleted', async () => {
+    const laptop = browser()
+    const ann = laptop.ownedBy('ann')
+    const draft = await ann.create({ name: 'Draft', plan: withRoom(4000) })
+    // The editor's save lands between the removal of the project and of its state.
+    const local = {
+      ...ann,
+      remove: async (id: string) => {
+        await ann.remove(id)
+        await ann.save({ ...draft, plan: withRoom(5000) })
+      },
+    }
+    const sync = createProjectSync({
+      ownerId: 'ann',
+      local,
+      remote: remoteFor('ann'),
+      states: laptop.states,
+      copyName: (name) => `${name} (copy)`,
+    })
+
+    await sync.remove(draft.id)
+
+    expect(await projectsOfNobody(laptop.base, laptop.states)).toEqual([])
+    expect(await laptop.states.get(draft.id)).toMatchObject({ ownerId: 'ann' })
+    expect(await names(laptop.local)).toEqual(['Draft'])
   })
 })
 

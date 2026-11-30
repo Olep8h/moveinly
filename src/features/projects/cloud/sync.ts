@@ -238,6 +238,16 @@ export function createProjectSync(options: {
     syncedName: null,
   })
 
+  /**
+   * A deletion is done (the server was told, or never had the project): its state goes, unless
+   * the project is here again (an editor in another tab saved it meanwhile). Then it stays this
+   * account's, as a new project to send: a project here without a state would be nobody's.
+   */
+  const settleRemoval = async (id: string) => {
+    if (await local.get(id)) await states.put(blank(id))
+    else await states.delete(id)
+  }
+
   /** True when the plan image of a local project has not reached the account yet. */
   const hasUnsentImage = async (project: StoredProject | null) => {
     const imageId = project?.plan?.underlay?.imageId
@@ -388,7 +398,7 @@ export function createProjectSync(options: {
         // the meantime is not deleted by the server, and comes back with the next pull.
         if (state.revision !== null)
           await remote.remove(state.id, state.revision)
-        await states.delete(state.id)
+        await settleRemoval(state.id)
       } catch {
         wasOffline = true
       }
@@ -532,13 +542,13 @@ export function createProjectSync(options: {
         await local.remove(id)
         // One the server never had: there is nobody to tell.
         if (!state || state.revision === null) {
-          if (state) await states.delete(id)
+          if (state) await settleRemoval(id)
           return
         }
         await states.put({ ...state, conflict: undefined, removed: true })
         try {
           await remote.remove(id, state.revision)
-          await states.delete(id)
+          await settleRemoval(id)
         } catch {
           // Stays marked: the next sync tells the server.
         }
