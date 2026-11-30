@@ -394,6 +394,7 @@
   "account_signed_in_note": "Projekty jsou uloženy ve vašem účtu a v tomto prohlížeči.",
   "account_to_projects": "Moje projekty",
   "account_sign_out": "Odhlásit se",
+  "account_sign_out_failed": "Odhlášení se nepovedlo. Zkontrolujte připojení a zkuste to znovu.",
   "account_link_signed_out": "Přihlásit se",
   "sync_status_synced": "Ve vašem účtu",
   "sync_status_pending": "Zatím není ve vašem účtu",

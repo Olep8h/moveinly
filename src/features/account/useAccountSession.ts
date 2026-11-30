@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { resetAccountSync } from '#/features/projects/cloud/accountSync'
 import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
@@ -11,6 +12,8 @@ import {
 /** Who is signed in on the account page, and the two ways that changes: someone signs in, or out. */
 export function useAccountSession() {
   const queryClient = useQueryClient()
+  /** The last sign-out did not reach the service: the user is still signed in, and is told so. */
+  const [signOutFailed, setSignOutFailed] = useState(false)
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
     // Back from Google: the one-time token in the address becomes the session first.
@@ -32,9 +35,11 @@ export function useAccountSession() {
     isPending: session.isPending,
     user: session.data ?? null,
     refresh,
+    signOutFailed,
     signOut: async () => {
-      await signOut()
-      await refresh()
+      const failure = await signOut()
+      setSignOutFailed(failure !== null)
+      if (failure === null) await refresh()
     },
   }
 }
