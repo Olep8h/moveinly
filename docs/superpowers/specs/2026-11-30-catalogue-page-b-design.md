@@ -103,9 +103,7 @@ Review items: `docs/reviews/2026-11-30-catalogue-review.md`, 1.1–1.3.
   - `description text` (plain text, at most 2000 characters, cut at a word);
   - `params jsonb` (name → value, at most 40 pairs, each at most 200 characters);
   - `seats smallint`, `seats_source text`, `mattress_width smallint`.
-- On `account_settings`: `getting_started_dismissed boolean`, `chose_from_catalogue boolean` (group 0.2), both `not null default false`.
-  - `catalogue_market` becomes nullable: a row may now exist for an account that never chose a country. `getCatalogueMarket` already reads a missing or unknown value as "not chosen".
-  - Only the columns come with this plan. Writing and reading the flags is group 0.2's work. (My call.)
+- `account_settings` (`getting_started_dismissed`, `chose_from_catalogue`, `catalogue_market` nullable) moved to group 0.2 part 2, which needs them first (`docs/superpowers/plans/2026-11-30-projects-under-account-part2.md`).
 - **Size:** the database is 78 MB today (65 MB the products, 72 000 rows). Descriptions and pictures add about 100–120 MB, within the free plan's 512 MB, but it is the biggest growth so far. Cutting the description to 2000 characters is what keeps it there.
 - Applied to production only with the owner's "yes", then the next nightly import fills it (no backfill script: the import rewrites every product it sees).
 
