@@ -3,12 +3,15 @@ import { Button } from '#/components/ui/button'
 import { topMaterials, topPalettes } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { materialName, paletteName } from '../names'
+import { quizNext } from '../quizNext'
 import { StyleBars } from './StyleBars'
 import type { ShownResult } from '../useStyleScreen'
 
 /** The profile: leading styles, colours and materials, whether it is saved, and what next. */
 export function QuizResult(props: {
   result: ShownResult
+  /** Where to go on to (a path of this app); the projects when null. */
+  next: string | null
   onRetry: () => void
   onRetake: () => void
   onReload: () => void
@@ -51,7 +54,14 @@ export function QuizResult(props: {
 
       <div className="flex flex-wrap items-center gap-3">
         <Button asChild>
-          <Link to="/projects">{m.style_to_projects()}</Link>
+          {props.next === null ? (
+            <Link to="/projects">{m.style_to_projects()}</Link>
+          ) : (
+            // `next` is a whole path with its search: the router takes `href` over `to` (which typing needs).
+            <Link to="." href={quizNext({ next: props.next })}>
+              {m.style_continue()}
+            </Link>
+          )}
         </Button>
         <Button variant="ghost" onClick={props.onRetake}>
           {m.style_retake()}

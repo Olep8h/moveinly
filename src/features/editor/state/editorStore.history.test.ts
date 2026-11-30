@@ -198,3 +198,14 @@ describe('undo and redo', () => {
     expect(undone).toBe(200)
   })
 })
+
+describe('an open step', () => {
+  it('is known while a drag or a held key is one step, so costly views can wait for its end', () => {
+    const store = createEditorStore()
+    expect(store.getState().isHistoryGroupOpen).toBe(false)
+    store.getState().beginHistoryGroup()
+    expect(store.getState().isHistoryGroupOpen).toBe(true)
+    store.getState().endHistoryGroup()
+    expect(store.getState().isHistoryGroupOpen).toBe(false)
+  })
+})

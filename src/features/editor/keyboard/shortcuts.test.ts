@@ -138,6 +138,20 @@ describe('editor shortcuts', () => {
     expect(get().isShoppingListOpen).toBe(true)
   })
 
+  it('finds the selected item in the catalogue with K', () => {
+    const { press, get } = setup()
+    expect(press('k')).toBe(false)
+    const id = get().addItem(SOFA)
+    expect(press('k')).toBe(true)
+    expect(get().catalogueFinder).toEqual({ itemId: id })
+    get().closeCatalogueFinder()
+    // A kind the catalogue does not have: the hint says so.
+    get().addItem({ ...SOFA, kind: 'generic', name: 'Box' })
+    expect(press('K')).toBe(true)
+    expect(get().catalogueFinder).toBeNull()
+    expect(get().notice).toBe('no-catalogue-kind')
+  })
+
   it('steps back with Escape: the tool first, then the selection', () => {
     const { press, get } = setup()
     get().addItem(SOFA)

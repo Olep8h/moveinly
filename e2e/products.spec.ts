@@ -1,5 +1,18 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
+
+/** The partner programs' link templates the app runs with (the Worker variable in `wrangler.jsonc`). */
+function partnerTemplates(): Record<string, string> {
+  const config = readFileSync(
+    new URL('../wrangler.jsonc', import.meta.url),
+    'utf8',
+  )
+  const value = /"EHUB_DEEPLINKS":\s*("(?:[^"\\]|\\.)*")/.exec(config)?.[1]
+  if (value === undefined)
+    throw new Error('no EHUB_DEEPLINKS in wrangler.jsonc')
+  return JSON.parse(JSON.parse(value) as string) as Record<string, string>
+}
 
 async function openEditorWithSofa(page: Page) {
   await page.goto('/editor')
@@ -184,4 +197,34 @@ test('opens the product form and the shopping list from the keyboard, in Czech t
   await page.keyboard.press('Shift+B')
   const shopping = page.getByRole('dialog', { name: 'Nákupní seznam' })
   await expect(shopping.getByTestId('budget')).toContainText(/12\s999\sKč/)
+})
+
+test('a product from a partner shop is marked, and its link goes through the program', async ({
+  page,
+}) => {
+  const url = 'https://www.bonami.cz/p/kivik-sofa'
+  const href = partnerTemplates()['bonami-cz'].replace(
+    '{url}',
+    encodeURIComponent(url),
+  )
+  const panel = await openEditorWithSofa(page)
+  await panel.getByTestId('item-add-product').click()
+  await form(page).getByLabel('Link to the shop').fill(url)
+  await form(page).getByLabel('Name').fill('KIVIK sofa')
+  await form(page).getByTestId('product-submit').click()
+  await expect(form(page)).toBeHidden()
+
+  // In the item's block: the shop's link, marked as a partner link.
+  const shop = panel.getByRole('link', { name: /Open in the shop/ })
+  await expect(shop).toContainText('Partner link')
+  await expect(shop).toHaveAttribute('href', href)
+  await expect(shop).toHaveAttribute('rel', 'sponsored noopener noreferrer')
+
+  // In the shopping list: the same link, and the mark beside the product.
+  await page.getByTestId('shopping-open').click()
+  const row = list(page).getByTestId('shopping-row')
+  await expect(row).toContainText('Partner link')
+  const name = row.getByRole('link', { name: 'KIVIK sofa' })
+  await expect(name).toHaveAttribute('href', href)
+  await expect(name).toHaveAttribute('rel', 'sponsored noopener noreferrer')
 })

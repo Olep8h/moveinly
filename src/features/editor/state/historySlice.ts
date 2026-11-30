@@ -1,6 +1,6 @@
 import type { PlanDocument } from '#/domain'
 import type { createHistory } from './history'
-import type { GetState, HistorySlice } from './types'
+import type { GetState, HistorySlice, SetState } from './types'
 
 export type PlanHistory = ReturnType<typeof createHistory<PlanDocument>>
 
@@ -9,6 +9,7 @@ export type PlanHistory = ReturnType<typeof createHistory<PlanDocument>>
  * that records the history (`editorStore.ts`), because the two share the "is restoring" flag.
  */
 export function createHistorySlice(
+  set: SetState,
   get: GetState,
   history: PlanHistory,
   restore: (snapshot: PlanDocument | undefined) => void,
@@ -32,7 +33,15 @@ export function createHistorySlice(
       if (state.draftPolygon || state.draftRect || state.draftWall) return
       restore(history.redo(state.plan))
     },
-    beginHistoryGroup: () => history.beginGroup(),
-    endHistoryGroup: () => history.endGroup(),
+    beginHistoryGroup: () => {
+      history.beginGroup()
+      if (!get().isHistoryGroupOpen) set({ isHistoryGroupOpen: true })
+    },
+    endHistoryGroup: () => {
+      history.endGroup()
+      if (get().isHistoryGroupOpen) set({ isHistoryGroupOpen: false })
+    },
+    isHistoryGroupOpen: false,
+    lastHistoryStep: () => history.lastStep,
   }
 }

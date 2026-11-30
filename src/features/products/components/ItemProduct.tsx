@@ -20,7 +20,7 @@ export function ItemProduct({ item }: { item: Item }) {
       {product ? (
         <LinkedProduct item={item} product={product} />
       ) : (
-        <NoProduct itemId={item.id} />
+        <NoProduct item={item} />
       )}
     </section>
   )

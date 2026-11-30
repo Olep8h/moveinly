@@ -14,6 +14,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
+    // The catalogue's motion is off under reduced motion: tests see the end state at once.
+    reducedMotion: 'reduce',
   },
   // `pnpm test:e2e` runs all three; `--project=chromium` (or firefox, webkit) runs one.
   projects: [

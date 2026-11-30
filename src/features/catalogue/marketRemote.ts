@@ -3,7 +3,10 @@ type Market = 'cz' | 'sk'
 
 /** The account's market requests; each names the account it is for. They reject when the server says no. */
 export function catalogueMarketOf(ownerId: string) {
-  const ask = async (method: 'GET' | 'PUT' | 'DELETE', market?: Market) => {
+  const ask = async (
+    method: 'GET' | 'PUT' | 'DELETE',
+    market?: Market,
+  ): Promise<Market | null> => {
     const response = await fetch('/api/catalogue/market', {
       method,
       credentials: 'same-origin',

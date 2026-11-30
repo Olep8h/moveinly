@@ -1,9 +1,11 @@
 import { Stage } from 'react-konva'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
+import { GhostLayer } from './GhostLayer'
 import { GridLayer } from './GridLayer'
 import { RoomsLayer } from './RoomsLayer'
 import { UnderlayLayer } from './UnderlayLayer'
+import { registerPlanStage } from './stageScreen'
 
 /** What is drawn on the canvas: the plan image, the grid, and the plan itself with what is selected or being drawn. */
 export function PlanStage() {
@@ -26,13 +28,18 @@ export function PlanStage() {
   const selection = useEditor((state) => state.selection)
   const calibration = useEditor((state) => state.calibration)
   const underlayImage = useEditor((state) => state.underlayImage)
+  const ghost = useEditor((state) => state.catalogueGhost)
   /** The id of the selected thing when it is of this kind. */
   const selectedOf = (kind: NonNullable<typeof selection>['kind']) =>
     selection?.kind === kind ? selection.id : null
 
   if (!canvasSize) return null
   return (
-    <Stage width={canvasSize.width} height={canvasSize.height}>
+    <Stage
+      ref={registerPlanStage}
+      width={canvasSize.width}
+      height={canvasSize.height}
+    >
       {plan.underlay && underlayImage && (
         <UnderlayLayer
           underlay={plan.underlay}
@@ -62,6 +69,7 @@ export function PlanStage() {
         hasUnderlay={plan.underlay !== undefined && underlayImage !== null}
         locale={getLocale()}
       />
+      {ghost && <GhostLayer plan={plan} ghost={ghost} viewport={viewport} />}
     </Stage>
   )
 }

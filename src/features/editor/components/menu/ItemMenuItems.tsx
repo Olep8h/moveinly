@@ -6,6 +6,7 @@ import {
   Palette,
   RotateCw,
   Ruler,
+  Search,
   ShoppingCart,
 } from 'lucide-react'
 import {
@@ -32,6 +33,7 @@ export function ItemMenuItems({ id }: { id: string }) {
   const duplicateItem = useEditor((state) => state.duplicateItem)
   const rotateItem = useEditor((state) => state.rotateItem)
   const openProductEditor = useEditor((state) => state.openProductEditor)
+  const openCatalogueFinder = useEditor((state) => state.openCatalogueFinder)
   const setItemColor = useEditor((state) => state.setItemColor)
   const standItemOn = useEditor((state) => state.standItemOn)
   const setItemSize = useEditor((state) => state.setItemSize)
@@ -70,6 +72,13 @@ export function ItemMenuItems({ id }: { id: string }) {
         <ShoppingCart />
         {m.editor_item_product()}
         <ContextMenuShortcut>B</ContextMenuShortcut>
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={() => openCatalogueFinder(id)}>
+        <Search />
+        {productId === undefined
+          ? m.catalogue_find()
+          : m.catalogue_find_another()}
+        <ContextMenuShortcut>K</ContextMenuShortcut>
       </ContextMenuItem>
       {canFollowProduct && (
         <ContextMenuItem

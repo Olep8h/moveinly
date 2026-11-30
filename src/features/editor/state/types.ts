@@ -1,6 +1,8 @@
 import type { StoreApi } from 'zustand/vanilla'
 import type {
   AlignMode,
+  Placement,
+  ProductBox,
   AlignmentGuide,
   EdgeBoundary,
   Item,
@@ -82,6 +84,10 @@ export type Notice =
   | 'size-from-product'
   /** A product's size was changed, and the items that follow it took the new size. */
   | 'product-size-applied'
+  /** The catalogue has nothing of the item's kind, so it cannot be looked for there. */
+  | 'no-catalogue-kind'
+  /** A product from the catalogue could not be put on the plan: too many products, or one the plan cannot hold. */
+  | 'product-not-placed'
 
 /** Whether a free wall can divide the room it stands in (see `divideStateOf`). */
 export type DivideState = 'ready' | 'extend' | 'blocked' | 'not-in-room'
@@ -146,7 +152,11 @@ export interface HistorySlice {
   redo: () => void
   /** Everything changed until `endHistoryGroup` is one undo step: a drag, a held arrow key. */
   beginHistoryGroup: () => void
+  /** True between `beginHistoryGroup` and `endHistoryGroup`: views that cost much may wait for the end. */
+  isHistoryGroupOpen: boolean
   endHistoryGroup: () => void
+  /** Names the step `undo` would take back (it keeps its name through undo and redo); null when there is none. */
+  lastHistoryStep: () => number | null
 }
 
 /** Pan, zoom and the size of the canvas. */
@@ -483,6 +493,14 @@ export interface ProductsSlice {
   closeProductEditor: () => void
   isShoppingListOpen: boolean
   setShoppingListOpen: (isOpen: boolean) => void
+  /** Present while "Find in catalogue" is open for an item; it closes when the item goes away. */
+  catalogueFinder: { itemId: string } | null
+  /**
+   * Opens "Find in catalogue" for an item. False (and the notice `no-catalogue-kind`) for a kind
+   * the catalogue does not have, false for an item that is not on the plan.
+   */
+  openCatalogueFinder: (itemId: string) => boolean
+  closeCatalogueFinder: () => void
   /**
    * Adds a product, linked to an item when one is given. Returns its id, or null when it is
    * not something the plan can hold (no name, not a web address, a price without a currency).
@@ -502,6 +520,57 @@ export interface ProductsSlice {
   setItemSizeFromProduct: (itemId: string, isOn: boolean) => boolean
   /** Swaps the width and depth a product states; the items that follow it turn with it. */
   swapProductSides: (productId: string) => boolean
+}
+
+/** A product of the catalogue as it would stand in a stand-in's place, drawn over the plan. */
+export interface CatalogueGhost {
+  itemId: string
+  size: ProductBox
+}
+
+/** A short message about what just happened to the plan, with "Undo" (see `ActionToast`). */
+export type EditorToast = {
+  /** The history step the message is about: "Undo" acts only while it is the last one. */
+  historyStep: number
+} & (
+  | { kind: 'chosen'; name: string }
+  | { kind: 'moved'; cm: number; awayFrom: Placement['awayFrom'] }
+)
+
+/** Products from the catalogue on the plan: the ghost of one, and choosing it (C4). */
+export interface CatalogueSlice {
+  /** The product the pointer or the focus is on in "Find in catalogue"; null when none. */
+  catalogueGhost: CatalogueGhost | null
+  /**
+   * Shows a product's ghost, or hides it (null). With `coveredRight` (the pixels of the canvas's
+   * right side a panel covers) the view pans when the ghost or its stand-in would be under it.
+   */
+  showCatalogueGhost: (
+    ghost: CatalogueGhost | null,
+    options?: { coveredRight?: number },
+  ) => void
+  /**
+   * Chooses a product for an item, as one undo step: adds it, links it, gives the item its size
+   * and puts the item where the ghost showed it. Null when refused (a locked item: the notice
+   * `locked`; no room for another product); nothing is changed then.
+   */
+  chooseCatalogueProduct: (
+    itemId: string,
+    product: ProductInput,
+  ) => { placement: Placement; historyStep: number } | null
+  /** Takes back a choice, only while it is still the last step. False when it did nothing. */
+  undoCatalogueChoice: (historyStep: number) => boolean
+  /**
+   * Puts a product from the page `/catalog` on the plan, as one undo step: a new item of the
+   * furniture `kind` at the product's size (a side it does not state is the kind's usual one),
+   * where it can be seen, with the product linked and "size as the product" on. Returns the
+   * item's id (it is selected), or null when nothing was changed (an unknown kind, no room for
+   * another product).
+   */
+  placeCatalogueProduct: (product: ProductInput, kind: string) => string | null
+  /** The message about the last choice; it goes away on any later change to the plan. */
+  toast: EditorToast | null
+  dismissToast: () => void
 }
 
 /** How an item is to be placed: by the walls around it, or by another item (see `plan/align.ts`). */
@@ -545,6 +614,7 @@ export type EditorState = HistorySlice &
   ProductsSlice &
   LocksSlice &
   AlignSlice &
+  CatalogueSlice &
   UnderlaySlice
 
 /** What every slice gets to read and change the whole editor state. */
