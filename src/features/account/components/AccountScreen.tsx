@@ -31,11 +31,7 @@ export function AccountScreen(props: { next: string | null }) {
         {session.isPending ? (
           <p className="text-muted-foreground text-sm">{m.account_loading()}</p>
         ) : session.user ? (
-          <SignedIn
-            user={session.user}
-            onSignOut={session.signOut}
-            signOutFailed={session.signOutFailed}
-          />
+          <SignedIn user={session.user} onSignedOut={session.refresh} />
         ) : (
           <SignInForm onDone={session.refresh} next={props.next} />
         )}

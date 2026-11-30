@@ -6,6 +6,7 @@ import {
   rememberAccount,
   rememberedAccount,
 } from './rememberedAccount'
+import { sessionEnded } from './sessionEndedHandler'
 
 export interface SessionUser {
   id: string
@@ -133,17 +134,8 @@ export async function readSession(): Promise<SessionAnswer> {
   }
 }
 
-type SessionEndedHandler = (ownerId: string) => Promise<void>
-
-let onSessionEnded: SessionEndedHandler = () => Promise.resolve()
-
-/**
- * What to do when the service says nobody while this browser remembers an account: the session
- * ended without our sign-out (expired, revoked, signed out elsewhere). Set once by the app.
- */
-export function setSessionEndedHandler(handler: SessionEndedHandler) {
-  onSessionEnded = handler
-}
+// Kept in a module of its own, without dependencies, so that the root route can set it cheaply.
+export { setSessionEndedHandler } from './sessionEndedHandler'
 
 /** `localStorage`, or null where there is none or it is blocked (it then acts as empty). */
 function browserStorage(): Storage | null {
@@ -171,7 +163,7 @@ export async function fetchSession(): Promise<SessionUser | null> {
     // Forgotten before the handler runs, so two questions at once tell the end only once.
     forgetAccount(storage)
     try {
-      await onSessionEnded(remembered.id)
+      await sessionEnded(remembered.id)
     } catch {
       // What could not be tidied up stays in the browser, held for that account and hidden.
     }
