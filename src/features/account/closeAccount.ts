@@ -8,7 +8,7 @@ export interface CloseAccountSteps {
    */
   unsent: () => Promise<string[]>
   removeTaste: () => Promise<void>
-  /** The account's settings (the catalogue's market). */
+  /** The account's settings row: the catalogue's market and the getting-started flags. */
   removeSettings: () => Promise<void>
   purge: () => Promise<unknown>
   /** null when the account was deleted, otherwise why not. */
