@@ -3,6 +3,9 @@ import { expect, test } from './fixtures'
 import { makePlanPng } from './support/png'
 import type { Page } from '@playwright/test'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 /** Opens the editor (a first project is created) and draws a 4 x 3 m room around the plan origin. */
 async function startProjectWithRoom(page: Page) {
   await page.goto('/editor')
@@ -269,7 +272,18 @@ test('goes to a project that can be opened when the latest one is damaged', asyn
         const open = indexedDB.open('moveinly')
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
-          const transaction = open.result.transaction('projects', 'readwrite')
+          const transaction = open.result.transaction(
+            ['projects', 'sync'],
+            'readwrite',
+          )
+          // Ann's, as everything made while she is signed in.
+          transaction.objectStore('sync').put({
+            id: 'broken',
+            ownerId: 'user-1',
+            revision: null,
+            syncedUpdatedAt: null,
+            syncedName: null,
+          })
           transaction.objectStore('projects').put({
             id: 'broken',
             name: 'Broken',
@@ -309,7 +323,18 @@ test('says what was removed from a plan that held something impossible, and save
         const open = indexedDB.open('moveinly')
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
-          const transaction = open.result.transaction('projects', 'readwrite')
+          const transaction = open.result.transaction(
+            ['projects', 'sync'],
+            'readwrite',
+          )
+          // Ann's, as everything made while she is signed in.
+          transaction.objectStore('sync').put({
+            id: 'odd',
+            ownerId: 'user-1',
+            revision: null,
+            syncedUpdatedAt: null,
+            syncedName: null,
+          })
           transaction.objectStore('projects').put({
             id: 'odd',
             name: 'Odd plan',

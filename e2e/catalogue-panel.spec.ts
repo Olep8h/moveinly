@@ -174,9 +174,9 @@ test('lists products by how they fit the place', async ({ page }) => {
   ).toBeFocused()
 })
 
-test('K and the menu open it; a guest is invited to sign in', async ({
-  page,
-}) => {
+test('K and the menu open it', async ({ page }) => {
+  await signIn(page)
+  await answerCatalogue(page)
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
@@ -187,9 +187,7 @@ test('K and the menu open it; a guest is invited to sign in', async ({
   await page.keyboard.press('k')
 
   const finder = finderOf(page)
-  const link = finder.getByRole('link', { name: 'Sign in' })
-  await expect(link).toBeVisible()
-  expect(await link.getAttribute('href')).toMatch(/\/account\?next=/)
+  await expect(finder).toBeVisible()
   await finder.getByRole('button', { name: 'Close' }).click()
   await expect(finder).toBeHidden()
 
@@ -202,6 +200,7 @@ test('K and the menu open it; a guest is invited to sign in', async ({
 test('the menu offers "Find in catalogue" only for kinds the catalogue has', async ({
   page,
 }) => {
+  await signIn(page)
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page

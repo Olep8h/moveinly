@@ -1,6 +1,9 @@
 import { expect, test } from './fixtures'
 import { makePlanPng } from './support/png'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 /**
  * The scenario the product exists for: someone with the developer's floor plan of a new flat
  * traces it, puts in a door, a window and furniture, and finds everything there the next day.

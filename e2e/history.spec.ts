@@ -1,6 +1,9 @@
 import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 /** The list of furniture that is on the plan. */
 const placedIn = (page: Page) =>
   page.getByRole('region', { name: 'Furniture on the plan' })

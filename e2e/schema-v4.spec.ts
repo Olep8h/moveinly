@@ -1,6 +1,9 @@
 import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 /** Opens the editor and draws a 5 x 3 m room around the plan origin (100 px is 1 m). */
 async function openEditorWithRoom(page: Page) {
   await page.goto('/editor')

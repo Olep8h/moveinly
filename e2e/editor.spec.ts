@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 test('home page links to the editor', async ({ page }) => {
   await page.goto('/')
   // A click that lands while the page is still starting up can be lost: try until it takes.
