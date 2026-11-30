@@ -103,3 +103,28 @@ test('the steps move on by themselves, and stop once one is picked', async ({
   await page.waitForTimeout(5000)
   await expect(steps(page).nth(4)).toHaveAttribute('aria-current', 'step')
 })
+
+test('on a phone, picking a step does not move the page under it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 400, height: 860 })
+  for (const [path, list, start] of [
+    ['/', 'Six steps', 'Start with your style'],
+    ['/cs', 'Šest kroků', 'Začněte svým stylem'],
+  ] as const) {
+    await page.goto(path)
+    const buttons = page.getByRole('list', { name: list }).getByRole('button')
+    const startLink = page.getByRole('link', { name: start })
+    await expect(buttons.first()).toHaveAttribute('aria-current', 'step')
+    const before = await startLink.boundingBox()
+    const fourth = buttons.nth(3)
+    await expect(async () => {
+      await fourth.click()
+      await expect(fourth).toHaveAttribute('aria-current', 'step', {
+        timeout: 1000,
+      })
+    }).toPass()
+    const after = await startLink.boundingBox()
+    expect(after?.y).toBe(before?.y)
+  }
+})

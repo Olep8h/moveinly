@@ -55,11 +55,17 @@ export function HomeStepper() {
                   </span>
                   <span className="flex flex-col gap-0.5 pt-0.5">
                     <span className="font-semibold">{title()}</span>
-                    {isOn && (
-                      <span className="text-muted-foreground text-sm text-pretty">
-                        {line()}
-                      </span>
-                    )}
+                    {/* Every line is there for a screen reader; only the active one is seen, in
+                        room for two lines (the longest, in Czech, at 400 px), so a new step
+                        never moves the page under the person. */}
+                    <span
+                      className={cn(
+                        'text-muted-foreground text-sm text-pretty',
+                        isOn ? 'min-h-[2lh]' : 'sr-only',
+                      )}
+                    >
+                      {line()}
+                    </span>
                   </span>
                 </button>
               </li>
