@@ -9,11 +9,13 @@ import type { CatalogueCardView } from './remote'
 const cm = (mm: number | null) =>
   mm === null ? '—' : String(Math.round(mm / 10))
 
-/** "218 × 92 × 84 cm"; a side the shop does not state (or states as 0) is a dash. */
+/** "218 × 92 × 84 cm"; a side the shop does not state (or states as 0) is a dash, and none at all "Size not stated". */
 export function sizeText(
   card: Pick<CatalogueCardView, 'width' | 'depth' | 'height'>,
 ): string {
   const { width, depth, height } = cardSides(card)
+  if (width === null && depth === null && height === null)
+    return m.catalogue_size_not_stated()
   return `${cm(width)} × ${cm(depth)} × ${cm(height)} cm`
 }
 

@@ -165,6 +165,35 @@ describe('importShop', () => {
     })
   })
 
+  it('a bed whose name does not say who it is for is told by its width (review of 2026-11-30, 2.1)', async () => {
+    const kondela = SHOPS.find((shop) => shop.id === 'kondela-cz')
+    if (!kondela) throw new Error('no kondela-cz')
+    // The fixture's OTO bed without "90x200" in its name: its description says 95,2 cm wide.
+    const text = readFileSync(
+      new URL('./fixtures/kondela-cz.xml', import.meta.url),
+      'utf8',
+    )
+      .replaceAll(
+        'Postel s úložným prostorem, buk, 90x200, OTO',
+        'Postel s úložným prostorem, buk, OTO',
+      )
+      // Its sizes as the shop's parameters (the feed's way for Kondela's other products).
+      .replace(
+        'Dodávána v demontu</DESCRIPTION>',
+        'Dodávána v demontu</DESCRIPTION>' +
+          '<PARAM><PARAM_NAME>Šířka</PARAM_NAME><VAL>95 cm</VAL></PARAM>' +
+          '<PARAM><PARAM_NAME>Hloubka</PARAM_NAME><VAL>205 cm</VAL></PARAM>',
+      )
+    async function* whole(): AsyncIterable<string> {
+      yield text
+    }
+    await importShop(db, kondela, whole(), at(T0))
+    const [bed] = (await db.select().from(catalogueProducts)).filter(
+      (product) => product.id === 'kondela-cz:0000030010',
+    )
+    expect(bed).toMatchObject({ kind: 'bed_single', width: 950 })
+  })
+
   it("reads a shop's feed with that shop's ways: Tvojregal's sizes in bare centimetres", async () => {
     const tvojregal = SHOPS.find((shop) => shop.id === 'tvojregal-sk')
     if (!tvojregal) throw new Error('no tvojregal-sk')

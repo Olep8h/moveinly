@@ -153,6 +153,21 @@ describe('answerCatalogueRequest', () => {
       (tasted.json.results as Array<{ id: string }>).map((result) => result.id),
     ).toEqual(['bonami-cz:scandi', 'bonami-cz:plain'])
     expect(tasted.response.headers.get('cache-control')).toBe('no-store')
+    // The product the profile lifts says so; the untagged one does not (review of 2026-11-30).
+    expect(
+      (tasted.json.results as Array<{ id: string; matchesStyle: boolean }>).map(
+        (result) => [result.id, result.matchesStyle],
+      ),
+    ).toEqual([
+      ['bonami-cz:scandi', true],
+      ['bonami-cz:plain', false],
+    ])
+    // Without a profile nothing is marked.
+    expect(
+      (plain.json.results as Array<{ matchesStyle: boolean }>).map(
+        (result) => result.matchesStyle,
+      ),
+    ).toEqual([false, false])
   })
 
   it('builds the affiliate link', async () => {
@@ -207,6 +222,7 @@ describe('answerCatalogueRequest', () => {
         'id',
         'imageUrl',
         'kind',
+        'matchesStyle',
         'name',
         'oldPrice',
         'price',

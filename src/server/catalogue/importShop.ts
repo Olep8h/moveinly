@@ -4,7 +4,7 @@
 import { feedEntryReader } from './feedEntries'
 import { productFromGoogle } from './googleFeed'
 import { productFromHeureka } from './heurekaFeed'
-import { kindOf } from './kinds'
+import { bedKindBySize, kindOf } from './kinds'
 import { mergeSizes, missingSides } from './productSizes'
 import { materialsOf, paletteOf } from './productTags'
 import { finishRun, pageSizesOf, queuePageSizes, upsertProducts } from './store'
@@ -80,13 +80,19 @@ export async function importShop(
     const rows: CatalogueRow[] = []
     const missing: string[] = []
     batch.forEach((product, index) => {
-      const kind = kinds[index]
-      if (kind === null) {
+      const named = kinds[index]
+      if (named === null) {
         counts.unmapped++
         return
       }
       const id = ids[index]
-      const sizes = mergeSizes(kind, product, pages.get(pageIds[index]) ?? null)
+      const sizes = mergeSizes(
+        named,
+        product,
+        pages.get(pageIds[index]) ?? null,
+      )
+      // A bed whose name does not say who it is for: its width does (review of 2026-11-30).
+      const kind = bedKindBySize(named, product.name, sizes)
       if (sizes.width === null && sizes.depth === null && sizes.height === null)
         counts.withoutSize++
       if (shop.pageSizes && missingSides(kind, sizes).length > 0)

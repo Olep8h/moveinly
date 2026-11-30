@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tasteMatch } from './match'
+import { MATCH_MARGIN, matchesStyle, tasteMatch } from './match'
 import type { ProductTags } from './match'
 import type { MaterialId, PaletteId } from './styles'
 import type { TasteProfile } from './score'
@@ -68,5 +68,28 @@ describe('tasteMatch', () => {
     expect(tasteMatch(profile, tags(null, []))).toBeCloseTo(
       0.5 * PALETTE_MEAN + 0.5 * MATERIALS_MEAN,
     )
+  })
+})
+
+describe('matchesStyle (review of 2026-11-30, 2.2)', () => {
+  // Neutral: the score of a product with no tags, the profile's means.
+  const NEUTRAL = 0.5 * PALETTE_MEAN + 0.5 * MATERIALS_MEAN
+
+  it('marks a product the profile lifts clearly over an untagged one', () => {
+    const lifted = tasteMatch(profile, tags('light', ['light-wood']))
+    expect(lifted).toBeGreaterThan(NEUTRAL + MATCH_MARGIN)
+    expect(matchesStyle(profile, lifted)).toBe(true)
+  })
+
+  it('not a product at or near the neutral score, nor one below it', () => {
+    expect(matchesStyle(profile, NEUTRAL)).toBe(false)
+    expect(matchesStyle(profile, NEUTRAL + MATCH_MARGIN - 0.01)).toBe(false)
+    expect(
+      matchesStyle(profile, tasteMatch(profile, tags('dark', ['metal']))),
+    ).toBe(false)
+  })
+
+  it('nothing without a score (no profile)', () => {
+    expect(matchesStyle(profile, null)).toBe(false)
   })
 })

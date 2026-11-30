@@ -5,6 +5,7 @@ import { isPartnerLink, priceOf } from '../cardText'
 import { shopName } from '../shopNames'
 import { ProductPhoto } from './ProductPhoto'
 import { SizeBadge } from './SizeBadge'
+import { StyleMark } from './StyleMark'
 import type { CatalogueCardView } from '../remote'
 
 /**
@@ -41,6 +42,11 @@ export function ProductCard(props: {
           className="w-full rounded-none"
         />
         <SizeBadge card={card} />
+        {card.matchesStyle && (
+          <span className="absolute top-2.5 left-2.5">
+            <StyleMark />
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-1.5 px-3.5 pt-3 pb-3.5">
         <div className="flex items-baseline gap-2">

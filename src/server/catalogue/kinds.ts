@@ -273,6 +273,39 @@ export const RULES: Record<ShopId, KindRule[]> = {
   'tvojregal-sk': TVOJREGAL,
 }
 
+/**
+ * What a name that starts with it sells is a part or an accessory of the furniture, not the
+ * furniture (review of 2026-11-30, 2.3): a headrest among sofas, a drawer or a rail among beds.
+ * Only the first word counts: "a sofa with arms" is a sofa.
+ */
+const ACCESSORY =
+  /^\s*(?:opěrk|opierk|područk|podrúčk|polštář|vankúš|potah|poťah|nožičk|nohy\b|noha\b|zásuvk|zábran|kryt|přehoz|prehoz|chránič|rošt\b|rošty)/i
+
+/** A mattress size in a name: "90x200", "160 × 200 cm"; the first number is the width. */
+const MATTRESS = /(?:^|[^\d])(\d{2,3})\s*[x×]\s*(?:19|20|21|22)\d(?!\d)/
+const SINGLE_WORDS = /jednolůžk|jednolôžk|válend|váland/i
+const DOUBLE_WORDS = /dvoulůžk|dvojlôžk|manželsk/i
+/** Up to a 120 cm mattress a bed is for one; from 140 cm for two. */
+const SINGLE_UP_TO_CM = 120
+const DOUBLE_FROM_CM = 140
+
+/** A bed for one or two, as its name tells it (review of 2026-11-30, 2.1); null when it does not. */
+function bedClassOf(name: string): 'single' | 'double' | null {
+  const size = MATTRESS.exec(name)
+  if (size) {
+    const width = Number(size[1])
+    if (width <= SINGLE_UP_TO_CM) return 'single'
+    if (width >= DOUBLE_FROM_CM) return 'double'
+  }
+  if (SINGLE_WORDS.test(name)) return 'single'
+  if (DOUBLE_WORDS.test(name)) return 'double'
+  return null
+}
+
+const BED_KINDS = new Set(['bed', 'bed_single'])
+const bedKind = (bedClass: 'single' | 'double') =>
+  bedClass === 'single' ? 'bed_single' : 'bed'
+
 /** The kind of a shop's product, or null when it is not something that stands on the plan. */
 export function kindOf(
   shop: ShopId,
@@ -283,7 +316,33 @@ export function kindOf(
   for (const rule of RULES[shop]) {
     if (!rule.category.test(path)) continue
     if (rule.name && !rule.name.test(name)) continue
+    if (rule.kind === null || ACCESSORY.test(name)) return null
+    // Shops put beds for one and for two in one category: the name tells them apart.
+    if (BED_KINDS.has(rule.kind)) {
+      const bedClass = bedClassOf(name)
+      return bedClass === null ? rule.kind : bedKind(bedClass)
+    }
     return rule.kind
   }
   return null
+}
+
+/**
+ * A bed whose name does not say who it is for, told by its own width once its sizes are known:
+ * a frame under 135 cm wide is for one (a 120 cm mattress and its frame). Other kinds, a name
+ * that tells, and unknown sizes change nothing.
+ */
+const SINGLE_FRAME_UNDER_MM = 1350
+
+export function bedKindBySize(
+  kind: string,
+  name: string,
+  sizes: { width: number | null; depth: number | null },
+): string {
+  if (kind !== 'bed' || bedClassOf(name) !== null) return kind
+  const sides = [sizes.width, sizes.depth].filter(
+    (side): side is number => side !== null && side > 0,
+  )
+  if (sides.length === 0) return kind
+  return Math.min(...sides) < SINGLE_FRAME_UNDER_MM ? 'bed_single' : kind
 }
