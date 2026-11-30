@@ -77,7 +77,6 @@ export function StyleScreen(props: { next: string | null }) {
             result={view.result}
             next={props.next}
             onRetry={screen.retrySave}
-            onClaim={screen.claimResult}
             onRetake={screen.retake}
             onReload={screen.reload}
           />

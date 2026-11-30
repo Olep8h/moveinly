@@ -14,8 +14,6 @@ export function QuizResult(props: {
   /** Where to go on to (a path of this app); the projects when null. */
   next: string | null
   onRetry: () => void
-  /** The way to keep a result taken signed out was chosen. */
-  onClaim: () => void
   onRetake: () => void
   onReload: () => void
 }) {
@@ -55,9 +53,7 @@ export function QuizResult(props: {
         </div>
       )}
 
-      {save === 'signed-out' && (
-        <QuizKeepResult next={props.next} onClaim={props.onClaim} />
-      )}
+      {save === 'signed-out' && <QuizKeepResult next={props.next} />}
 
       <div className="flex flex-wrap items-center gap-3">
         {/* Signed out, what follows needs an account: the way to it is above. */}

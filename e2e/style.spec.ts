@@ -89,8 +89,9 @@ test('signed out takes the quiz, and the result is saved by the sign-in it leads
     page.getByText('Create an account to keep your style.'),
   ).toBeVisible()
   const create = page.getByRole('link', { name: 'Create account' })
+  // The claim travels in the address of the account page, not in the tab.
   expect(await create.getAttribute('href')).toMatch(
-    /\/account\?next=(%2F|\/)style$/,
+    /\/account\?next=(%2F|\/)style&keep=taste$/,
   )
 
   // Ann signs in on the account page the button leads to.
@@ -117,6 +118,31 @@ test('a result taken signed out is not saved by a sign-in it did not lead to', a
   await expect(
     page.getByRole('link', { name: 'Take the style quiz' }),
   ).toBeVisible()
+  expect(sent).toHaveLength(0)
+})
+
+// Review of 2026-11-30: the claim was a flag of the tab, so any later sign-in in it took the result.
+test('a result claimed and left is not saved by a later sign-in from the header', async ({
+  page,
+}) => {
+  await start(page)
+  await pickThrough(page)
+  await expect(
+    page.getByText('Create an account to keep your style.'),
+  ).toBeVisible()
+  // The person follows "Create account", then leaves without signing in.
+  await page.getByRole('link', { name: 'Create account' }).click()
+  await expect(page).toHaveURL(/\/account\?/)
+  await page.goto('/style')
+
+  // Someone signs in later in this tab, from the header.
+  const { sent } = await signedIn(page)
+  await page.reload()
+  await page.getByRole('link', { name: USER.email }).click()
+  await expect(page).toHaveURL(/\/account$/)
+  await expect(page.getByText('You are signed in as')).toBeVisible()
+  await page.goto('/style')
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible()
   expect(sent).toHaveLength(0)
 })
 

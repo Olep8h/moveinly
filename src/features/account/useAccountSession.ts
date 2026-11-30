@@ -22,16 +22,17 @@ function sessionStorageOrNull(): Storage | null {
 /**
  * Who is signed in on the account page, and asking again once that changes (see `useSignOut`).
  * Every sign-in ends here, so here a quiz result taken signed out reaches the account, when the
- * result's own buttons led to it (`pendingTaste`).
+ * result's own buttons led to it (`keepTaste`: `keep=taste` in the address; `pendingTaste`).
+ * Any other sign-in forgets it.
  */
-export function useAccountSession() {
+export function useAccountSession(keepTaste: boolean) {
   const queryClient = useQueryClient()
 
   /** Saves a claimed quiz result to the account, before anything goes on to `next`. */
   const savePendingTasteOf = async (userId: string) => {
     const storage = sessionStorageOrNull()
     if (!storage) return
-    const taste = await savePendingTaste(storage, (answers) =>
+    const taste = await savePendingTaste(storage, keepTaste, (answers) =>
       tasteOf(userId).save(answers),
     )
     if (taste) queryClient.setQueryData(TASTE_QUERY_KEY(userId), taste)

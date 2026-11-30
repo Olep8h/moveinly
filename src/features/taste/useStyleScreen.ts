@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { scoreQuiz } from '#/domain'
 import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
-import { claimPendingTaste, keepPendingTaste } from './pendingTaste'
+import { keepPendingTaste } from './pendingTaste'
 import { answersOf } from './quizRun'
 import { TasteUnavailableError } from './remote'
 import { useQuizRun } from './useQuizRun'
@@ -142,11 +142,6 @@ export function useStyleScreen() {
     finish: () => void finish(),
     retrySave: () => {
       if (finished) void send(finished.answers, finished.profile)
-    },
-    /** The result's "Create account" or "Sign in": that sign-in takes the kept result. */
-    claimResult: () => {
-      const storage = sessionStorageOrNull()
-      if (storage) claimPendingTaste(storage)
     },
     retake: () => {
       setFinished(null)
