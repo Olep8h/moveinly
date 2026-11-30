@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { catalogueQueryKey } from './catalogueQuery'
 import { placeJudge, reachFor } from './placeJudge'
 import { placeList } from './placeList'
+import { searchMark } from './resultsAnnouncement'
 import { CatalogueUnavailable } from './remote'
 import { useCatalogueSearch } from './useCatalogueSearch'
 import { useNextPage } from './useNextPage'
@@ -135,6 +136,8 @@ export function useFinderResults(input: {
     notFitting,
     shownCount,
     shownKey,
+    /** The search on screen, for the live region: it speaks when this changes. */
+    searchMark: searchMark(shownKey, pages.length),
     pageOf: (card: CatalogueCardView) => pageIndex.get(card.id) ?? 0,
     /** The market the server searched. */
     market: fitting.data?.pages[0]?.market ?? null,

@@ -242,9 +242,13 @@ test('shows the ghost of a product, chooses it, and the message undoes it', asyn
 
   const toast = page.getByTestId('action-toast')
   await expect(toast).toContainText('Arlo 3-seat sofa is on the plan')
+  // Only the message is spoken: the buttons are outside the live region.
+  const message = toast.getByRole('status')
+  await expect(message).toHaveText('Arlo 3-seat sofa is on the plan')
+  await expect(message.getByRole('button')).toHaveCount(0)
   await toast.getByRole('button', { name: 'Undo' }).click()
   await expect(item.getByTestId('item-product-name')).toBeHidden()
-  await expect(toast).toBeEmpty()
+  await expect(message).toBeEmpty()
 })
 
 test.describe('on a tablet', () => {
