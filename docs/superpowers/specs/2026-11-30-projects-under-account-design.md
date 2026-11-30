@@ -1,6 +1,6 @@
 # Projects under an account, and a first visit that shows the way (review 2026-11-30, group 0.2)
 
-Status: draft for the owner's review. Decision: `docs/PLAN.md`, 2026-11-30 ("Проекты только с аккаунтом").
+Status: approved by the owner on 2026-11-30 (home B; the calls marked "my call" accepted). Built in two parts: first without a look (session, ownership, sign-out, no silent moving, the pending quiz), then the screens. Decision: `docs/PLAN.md`, 2026-11-30 ("Проекты только с аккаунтом").
 
 ## Why
 
