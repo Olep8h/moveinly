@@ -31,6 +31,7 @@ describe('productFromGoogle', () => {
       url: expect.stringMatching(/^https:\/\/www\.bonami\.cz\/p\//),
       imageUrl: expect.stringMatching(/^https:\/\//),
       price: 2032500,
+      oldPrice: 2649900,
       currency: 'CZK',
       orderable: true,
       deliveryDays: null,
@@ -86,6 +87,30 @@ describe('productFromGoogle', () => {
         NOW,
       )?.price,
     ).toBe(2649900)
+  })
+
+  it("the shop's price before a sale: only while a lower sale price holds", () => {
+    const entry = entryOf('1910276')
+    expect(byId('1910276')).toMatchObject({
+      price: 2032500,
+      oldPrice: 2649900,
+    })
+    expect(
+      productFromGoogle(entry, new Date('2026-12-05T10:00:00Z')),
+    ).toMatchObject({ price: 2649900, oldPrice: null })
+    // Bonami.sk writes a "sale" price above the price now and then: no old price then.
+    const higher = productFromGoogle(
+      {
+        ...entry,
+        fields: {
+          ...entry.fields,
+          'g:price': ['1099.00 EUR'],
+          'g:sale_price': ['1125.00 EUR'],
+        },
+      },
+      NOW,
+    )
+    expect(higher).toMatchObject({ price: 109900, oldPrice: null })
   })
 
   it('orderable', () => {

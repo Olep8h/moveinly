@@ -5,7 +5,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { tasteMatch } from '#/domain'
 import { catalogueProducts } from '#/db/schema'
-import { searchProducts, searchQuerySchema } from './search'
+import { SearchRefused, searchProducts, searchQuerySchema } from './search'
 import { finishRun, upsertProducts } from './store'
 import type { TasteProfile } from '#/domain'
 import type { CatalogueRow } from './store'
@@ -48,6 +48,7 @@ const product = (
   url: `https://www.bonami.cz/p/${id}`,
   imageUrl: null,
   price: 1000000,
+  oldPrice: null,
   currency: 'CZK',
   available: true,
   deliveryDays: null,
@@ -78,8 +79,10 @@ async function tag(
     .set({ secondStyle: null, palette: null, tagMaterials: [], ...tags })
     .where(eq(catalogueProducts.id, `bonami-cz:${id}`))
 }
-const query = (input: Record<string, unknown>) =>
-  searchQuerySchema.parse({ market: 'cz', kinds: ['sofa'], ...input })
+const query = (input: Record<string, unknown>) => ({
+  ...searchQuerySchema.parse({ kinds: ['sofa'], ...input }),
+  market: (input.market as 'cz' | 'sk' | undefined) ?? 'cz',
+})
 const ids = (results: Array<{ id: string }>) =>
   results.map((result) => result.id.split(':')[1])
 
@@ -121,6 +124,11 @@ describe('searchProducts', () => {
     })
     const { results } = await searchProducts(db, query({}), null)
     expect(ids(results)).toEqual(['here'])
+    const all = await searchProducts(db, query({ inStock: false }), null)
+    expect(ids(all.results).sort()).toEqual(['away', 'here'])
+    expect(
+      all.results.find((result) => result.id.endsWith(':away'))?.available,
+    ).toBe(false)
   })
 
   it('size limits: tier 1 before tier 2, no needed side left out, a known side over a limit left out', async () => {
@@ -136,7 +144,7 @@ describe('searchProducts', () => {
     )
     const { results } = await searchProducts(
       db,
-      query({ maxWidth: 2000, maxDepth: 1000 }),
+      query({ place: { maxWidth: 2000, maxDepth: 1000 } }),
       null,
     )
     expect(ids(results)).toEqual(['fits', 'maybe'])
@@ -165,7 +173,11 @@ describe('searchProducts', () => {
       palette: 'light',
       tagMaterials: ['light-wood'],
     })
-    const { results } = await searchProducts(db, query({}), profile)
+    const { results } = await searchProducts(
+      db,
+      query({ sort: 'taste' }),
+      profile,
+    )
     expect(ids(results)).toEqual(['japandi', 'cheap', 'dear', 'industrial'])
     expect(results[1].score).toBeCloseTo(
       0.5 * 0.3 + 0.5 * ((0.9 + 0.6 + 0.1) / 3),
@@ -184,7 +196,7 @@ describe('searchProducts', () => {
     expect(ids(results)).toEqual(['a', 'b'])
   })
 
-  it('one result per group, with its variants', async () => {
+  it('one result per group; the variant shown follows the sort', async () => {
     await upsertProducts(
       db,
       [
@@ -196,12 +208,16 @@ describe('searchProducts', () => {
     )
     const all = await searchProducts(db, query({}), null)
     expect(ids(all.results)).toEqual(['v2', 'solo'])
-    expect(
-      all.results[0].variants.map((variant) => variant.id.split(':')[1]).sort(),
-    ).toEqual(['v1', 'v2'])
-    const narrow = await searchProducts(db, query({ maxWidth: 2200 }), null)
+    expect(all.results[0].variantCount).toBe(2)
+    const dear = await searchProducts(db, query({ sort: 'price-desc' }), null)
+    expect(ids(dear.results)).toEqual(['solo', 'v1'])
+    const narrow = await searchProducts(
+      db,
+      query({ place: { maxWidth: 2200 } }),
+      null,
+    )
     expect(ids(narrow.results)).toEqual(['v1', 'solo'])
-    expect(narrow.results[0].variants).toHaveLength(1)
+    expect(narrow.results[0].variantCount).toBe(1)
   })
 
   it("a product whose id is another's group id is not hidden", async () => {
@@ -230,7 +246,7 @@ describe('searchProducts', () => {
     for (let page = 0; page < 4; page++) {
       const { results, nextCursor } = await searchProducts(
         db,
-        query({ limit: 2, cursor }),
+        query({ sort: 'taste', limit: 2, cursor }),
         profile,
       )
       seen.push(...ids(results))
@@ -274,7 +290,11 @@ describe('searchProducts', () => {
     )
     for (const [index, tags_] of tags.entries()) await tag(`t${index}`, tags_)
     for (const someone of [profile, { ...profile, materials: {} }]) {
-      const { results } = await searchProducts(db, query({}), someone)
+      const { results } = await searchProducts(
+        db,
+        query({ sort: 'taste' }),
+        someone,
+      )
       expect(results).toHaveLength(4)
       for (const result of results)
         expect(result.score).toBeCloseTo(tasteMatch(someone, result.tags), 6)
@@ -287,7 +307,219 @@ describe('searchProducts', () => {
     ).toThrow()
     expect(() => searchQuerySchema.parse({ market: 'cz', kinds: [] })).toThrow()
     expect(() =>
-      searchQuerySchema.parse({ market: 'cz', kinds: ['sofa'], limit: 51 }),
+      searchQuerySchema.parse({ market: 'cz', kinds: ['sofa'], limit: 49 }),
     ).toThrow()
+    expect(() =>
+      searchQuerySchema.parse({ kinds: ['sofa'], palettes: ['pink'] }),
+    ).toThrow()
+    // "Does not fit" needs a place to not fit.
+    expect(() =>
+      searchQuerySchema.parse({ kinds: ['sofa'], outside: true }),
+    ).toThrow()
+    expect(searchQuerySchema.parse({ kinds: ['sofa'] })).toMatchObject({
+      sort: 'price-asc',
+      outside: false,
+      inStock: true,
+      palettes: [],
+      materials: [],
+      limit: 24,
+    })
+  })
+
+  it('refuses a taste sort without a profile, and a cursor of another sort or none at all', async () => {
+    await upsertProducts(db, [product('a'), product('b')], T0)
+    await expect(
+      searchProducts(db, query({ sort: 'taste' }), null),
+    ).rejects.toEqual(new SearchRefused('taste-without-profile'))
+    const { nextCursor } = await searchProducts(db, query({ limit: 1 }), null)
+    expect(nextCursor).not.toBeNull()
+    await expect(
+      searchProducts(
+        db,
+        query({ sort: 'fit', cursor: nextCursor ?? undefined }),
+        null,
+      ),
+    ).rejects.toEqual(new SearchRefused('bad-cursor'))
+    await expect(
+      searchProducts(db, query({ cursor: 'garbage' }), null),
+    ).rejects.toEqual(new SearchRefused('bad-cursor'))
+  })
+
+  it('price up and down', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('mid', { price: 200 }),
+        product('low', { price: 100 }),
+        product('high', { price: 300 }),
+      ],
+      T0,
+    )
+    const up = await searchProducts(db, query({ sort: 'price-asc' }), null)
+    expect(ids(up.results)).toEqual(['low', 'mid', 'high'])
+    const down = await searchProducts(db, query({ sort: 'price-desc' }), null)
+    expect(ids(down.results)).toEqual(['high', 'mid', 'low'])
+  })
+
+  it('best fit: least room left first, tier 2 after tier 1', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('roomy', { width: 1500, depth: 800, price: 100 }),
+        product('snug', { width: 1950, depth: 950, price: 300 }),
+        product('mid', { width: 1800, depth: 900, price: 200 }),
+        product('nodepth', { width: 1990, depth: null, price: 50 }),
+      ],
+      T0,
+    )
+    const { results } = await searchProducts(
+      db,
+      query({ sort: 'fit', place: { maxWidth: 2000, maxDepth: 1000 } }),
+      null,
+    )
+    expect(ids(results)).toEqual(['snug', 'mid', 'roomy', 'nodepth'])
+  })
+
+  it('discounts: the largest share off first, none last; a shop that hides it gives none', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('none', { price: 100 }),
+        product('half', { price: 500, oldPrice: 1000 }),
+        product('tenth', { price: 900, oldPrice: 1000 }),
+        product('odd', { price: 900, oldPrice: 800 }),
+      ],
+      T0,
+    )
+    const { results } = await searchProducts(
+      db,
+      query({ sort: 'discount' }),
+      null,
+    )
+    expect(ids(results)).toEqual(['half', 'tenth', 'none', 'odd'])
+    expect(results.map((result) => result.oldPrice)).toEqual([
+      1000,
+      1000,
+      null,
+      null,
+    ])
+    const hidden = await searchProducts(db, query({ sort: 'discount' }), null, {
+      hideOldPrice: ['bonami-cz'],
+    })
+    expect(hidden.results.map((result) => result.oldPrice)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ])
+    expect(ids(hidden.results)).toEqual(['none', 'half', 'odd', 'tenth'])
+  })
+
+  it('does not fit: the products with a known side over a limit', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('fits', { width: 1800 }),
+        product('wide', { width: 2100, price: 200 }),
+        product('deep', { width: 1800, depth: 1200, price: 100 }),
+        product('unknown', { width: null, depth: null }),
+      ],
+      T0,
+    )
+    const place = { maxWidth: 2000, maxDepth: 1000 }
+    const inside = await searchProducts(db, query({ place }), null)
+    expect(ids(inside.results)).toEqual(['fits'])
+    const outside = await searchProducts(
+      db,
+      query({ place, outside: true }),
+      null,
+    )
+    expect(ids(outside.results)).toEqual(['deep', 'wide'])
+    expect(outside.results.map((result) => result.tier)).toEqual([null, null])
+  })
+
+  it('colour and material filters; an untagged product does not pass an active one', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('light', { price: 1 }),
+        product('dark', { price: 2 }),
+        product('bare', { price: 3 }),
+      ],
+      T0,
+    )
+    await tag('light', {
+      style: null,
+      palette: 'light',
+      tagMaterials: ['light-wood'],
+    })
+    await tag('dark', {
+      style: null,
+      palette: 'dark',
+      tagMaterials: ['metal', 'fabric'],
+    })
+    const light = await searchProducts(db, query({ palettes: ['light'] }), null)
+    expect(ids(light.results)).toEqual(['light'])
+    const either = await searchProducts(
+      db,
+      query({ materials: ['light-wood', 'metal'] }),
+      null,
+    )
+    expect(ids(either.results)).toEqual(['light', 'dark'])
+  })
+
+  it('every sort pages without repeats or gaps, equal keys included', async () => {
+    await upsertProducts(
+      db,
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, index) =>
+        product(id, {
+          price: 100 * (index % 3),
+          oldPrice: index % 2 === 0 ? 1000 : null,
+          width: 1800 + 50 * (index % 2),
+          depth: index === 6 ? null : 900,
+        }),
+      ),
+      T0,
+    )
+    for (const sort of [
+      'taste',
+      'price-asc',
+      'price-desc',
+      'fit',
+      'discount',
+    ]) {
+      const base = { sort, place: { maxWidth: 2000, maxDepth: 1000 } }
+      const whole = await searchProducts(
+        db,
+        query({ ...base, limit: 48 }),
+        profile,
+      )
+      const seen: string[] = []
+      let cursor: string | undefined
+      for (let page = 0; page < 10; page++) {
+        const { results, nextCursor } = await searchProducts(
+          db,
+          query({ ...base, limit: 2, cursor }),
+          profile,
+        )
+        seen.push(...ids(results))
+        if (nextCursor === null) break
+        cursor = nextCursor
+      }
+      expect(seen, sort).toEqual(ids(whole.results))
+      expect(seen).toHaveLength(7)
+    }
+  })
+
+  it('a hand-edited cursor is refused, never a database error (final review)', async () => {
+    await upsertProducts(db, [product('a'), product('b')], T0)
+    const edited = (cursor: unknown[]) => btoa(JSON.stringify(cursor))
+    for (const cursor of [
+      ['price-asc', 3000000000, 1, 0, 0, 'bonami-cz:a'],
+      ['price-asc', 0, 1, 0, 0, 'bonami-cz:\u0000a'],
+    ])
+      await expect(
+        searchProducts(db, query({ cursor: edited(cursor) }), null),
+      ).rejects.toEqual(new SearchRefused('bad-cursor'))
   })
 })

@@ -61,6 +61,8 @@ export function productFromHeureka(
   const price = priceText === null ? null : minorUnits(priceText)
   if (id === null || name === null || url === null || price === null)
     return null
+  const originalText = first(entry, 'ORIGINALPRICE')
+  const original = originalText === null ? null : minorUnits(originalText)
   const fields: FeedProduct['fields'] = {}
   let colour: string | null = null
   const materials: string[] = []
@@ -80,6 +82,7 @@ export function productFromHeureka(
     url,
     imageUrl: httpsOnly(first(entry, 'IMGURL')),
     price,
+    oldPrice: original !== null && original > price ? original : null,
     currency,
     orderable: true,
     deliveryDays: deliveryDays(first(entry, 'DELIVERY_DATE'), now),

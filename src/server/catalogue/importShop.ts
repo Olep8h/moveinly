@@ -101,6 +101,7 @@ export async function importShop(
         url: product.url,
         imageUrl: product.imageUrl,
         price: product.price,
+        oldPrice: product.oldPrice,
         currency: product.currency,
         available: product.orderable,
         deliveryDays: product.deliveryDays,

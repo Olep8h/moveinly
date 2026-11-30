@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { CATALOGUE_KINDS } from '#/domain'
 import { CATALOGUE } from '#/features/editor/items/catalogue'
 import { feedEntryReader } from './feedEntries'
 import { productFromGoogle } from './googleFeed'
@@ -296,5 +297,14 @@ describe('kindOf', () => {
     for (const rules of Object.values(RULES))
       for (const rule of rules)
         if (rule.kind !== null) expect(kinds).toContain(rule.kind)
+  })
+
+  it("the domain's list of catalogue kinds is exactly the kinds the rules give", () => {
+    const given = new Set(
+      Object.values(RULES).flatMap((rules) =>
+        rules.flatMap((rule) => (rule.kind === null ? [] : [rule.kind])),
+      ),
+    )
+    expect([...given].sort()).toEqual([...CATALOGUE_KINDS].sort())
   })
 })

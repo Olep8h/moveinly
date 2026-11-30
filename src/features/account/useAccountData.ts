@@ -4,6 +4,7 @@ import { browserStorage } from '#/features/projects/browserStorage'
 import { accountSync } from '#/features/projects/cloud/accountSync'
 import { remoteProjectsOf } from '#/features/projects/cloud/remote'
 import { downloadText } from '#/features/projects/download'
+import { catalogueMarketOf } from '#/features/catalogue/marketRemote'
 import { tasteOf } from '#/features/taste/remote'
 import { accountExportOf } from './accountExport'
 import { closeAccount } from './closeAccount'
@@ -28,10 +29,13 @@ export function useAccountData(user: SessionUser) {
     const taste = await tasteOf(user.id)
       .get()
       .catch(() => null)
+    const market = await catalogueMarketOf(user.id)
+      .get()
+      .catch(() => null)
     downloadText(
       'moveinly-export.json',
       JSON.stringify(
-        accountExportOf(user, projects, taste, new Date()),
+        accountExportOf(user, projects, taste, market, new Date()),
         null,
         2,
       ),
@@ -47,6 +51,7 @@ export function useAccountData(user: SessionUser) {
       await closeAccount({
         pull: () => sync.pull(),
         removeTaste: () => tasteOf(user.id).remove(),
+        removeSettings: () => catalogueMarketOf(user.id).remove(),
         purge: () => remoteProjectsOf(user.id).purge(),
         deleteAccount,
         detach: () => sync.detach(),

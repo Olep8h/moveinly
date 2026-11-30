@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyPlan, createItem, createRectRoom } from './factory'
-import { fitForPlace, rankForPlace } from './fitRanking'
+import { fitAmount, fitForPlace, rankForPlace } from './fitRanking'
 import type { PlaceCandidate } from './fitRanking'
 import type { PlanDocument } from './schema'
 
@@ -90,6 +90,60 @@ describe('fitForPlace', () => {
   it('an unknown stand-in gives null', () => {
     expect(
       fitForPlace(plan, 'nothing', { width: 1, depth: 1, height: 1 }),
+    ).toBeNull()
+  })
+})
+
+describe('a corner stand-in (decision of 2026-11-30)', () => {
+  // An L-shaped stand-in against the top wall; its notch (front right) holds a coffee table.
+  const corner = createItem({
+    kind: 'sofa_corner',
+    name: 'Corner sofa',
+    x: 2000,
+    y: 800,
+    width: 2400,
+    depth: 1600,
+    height: 800,
+    color: '#fbc1b8',
+    shape: { kind: 'l', cutWidth: 1400, cutDepth: 800, cutSide: 'right' },
+  })
+  const table = createItem({
+    kind: 'coffee_table',
+    name: 'Table',
+    x: 2500,
+    y: 1200,
+    width: 800,
+    depth: 600,
+    height: 450,
+    color: '#fff',
+  })
+  const size = { width: 2400, depth: 1600, height: 800 }
+
+  it("fits only when the product's whole rectangle is free, else snug with the corner to check", () => {
+    const withTable: PlanDocument = { ...plan, items: [corner, table] }
+    expect(fitForPlace(withTable, corner.id, size)).toMatchObject({
+      status: 'snug',
+      corner: true,
+    })
+    const empty: PlanDocument = { ...plan, items: [corner] }
+    expect(fitForPlace(empty, corner.id, size)?.status).toBe('fits')
+    expect(fitForPlace(empty, corner.id, size)).not.toHaveProperty('corner')
+  })
+})
+
+describe('fitAmount', () => {
+  it('the smallest room left, or the largest overrun, in mm', () => {
+    expect(
+      fitAmount(plan, standIn.id, { width: 3990, depth: 900, height: 800 }),
+    ).toEqual({ spare: 10 })
+    expect(
+      fitAmount(plan, standIn.id, { width: 4100, depth: 900, height: 800 }),
+    ).toEqual({ over: 100 })
+    expect(
+      fitAmount(plan, standIn.id, { width: 3000, depth: null, height: 800 }),
+    ).toBeNull()
+    expect(
+      fitAmount(plan, 'nothing', { width: 1, depth: 1, height: 1 }),
     ).toBeNull()
   })
 })

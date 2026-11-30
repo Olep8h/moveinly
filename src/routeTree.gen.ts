@@ -18,6 +18,7 @@ import { Route as ApiTasteRouteImport } from './routes/api/taste'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCatalogueMarketRouteImport } from './routes/api/catalogue_.market'
 import { Route as ApiImagesImageIdRouteImport } from './routes/api/images/$imageId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,6 +66,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCatalogueMarketRoute = ApiCatalogueMarketRouteImport.update({
+  id: '/api/catalogue_/market',
+  path: '/api/catalogue/market',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiImagesImageIdRoute = ApiImagesImageIdRouteImport.update({
   id: '/api/images/$imageId',
   path: '/api/images/$imageId',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRoutesByTo {
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects': typeof ProjectsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRoutesById {
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/catalogue_/market': typeof ApiCatalogueMarketRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId'
     | '/projects/'
     | '/api/auth/$'
+    | '/api/catalogue/market'
     | '/api/images/$imageId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId'
     | '/projects'
     | '/api/auth/$'
+    | '/api/catalogue/market'
     | '/api/images/$imageId'
   id:
     | '__root__'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId'
     | '/projects/'
     | '/api/auth/$'
+    | '/api/catalogue_/market'
     | '/api/images/$imageId'
   fileRoutesById: FileRoutesById
 }
@@ -157,6 +169,7 @@ export interface RootRouteChildren {
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCatalogueMarketRoute: typeof ApiCatalogueMarketRoute
   ApiImagesImageIdRoute: typeof ApiImagesImageIdRoute
 }
 
@@ -225,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/catalogue_/market': {
+      id: '/api/catalogue_/market'
+      path: '/api/catalogue/market'
+      fullPath: '/api/catalogue/market'
+      preLoaderRoute: typeof ApiCatalogueMarketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/images/$imageId': {
       id: '/api/images/$imageId'
       path: '/api/images/$imageId'
@@ -245,6 +265,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCatalogueMarketRoute: ApiCatalogueMarketRoute,
   ApiImagesImageIdRoute: ApiImagesImageIdRoute,
 }
 export const routeTree = rootRouteImport
