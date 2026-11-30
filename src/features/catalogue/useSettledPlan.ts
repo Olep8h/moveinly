@@ -4,7 +4,7 @@ import type { PlanDocument } from '#/domain'
 
 /**
  * The plan for views that cost much to work out (the panel's statuses: one `fitForPlace` per
- * card, about 180 ms for 48 cards on a plan of 50 items and 20 doors): it does not follow a drag
+ * card, see `placeJudge`): it does not follow a drag
  * or a held key, only where it ended, and comes at low priority so typing and clicks go first.
  */
 export function useSettledPlan(): PlanDocument {

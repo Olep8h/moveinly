@@ -11,7 +11,9 @@ import {
   createWall,
 } from './factory'
 import { createOpening, openingHostLine } from './openings'
+import { expectSameAroundAll } from './planAround.fixture'
 import { stackOf } from './stacking'
+import type { Judged } from './planAround.fixture'
 import type { Fit } from './fitsInPlace'
 import type { Item, Opening, PlanDocument, Room } from './schema'
 
@@ -55,7 +57,14 @@ const topDoor = (offset: number): Opening => {
 type Size = { width: number; depth: number; height?: number }
 /** Every fit found below, to check the warnings against at the end. */
 const fitted: { plan: PlanDocument; standIn: Item; size: Size; fit: Fit }[] = []
+/** Every place judged below, to judge again on its neighbourhood at the end. */
+const judged: Judged[] = []
 const fit = (plan: PlanDocument, standIn: Item, size: Size) => {
+  judged.push({
+    plan,
+    itemId: standIn.id,
+    size: { height: null, ...size },
+  })
   const result = fitsInPlace(plan, standIn.id, size)
   if (result?.fits) fitted.push({ plan, standIn, size, fit: result })
   return result
@@ -260,5 +269,12 @@ describe('fitsInPlace', () => {
       expect(doorBlockingItemIds(placed).has(product.id)).toBe(false)
       expect(windowBlockingItemIds(placed).has(product.id)).toBe(false)
     }
+  })
+})
+
+describe("on the place's neighbourhood (planAround)", () => {
+  it('every place above gives the same answers', () => {
+    expect(judged.length).toBeGreaterThanOrEqual(10)
+    expectSameAroundAll(judged)
   })
 })

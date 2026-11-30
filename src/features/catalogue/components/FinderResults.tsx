@@ -88,7 +88,10 @@ export function FinderResults({ finder }: { finder: CatalogueFinderState }) {
       data-wheel-scroll
       className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4"
     >
-      <ResultsAnnouncer list={view === 'results' ? results.list : null} />
+      <ResultsAnnouncer
+        list={view === 'results' ? results.list : null}
+        mark={results.searchMark}
+      />
       {view === 'signed-out' && <SignInInvite next={finder.here} />}
       {view === 'loading' && <SkeletonRows />}
       {view === 'error' && error}

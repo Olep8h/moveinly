@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyPlan, createItem, createRectRoom } from './factory'
-import { fitAmount, fitForPlace, rankForPlace } from './fitRanking'
+import {
+  fitAmount as amountOf,
+  fitForPlace as fitOf,
+  rankForPlace,
+} from './fitRanking'
+import { expectSameAroundAll } from './planAround.fixture'
 import type { PlaceCandidate } from './fitRanking'
+import type { Judged } from './planAround.fixture'
 import type { PlanDocument } from './schema'
 
 // A 4 x 3 m room (ceiling 2600); a stand-in 4000 x 900 x 800 from wall to wall along the top wall.
@@ -20,6 +26,16 @@ const plan: PlanDocument = {
   ...createEmptyPlan(),
   rooms: [room],
   items: [standIn],
+}
+/** Every place judged below, to judge again on its neighbourhood at the end. */
+const judged: Judged[] = []
+const fitForPlace: typeof fitOf = (on, itemId, size) => {
+  judged.push({ plan: on, itemId, size })
+  return fitOf(on, itemId, size)
+}
+const fitAmount: typeof amountOf = (on, itemId, size) => {
+  judged.push({ plan: on, itemId, size })
+  return amountOf(on, itemId, size)
 }
 const fit = (
   width: number | null,
@@ -198,5 +214,12 @@ describe('rankForPlace', () => {
 
   it('an unknown stand-in gives no list', () => {
     expect(rankForPlace(plan, 'nothing', [product('a', 3000)])).toEqual([])
+  })
+})
+
+describe("on the place's neighbourhood (planAround)", () => {
+  it('every place above gives the same answers', () => {
+    expect(judged.length).toBeGreaterThanOrEqual(10)
+    expectSameAroundAll(judged)
   })
 })

@@ -1,37 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { placeLimits } from '#/domain'
-import { cardStatusOf } from './cardStatus'
 import { catalogueQueryKey } from './catalogueQuery'
+import { placeJudge, reachFor } from './placeJudge'
 import { placeList } from './placeList'
+import { searchMark } from './resultsAnnouncement'
 import { CatalogueUnavailable } from './remote'
 import { useCatalogueSearch } from './useCatalogueSearch'
 import { useNextPage } from './useNextPage'
 import { useSettledPlan } from './useSettledPlan'
-import type { PlaceLimits, PlanDocument } from '#/domain'
-import type { CardStatus } from './cardStatus'
+import type { PlaceLimits } from '#/domain'
 import type { CatalogueFilters } from './catalogueQuery'
 import type { MoreAsk } from './morePages'
 import type { CatalogueCardView, CatalogueUnavailableReason } from './remote'
 
 /** A page that leaves fewer cards than this on show brings the next one at once (up to `AUTO_PAGES`). */
 const FEWEST_SHOWN = 8
-
-/** Each card's status, worked out once per card and plan (each is a `fitForPlace`). */
-function statusesOf(
-  plan: PlanDocument,
-  itemId: string,
-  limits: PlaceLimits | null,
-) {
-  const known = new Map<string, CardStatus>()
-  return (card: CatalogueCardView): CardStatus => {
-    let status = known.get(card.id)
-    if (status === undefined) {
-      status = cardStatusOf(plan, itemId, card, limits)
-      known.set(card.id, status)
-    }
-    return status
-  }
-}
 
 const reasonOf = (error: Error | null): CatalogueUnavailableReason | null =>
   error === null
@@ -53,13 +35,6 @@ export function useFinderResults(input: {
   enabled: boolean
 }) {
   const { ownerId, itemId, filters, place, enabled } = input
-  // Statuses cost much: they follow the plan once a drag has ended, at low priority.
-  const plan = useSettledPlan()
-  const limits = useMemo(() => placeLimits(plan, itemId), [plan, itemId])
-  const statusOf = useMemo(
-    () => statusesOf(plan, itemId, limits),
-    [plan, itemId, limits],
-  )
   const [showNotFitting, setShowNotFitting] = useState(false)
 
   const fitting = useCatalogueSearch({
@@ -81,14 +56,29 @@ export function useFinderResults(input: {
     () => fitting.data?.pages.map((page) => page.results) ?? [],
     [fitting.data],
   )
-  const list = useMemo(() => placeList(pages, statusOf), [pages, statusOf])
+  const outsidePages = useMemo(
+    () => outside.data?.pages.map((page) => page.results) ?? [],
+    [outside.data],
+  )
+  // Statuses cost much: they follow the plan once a drag has ended, at low priority, and are
+  // judged against the place's neighbourhood. Every card gets its group; a row gets its whole
+  // status only when it is rendered (`statusOf`), each once per plan version (`placeJudge`).
+  const plan = useSettledPlan()
+  const reach = useMemo(
+    () => reachFor([...pages.flat(), ...outsidePages.flat()]),
+    [pages, outsidePages],
+  )
+  const judge = useMemo(
+    () => placeJudge(plan, itemId, reach),
+    [plan, itemId, reach],
+  )
+  const list = useMemo(() => placeList(pages, judge.fitOf), [pages, judge])
   const notFitting = useMemo(() => {
     const seen = new Set<string>()
-    return [
-      ...list.notFitting,
-      ...(outside.data?.pages.flatMap((page) => page.results) ?? []),
-    ].filter((card) => !seen.has(card.id) && Boolean(seen.add(card.id)))
-  }, [list.notFitting, outside.data])
+    return [...list.notFitting, ...outsidePages.flat()].filter(
+      (card) => !seen.has(card.id) && Boolean(seen.add(card.id)),
+    )
+  }, [list.notFitting, outsidePages])
   // The page each card came with (a "does not fit" page counts from that list's own first).
   const pageIndex = useMemo(() => {
     const pageOf = new Map<string, number>()
@@ -98,9 +88,9 @@ export function useFinderResults(input: {
           if (!pageOf.has(card.id)) pageOf.set(card.id, at)
       })
     note(pages)
-    note(outside.data?.pages.map((page) => page.results) ?? [])
+    note(outsidePages)
     return pageOf
-  }, [pages, outside.data])
+  }, [pages, outsidePages])
   const shownCount = list.groups.reduce((sum, g) => sum + g.cards.length, 0)
 
   const fittingNext = useNextPage(fitting)
@@ -140,12 +130,14 @@ export function useFinderResults(input: {
 
   const error = reasonOf(fitting.error) ?? reasonOf(outside.error)
   return {
-    limits,
-    statusOf,
+    limits: judge.limits,
+    statusOf: judge.statusOf,
     list,
     notFitting,
     shownCount,
     shownKey,
+    /** The search on screen, for the live region: it speaks when this changes. */
+    searchMark: searchMark(shownKey, pages.length),
     pageOf: (card: CatalogueCardView) => pageIndex.get(card.id) ?? 0,
     /** The market the server searched. */
     market: fitting.data?.pages[0]?.market ?? null,
