@@ -36,6 +36,8 @@ export const CATALOGUE_KINDS = [
   'wardrobe',
 ] as const
 
+export type CatalogueKind = (typeof CATALOGUE_KINDS)[number]
+
 const ALSO: Readonly<Record<string, readonly string[]>> = {
   sofa: ['sofa', 'sofa_bed'],
 }

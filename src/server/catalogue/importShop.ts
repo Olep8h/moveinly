@@ -5,6 +5,7 @@ import { feedEntryReader } from './feedEntries'
 import { productFromGoogle } from './googleFeed'
 import { productFromHeureka } from './heurekaFeed'
 import { bedKindBySize, kindOf } from './kinds'
+import { withinBounds } from './sizeBounds'
 import { mergeSizes, missingSides } from './productSizes'
 import { materialsOf, paletteOf } from './productTags'
 import { finishRun, pageSizesOf, queuePageSizes, upsertProducts } from './store'
@@ -34,8 +35,15 @@ export async function importShop(
   shop: Shop,
   chunks: AsyncIterable<string>,
   now: () => Date,
-): Promise<{ counts: ImportCounts; removed: number; suspicious: boolean }> {
+): Promise<{
+  counts: ImportCounts
+  removed: number
+  suspicious: boolean
+  /** Products with a side out of their kind's bounds, taken as not stated (reported, not logged in the table yet). */
+  outOfBounds: number
+}> {
   const startedAt = now()
+  let outOfBounds = 0
   const counts: ImportCounts = {
     seen: 0,
     created: 0,
@@ -86,11 +94,13 @@ export async function importShop(
         return
       }
       const id = ids[index]
-      const sizes = mergeSizes(
+      // A side out of the kind's sane bounds is taken as not stated (owner, 2026-11-30).
+      const bounded = withinBounds(
         named,
-        product,
-        pages.get(pageIds[index]) ?? null,
+        mergeSizes(named, product, pages.get(pageIds[index]) ?? null),
       )
+      const sizes = bounded.sizes
+      if (bounded.outOfBounds) outOfBounds++
       // A bed whose name does not say who it is for: its width does (review of 2026-11-30).
       const kind = bedKindBySize(named, product.name, sizes)
       if (sizes.width === null && sizes.depth === null && sizes.height === null)
@@ -164,5 +174,5 @@ export async function importShop(
     complete: true,
     counts,
   })
-  return { counts, removed, suspicious }
+  return { counts, removed, suspicious, outOfBounds }
 }
