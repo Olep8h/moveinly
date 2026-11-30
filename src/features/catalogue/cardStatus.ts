@@ -8,6 +8,7 @@ import type {
   ProductSide,
 } from '#/domain'
 import { m } from '#/paraglide/messages'
+import { cardSides } from './cardSides'
 import type { CatalogueCardView } from './remote'
 
 /** The bar runs to 10 % past the place's limit, so an overrun shows past the mark. */
@@ -37,11 +38,11 @@ export function cardStatusOf(
   card: CardSize,
   limits: PlaceLimits | null = placeLimits(plan, itemId),
 ): CardStatus {
-  const size = { width: card.width, depth: card.depth, height: card.height }
+  const size = cardSides(card)
   const bar =
-    card.width != null && limits?.maxWidth
+    size.width !== null && limits?.maxWidth
       ? {
-          fill: Math.min(1, card.width / (limits.maxWidth * BAR_REACH)),
+          fill: Math.min(1, size.width / (limits.maxWidth * BAR_REACH)),
           limitAt: 1 / BAR_REACH,
         }
       : null

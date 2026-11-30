@@ -1,15 +1,12 @@
 // A catalogue card as the plan keeps it: a product (schema v5) and the box its ghost is drawn with.
 import type { ProductBox } from '#/domain'
 import type { ProductInput } from '#/features/editor/state/types'
+import { cardSides } from './cardSides'
 import { shopName } from './shopNames'
 import type { CatalogueCardView } from './remote'
 
 /** The longest name a product of the plan may have. */
 const MAX_NAME = 200
-
-/** A side as the plan holds it: a whole positive number of millimetres, or nothing. */
-const sideOf = (value: number | null): number | undefined =>
-  value !== null && value > 0 ? Math.round(value) : undefined
 
 /**
  * The product the plan gets when a card is chosen: the shop's own address (the partner link is
@@ -30,9 +27,7 @@ export function productInputOf(
     | 'height'
   >,
 ): ProductInput {
-  const width = sideOf(card.width)
-  const depth = sideOf(card.depth)
-  const height = sideOf(card.height)
+  const { width, depth, height } = cardSides(card)
   return {
     name: card.name.trim().slice(0, MAX_NAME),
     url: card.url,
@@ -40,9 +35,9 @@ export function productInputOf(
     price: card.price,
     currency: card.currency,
     ...(card.imageUrl?.startsWith('https:') ? { imageUrl: card.imageUrl } : {}),
-    ...(width === undefined ? {} : { width }),
-    ...(depth === undefined ? {} : { depth }),
-    ...(height === undefined ? {} : { height }),
+    ...(width === null ? {} : { width }),
+    ...(depth === null ? {} : { depth }),
+    ...(height === null ? {} : { height }),
   }
 }
 
@@ -51,9 +46,10 @@ export function ghostSizeOf(
   card: Pick<CatalogueCardView, 'width' | 'depth' | 'height'>,
   standIn: { width: number; depth: number; height: number },
 ): Required<ProductBox> {
+  const sides = cardSides(card)
   return {
-    width: sideOf(card.width) ?? standIn.width,
-    depth: sideOf(card.depth) ?? standIn.depth,
-    height: sideOf(card.height) ?? standIn.height,
+    width: sides.width ?? standIn.width,
+    depth: sides.depth ?? standIn.depth,
+    height: sides.height ?? standIn.height,
   }
 }

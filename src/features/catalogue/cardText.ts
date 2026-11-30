@@ -2,16 +2,20 @@
 import { formatPrice } from '#/features/products/price'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
+import { cardSides } from './cardSides'
 import { shopName } from './shopNames'
 import type { CatalogueCardView } from './remote'
 
 const cm = (mm: number | null) =>
   mm === null ? '—' : String(Math.round(mm / 10))
 
-/** "218 × 92 × 84 cm"; a side the shop does not state is a dash. */
-export const sizeText = (
+/** "218 × 92 × 84 cm"; a side the shop does not state (or states as 0) is a dash. */
+export function sizeText(
   card: Pick<CatalogueCardView, 'width' | 'depth' | 'height'>,
-): string => `${cm(card.width)} × ${cm(card.depth)} × ${cm(card.height)} cm`
+): string {
+  const { width, depth, height } = cardSides(card)
+  return `${cm(width)} × ${cm(depth)} × ${cm(height)} cm`
+}
 
 export const priceOf = (minor: number, card: CatalogueCardView): string =>
   formatPrice(minor, card.currency, getLocale())

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyPlan, createItem, createRectRoom } from '#/domain'
 import type { PlanDocument } from '#/domain'
+import { ghostSizeOf, productInputOf } from './cardProduct'
 import { cardStatusOf, statusMessage, statusText } from './cardStatus'
+import { sizeText } from './cardText'
 import type { CardStatus } from './cardStatus'
 import type { CatalogueCardView } from './remote'
 
@@ -85,6 +87,23 @@ describe('cardStatusOf', () => {
       side: 'depth',
       bar: { fill: 3000 / 4400, limitAt: 1 / 1.1 },
     })
+  })
+
+  it('a side of 0 or less is a side the shop does not state', () => {
+    for (const width of [0, -500]) {
+      expect(cardStatusOf(plan, standIn.id, card('a', width))).toEqual({
+        status: 'unknown',
+        corner: false,
+        amountMm: null,
+        side: 'width',
+        bar: null,
+      })
+      expect(sizeText(card('a', width))).toBe('— × 90 × 80 cm')
+    }
+    expect(productInputOf(card('a', 0))).not.toHaveProperty('width')
+    expect(
+      ghostSizeOf(card('a', 0), { width: 4000, depth: 1, height: 1 }),
+    ).toEqual({ width: 4000, depth: 900, height: 800 })
   })
 
   it('no: the largest overrun and its side; the bar stops at its end', () => {

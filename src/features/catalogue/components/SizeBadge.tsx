@@ -1,4 +1,5 @@
 import { m } from '#/paraglide/messages'
+import { cardSides } from '../cardSides'
 import { sizeText } from '../cardText'
 import type { CatalogueCardView } from '../remote'
 
@@ -17,7 +18,8 @@ function glyphBox(width: number | null, depth: number | null) {
 export function SizeBadge(props: {
   card: Pick<CatalogueCardView, 'width' | 'depth' | 'height'>
 }) {
-  const box = glyphBox(props.card.width, props.card.depth)
+  const sides = cardSides(props.card)
+  const box = glyphBox(sides.width, sides.depth)
   return (
     <p className="bg-card absolute bottom-2.5 left-2.5 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs tabular-nums">
       <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true">
