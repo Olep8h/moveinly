@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { m } from '#/paraglide/messages'
 import { requestPersistentStorage } from '../browserStorage'
+import { useMoveProjects } from '../useMoveProjects'
 import { useOwnedStorage } from '../useOwnedStorage'
+import { MoveProjectsDialog } from './MoveProjectsDialog'
 import { SignedOutWelcome } from './SignedOutWelcome'
 import type { ProjectRepository } from '../repository'
 
@@ -47,9 +49,13 @@ export function EditorEntry() {
   // Plain values for the effect: the storage object itself is new on every render.
   const ownerId = storage.state === 'ready' ? storage.user.id : null
   const repository = storage.state === 'ready' ? storage.repository : null
+  // Projects made here without an account: asked about first, so that the latest of them can be
+  // the one that opens (and no first project is made for someone who has some).
+  const move = useMoveProjects(storage.state === 'ready' ? storage.user : null)
+  const isMoveSettled = move.isSettled
 
   useEffect(() => {
-    if (ownerId === null || repository === null) return
+    if (ownerId === null || repository === null || !isMoveSettled) return
     let isCurrent = true
     findEntryProject(ownerId, repository).then(
       (projectId) => {
@@ -70,7 +76,7 @@ export function EditorEntry() {
     return () => {
       isCurrent = false
     }
-  }, [navigate, ownerId, repository])
+  }, [navigate, ownerId, repository, isMoveSettled])
 
   if (storage.state === 'signed-out') return <SignedOutWelcome />
   return (
@@ -81,6 +87,7 @@ export function EditorEntry() {
       >
         {hasFailed ? m.projects_storage_error() : m.projects_loading()}
       </p>
+      <MoveProjectsDialog move={move} />
     </main>
   )
 }

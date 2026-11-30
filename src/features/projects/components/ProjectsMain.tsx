@@ -1,6 +1,8 @@
 import { m } from '#/paraglide/messages'
+import { useMoveProjects } from '../useMoveProjects'
 import { useProjectsScreen } from '../useProjectsScreen'
 import { DeleteProjectDialog } from './DeleteProjectDialog'
+import { MoveProjectsDialog } from './MoveProjectsDialog'
 import { ProjectCard } from './ProjectCard'
 import { ProjectsEmpty } from './ProjectsEmpty'
 import { ProjectsToolbar } from './ProjectsToolbar'
@@ -19,6 +21,7 @@ function focusProject(id: string) {
  */
 export function ProjectsMain(props: { storage: ReadyStorage }) {
   const screen = useProjectsScreen(props.storage)
+  const move = useMoveProjects(props.storage.user)
   const { projects } = screen
 
   return (
@@ -83,6 +86,7 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
         onCancel={screen.cancelResolve}
         onResolve={screen.resolve}
       />
+      <MoveProjectsDialog move={move} />
       <DeleteProjectDialog
         project={screen.deleting}
         onCancel={screen.cancelDelete}
