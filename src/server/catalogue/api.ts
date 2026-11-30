@@ -50,7 +50,7 @@ export async function answerCatalogueRequest(
     const taste = await getTaste(db, userId)
     const { results, nextCursor } = await searchProducts(
       db,
-      query.data,
+      { ...query.data, market: query.data.market ?? 'cz' },
       taste?.profile ?? null,
     )
     const templates = deeplinkTemplates(context.deeplinks)

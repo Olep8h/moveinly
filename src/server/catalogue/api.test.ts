@@ -29,6 +29,7 @@ const product = (
   url: `https://www.bonami.cz/p/${id}`,
   imageUrl: null,
   price: 1000,
+  oldPrice: null,
   currency: 'CZK',
   available: true,
   deliveryDays: null,
@@ -138,7 +139,9 @@ describe('answerCatalogueRequest', () => {
     ).toEqual(['bonami-cz:plain', 'bonami-cz:scandi'])
     // PICKS_A makes Scandinavian the leading style.
     await saveTaste(db, 'ann', PICKS_A)
-    const tasted = await send(request())
+    const tasted = await send(
+      request({ body: { market: 'cz', kinds: ['sofa'], sort: 'taste' } }),
+    )
     expect(
       (tasted.json.results as Array<{ id: string }>).map((result) => result.id),
     ).toEqual(['bonami-cz:scandi', 'bonami-cz:plain'])

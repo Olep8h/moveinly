@@ -1,10 +1,11 @@
-// Searching the catalogue: by market, kinds, sizes and price, sorted by how well a product suits
-// the person's taste (every product has a score for a profile; a gap in a feed gives the
-// profile's mean), then by price. With size limits a product comes in a tier: 1 when every limited side is
-// known and fits, 2 when some are not known ("check the depth"); one with no limited side known,
-// or a known side over a limit, is left out. One result per group of variants. The score is
-// worked out in SQL and must equal `tasteMatch` (a test checks it).
-// See docs/superpowers/specs/2026-11-27-catalogue-data-design.md.
+// Searching the catalogue: by market, kinds, the place's limits, price, colour, material and
+// stock, sorted by taste, price, fit or discount, a page at a time (a keyset cursor per sort).
+// With a place a product comes in a tier: 1 when every limited side is known and fits, 2 when
+// some are not known ("check the depth"); one with no limited side known is left out, and one
+// with a known side over a limit is only in the "does not fit" list (`outside`). One result per
+// group of variants: the variant first by the active sort. The taste score is worked out in SQL
+// and must equal `tasteMatch` (a test checks it).
+// See docs/superpowers/specs/2026-11-27-catalogue-data-design.md and 2026-11-30-catalogue-ui-design.md.
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
@@ -25,78 +26,118 @@ import type {
   TasteProfile,
 } from '#/domain'
 import type { ProjectsDb } from '#/server/projects/store'
-import type { Side, SizeSource } from './productSizes'
+import { SHOPS } from './shops'
+import type { Side } from './productSizes'
 import type { Currency, Market, ShopId } from './types'
 
 const size = z.int().positive().max(100_000)
 const money = z.int().nonnegative().max(1_000_000_000)
 
-export const searchQuerySchema = z.strictObject({
-  market: z.enum(['cz', 'sk']),
-  kinds: z.array(z.string().min(1).max(40)).min(1).max(10),
-  maxWidth: size.optional(),
-  maxDepth: size.optional(),
-  maxHeight: size.optional(),
-  minWidth: size.optional(),
-  minPrice: money.optional(),
-  maxPrice: money.optional(),
-  text: z.string().trim().min(1).max(100).optional(),
-  limit: z.int().min(1).max(50).default(20),
-  cursor: z.string().max(500).optional(),
-})
+export const SORTS = [
+  'taste',
+  'price-asc',
+  'price-desc',
+  'fit',
+  'discount',
+] as const
+export type SearchSort = (typeof SORTS)[number]
+
+export const searchQuerySchema = z
+  .strictObject({
+    /** Missing: the API fills in the account's market or the visitor's country. */
+    market: z.enum(['cz', 'sk']).optional(),
+    kinds: z.array(z.string().min(1).max(40)).min(1).max(10),
+    sort: z.enum(SORTS).default('price-asc'),
+    /** The place's limits (from the plan's free space), in mm. */
+    place: z
+      .strictObject({
+        maxWidth: size.optional(),
+        maxDepth: size.optional(),
+        maxHeight: size.optional(),
+      })
+      .optional(),
+    /** The products that break a limit of the place (the "does not fit" list). */
+    outside: z.boolean().default(false),
+    minPrice: money.optional(),
+    maxPrice: money.optional(),
+    palettes: z.array(z.enum(PALETTE_IDS)).max(PALETTE_IDS.length).default([]),
+    materials: z
+      .array(z.enum(MATERIAL_IDS))
+      .max(MATERIAL_IDS.length)
+      .default([]),
+    inStock: z.boolean().default(true),
+    text: z.string().trim().min(1).max(100).optional(),
+    limit: z.int().min(1).max(48).default(24),
+    cursor: z.string().max(500).optional(),
+  })
+  .refine((query) => !query.outside || query.place !== undefined, {
+    message: 'outside needs a place',
+    path: ['outside'],
+  })
 export type SearchQuery = z.output<typeof searchQuerySchema>
 
-export interface SearchResult {
+/** A query the server can answer, but not as asked. */
+export class SearchRefused extends Error {
+  readonly reason: 'taste-without-profile' | 'bad-cursor'
+  constructor(reason: 'taste-without-profile' | 'bad-cursor') {
+    super(`The search was refused: ${reason}`)
+    this.name = 'SearchRefused'
+    this.reason = reason
+  }
+}
+
+/** What a catalogue card shows. */
+export interface CatalogueCard {
   id: string
   name: string
   shop: ShopId
-  market: Market
   url: string
   imageUrl: string | null
   price: number
+  /** The shop's price before a sale, when it holds and the shop's is shown; null otherwise. */
+  oldPrice: number | null
   currency: Currency
-  deliveryDays: number | null
+  available: boolean
   kind: string
   width: number | null
   depth: number | null
   height: number | null
-  sizeSources: Partial<Record<Side, SizeSource>>
+  unknownSides: Side[]
+  /** With a place: 1 all limited sides known, 2 some unknown. Null without a place and in the "does not fit" list. */
+  tier: 1 | 2 | null
+  variantCount: number
+}
+
+/** A search result: the card, plus what the server sorted by (not sent to the browser). */
+export interface SearchResult extends CatalogueCard {
   tags: ProductTags
   score: number | null
-  /** With size limits: 1 all limited sides known, 2 some unknown. Null without limits. */
-  tier: 1 | 2 | null
-  unknownSides: Side[]
-  variants: Array<{
-    id: string
-    width: number | null
-    depth: number | null
-    height: number | null
-    price: number
-  }>
 }
 
 interface Row {
   id: string
   name: string
   shop: ShopId
-  market: Market
   url: string
   image_url: string | null
   price: number
+  old_price: number | null
   currency: Currency
-  delivery_days: number | null
+  available: boolean
   kind: string
   width: number | null
   depth: number | null
   height: number | null
-  size_sources: Partial<Record<Side, SizeSource>>
   style: string | null
   second_style: string | null
   palette: string | null
   tag_materials: string[]
   score: number | null
-  tier: number
-  variants: SearchResult['variants']
+  k0: number
+  k1: number
+  k2: number
+  k3: number
+  variant_count: number
 }
 
 /** `case <column> when 'id' then <value> … else <otherwise> end`, from a profile's numbers. */
@@ -136,14 +177,15 @@ function scoreOf(profile: TasteProfile | null): SQL {
   return sql`round((${total})::numeric, 6)::float8`
 }
 
-/** The sides a query limits, with how. */
-function limitsOf(query: SearchQuery): Array<[Side, '<=' | '>=', number]> {
-  const limits: Array<[Side, '<=' | '>=', number]> = []
-  if (query.maxWidth !== undefined) limits.push(['width', '<=', query.maxWidth])
-  if (query.minWidth !== undefined) limits.push(['width', '>=', query.minWidth])
-  if (query.maxDepth !== undefined) limits.push(['depth', '<=', query.maxDepth])
-  if (query.maxHeight !== undefined)
-    limits.push(['height', '<=', query.maxHeight])
+type Limit = [Side, number]
+
+/** The sides the place limits, with their limits. */
+function limitsOf(query: SearchQuery): Limit[] {
+  const place = query.place ?? {}
+  const limits: Limit[] = []
+  if (place.maxWidth !== undefined) limits.push(['width', place.maxWidth])
+  if (place.maxDepth !== undefined) limits.push(['depth', place.maxDepth])
+  if (place.maxHeight !== undefined) limits.push(['height', place.maxHeight])
   return limits
 }
 
@@ -153,75 +195,136 @@ const COLUMN: Record<Side, SQL> = {
   height: sql`height`,
 }
 
-interface Cursor {
-  tier: number
-  score: number
-  price: number
-  id: string
-}
+/** The cursor: the sort, the tier and three sort keys of the last row, and its id. */
+const cursorSchema = z.tuple([
+  z.enum(SORTS),
+  z.int(),
+  z.number(),
+  z.number(),
+  z.number(),
+  z.string().max(200),
+])
+type Cursor = z.output<typeof cursorSchema>
 
-function readCursor(text: string | undefined): Cursor | null {
+function readCursor(text: string | undefined, sort: SearchSort): Cursor | null {
   if (text === undefined) return null
+  let parsed: ReturnType<typeof cursorSchema.safeParse>
   try {
-    const value: unknown = JSON.parse(atob(text))
-    const parsed = z
-      .tuple([z.int(), z.number(), z.int(), z.string().max(200)])
-      .safeParse(value)
-    if (!parsed.success) return null
-    const [tier, score, price, id] = parsed.data
-    return { tier, score, price, id }
+    parsed = cursorSchema.safeParse(JSON.parse(atob(text)))
   } catch {
-    return null
+    throw new SearchRefused('bad-cursor')
   }
+  if (!parsed.success || parsed.data[0] !== sort)
+    throw new SearchRefused('bad-cursor')
+  return parsed.data
 }
 
-const writeCursor = (row: Row) =>
-  btoa(JSON.stringify([row.tier, row.score ?? -1, row.price, row.id]))
+const writeCursor = (sort: SearchSort, row: Row) =>
+  btoa(JSON.stringify([sort, row.k0, row.k1, row.k2, row.k3, row.id]))
 
 const oneOf = <T extends string>(ids: readonly T[], value: string | null) =>
   value !== null && (ids as readonly string[]).includes(value)
     ? (value as T)
     : null
 
+/** The shops whose price before a sale is not shown (`oldPrice: 'hide'` in `shops.ts`). */
+const HIDING_OLD_PRICE: readonly ShopId[] = SHOPS.filter(
+  (shop) => shop.oldPrice === 'hide',
+).map((shop) => shop.id)
+
+/**
+ * One page of products for the query, sorted by `query.sort` (each sort's keys are k1-k3, all
+ * ascending, then id), one per group of variants: the variant first by the same order.
+ * Throws `SearchRefused` for a taste sort without a profile or a cursor of another sort.
+ */
 export async function searchProducts(
   db: ProjectsDb,
-  query: SearchQuery,
+  query: SearchQuery & { market: Market },
   profile: TasteProfile | null,
+  options: { hideOldPrice?: readonly ShopId[] } = {},
 ): Promise<{ results: SearchResult[]; nextCursor: string | null }> {
+  if (query.sort === 'taste' && profile === null)
+    throw new SearchRefused('taste-without-profile')
+  const cursor = readCursor(query.cursor, query.sort)
+  const hidden = options.hideOldPrice ?? HIDING_OLD_PRICE
   const limits = limitsOf(query)
-  const sides = [...new Set(limits.map(([side]) => side))]
+  const sides = limits.map(([side]) => side)
   const where: SQL[] = [
     sql`market = ${query.market}`,
     sql`kind in (${sql.join(
       query.kinds.map((kind) => sql`${kind}`),
       sql`, `,
     )})`,
-    sql`available`,
     sql`removed_at is null`,
-    ...limits.map(
-      ([side, op, value]) =>
-        sql`(${COLUMN[side]} is null or ${COLUMN[side]} ${sql.raw(op)} ${value})`,
-    ),
   ]
+  if (query.inStock) where.push(sql`available`)
   if (query.minPrice !== undefined) where.push(sql`price >= ${query.minPrice}`)
   if (query.maxPrice !== undefined) where.push(sql`price <= ${query.maxPrice}`)
   if (query.text !== undefined) {
     const pattern = `%${query.text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
     where.push(sql`name ilike ${pattern}`)
   }
+  if (query.palettes.length > 0)
+    where.push(
+      sql`palette in (${sql.join(
+        query.palettes.map((id) => sql`${id}`),
+        sql`, `,
+      )})`,
+    )
+  if (query.materials.length > 0)
+    where.push(
+      sql`tag_materials && array[${sql.join(
+        query.materials.map((id) => sql`${id}`),
+        sql`, `,
+      )}]::text[]`,
+    )
+  const over = limits.map(
+    ([side, value]) => sql`coalesce(${COLUMN[side]} > ${value}, false)`,
+  )
+  if (query.outside) where.push(sql`(${sql.join(over, sql` or `)})`)
+  else
+    for (const [side, value] of limits)
+      where.push(sql`(${COLUMN[side]} is null or ${COLUMN[side]} <= ${value})`)
+
+  const known = (join: SQL) =>
+    sql.join(
+      sides.map((side) => sql`${COLUMN[side]} is not null`),
+      join,
+    )
+  // Tier: 0 without a place and in the "does not fit" list; else 1 all limited sides known, 2 some.
   const tier =
-    sides.length === 0
+    sides.length === 0 || query.outside
       ? sql`0`
-      : sql`(case when ${sql.join(
-          sides.map((side) => sql`${COLUMN[side]} is not null`),
-          sql` and `,
-        )} then 1 when ${sql.join(
-          sides.map((side) => sql`${COLUMN[side]} is not null`),
-          sql` or `,
-        )} then 2 else null end)`
-  const cursor = readCursor(query.cursor)
+      : sql`(case when ${known(sql` and `)} then 1 when ${known(sql` or `)} then 2 else null end)`
+  const oldPrice =
+    hidden.length === 0
+      ? sql`old_price`
+      : sql`(case when shop in (${sql.join(
+          hidden.map((shop) => sql`${shop}`),
+          sql`, `,
+        )}) then null else old_price end)`
+  const discount = sql`(case when ${oldPrice} > price then (${oldPrice} - price)::float8 / ${oldPrice} end)`
+  // Best fit: the room left to the limits (a side without a limit or a size counts 0); in the
+  // "does not fit" list, how far over them.
+  const room = query.outside
+    ? limits.map(
+        ([side, value]) =>
+          sql`greatest(coalesce(${COLUMN[side]} - ${value}, 0), 0)`,
+      )
+    : limits.map(
+        ([side, value]) => sql`coalesce(${value} - ${COLUMN[side]}, 0)`,
+      )
+  const fit = room.length === 0 ? sql`0` : sql.join(room, sql` + `)
+  const KEYS: Record<SearchSort, [SQL, SQL, SQL]> = {
+    taste: [sql`-coalesce(score, -1)`, sql`price`, sql`0`],
+    'price-asc': [sql`price`, sql`0`, sql`0`],
+    'price-desc': [sql`-price`, sql`0`, sql`0`],
+    fit: [sql`${fit}`, sql`price`, sql`0`],
+    discount: [sql`coalesce(-${discount}, 1)`, sql`price`, sql`0`],
+  }
+  const [k1, k2, k3] = KEYS[query.sort]
   const after = cursor
-    ? sql`and (tier, -coalesce(score, -1::float8), price, id) > (${cursor.tier}::int, ${-cursor.score}::float8, ${cursor.price}::int, ${cursor.id})`
+    ? sql`and (tier, k1, k2, k3, id) > (${cursor[1]}::int, ${cursor[2]}::float8, ${cursor[3]}::float8, ${cursor[4]}::float8, ${cursor[5]})`
     : sql``
 
   const result: unknown = await db.execute(sql`
@@ -231,21 +334,28 @@ export async function searchProducts(
       from catalogue_products
       where ${sql.join(where, sql` and `)}
     ),
+    keyed as (
+      select *, ${oldPrice} as shown_old_price,
+        (${k1})::float8 as k1, (${k2})::float8 as k2, (${k3})::float8 as k3
+      from filtered
+      where tier is not null
+    ),
     ranked as (
       select *,
         row_number() over (
-          partition by grp
-          order by tier, coalesce(score, -1::float8) desc, price, id
+          partition by grp order by tier, k1, k2, k3, id
         ) as rank,
-        json_agg(json_build_object(
-          'id', id, 'width', width, 'depth', depth, 'height', height, 'price', price
-        )) over (partition by grp) as variants
-      from filtered
-      where tier is not null
+        count(*) over (partition by grp) as variant_count
+      from keyed
     )
-    select * from ranked
+    select id, name, shop, url, image_url, price,
+      case when shown_old_price > price then shown_old_price end as old_price,
+      currency, available, kind, width, depth, height, style, second_style,
+      palette, tag_materials, score, tier as k0, k1, k2, k3,
+      variant_count::int as variant_count
+    from ranked
     where rank = 1 ${after}
-    order by tier, coalesce(score, -1::float8) desc, price, id
+    order by tier, k1, k2, k3, id
     limit ${query.limit + 1}
   `)
   const rows = (result as { rows: Row[] }).rows
@@ -256,31 +366,31 @@ export async function searchProducts(
       id: row.id,
       name: row.name,
       shop: row.shop,
-      market: row.market,
       url: row.url,
       imageUrl: row.image_url,
       price: row.price,
+      oldPrice: row.old_price,
       currency: row.currency,
-      deliveryDays: row.delivery_days,
+      available: row.available,
       kind: row.kind,
       width: row.width,
       depth: row.depth,
       height: row.height,
-      sizeSources: row.size_sources,
+      unknownSides: sides.filter((side) => row[side] === null),
+      tier: row.k0 === 1 || row.k0 === 2 ? row.k0 : null,
+      variantCount: row.variant_count,
       tags: {
         style: oneOf<StyleId>(STYLE_IDS, row.style),
         secondStyle: oneOf<StyleId>(STYLE_IDS, row.second_style),
         palette: oneOf<PaletteId>(PALETTE_IDS, row.palette),
         materials: row.tag_materials.flatMap((material) => {
-          const known = oneOf<MaterialId>(MATERIAL_IDS, material)
-          return known ? [known] : []
+          const known_ = oneOf<MaterialId>(MATERIAL_IDS, material)
+          return known_ ? [known_] : []
         }),
       },
       score: row.score,
-      tier: row.tier === 1 || row.tier === 2 ? row.tier : null,
-      unknownSides: sides.filter((side) => row[side] === null),
-      variants: row.variants,
     })),
-    nextCursor: rows.length > query.limit && last ? writeCursor(last) : null,
+    nextCursor:
+      rows.length > query.limit && last ? writeCursor(query.sort, last) : null,
   }
 }
