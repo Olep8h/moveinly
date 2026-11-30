@@ -2,9 +2,10 @@
 // where it is when the product stands there (its back where the stand-in's back is); otherwise it
 // moves by the smallest distance that makes the product stand (`fitsInPlace`), never turned.
 // The person is told how far and away from what.
-import { backAligned, clashesOf, isClear, productItem } from './ghost'
 import { fitsInPlace } from './fitsInPlace'
-import type { Clashes, ProductBox } from './ghost'
+import { itemFrame } from './freeSpaceLimits'
+import { backAligned, clashesOf, isClear, productItem } from './productPlace'
+import type { Clashes, ProductBox } from './productPlace'
 import type { Point } from '../geometry/vec'
 import type { Item, ItemShape, PlanDocument } from './schema'
 
@@ -45,18 +46,25 @@ export function placementFor(
 ): Placement | null {
   const item = plan.items.find((candidate) => candidate.id === itemId)
   if (!item || !(size.width > 0 && size.depth > 0)) return null
+  const shape = shapeFor(item, size)
+  const stands = (centre: Point) =>
+    isClear(clashesOf(plan, productItem(item, size, centre, shape)))
   const base = backAligned(item, size.depth)
-  const clashes = clashesOf(
-    plan,
-    productItem(item, size, base, shapeFor(item, size)),
-  )
+  const clashes = clashesOf(plan, productItem(item, size, base, shape))
   if (isClear(clashes)) return { centre: base, moved: 0, awayFrom: null }
   const fit = fitsInPlace(plan, itemId, size)
   if (!fit?.fits) return null
-  const moved = Math.round(
-    Math.hypot(fit.centre.x - base.x, fit.centre.y - base.y),
-  )
+  // fitsInPlace may also recentre the product in depth (nothing behind it): the slide along the
+  // width alone is the smaller move when it is enough.
+  const frame = itemFrame(item)
+  const slide = frame.toPlan({
+    x: frame.toLocal(fit.centre).x,
+    y: frame.toLocal(base).y,
+  })
+  const rounded = { x: Math.round(slide.x), y: Math.round(slide.y) }
+  const centre = stands(rounded) ? rounded : fit.centre
+  const moved = Math.round(Math.hypot(centre.x - base.x, centre.y - base.y))
   return moved === 0
     ? { centre: base, moved: 0, awayFrom: null }
-    : { centre: fit.centre, moved, awayFrom: awayFromOf(clashes) }
+    : { centre, moved, awayFrom: awayFromOf(clashes) }
 }

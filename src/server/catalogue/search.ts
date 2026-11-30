@@ -198,11 +198,16 @@ const COLUMN: Record<Side, SQL> = {
 /** The cursor: the sort, the tier and three sort keys of the last row, and its id. */
 const cursorSchema = z.tuple([
   z.enum(SORTS),
-  z.int(),
-  z.number(),
-  z.number(),
-  z.number(),
-  z.string().max(200),
+  // The tier (0-2), three finite keys and an id without a NUL: anything else is not a cursor of ours,
+  // and must be refused here rather than fail in the database.
+  z.int().min(0).max(2),
+  z.number().min(-1e15).max(1e15),
+  z.number().min(-1e15).max(1e15),
+  z.number().min(-1e15).max(1e15),
+  z
+    .string()
+    .max(200)
+    .refine((id) => !id.includes(String.fromCharCode(0))),
 ])
 type Cursor = z.output<typeof cursorSchema>
 

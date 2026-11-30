@@ -152,3 +152,78 @@ describe('ghostOf', () => {
     ).toBeNull()
   })
 })
+
+describe('the ghost and the placement agree (final review)', () => {
+  // A table in the middle of the room: nothing behind it.
+  const table = createItem({
+    kind: 'table',
+    name: 'Table',
+    x: 2000,
+    y: 1500,
+    width: 1000,
+    depth: 800,
+    height: 750,
+    color: '#fff',
+  })
+  // An armchair 50 mm in the way of a 1100 wide product, to the right.
+  const armchair = createItem({
+    kind: 'armchair',
+    name: 'Armchair',
+    x: 2800,
+    y: 1500,
+    width: 600,
+    depth: 800,
+    height: 800,
+    color: '#fff',
+  })
+
+  it('in the middle of a room the ghost is where the item lands', () => {
+    const plan = planOf([table])
+    const size = { width: 1000, depth: 1000, height: 750 }
+    const placed = placementFor(plan, table.id, size)
+    expect(placed).toEqual({
+      centre: { x: 2000, y: 1600 },
+      moved: 0,
+      awayFrom: null,
+    })
+    expect(ghostOf(plan, table.id, size)?.footprint).toMatchObject({
+      x: 2000,
+      y: 1600,
+    })
+  })
+
+  it('a move is only the slide that is needed, not a recentring in depth', () => {
+    const plan = planOf([table, armchair])
+    const size = { width: 1100, depth: 1000, height: 750 }
+    expect(placementFor(plan, table.id, size)).toEqual({
+      centre: { x: 1950, y: 1600 },
+      moved: 50,
+      awayFrom: 'item',
+    })
+    expect(ghostOf(plan, table.id, size)?.footprint).toMatchObject({
+      x: 1950,
+      y: 1600,
+    })
+  })
+
+  it("what stands on the stand-in is not in the product's way", () => {
+    const lamp = {
+      ...createItem({
+        kind: 'table_lamp',
+        name: 'Lamp',
+        x: 2000,
+        y: 1500,
+        width: 300,
+        depth: 300,
+        height: 500,
+        color: '#fff',
+        elevation: 750,
+      }),
+      standsOn: table.id,
+    }
+    const plan = planOf([table, lamp])
+    const size = { width: 1000, depth: 800, height: 900 }
+    expect(ghostOf(plan, table.id, size)?.clashes.itemIds).toEqual([])
+    expect(placementFor(plan, table.id, size)).toMatchObject({ moved: 0 })
+  })
+})

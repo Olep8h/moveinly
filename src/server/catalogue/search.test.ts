@@ -510,4 +510,16 @@ describe('searchProducts', () => {
       expect(seen).toHaveLength(7)
     }
   })
+
+  it('a hand-edited cursor is refused, never a database error (final review)', async () => {
+    await upsertProducts(db, [product('a'), product('b')], T0)
+    const edited = (cursor: unknown[]) => btoa(JSON.stringify(cursor))
+    for (const cursor of [
+      ['price-asc', 3000000000, 1, 0, 0, 'bonami-cz:a'],
+      ['price-asc', 0, 1, 0, 0, 'bonami-cz:\u0000a'],
+    ])
+      await expect(
+        searchProducts(db, query({ cursor: edited(cursor) }), null),
+      ).rejects.toEqual(new SearchRefused('bad-cursor'))
+  })
 })
