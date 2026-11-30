@@ -36,14 +36,15 @@ export function CatalogueFinderSlot() {
             key={finder.itemId}
             itemId={finder.itemId}
             onClose={() => {
-              focusFinderTrigger()
+              focusFinderTrigger(finder.itemId)
               close()
             }}
             onChosen={(next) => {
               close()
               setFlight(next)
               // The item's panel shows its product once this is drawn: its button is focused then.
-              requestAnimationFrame(focusFinderTrigger)
+              const { itemId } = finder
+              requestAnimationFrame(() => focusFinderTrigger(itemId))
             }}
           />
         )}

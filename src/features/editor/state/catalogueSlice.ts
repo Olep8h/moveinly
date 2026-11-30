@@ -128,7 +128,11 @@ export function createCatalogueSlice(
         state.draftPolygon !== null ||
         state.draftRect !== null ||
         state.draftWall !== null
-      if (isDrawing || state.lastHistoryStep() !== historyStep) return false
+      if (isDrawing || state.lastHistoryStep() !== historyStep) {
+        // Said, not silent: the message goes, and the hint says why nothing was undone.
+        set({ toast: null, notice: 'choice-not-last' })
+        return false
+      }
       state.undo()
       set({ toast: null })
       return true

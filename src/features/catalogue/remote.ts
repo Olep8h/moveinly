@@ -1,6 +1,7 @@
 // The catalogue search over the app's own server (`POST /api/catalogue`). Every request names
 // the account it is for (`x-owner-id`): when someone else has signed in meanwhile, the server
 // does nothing and the call rejects with `other-user`.
+import { z } from 'zod'
 import type { CatalogueCard } from '#/server/catalogue/search'
 import type { CatalogueMarket, CatalogueSearchBody } from './catalogueQuery'
 
@@ -10,6 +11,40 @@ export type CatalogueCardView = CatalogueCard & {
   /** The person's taste profile clearly lifts this product (`matchesStyle`); false without a profile. */
   matchesStyle: boolean
 }
+
+const side = z.number().int().nonnegative().nullable()
+
+/**
+ * A card as the browser accepts it (review of 2026-11-30: every external input is checked at
+ * the boundary). What it does not know is dropped; a card that does not parse is left out.
+ */
+const cardSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  shop: z.enum([
+    'bonami-cz',
+    'bonami-sk',
+    'nejlevnejsinabytek-cz',
+    'kondela-cz',
+    'kondela-sk',
+    'tvojregal-sk',
+  ]),
+  url: z.string(),
+  imageUrl: z.string().nullable(),
+  price: z.number().int().nonnegative(),
+  oldPrice: z.number().int().nonnegative().nullable(),
+  currency: z.enum(['CZK', 'EUR']),
+  available: z.boolean(),
+  kind: z.string(),
+  width: side,
+  depth: side,
+  height: side,
+  unknownSides: z.array(z.enum(['width', 'depth', 'height'])),
+  tier: z.union([z.literal(1), z.literal(2)]).nullable(),
+  variantCount: z.number().int().positive(),
+  affiliateUrl: z.string(),
+  matchesStyle: z.boolean(),
+}) satisfies z.ZodType<CatalogueCardView>
 
 export interface CataloguePage {
   /** The market the server searched. */
@@ -78,7 +113,10 @@ export async function searchCatalogue(
     throw new CatalogueUnavailable('unavailable')
   return {
     market: json.market,
-    results: json.results as CatalogueCardView[],
+    results: json.results.flatMap((card: unknown) => {
+      const parsed = cardSchema.safeParse(card)
+      return parsed.success ? [parsed.data] : []
+    }),
     nextCursor: typeof json.nextCursor === 'string' ? json.nextCursor : null,
   }
 }
