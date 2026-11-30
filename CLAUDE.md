@@ -258,7 +258,7 @@ src/
                      #               underlay/, the overlays and panels
                      #   hooks/      listeners of the whole workspace (shortcuts, undo grouping, drops, item handles, the plan/3D view)
                      #   keyboard/   shortcuts.ts (which key does what; tested) and eventTargets.ts
-                     #   state/      Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types.ts, constants.ts, planEdits.ts
+                     #   state/      Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types/ (one file per slice, index.ts re-exports), constants.ts, planEdits.ts
     account/         # sign-in: session.ts (requests), use*.ts hooks, components/ (AccountScreen composes the forms and steps)
     taste/           # the style quiz: remote.ts (/api/taste), quizRun.ts (one attempt, pure), use*.ts hooks, components/ (StyleScreen composes)
     viewer3d/        # the 3D view: PlanView3D.tsx (react-three-fiber, loaded lazily) composes Model, the meshes and ViewerControls;
