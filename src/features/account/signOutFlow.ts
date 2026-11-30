@@ -8,8 +8,6 @@ export interface SignOutWork {
   sync: Pick<ProjectSync, 'pushAll' | 'unsentProjects' | 'removeFromBrowser'>
   /** Forgets the account this browser remembers (see `rememberedAccount`). */
   forgetAccount: () => void
-  /** Remembers it again: the sign-out did not go through. */
-  rememberAccount: () => void
   /** The sign-out request; true when it went through. */
   signOut: () => Promise<boolean>
 }
@@ -39,18 +37,23 @@ export async function startSignOut(work: SignOutWork): Promise<SignOutResult> {
 }
 
 /**
- * Signs out: takes what the account has out of this browser, then forgets the account and sends
- * the sign-out request. What the account does not have stays the account's, hidden from anyone
- * else, until it signs in here again. The account is forgotten before the request, so that the
- * session's end is not taken for one that happened elsewhere.
+ * Signs out: sends the sign-out request first, while the account is still remembered; only once
+ * it went through does what the account has leave this browser, and then the account is
+ * forgotten. A failed request removes nothing: the person is still signed in (offline, say).
+ * What the account does not have stays the account's, hidden from anyone else, until it signs in
+ * here again. Should the page stop between the request and the removal, or the removal fail, the
+ * account is still remembered: the next session check finds its session ended and removes the
+ * same way (`handleSessionEnded`).
  */
 export async function finishSignOut(
   work: SignOutWork,
 ): Promise<'signed-out' | 'failed'> {
-  await work.sync.removeFromBrowser({ keepUnsent: true })
-  work.forgetAccount()
-  if (await work.signOut()) return 'signed-out'
-  // Still signed in: offline, this browser must go on as this account.
-  work.rememberAccount()
-  return 'failed'
+  if (!(await work.signOut())) return 'failed'
+  try {
+    await work.sync.removeFromBrowser({ keepUnsent: true })
+    work.forgetAccount()
+  } catch {
+    // Signed out all the same; the ended-session check tidies up from the remembered account.
+  }
+  return 'signed-out'
 }

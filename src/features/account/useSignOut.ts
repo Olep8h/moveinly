@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ownedBrowserRepository } from '#/features/projects/browserStorage'
 import { accountSync } from '#/features/projects/cloud/accountSync'
-import { forgetAccount, rememberAccount } from './rememberedAccount'
+import { forgetAccount } from './rememberedAccount'
 import { signOut } from './session'
 import { finishSignOut, startSignOut } from './signOutFlow'
 import type { StoredProject } from '#/features/projects/repository'
@@ -38,10 +38,6 @@ export function useSignOut(
       const storage = localStorageOrNull()
       if (storage) forgetAccount(storage)
     },
-    rememberAccount: () => {
-      const storage = localStorageOrNull()
-      if (storage) rememberAccount(storage, user)
-    },
     signOut: async () => (await signOut()) === null,
   })
 
@@ -63,7 +59,7 @@ export function useSignOut(
       if (result.kind === 'failed') setFailed(true)
       else await onSignedOut()
     } catch {
-      // Nothing was signed out, and what was removed the account has.
+      // Nothing was signed out, and nothing was removed.
       setFailed(true)
     } finally {
       setIsBusy(false)

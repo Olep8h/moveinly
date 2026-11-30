@@ -51,7 +51,6 @@ function work(): SignOutWork {
       copyName: (name) => `${name} (copy)`,
     }),
     forgetAccount: () => void calls.push('forget'),
-    rememberAccount: () => void calls.push('remember'),
     signOut: () => {
       calls.push('sign-out')
       return Promise.resolve(signOutAnswer)
@@ -81,13 +80,13 @@ beforeEach(() => {
 })
 
 describe('signing out', () => {
-  it('takes the projects out of this browser, forgets the account, then signs out', async () => {
+  it('signs out, then takes the projects out of this browser and forgets the account', async () => {
     const flat = await inAccount('Karlín')
 
     expect(await startSignOut(work())).toEqual({ kind: 'signed-out' })
     expect(await base.get(flat.id)).toBeNull()
     expect(await states.get(flat.id)).toBeUndefined()
-    expect(calls).toEqual(['forget', 'sign-out'])
+    expect(calls).toEqual(['sign-out', 'forget'])
   })
 
   it('asks about a project the account does not have yet, and removes nothing before the answer', async () => {
@@ -125,20 +124,47 @@ describe('signing out', () => {
     await startSignOut(work())
 
     expect(await finishSignOut(work())).toBe('signed-out')
-    expect(calls).toEqual(['forget', 'sign-out'])
+    expect(calls).toEqual(['sign-out', 'forget'])
     expect(await base.get(flat.id)).toBeNull()
     expect(await states.get(flat.id)).toBeUndefined()
     expect(await base.get(draft.id)).not.toBeNull()
     expect(await states.get(draft.id)).toMatchObject({ ownerId: 'ann' })
   })
 
-  it('says so when the sign-out request does not go through', async () => {
-    await inAccount('Karlín')
+  // Offline, the request fails: the person is still signed in, so nothing of theirs may go
+  // (review of 2026-11-30: the synced projects used to be removed before the request).
+  it('removes nothing and keeps the account remembered when the sign-out request fails', async () => {
+    const flat = await inAccount('Karlín')
+    const before = await states.all()
     signOutAnswer = false
 
     expect(await startSignOut(work())).toEqual({ kind: 'failed' })
-    // Still signed in: offline, the browser goes on as this account.
-    expect(calls).toEqual(['forget', 'sign-out', 'remember'])
+    expect(await base.get(flat.id)).not.toBeNull()
+    expect(await states.all()).toEqual(before)
+    expect(calls).toEqual(['sign-out'])
+  })
+
+  it('removes nothing when signing out anyway fails', async () => {
+    const flat = await inAccount('Karlín')
+    const draft = await ann.create({ name: 'Draft', plan: createEmptyPlan() })
+    signOutAnswer = false
+
+    expect(await finishSignOut(work())).toBe('failed')
+    expect(await base.get(flat.id)).not.toBeNull()
+    expect(await base.get(draft.id)).not.toBeNull()
+    expect(calls).toEqual(['sign-out'])
+  })
+
+  it('keeps the account remembered when the removal after the sign-out fails, for the ended-session check', async () => {
+    await inAccount('Karlín')
+    const failing = work()
+    failing.sync = {
+      ...failing.sync,
+      removeFromBrowser: () => Promise.reject(new Error('blocked')),
+    }
+
+    expect(await finishSignOut(failing)).toBe('signed-out')
+    expect(calls).toEqual(['sign-out'])
   })
 
   it('leaves projects of nobody and of other accounts alone', async () => {
