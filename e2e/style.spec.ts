@@ -383,10 +383,12 @@ test('the account page names the stored style', async ({ page }) => {
 test('the projects page leads to the quiz when signed in', async ({ page }) => {
   await page.goto('/projects')
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Your style' })).toHaveCount(0)
+  await expect(
+    page.getByRole('link', { name: 'Your style', exact: true }),
+  ).toHaveCount(0)
   await signedIn(page)
   await page.reload()
-  const link = page.getByRole('link', { name: 'Your style' })
+  const link = page.getByRole('link', { name: 'Your style', exact: true })
   await expect(link).toBeVisible()
   expect(await link.getAttribute('href')).toMatch(/\/style$/)
 })

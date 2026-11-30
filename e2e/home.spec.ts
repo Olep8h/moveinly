@@ -94,8 +94,9 @@ test('the steps move on by themselves, and stop once one is picked', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
+  // Every 4 s, counted from when the page has started up (slower while other tests run).
   await expect(steps(page).nth(1)).toHaveAttribute('aria-current', 'step', {
-    timeout: 6000,
+    timeout: 15_000,
   })
   await steps(page).nth(4).click()
   await expect(steps(page).nth(4)).toHaveAttribute('aria-current', 'step')
