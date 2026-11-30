@@ -228,3 +228,42 @@ test('a product from a partner shop is marked, and its link goes through the pro
   await expect(name).toHaveAttribute('href', href)
   await expect(name).toHaveAttribute('rel', 'sponsored noopener noreferrer')
 })
+
+test('the shopping list is large, and only its list scrolls: the title and Close stay', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [1280, 800],
+    [1024, 768],
+    [820, 1180],
+  ]) {
+    await page.setViewportSize({ width, height })
+    if (width === 1280) await openEditorWithSofa(page)
+    // From the keyboard, so that the focus has a button to go back to in every browser.
+    await page.getByTestId('shopping-open').focus()
+    await page.keyboard.press('Enter')
+    const dialog = list(page)
+    await expect(dialog).toBeVisible()
+    // Measured once its opening zoom is over.
+    await expect
+      .poll(async () => Math.round((await dialog.boundingBox())?.width ?? 0))
+      .toBe(Math.round(Math.min(1100, width * 0.92)))
+    const box = await dialog.boundingBox()
+    expect(box?.height ?? 0).toBeLessThanOrEqual(height * 0.85 + 1)
+
+    // The dialog itself never scrolls; its list does, both ways.
+    const scroller = dialog.getByTestId('shopping-scroll')
+    await expect(scroller).toHaveCSS('overflow-x', 'auto')
+    await expect(scroller).toHaveCSS('overflow-y', 'auto')
+    expect(
+      await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight),
+    ).toBe(true)
+    await scroller.evaluate((el) => el.scrollTo(10_000, 10_000))
+    await expect(
+      dialog.getByRole('button', { name: 'Close the shopping list' }),
+    ).toBeInViewport()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(page.getByTestId('shopping-open')).toBeFocused()
+  }
+})
