@@ -13,6 +13,7 @@ import {
 } from '#/server/projects/store'
 import { createProjectDatabase } from '../database'
 import { createDexieRepository } from '../dexieRepository'
+import { ownedRepository } from '../ownedRepository'
 import { createDexieSyncStateStore } from './dexieSyncStateStore'
 import { createImageSync } from './imageSync'
 import { createProjectSync } from './sync'
@@ -67,19 +68,25 @@ function remoteImagesFor(owner: string): RemoteImages {
   }
 }
 
-/** A browser: its own local database. `signIn` gives the sync of an account over that same database. */
+/**
+ * A browser: its own local database. `local` is Ann's projects in it, `base` all of them;
+ * `signIn` gives the sync of an account over that same database.
+ */
 function browser() {
   const database = createProjectDatabase(`sync-${++databases}`)
-  const local = createDexieRepository(database)
+  const base = createDexieRepository(database)
+  // The real store, in (fake) IndexedDB beside the projects.
+  const states = createDexieSyncStateStore(database)
+  const ownedBy = (owner: string) => ownedRepository(base, states, owner)
+  const local = ownedBy('ann')
   const open = new Set<string>()
   const unsaved = new Set<string>()
   const signIn = (owner: string) =>
     createProjectSync({
       ownerId: owner,
-      local,
+      local: ownedBy(owner),
       remote: remoteFor(owner),
-      // The real store, in (fake) IndexedDB beside the projects.
-      states: createDexieSyncStateStore(database),
+      states,
       images: createImageSync({
         ownerId: owner,
         database,
@@ -89,8 +96,19 @@ function browser() {
       copyName: (name) => `${name} (copy)`,
       isOpen: (id) => open.has(id),
       hasUnsavedWork: (id) => unsaved.has(id),
+      forgetUnsavedWork: (id) => void unsaved.delete(id),
     })
-  return { database, local, open, unsaved, signIn, sync: signIn('ann') }
+  return {
+    database,
+    base,
+    states,
+    local,
+    ownedBy,
+    open,
+    unsaved,
+    signIn,
+    sync: signIn('ann'),
+  }
 }
 
 const withRoom = (width: number): PlanDocument => ({
@@ -312,7 +330,7 @@ describe('project sync', () => {
     expect((await listProjects(server, 'ann'))[0].revision).toBe(2)
   })
 
-  it('moves the projects made before signing in into the account, up to its limit', async () => {
+  it("sends the account's new projects, up to its limit", async () => {
     const laptop = browser()
     for (let index = 0; index < 3; index++)
       await laptop.local.create({ name: `Flat ${index}`, plan: withRoom(4000) })
@@ -367,40 +385,72 @@ describe('project sync: what must never happen', () => {
       plan: withRoom(4000),
     })
     await ann.pull()
-    await shared.local.create({ name: "Ann's draft", plan: withRoom(5000) })
+    const draft = await shared.local.create({
+      name: "Ann's draft",
+      plan: withRoom(5000),
+    })
     await putProject(server, 'bob', {
       id: '2b7e1c1e-6d0b-4d0f-9d38-000000000001',
       name: "Bob's flat",
       plan: withRoom(9000),
       baseRevision: null,
     })
+    const statesBefore = await shared.states.all()
 
     const bob = shared.signIn('bob')
-    expect(await bob.holdsOtherAccount()).toBe(true)
-    expect(await bob.pull()).toBe('other-account')
-    expect(await bob.pushAll()).toBe('other-account')
-    expect(await bob.push(synced.id)).toBe('other-account')
-    // Nothing of Ann's went to Bob, nothing of Bob's came in, nothing of Ann's was deleted.
-    expect(await onServer('bob')).toEqual(["Bob's flat:9000"])
-    expect(await names(shared.local)).toEqual(["Ann's draft", "Ann's flat"])
-
-    // Only once the user has said the projects here are theirs to keep do they go to the new
-    // account: as projects of their own, since the ids they had belong to Ann's account.
-    await bob.detach()
     expect(await bob.pull()).toBe('done')
-    expect(await onServer('bob')).toEqual([
+    expect(await bob.pushAll()).toBe('done')
+    expect(await bob.push(synced.id)).toBe('nothing-to-send')
+    expect(await bob.push(draft.id)).toBe('nothing-to-send')
+    await expect(bob.remove(synced.id)).rejects.toThrow('not this account')
+    // Nothing of Ann's went to Bob, and Bob sees only his own.
+    expect(await onServer('bob')).toEqual(["Bob's flat:9000"])
+    expect(await names(shared.ownedBy('bob'))).toEqual(["Bob's flat"])
+    // Ann's projects and what this browser knows of them are as they were, the draft unsent.
+    expect(await names(shared.local)).toEqual(["Ann's draft", "Ann's flat"])
+    for (const state of statesBefore)
+      expect(await shared.states.get(state.id)).toEqual(state)
+    expect(await onServer('ann')).toEqual(["Ann's flat:4000"])
+
+    // Ann comes back: her draft goes up now.
+    expect(await shared.signIn('ann').pull()).toBe('done')
+    expect(await onServer('ann')).toEqual([
       "Ann's draft:5000",
       "Ann's flat:4000",
-      "Bob's flat:9000",
     ])
-    expect(await shared.local.get(synced.id)).toBeNull()
-    expect(await names(shared.local)).toEqual([
-      "Ann's draft",
-      "Ann's flat",
-      "Bob's flat",
-    ])
-    // Ann's account is as it was.
-    expect(await onServer('ann')).toEqual(["Ann's flat:4000"])
+  })
+
+  it('never sends a project of nobody', async () => {
+    const laptop = browser()
+    const stray = await laptop.base.create({
+      name: 'Made before accounts',
+      plan: withRoom(4000),
+    })
+    await laptop.local.create({ name: 'Mine', plan: withRoom(5000) })
+    expect(await laptop.sync.pull()).toBe('done')
+    expect(await laptop.sync.pushAll()).toBe('done')
+    expect(await laptop.sync.push(stray.id)).toBe('nothing-to-send')
+    expect(await onServer()).toEqual(['Mine:5000'])
+    expect(await laptop.states.get(stray.id)).toBeUndefined()
+    expect(await laptop.base.get(stray.id)).not.toBeNull()
+  })
+
+  it('does not take a project of the account over one of nobody under the same id', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    // The same project sits on the tablet without an owner (an old copy, say).
+    await tablet.base.replaceIfUnchanged(
+      { id: flat.id, name: 'Old copy', createdAt: 1, plan: withRoom(3000) },
+      null,
+    )
+    expect(await tablet.sync.pull()).toBe('done')
+    expect((await tablet.base.get(flat.id))?.name).toBe('Old copy')
+    expect(await tablet.states.get(flat.id)).toBeUndefined()
   })
 
   it('counts a project open in another tab as open', async () => {
@@ -952,5 +1002,138 @@ describe('createProjectSync: plan images', () => {
     const bobs = browser()
     await bobs.signIn('bob').pull()
     expect(await bobs.database.images.count()).toBe(0)
+  })
+})
+
+describe("removing an account's projects from this browser", () => {
+  it('removes what the account has, and keeps and names what it does not', async () => {
+    const laptop = browser()
+    const tablet = browser()
+    const synced = await laptop.local.create({
+      name: 'Synced',
+      plan: withRoom(4000),
+    })
+    const edited = await laptop.local.create({
+      name: 'Edited',
+      plan: withRoom(4000),
+    })
+    const inConflict = await laptop.local.create({
+      name: 'In conflict',
+      plan: withRoom(4000),
+    })
+    const withUnsavedWork = await laptop.local.create({
+      name: 'Unsaved work',
+      plan: withRoom(4000),
+    })
+    const open = await laptop.local.create({
+      name: 'Open',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await tablet.sync.pull()
+    await tablet.local.save({ ...inConflict, plan: withRoom(6000) })
+    await tablet.sync.pull()
+    await laptop.local.save({ ...inConflict, plan: withRoom(5000) })
+    expect(await laptop.sync.push(inConflict.id)).toBe('conflict')
+    await laptop.local.save({ ...edited, plan: withRoom(5000) })
+    laptop.unsaved.add(withUnsavedWork.id)
+    laptop.open.add(open.id)
+    const neverSent = await laptop.local.create({
+      name: 'Never sent',
+      plan: withRoom(4000),
+    })
+    const stray = await laptop.base.create({
+      name: 'Stray',
+      plan: withRoom(4000),
+    })
+    const bobs = await laptop.ownedBy('bob').create({
+      name: "Bob's",
+      plan: withRoom(4000),
+    })
+
+    const result = await laptop.sync.removeFromBrowser({ keepUnsent: true })
+
+    expect(result.removed).toEqual([synced.id])
+    expect(result.unsent.sort()).toEqual(
+      [
+        edited.id,
+        inConflict.id,
+        withUnsavedWork.id,
+        open.id,
+        neverSent.id,
+      ].sort(),
+    )
+    expect(await laptop.base.get(synced.id)).toBeNull()
+    expect(await laptop.states.get(synced.id)).toBeUndefined()
+    // What is kept is still the account's, with all it knew.
+    expect(await names(laptop.local)).toEqual([
+      'Edited',
+      'In conflict',
+      'Never sent',
+      'Open',
+      'Unsaved work',
+    ])
+    expect(await laptop.sync.conflictOf(inConflict.id)).toEqual({
+      kind: 'changed',
+    })
+    expect(laptop.unsaved.has(withUnsavedWork.id)).toBe(true)
+    // Nobody's and another account's are not touched.
+    expect(await laptop.base.get(stray.id)).not.toBeNull()
+    expect(await names(laptop.ownedBy('bob'))).toEqual(["Bob's"])
+    expect(await laptop.states.get(bobs.id)).toMatchObject({ ownerId: 'bob' })
+    // The account itself is as it was.
+    expect(await onServer()).toEqual([
+      'Edited:4000',
+      'In conflict:6000',
+      'Open:4000',
+      'Synced:4000',
+      'Unsaved work:4000',
+    ])
+  })
+
+  it('brings the removed projects back at the next sign-in', async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    await laptop.sync.removeFromBrowser({ keepUnsent: true })
+    expect(await laptop.base.list()).toEqual([])
+    expect(await laptop.signIn('ann').pull()).toBe('done')
+    expect(widthOf((await laptop.local.get(flat.id))?.plan)).toBe(4000)
+  })
+
+  it('removes everything of the account, unsent work too, when told to', async () => {
+    const laptop = browser()
+    await laptop.local.create({ name: 'Synced', plan: withRoom(4000) })
+    await laptop.sync.pull()
+    const draft = await laptop.local.create({
+      name: 'Draft',
+      plan: withRoom(4000),
+    })
+    laptop.unsaved.add(draft.id)
+    // Deleted offline: the server has not heard of it yet.
+    const gone = await laptop.local.create({
+      name: 'Gone',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    isOnline = false
+    await laptop.sync.remove(gone.id)
+    expect(await laptop.states.get(gone.id)).toMatchObject({ removed: true })
+    const stray = await laptop.base.create({
+      name: 'Stray',
+      plan: withRoom(4000),
+    })
+
+    const result = await laptop.sync.removeFromBrowser({ keepUnsent: false })
+
+    expect(result.unsent).toEqual([draft.id])
+    expect(result.removed).toHaveLength(2)
+    expect(await laptop.local.list()).toEqual([])
+    expect(await laptop.states.all()).toEqual([])
+    expect(laptop.unsaved.has(draft.id)).toBe(false)
+    expect(await laptop.base.get(stray.id)).not.toBeNull()
   })
 })

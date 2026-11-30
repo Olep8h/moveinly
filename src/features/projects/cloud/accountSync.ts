@@ -2,6 +2,7 @@
 // database and the app's own server.
 import { m } from '#/paraglide/messages'
 import { browserStorage } from '../browserStorage'
+import { ownedRepository } from '../ownedRepository'
 import { createPendingSaves } from '../pendingSave'
 import { readImageSize } from '#/features/editor/underlay/imageStore'
 import { createDexieSyncStateStore } from './dexieSyncStateStore'
@@ -55,13 +56,22 @@ export async function removeProjectSignedOut(id: string): Promise<void> {
 /** The sync engine for an account. Browser only. */
 export function accountSync(ownerId: string): ProjectSync {
   if (current?.ownerId === ownerId) return current.sync
+  const sync = createAccountSync(ownerId)
+  current = { ownerId, sync }
+  return sync
+}
+
+/** A new engine for an account, over this browser's database and the app's own server. */
+function createAccountSync(ownerId: string): ProjectSync {
   const { repository, database } = browserStorage()
   const pending = createPendingSaves(window.localStorage)
-  const sync = createProjectSync({
+  const states = createDexieSyncStateStore(database)
+  return createProjectSync({
     ownerId,
-    local: repository,
+    // The engine works on this account's projects only: nobody's and other accounts' stay out of it.
+    local: ownedRepository(repository, states, ownerId),
     remote: remoteProjectsOf(ownerId).remote,
-    states: createDexieSyncStateStore(database),
+    states,
     images: createImageSync({
       ownerId,
       database,
@@ -71,12 +81,27 @@ export function accountSync(ownerId: string): ProjectSync {
     copyName: (name) => m.projects_copy_name({ name }),
     isOpen: (id) => isProjectOpen(id),
     hasUnsavedWork: (id) => pending.has(id),
+    forgetUnsavedWork: (id) => pending.clear(id),
     // One tab at a time: two would take each other's writes for someone else's.
     withLock: (work) =>
       'locks' in navigator
         ? navigator.locks.request('moveinly-sync', work)
         : work(),
   })
-  current = { ownerId, sync }
-  return sync
+}
+
+/**
+ * Takes an account's projects that are fully in the account out of this browser, without the
+ * network: for a session that ended without our sign-out (it expired, or the person signed out
+ * elsewhere). Resolves to the ids kept because the account does not have them yet; they stay
+ * the account's, hidden, until it signs in here again.
+ */
+export async function removeOwnerProjectsOffline(
+  ownerId: string,
+): Promise<string[]> {
+  // The page's engine when it is this account's, so the removal waits for its sync to finish.
+  const sync =
+    current?.ownerId === ownerId ? current.sync : createAccountSync(ownerId)
+  const { unsent } = await sync.removeFromBrowser({ keepUnsent: true })
+  return unsent
 }
