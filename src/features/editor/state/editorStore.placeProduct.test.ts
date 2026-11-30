@@ -84,6 +84,18 @@ describe('putting a catalogue product on the plan', () => {
     expect(store.getState().placeCatalogueProduct(NORA, 'bed')).toBeNull()
     expect(store.getState().plan).toBe(before)
     expect(store.getState().canUndo).toBe(false)
+    expect(store.getState().notice).toBe('product-not-placed')
+  })
+
+  it('a product the plan cannot hold: nothing half done, and it says so', () => {
+    const store = setup()
+    const before = store.getState().plan
+    // A price the plan cannot hold (not a whole number) fails the product's schema.
+    expect(
+      store.getState().placeCatalogueProduct({ ...NORA, price: 1.5 }, 'bed'),
+    ).toBeNull()
+    expect(store.getState().plan).toEqual(before)
+    expect(store.getState().notice).toBe('product-not-placed')
   })
 })
 

@@ -136,7 +136,10 @@ export function createCatalogueSlice(
 
     placeCatalogueProduct: (product, kind) => {
       const entry = CATALOGUE.find((candidate) => candidate.kind === kind)
-      if (!entry || get().plan.products.length >= MAX_PRODUCTS) return null
+      if (!entry || get().plan.products.length >= MAX_PRODUCTS) {
+        set({ notice: 'product-not-placed' })
+        return null
+      }
       const template = templateOf(entry)
       const state = get()
       state.beginHistoryGroup()
@@ -154,6 +157,8 @@ export function createCatalogueSlice(
       // A product the plan cannot hold: the item goes too, so nothing is half done.
       if (!isLinked) {
         get().undo()
+        // After the undo: a change to the plan clears a notice.
+        set({ notice: 'product-not-placed' })
         return null
       }
       return itemId

@@ -86,6 +86,8 @@ export type Notice =
   | 'product-size-applied'
   /** The catalogue has nothing of the item's kind, so it cannot be looked for there. */
   | 'no-catalogue-kind'
+  /** A product from the catalogue could not be put on the plan: too many products, or one the plan cannot hold. */
+  | 'product-not-placed'
 
 /** Whether a free wall can divide the room it stands in (see `divideStateOf`). */
 export type DivideState = 'ready' | 'extend' | 'blocked' | 'not-in-room'

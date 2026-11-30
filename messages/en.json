@@ -637,6 +637,7 @@
   "catalogue_status_no_height": "Does not fit · {cm} cm too tall",
   "catalogue_status_no_plain": "Does not fit",
   "editor_notice_no_catalogue_kind": "Nothing of this kind in the catalogue yet.",
+  "editor_notice_product_not_placed": "This product could not be put on the plan: the plan already has too many products, or the product's details are incomplete.",
   "shortcuts_catalogue": "Find the selected item in the catalogue",
   "catalogue_find": "Find in catalogue",
   "catalogue_find_another": "Find another in the catalogue",

@@ -637,6 +637,7 @@
   "catalogue_status_no_height": "Nevejde se · chybí {cm} cm na výšku",
   "catalogue_status_no_plain": "Nevejde se",
   "editor_notice_no_catalogue_kind": "Nic takového v katalogu zatím nemáme.",
+  "editor_notice_product_not_placed": "Zboží se nepodařilo přidat do plánu: plán už má příliš mnoho zboží, nebo zboží nemá všechny údaje.",
   "shortcuts_catalogue": "Najít vybraný kus v katalogu",
   "catalogue_find": "Najít v katalogu",
   "catalogue_find_another": "Najít jiný v katalogu",
