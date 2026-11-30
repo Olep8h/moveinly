@@ -133,6 +133,8 @@ test('a result claimed and left is not saved by a later sign-in from the header'
   // The person follows "Create account", then leaves without signing in.
   await page.getByRole('link', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/account\?/)
+  // The account page has settled (nobody is signed in) before the person leaves it.
+  await expect(page.getByLabel('E-mail')).toBeVisible()
   await page.goto('/style')
 
   // Someone signs in later in this tab, from the header.
