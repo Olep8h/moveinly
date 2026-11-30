@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyPlan, createItem, createRectRoom } from './factory'
-import { ghostOf } from './ghost'
+import { ghostOf as ghostAt } from './ghost'
 import { createOpening, openingHostLine } from './openings'
-import { placementFor } from './placement'
+import { placementFor as placementAt } from './placement'
+import { expectSameAroundAll } from './planAround.fixture'
+import type { Judged } from './planAround.fixture'
+import type { ProductBox } from './productPlace'
 import type { Item, Opening, PlanDocument } from './schema'
+
+/** Every place judged below, to judge again on its neighbourhood at the end. */
+const judged: Judged[] = []
+const record = (plan: PlanDocument, itemId: string, size: ProductBox) =>
+  judged.push({ plan, itemId, size: { height: null, ...size } })
+const placementFor: typeof placementAt = (plan, itemId, size) => {
+  record(plan, itemId, size)
+  return placementAt(plan, itemId, size)
+}
+const ghostOf: typeof ghostAt = (plan, itemId, size) => {
+  record(plan, itemId, size)
+  return ghostAt(plan, itemId, size)
+}
 
 // A 4 x 3 m room, ceiling 2600; a sofa 2000 x 900 x 800 against the top wall in the middle.
 const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
@@ -225,5 +241,12 @@ describe('the ghost and the placement agree (final review)', () => {
     const size = { width: 1000, depth: 800, height: 900 }
     expect(ghostOf(plan, table.id, size)?.clashes.itemIds).toEqual([])
     expect(placementFor(plan, table.id, size)).toMatchObject({ moved: 0 })
+  })
+})
+
+describe("on the place's neighbourhood (planAround)", () => {
+  it('every place above gives the same answers', () => {
+    expect(judged.length).toBeGreaterThanOrEqual(10)
+    expectSameAroundAll(judged)
   })
 })

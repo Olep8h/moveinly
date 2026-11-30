@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { useEditorToast } from '../hooks/useEditorToast'
 
@@ -9,27 +10,35 @@ import { useEditorToast } from '../hooks/useEditorToast'
  */
 export function ActionToast() {
   const toast = useEditorToast()
+  const isShown = toast.text !== null
   return (
-    // Always mounted: a live region that appears together with its text is often not announced.
     <div
-      role="status"
       data-testid="action-toast"
       className="pointer-events-none absolute bottom-16 left-1/2 z-40 -translate-x-1/2"
     >
-      {toast.text !== null && (
-        <div
-          className="bg-card pointer-events-auto flex items-center gap-1 rounded-xl border py-1 pr-1 pl-4 text-sm shadow-md"
-          onMouseEnter={() => toast.setHeld(true)}
-          onMouseLeave={() => toast.setHeld(false)}
-          onFocus={() => toast.setHeld(true)}
-          onBlur={() => toast.setHeld(false)}
-        >
-          <span className="mr-2">{toast.text}</span>
-          {toast.canUndo && (
-            <Button variant="ghost" size="sm" onClick={toast.undo}>
-              {m.editor_toast_undo()}
-            </Button>
-          )}
+      <div
+        className={cn(
+          'flex items-center gap-1 text-sm',
+          isShown &&
+            'bg-card pointer-events-auto rounded-xl border py-1 pr-1 pl-4 shadow-md',
+        )}
+        onMouseEnter={() => toast.setHeld(true)}
+        onMouseLeave={() => toast.setHeld(false)}
+        onFocus={() => toast.setHeld(true)}
+        onBlur={() => toast.setHeld(false)}
+      >
+        {/* Only the message is the live region, always mounted (one that appears together with
+            its text is often not announced); the buttons are outside it, so they are not read
+            out with every message. */}
+        <span role="status" className={cn(isShown && 'mr-2')}>
+          {toast.text}
+        </span>
+        {isShown && toast.canUndo && (
+          <Button variant="ghost" size="sm" onClick={toast.undo}>
+            {m.editor_toast_undo()}
+          </Button>
+        )}
+        {isShown && (
           <Button
             variant="ghost"
             size="icon"
@@ -39,8 +48,8 @@ export function ActionToast() {
           >
             <X aria-hidden="true" />
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

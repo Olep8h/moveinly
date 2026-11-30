@@ -54,7 +54,7 @@ export function doorBlockingItemIds(plan: PlanDocument): Set<string> {
 }
 
 /** How far in front of a window (millimetres) furniture counts as standing before it. */
-const WINDOW_FRONT_DEPTH = 300
+export const WINDOW_FRONT_DEPTH = 300
 
 /** A window and the floor in front of it, measured along its host line. */
 export interface WindowZone {

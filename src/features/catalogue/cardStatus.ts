@@ -3,6 +3,7 @@
 import { fitAmount, fitForPlace, placeLimits } from '#/domain'
 import type {
   FitStatus,
+  PlaceFit,
   PlaceLimits,
   PlanDocument,
   ProductSide,
@@ -30,13 +31,15 @@ type CardSize = Pick<CatalogueCardView, 'width' | 'depth' | 'height'>
 
 /**
  * The card's status in the stand-in's place. `limits` are the place's (`placeLimits`), worked out
- * once per panel; left out, they are worked out here. An unknown stand-in gives `unknown`.
+ * once per panel; left out, they are worked out here. `fit` is the card's `fitForPlace`, when it
+ * is known already. An unknown stand-in gives `unknown`.
  */
 export function cardStatusOf(
   plan: PlanDocument,
   itemId: string,
   card: CardSize,
   limits: PlaceLimits | null = placeLimits(plan, itemId),
+  fit: PlaceFit | null = fitForPlace(plan, itemId, cardSides(card)),
 ): CardStatus {
   const size = cardSides(card)
   const bar =
@@ -46,7 +49,6 @@ export function cardStatusOf(
           limitAt: 1 / BAR_REACH,
         }
       : null
-  const fit = fitForPlace(plan, itemId, size)
   if (!fit)
     return { status: 'unknown', corner: false, amountMm: null, side: null, bar }
   if (fit.status === 'unknown') {
