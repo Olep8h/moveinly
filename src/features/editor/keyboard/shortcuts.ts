@@ -75,6 +75,11 @@ function runKey(event: Key, state: EditorState): boolean {
       )
       return true
     }
+    case 'k':
+      // K finds something real for the selected item in the catalogue.
+      if (selection?.kind !== 'item') return false
+      state.openCatalogueFinder(selection.id)
+      return true
     case 'x':
     case 'y':
       // X puts the selected item in the middle between the walls on its left and right, Y between those above and below it.

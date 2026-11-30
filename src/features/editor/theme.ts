@@ -26,6 +26,13 @@ export const canvasTheme = {
   /** A draft that cannot become a room yet (its walls cross). */
   invalid: '#e32d14',
 
+  /** A catalogue product shown where it would stand (its ghost): the accent, lightly filled. */
+  ghostStroke: '#0075de',
+  ghostFill: 'rgba(0, 117, 222, 0.12)',
+  /** What the ghost would clash with: walls, furniture, a door's swing, a window's front. */
+  ghostClash: '#e32d14',
+  ghostClashFill: 'rgba(227, 45, 20, 0.12)',
+
   /** Outline of a furniture item: enough to separate it from a white room. */
   itemOutline: 'rgba(0, 0, 0, 0.35)',
 

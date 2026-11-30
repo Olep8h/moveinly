@@ -22,6 +22,9 @@
   --accent-foreground: rgb(0 0 0 / 0.95);
   --destructive: #e32d14;
   --destructive-foreground: #ffffff;
+  /* Catalogue statuses: there is room, there is only just room (text and icon say which too). */
+  --fit: #1a7f4b;
+  --snug: #9a5800;
   --border: rgb(0 0 0 / 0.08);
   --input: rgb(0 0 0 / 0.16);
   --ring: #0075de;
@@ -39,6 +42,20 @@
   --sidebar-accent-foreground: rgb(0 0 0 / 0.95);
   --sidebar-border: rgb(0 0 0 / 0.08);
   --sidebar-ring: #0075de;
+  /* Motion (the catalogue): only transform and opacity; `src/features/catalogue/motion.ts` holds the same values. */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+  --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
 }
 
 @theme inline {
@@ -59,6 +76,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-fit: var(--fit);
+  --color-snug: var(--snug);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

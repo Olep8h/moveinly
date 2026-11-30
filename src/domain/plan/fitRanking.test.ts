@@ -132,13 +132,19 @@ describe('a corner stand-in (decision of 2026-11-30)', () => {
 })
 
 describe('fitAmount', () => {
-  it('the smallest room left, or the largest overrun, in mm', () => {
+  it('the smallest room left, or the largest overrun, in mm, with its side', () => {
     expect(
       fitAmount(plan, standIn.id, { width: 3990, depth: 900, height: 800 }),
-    ).toEqual({ spare: 10 })
+    ).toEqual({ spare: 10, side: 'width' })
     expect(
       fitAmount(plan, standIn.id, { width: 4100, depth: 900, height: 800 }),
-    ).toEqual({ over: 100 })
+    ).toEqual({ over: 100, side: 'width' })
+    expect(
+      fitAmount(plan, standIn.id, { width: 3000, depth: 3100, height: 800 }),
+    ).toEqual({ over: 100, side: 'depth' })
+    expect(
+      fitAmount(plan, standIn.id, { width: 3000, depth: 900, height: 2590 }),
+    ).toEqual({ spare: 10, side: 'height' })
     expect(
       fitAmount(plan, standIn.id, { width: 3000, depth: null, height: 800 }),
     ).toBeNull()

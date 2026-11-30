@@ -4,10 +4,13 @@ import { ProductDialog } from '#/features/products/components/ProductDialog'
 import { ShoppingListDialog } from '#/features/products/components/ShoppingListDialog'
 import { ShoppingPanel } from '#/features/products/components/ShoppingPanel'
 import { m } from '#/paraglide/messages'
+import { ActionToast } from './ActionToast'
 import { AlignmentGuides } from './AlignmentGuides'
 import { CalibrationPrompt } from './CalibrationPrompt'
+import { CatalogueFinderSlot } from './CatalogueFinderSlot'
 import { CataloguePanel } from './CataloguePanel'
 import { DimensionOverlay } from './DimensionOverlay'
+import { GhostLabel } from './GhostLabel'
 import { Hint } from './Hint'
 import { ItemDistances } from './ItemDistances'
 import { ItemOverlay } from './ItemOverlay'
@@ -45,6 +48,7 @@ export function PlanWorkspace() {
       <AlignmentGuides />
       <ItemOverlay />
       <LockBadge />
+      <GhostLabel />
       <Toolbar />
       <CataloguePanel />
       <CalibrationPrompt />
@@ -61,6 +65,8 @@ export function PlanWorkspace() {
       </aside>
       <ViewControls />
       <Hint />
+      <ActionToast />
+      <CatalogueFinderSlot />
       <ShoppingListDialog />
       <ProductDialog />
     </Workspace>

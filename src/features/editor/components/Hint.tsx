@@ -78,6 +78,10 @@ export function Hint() {
       return m.editor_notice_size_from_product()
     if (notice === 'product-size-applied')
       return m.editor_notice_product_size_applied()
+    if (notice === 'no-catalogue-kind')
+      return m.editor_notice_no_catalogue_kind()
+    if (notice === 'product-not-placed')
+      return m.editor_notice_product_not_placed()
     if (isHoveringWall) return m.editor_hint_move_wall()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {

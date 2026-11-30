@@ -8,6 +8,7 @@ import { downloadProject } from './download'
 import { takeImportNotice } from './importNotice'
 import { createPendingSaves } from './pendingSave'
 import { cleanProjectName } from './repository'
+import { useHandedOffProduct } from './useHandedOffProduct'
 import { useLeaveWarning } from './useLeaveWarning'
 import { useProjectLock } from './useProjectLock'
 import { useProjectSaving } from './useProjectSaving'
@@ -52,6 +53,8 @@ export function useOpenProject(stored: Project) {
 
   // While this editor has the project, a sync does not replace its plan underneath it.
   useEffect(() => markProjectOpen(project.id), [project.id])
+  // "Put on a plan" from the catalogue page brought a product along.
+  useHandedOffProduct(project.id, store)
   // Recovered or repaired: what is on screen is not what is in storage yet.
   const saving = useProjectSaving(
     project,

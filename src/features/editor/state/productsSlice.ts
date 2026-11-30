@@ -1,5 +1,6 @@
 import {
   MAX_PRODUCTS,
+  catalogueKindsFor,
   createProduct,
   productSchema,
   settleStacking,
@@ -64,6 +65,19 @@ export function createProductsSlice(
     closeProductEditor: () => set({ productEditor: null }),
     isShoppingListOpen: false,
     setShoppingListOpen: (isOpen) => set({ isShoppingListOpen: isOpen }),
+
+    catalogueFinder: null,
+    openCatalogueFinder: (itemId) => {
+      const item = get().plan.items.find((entry) => entry.id === itemId)
+      if (!item) return false
+      if (catalogueKindsFor(item.kind).length === 0) {
+        set({ notice: 'no-catalogue-kind' })
+        return false
+      }
+      set({ catalogueFinder: { itemId } })
+      return true
+    },
+    closeCatalogueFinder: () => set({ catalogueFinder: null }),
 
     addProduct: (input: ProductInput, itemId) => {
       const { plan } = get()
