@@ -1,6 +1,7 @@
 // Products from the catalogue on the plan (C4): the ghost of the product under the pointer, and
 // choosing one, which may move the stand-in clear of what is in the way (`placementFor`).
 import {
+  MAX_PRODUCTS,
   boundingBox,
   footprintOutline,
   ghostOf,
@@ -8,6 +9,7 @@ import {
   mmToPx,
   placementFor,
 } from '#/domain'
+import { CATALOGUE, templateOf } from '../items/catalogue'
 import { revealDelta } from './reveal'
 import { panelInsets } from './viewSlice'
 import type { Placement, PlanDocument, ProductBox } from '#/domain'
@@ -130,6 +132,29 @@ export function createCatalogueSlice(
       state.undo()
       set({ toast: null })
       return true
+    },
+
+    placeCatalogueProduct: (product, kind) => {
+      const entry = CATALOGUE.find((candidate) => candidate.kind === kind)
+      if (!entry || get().plan.products.length >= MAX_PRODUCTS) return null
+      const template = templateOf(entry)
+      const state = get()
+      state.beginHistoryGroup()
+      let itemId: string
+      let isLinked = false
+      try {
+        itemId = state.addItem({ ...template, ...boxOf(template, product) })
+        isLinked = get().addProduct(product, itemId) !== null
+        if (isLinked) get().setItemSizeFromProduct(itemId, true)
+      } finally {
+        state.endHistoryGroup()
+      }
+      // A product the plan cannot hold: the item goes too, so nothing is half done.
+      if (!isLinked) {
+        get().undo()
+        return null
+      }
+      return itemId
     },
 
     toast: null,

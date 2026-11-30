@@ -36,6 +36,12 @@ export function ProjectsScreen() {
           {m.app_name()}
         </Link>
         <div className="flex items-center gap-3">
+          <Link
+            to="/catalog"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm text-sm outline-none focus-visible:ring-2"
+          >
+            {m.catalog_link()}
+          </Link>
           {user && (
             <Link
               to="/style"

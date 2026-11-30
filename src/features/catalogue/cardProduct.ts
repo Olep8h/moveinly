@@ -16,7 +16,20 @@ const sideOf = (value: number | null): number | undefined =>
  * built whenever a link is shown, never stored), the shop's name, the price, the photo, the sizes.
  * What the plan cannot hold is left out (a side not stated or 0, a photo not on https).
  */
-export function productInputOf(card: CatalogueCardView): ProductInput {
+export function productInputOf(
+  card: Pick<
+    CatalogueCardView,
+    | 'name'
+    | 'url'
+    | 'shop'
+    | 'price'
+    | 'currency'
+    | 'imageUrl'
+    | 'width'
+    | 'depth'
+    | 'height'
+  >,
+): ProductInput {
   const width = sideOf(card.width)
   const depth = sideOf(card.depth)
   const height = sideOf(card.height)

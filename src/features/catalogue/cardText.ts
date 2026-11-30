@@ -9,8 +9,9 @@ const cm = (mm: number | null) =>
   mm === null ? '—' : String(Math.round(mm / 10))
 
 /** "218 × 92 × 84 cm"; a side the shop does not state is a dash. */
-export const sizeText = (card: CatalogueCardView): string =>
-  `${cm(card.width)} × ${cm(card.depth)} × ${cm(card.height)} cm`
+export const sizeText = (
+  card: Pick<CatalogueCardView, 'width' | 'depth' | 'height'>,
+): string => `${cm(card.width)} × ${cm(card.depth)} × ${cm(card.height)} cm`
 
 export const priceOf = (minor: number, card: CatalogueCardView): string =>
   formatPrice(minor, card.currency, getLocale())

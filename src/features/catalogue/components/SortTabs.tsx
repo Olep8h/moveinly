@@ -10,11 +10,16 @@ const SORTS: ReadonlyArray<{ sort: SearchSort; label: () => string }> = [
   { sort: 'price-desc', label: m.catalogue_sort_price_desc },
 ]
 
-/** The panel's sorts. "By taste" needs a taste profile: without one it is off and says why. */
+/**
+ * The sorts (all of them in the panel; the page has no "Best fit"). "By taste" needs a taste
+ * profile: without one it is off and says why.
+ */
 export function SortTabs(props: {
   sort: SearchSort
   hasProfile: boolean
   onSort: (sort: SearchSort) => void
+  /** The sorts offered; all when absent. */
+  sorts?: readonly SearchSort[]
 }) {
   const hintId = useId()
   return (
@@ -23,7 +28,9 @@ export function SortTabs(props: {
       aria-label={m.catalogue_sort_label()}
       className="flex flex-wrap gap-1 text-sm"
     >
-      {SORTS.map(({ sort, label }) => {
+      {SORTS.filter(
+        ({ sort }) => props.sorts === undefined || props.sorts.includes(sort),
+      ).map(({ sort, label }) => {
         const isOff = sort === 'taste' && !props.hasProfile
         const isOn = sort === props.sort
         return (
