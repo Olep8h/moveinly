@@ -89,6 +89,7 @@ const DATA_COLUMNS = [
   'url',
   'image_url',
   'price',
+  'old_price',
   'currency',
   'available',
   'delivery_days',

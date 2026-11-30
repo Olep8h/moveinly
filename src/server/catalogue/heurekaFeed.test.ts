@@ -47,6 +47,7 @@ describe('productFromHeureka', () => {
       url: 'https://www.nejlevnejsinabytek.cz/satni-skrin-harazia-zrcadlem-bily-lesk-p-252347.html',
       imageUrl: expect.stringMatching(/^https:\/\//),
       price: 2309900,
+      oldPrice: null,
       currency: 'CZK',
       orderable: true,
       deliveryDays: 20,
@@ -91,6 +92,23 @@ describe('productFromHeureka', () => {
     expect(
       productFromHeureka(item({ PRICE_VAT: ['1 299,-'] }), 'CZK', NOW)?.price,
     ).toBe(129900)
+  })
+
+  it("the shop's price before a sale (Kondela.sk's ORIGINALPRICE), only when it is higher", () => {
+    const old = (original: string | undefined) =>
+      productFromHeureka(
+        item({
+          PRICE_VAT: ['159.000'],
+          ...(original === undefined ? {} : { ORIGINALPRICE: [original] }),
+        }),
+        'EUR',
+        NOW,
+      )?.oldPrice
+    expect(old('198.000')).toBe(19800)
+    expect(old('159.000')).toBeNull()
+    expect(old('120.000')).toBeNull()
+    expect(old('free')).toBeNull()
+    expect(old(undefined)).toBeNull()
   })
 
   it('a price with three decimals, the last a zero (Kondela.sk)', () => {

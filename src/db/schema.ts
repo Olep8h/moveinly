@@ -62,6 +62,15 @@ export const tasteProfiles = pgTable('taste_profiles', {
     .default(sql`now()`),
 })
 
+/** Settings of one account: the catalogue's market the person chose (`cz` or `sk`). */
+export const accountSettings = pgTable('account_settings', {
+  ownerId: text('owner_id').primaryKey(),
+  catalogueMarket: text('catalogue_market').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .default(sql`now()`),
+})
+
 /**
  * Products of partner shops (one row per variant), refreshed every night from their feeds.
  * Sizes in mm, each with its source; prices in the smallest unit of the currency. A product
@@ -80,6 +89,8 @@ export const catalogueProducts = pgTable(
     url: text('url').notNull(),
     imageUrl: text('image_url'),
     price: integer('price').notNull(),
+    /** The shop's price before a sale that held at the last import (its own claim); null without one. */
+    oldPrice: integer('old_price'),
     currency: text('currency').notNull(),
     /** Can be ordered (in stock, made to order or backorder). */
     available: boolean('available').notNull(),
