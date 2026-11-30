@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { QUIZ_VERSION, ROUND_IDS, photosOfRound } from '#/domain'
 import {
+  isPendingTasteWaiting,
   keepPendingTaste,
+  retryPendingTaste,
   savePendingTaste,
-  takePendingTaste,
 } from './pendingTaste'
 import type { TasteAnswers } from '#/domain'
 import type { StoredTaste } from '#/server/taste/store'
@@ -29,35 +30,103 @@ const ANSWERS: TasteAnswers = {
   ) as TasteAnswers['picks'],
 }
 
-describe('a quiz result kept without an account', () => {
-  it('is given once', () => {
+const stored: StoredTaste = {
+  answers: ANSWERS,
+  profile: {
+    quizVersion: 1,
+    styles: {
+      scandinavian: 1,
+      japandi: 0,
+      minimal: 0,
+      'mid-century': 0,
+      industrial: 0,
+      boho: 0,
+      classic: 0,
+      rustic: 0,
+    },
+    palettes: { light: 1, neutral: 0, warm: 0, dark: 0, colourful: 0 },
+    materials: {},
+  },
+  updatedAt: 1,
+}
+
+const saving = () => vi.fn((_answers: TasteAnswers) => Promise.resolve(stored))
+const failing = () =>
+  vi.fn((_answers: TasteAnswers) => Promise.reject(new Error('offline')))
+
+// The claim is the account page's address (`keep=taste`, set by the result's own buttons), not
+// a flag of the tab: a later sign-in by someone else never inherits it (review of 2026-11-30).
+describe('saving a kept result at a sign-in', () => {
+  it('saves it once, at the sign-in the result’s buttons led to', async () => {
     const storage = memoryStorage()
     keepPendingTaste(storage, ANSWERS)
-    expect(takePendingTaste(storage)).toEqual(ANSWERS)
-    expect(takePendingTaste(storage)).toBeNull()
+    const save = saving()
+    expect(await savePendingTaste(storage, 'ann', true, save)).toEqual({
+      kind: 'saved',
+      taste: stored,
+    })
+    expect(save).toHaveBeenCalledWith(ANSWERS)
+    expect(await savePendingTaste(storage, 'ann', true, save)).toEqual({
+      kind: 'none',
+    })
+    expect(save).toHaveBeenCalledTimes(1)
     expect(storage.length).toBe(0)
   })
 
-  it('is dropped when it is of an older quiz', () => {
+  it('forgets it at a sign-in the buttons did not lead to', async () => {
+    const storage = memoryStorage()
+    keepPendingTaste(storage, ANSWERS)
+    const save = saving()
+    expect(await savePendingTaste(storage, 'bob', false, save)).toEqual({
+      kind: 'none',
+    })
+    expect(save).not.toHaveBeenCalled()
+    // Not there for a sign-in later in the visit either, claimed or not.
+    expect(await savePendingTaste(storage, 'bob', true, save)).toEqual({
+      kind: 'none',
+    })
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('drops one of an older quiz', async () => {
     const storage = memoryStorage()
     storage.setItem(
       'moveinly:pending-taste',
       JSON.stringify({ quizVersion: QUIZ_VERSION - 1, answers: ANSWERS }),
     )
-    expect(takePendingTaste(storage)).toBeNull()
+    const save = saving()
+    expect(await savePendingTaste(storage, 'ann', true, save)).toEqual({
+      kind: 'none',
+    })
+    expect(save).not.toHaveBeenCalled()
     expect(storage.length).toBe(0)
   })
 
-  it('is dropped when it is not a whole quiz', () => {
+  it('drops one that is not a whole quiz', async () => {
     const storage = memoryStorage()
     storage.setItem(
       'moveinly:pending-taste',
       JSON.stringify({ quizVersion: QUIZ_VERSION, answers: { picks: {} } }),
     )
-    expect(takePendingTaste(storage)).toBeNull()
+    const save = saving()
+    expect(await savePendingTaste(storage, 'ann', true, save)).toEqual({
+      kind: 'none',
+    })
+    expect(save).not.toHaveBeenCalled()
   })
 
-  it('never throws where storage is blocked', () => {
+  it('does not save a retaken quiz for an earlier claim', async () => {
+    const storage = memoryStorage()
+    keepPendingTaste(storage, ANSWERS)
+    await savePendingTaste(storage, 'ann', true, saving())
+    // Ann signs out; the next visitor of the tab takes the quiz and signs in from the header.
+    keepPendingTaste(storage, ANSWERS)
+    const save = saving()
+    await savePendingTaste(storage, 'bob', false, save)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('never throws where storage is blocked', async () => {
     const blocked: Storage = {
       ...memoryStorage(),
       getItem: () => {
@@ -71,68 +140,72 @@ describe('a quiz result kept without an account', () => {
       },
     }
     expect(() => keepPendingTaste(blocked, ANSWERS)).not.toThrow()
-    expect(takePendingTaste(blocked)).toBeNull()
+    expect(await savePendingTaste(blocked, 'ann', true, saving())).toEqual({
+      kind: 'none',
+    })
+    expect(isPendingTasteWaiting(blocked, 'ann')).toBe(false)
   })
 })
 
-describe('saving a kept result at sign-in', () => {
-  const stored: StoredTaste = {
-    answers: ANSWERS,
-    profile: {
-      quizVersion: 1,
-      styles: {
-        scandinavian: 1,
-        japandi: 0,
-        minimal: 0,
-        'mid-century': 0,
-        industrial: 0,
-        boho: 0,
-        classic: 0,
-        rustic: 0,
-      },
-      palettes: { light: 1, neutral: 0, warm: 0, dark: 0, colourful: 0 },
-      materials: {},
-    },
-    updatedAt: 1,
-  }
-
-  // The claim is the account page's address (`keep=taste`, put there by the result's own
-  // buttons), not a flag of the tab (review of 2026-11-30).
-  it('saves it once, at the sign-in the result’s buttons led to', async () => {
+// Review of 2026-11-30: a failed save used to drop the result silently.
+describe('a kept result whose save failed', () => {
+  it('stays, for the account it was claimed for, and says it is waiting', async () => {
     const storage = memoryStorage()
     keepPendingTaste(storage, ANSWERS)
-    const save = vi.fn(() => Promise.resolve(stored))
-    expect(await savePendingTaste(storage, true, save)).toEqual(stored)
+    expect(await savePendingTaste(storage, 'ann', true, failing())).toEqual({
+      kind: 'failed',
+    })
+    expect(storage.getItem('moveinly:pending-taste')).not.toBeNull()
+    expect(isPendingTasteWaiting(storage, 'ann')).toBe(true)
+    expect(isPendingTasteWaiting(storage, 'bob')).toBe(false)
+  })
+
+  it('is saved by the next session check of that account, without a claim', async () => {
+    const storage = memoryStorage()
+    keepPendingTaste(storage, ANSWERS)
+    await savePendingTaste(storage, 'ann', true, failing())
+    const save = saving()
+    expect(await retryPendingTaste(storage, 'ann', save)).toEqual({
+      kind: 'saved',
+      taste: stored,
+    })
     expect(save).toHaveBeenCalledWith(ANSWERS)
-    expect(await savePendingTaste(storage, true, save)).toBeNull()
-    expect(save).toHaveBeenCalledTimes(1)
+    expect(isPendingTasteWaiting(storage, 'ann')).toBe(false)
+    expect(storage.length).toBe(0)
   })
 
-  it('forgets it at a sign-in the buttons did not lead to', async () => {
+  it('keeps waiting while saving still fails', async () => {
     const storage = memoryStorage()
     keepPendingTaste(storage, ANSWERS)
-    const save = vi.fn(() => Promise.resolve(stored))
-    expect(await savePendingTaste(storage, false, save)).toBeNull()
-    // Not there for a sign-in later in the visit either.
-    expect(await savePendingTaste(storage, true, save)).toBeNull()
+    await savePendingTaste(storage, 'ann', true, failing())
+    expect(await retryPendingTaste(storage, 'ann', failing())).toEqual({
+      kind: 'failed',
+    })
+    expect(isPendingTasteWaiting(storage, 'ann')).toBe(true)
+  })
+
+  it('is never saved under another account', async () => {
+    const storage = memoryStorage()
+    keepPendingTaste(storage, ANSWERS)
+    await savePendingTaste(storage, 'ann', true, failing())
+    const save = saving()
+    expect(await savePendingTaste(storage, 'bob', true, save)).toEqual({
+      kind: 'none',
+    })
+    expect(await retryPendingTaste(storage, 'ann', save)).toEqual({
+      kind: 'none',
+    })
     expect(save).not.toHaveBeenCalled()
   })
 
-  it('does not save a retaken quiz for an earlier claim', async () => {
+  it('a retry leaves a result nobody claimed yet alone', async () => {
     const storage = memoryStorage()
     keepPendingTaste(storage, ANSWERS)
-    await savePendingTaste(storage, true, () => Promise.resolve(stored))
-    // The next visitor of the tab takes the quiz and signs in from the header.
-    keepPendingTaste(storage, ANSWERS)
-    const save = vi.fn(() => Promise.resolve(stored))
-    expect(await savePendingTaste(storage, false, save)).toBeNull()
+    const save = saving()
+    expect(await retryPendingTaste(storage, 'ann', save)).toEqual({
+      kind: 'none',
+    })
     expect(save).not.toHaveBeenCalled()
-  })
-
-  it('gives up quietly when saving fails: signing in goes on', async () => {
-    const storage = memoryStorage()
-    keepPendingTaste(storage, ANSWERS)
-    const save = vi.fn(() => Promise.reject(new Error('offline')))
-    expect(await savePendingTaste(storage, true, save)).toBeNull()
+    expect(storage.getItem('moveinly:pending-taste')).not.toBeNull()
   })
 })

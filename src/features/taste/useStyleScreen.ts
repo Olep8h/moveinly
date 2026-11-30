@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { scoreQuiz } from '#/domain'
 import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
-import { keepPendingTaste } from './pendingTaste'
+import { dropPendingTaste, keepPendingTaste } from './pendingTaste'
 import { answersOf } from './quizRun'
 import { TasteUnavailableError } from './remote'
+import { usePendingTasteRetry } from './usePendingTasteRetry'
 import { useQuizRun } from './useQuizRun'
 import { useTasteProfile } from './useTasteProfile'
 import type { TasteAnswers, TasteProfile } from '#/domain'
@@ -56,6 +57,11 @@ export function useStyleScreen() {
   })
   const user = session.data ?? null
   const taste = useTasteProfile(user?.id ?? null)
+  /** A result kept signed out whose save at the sign-in failed: tried again, and said so. */
+  const isKeptTasteWaiting = usePendingTasteRetry(
+    user?.id ?? null,
+    session.dataUpdatedAt,
+  )
   const quiz = useQuizRun()
   const [step, setStep] = useState<Step>('auto')
   const [finished, setFinished] = useState<ShownResult | null>(null)
@@ -74,6 +80,9 @@ export function useStyleScreen() {
     setFinished({ answers, profile, save: 'saving' })
     try {
       await taste.save(answers, owner)
+      // A result kept earlier and not saved yet is older than this one: it must not replace it.
+      const storage = sessionStorageOrNull()
+      if (storage) dropPendingTaste(storage)
       setFinished({ answers, profile, save: 'saved' })
     } catch (error) {
       const failure = failureOf(error)
@@ -132,6 +141,7 @@ export function useStyleScreen() {
     view,
     quiz,
     headingRef,
+    isKeptTasteWaiting,
     isSaving: finished?.save === 'saving' && step === 'round',
     start: () => {
       setOwner(user?.id ?? null)

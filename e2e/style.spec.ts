@@ -146,6 +146,44 @@ test('a result claimed and left is not saved by a later sign-in from the header'
   expect(sent).toHaveLength(0)
 })
 
+// Review of 2026-11-30: a failed save of the kept result used to drop it silently.
+test('a kept result whose save fails is kept, said so, and saved by a later check', async ({
+  page,
+}) => {
+  await start(page)
+  await pickThrough(page)
+  await expect(
+    page.getByText('Create an account to keep your style.'),
+  ).toBeVisible()
+
+  let isDown = true
+  const { sent } = await signedIn(page, {
+    put: async (route) => {
+      if (isDown)
+        return route.fulfill({ status: 503, json: { status: 'unavailable' } })
+      return route.fulfill({
+        json: {
+          status: 'ok',
+          taste: { answers: sent[0].answers, profile: PROFILE, updatedAt: 1 },
+        },
+      })
+    },
+  })
+  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/style$/)
+  await expect(
+    page.getByText('Your style is not saved to your account yet.'),
+  ).toBeVisible()
+
+  isDown = false
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
+  await expect(
+    page.getByText('Your style is not saved to your account yet.'),
+  ).toBeHidden()
+  expect(sent.length).toBeGreaterThanOrEqual(2)
+})
+
 test('takes the quiz and sees the result', async ({ page }) => {
   const { sent } = await signedIn(page)
   await start(page)

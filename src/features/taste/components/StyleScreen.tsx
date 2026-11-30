@@ -37,6 +37,11 @@ export function StyleScreen(props: { next: string | null }) {
         >
           {m.style_title()}
         </h1>
+        {screen.isKeptTasteWaiting && (
+          <p role="status" className="text-muted-foreground text-sm">
+            {m.style_kept_not_saved()}
+          </p>
+        )}
         {view.kind === 'loading' && (
           <p role="status" className="text-muted-foreground text-sm">
             {m.style_loading()}

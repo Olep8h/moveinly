@@ -32,10 +32,15 @@ export function useAccountSession(keepTaste: boolean) {
   const savePendingTasteOf = async (userId: string) => {
     const storage = sessionStorageOrNull()
     if (!storage) return
-    const taste = await savePendingTaste(storage, keepTaste, (answers) =>
-      tasteOf(userId).save(answers),
+    // A failed save keeps the result for this account: the style page tries again and says so.
+    const outcome = await savePendingTaste(
+      storage,
+      userId,
+      keepTaste,
+      (answers) => tasteOf(userId).save(answers),
     )
-    if (taste) queryClient.setQueryData(TASTE_QUERY_KEY(userId), taste)
+    if (outcome.kind === 'saved')
+      queryClient.setQueryData(TASTE_QUERY_KEY(userId), outcome.taste)
   }
 
   const session = useQuery({
