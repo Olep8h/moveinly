@@ -2,11 +2,14 @@ import { EditorScreen } from '#/features/editor/EditorScreen'
 import { useOpenProject } from '../useOpenProject'
 import { ProjectHeader } from './ProjectHeader'
 import { ProjectNotices } from './ProjectNotices'
-import type { Project } from '../repository'
+import type { Project, ProjectRepository } from '../repository'
 
-/** A project in the editor, kept saved while it is open. */
-export function OpenProject(props: { project: Project }) {
-  const open = useOpenProject(props.project)
+/** A project in the editor, kept saved (into the account's `repository`) while it is open. */
+export function OpenProject(props: {
+  project: Project
+  repository: ProjectRepository
+}) {
+  const open = useOpenProject(props.project, props.repository)
   return (
     <EditorScreen
       store={open.store}

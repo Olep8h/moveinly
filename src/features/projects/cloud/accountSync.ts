@@ -1,8 +1,7 @@
 // The sync of the signed-in account for this page: one engine per account, over the browser
 // database and the app's own server.
 import { m } from '#/paraglide/messages'
-import { browserStorage } from '../browserStorage'
-import { ownedRepository } from '../ownedRepository'
+import { browserStorage, ownedBrowserRepository } from '../browserStorage'
 import { createPendingSaves } from '../pendingSave'
 import { readImageSize } from '#/features/editor/underlay/imageStore'
 import { createDexieSyncStateStore } from './dexieSyncStateStore'
@@ -39,20 +38,6 @@ export function resetAccountSync(): void {
   current = null
 }
 
-/**
- * Deletes a project in this browser when nobody is signed in. If the project is in an account,
- * that is noted, so that the account hears of the deletion the next time its owner syncs here.
- */
-export async function removeProjectSignedOut(id: string): Promise<void> {
-  const { repository, database } = browserStorage()
-  const states = createDexieSyncStateStore(database)
-  const state = await states.get(id)
-  await repository.remove(id)
-  if (state && state.revision !== null)
-    await states.put({ ...state, conflict: undefined, removed: true })
-  else if (state) await states.delete(id)
-}
-
 /** The sync engine for an account. Browser only. */
 export function accountSync(ownerId: string): ProjectSync {
   if (current?.ownerId === ownerId) return current.sync
@@ -63,13 +48,13 @@ export function accountSync(ownerId: string): ProjectSync {
 
 /** A new engine for an account, over this browser's database and the app's own server. */
 function createAccountSync(ownerId: string): ProjectSync {
-  const { repository, database } = browserStorage()
+  const { database } = browserStorage()
   const pending = createPendingSaves(window.localStorage)
   const states = createDexieSyncStateStore(database)
   return createProjectSync({
     ownerId,
     // The engine works on this account's projects only: nobody's and other accounts' stay out of it.
-    local: ownedRepository(repository, states, ownerId),
+    local: ownedBrowserRepository(ownerId),
     remote: remoteProjectsOf(ownerId).remote,
     states,
     images: createImageSync({

@@ -8,8 +8,8 @@ export interface CloseAccountSteps {
   purge: () => Promise<unknown>
   /** null when the account was deleted, otherwise why not. */
   deleteAccount: () => Promise<unknown>
-  /** The projects here become projects of this browser again. */
-  detach: () => Promise<unknown>
+  /** The account's projects go from this browser too: they were the account's. */
+  removeProjects: () => Promise<unknown>
 }
 
 /**
@@ -22,5 +22,5 @@ export async function closeAccount(steps: CloseAccountSteps): Promise<void> {
   await steps.removeSettings()
   await steps.purge()
   if ((await steps.deleteAccount()) !== null) throw new Error('not deleted')
-  await steps.detach()
+  await steps.removeProjects()
 }

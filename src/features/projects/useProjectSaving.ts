@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createAutosave } from './autosave'
-import { browserStorage } from './browserStorage'
 import { pushToAccount } from './cloud/pushToAccount'
 import { createPendingSaves } from './pendingSave'
 import type { PlanDocument } from '#/domain'
 import type { EditorStore } from '#/features/editor/state/editorStore'
 import type { SaveStatus } from './autosave'
-import type { Project } from './repository'
+import type { Project, ProjectRepository } from './repository'
 
 /** Changes are stored this long after the last one: a drag is one save, not a hundred. */
 const AUTOSAVE_DELAY_MS = 600
@@ -22,13 +21,15 @@ interface Snapshot {
  * database a moment later, and on to the account when someone is signed in. What is not stored
  * yet when the page is left is put aside, and picked up the next time the project is opened.
  * `isChangedOnOpen`: what the editor shows already differs from what is stored (recovered or repaired).
+ * `repository` is the account's own (`ownedBrowserRepository`): a project removed underneath the
+ * editor (a sign-out in another tab) is stored again as the account's, never as nobody's.
  */
 export function useProjectSaving(
   project: Project,
   store: EditorStore,
   isChangedOnOpen: boolean,
+  repository: ProjectRepository,
 ) {
-  const { repository } = browserStorage()
   const [status, setStatus] = useState<SaveStatus>('saved')
   const [hasConflict, setHasConflict] = useState(false)
   const [isNotInAccount, setIsNotInAccount] = useState(false)
@@ -54,11 +55,9 @@ export function useProjectSaving(
         void pushToAccount(project.id)
           .then((outcome) => {
             setHasConflict(outcome === 'conflict')
-            // The account cannot take it (it is full, the plan is too large, or another account
-            // is signed in): said here, since "Saved" alone would promise more than is true.
-            setIsNotInAccount(
-              outcome === 'problem' || outcome === 'other-account',
-            )
+            // The account cannot take it (it is full, or the plan is too large): said here,
+            // since "Saved" alone would promise more than is true.
+            setIsNotInAccount(outcome === 'problem')
           })
           .catch(() => {})
         // In storage for good: the copy put aside on the way out is not needed, unless something

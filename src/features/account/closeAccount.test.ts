@@ -17,7 +17,7 @@ function steps(overrides: Partial<Parameters<typeof closeAccount>[0]> = {}) {
       removeSettings: record('removeSettings', undefined),
       purge: record('purge', undefined),
       deleteAccount: record('deleteAccount', null),
-      detach: record('detach', undefined),
+      removeProjects: record('removeProjects', undefined),
       ...overrides,
     },
   }
@@ -33,7 +33,7 @@ describe('closeAccount', () => {
       'removeSettings',
       'purge',
       'deleteAccount',
-      'detach',
+      'removeProjects',
     ])
   })
 
@@ -61,7 +61,7 @@ describe('closeAccount', () => {
     expect(calls).toEqual([])
   })
 
-  it('keeps the projects of this browser tied to the account when the account was not deleted', async () => {
+  it('keeps the projects of this browser when the account was not deleted', async () => {
     const { calls, steps: all } = steps({
       deleteAccount: () => Promise.resolve('unavailable'),
     })
