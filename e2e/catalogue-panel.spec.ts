@@ -128,9 +128,13 @@ test('lists products by how they fit the place', async ({ page }) => {
 
   // What does not fit waits behind the switch.
   await expect(finder.getByText('Giant corner sofa')).toBeHidden()
-  await finder
-    .getByRole('button', { name: 'Show what does not fit (1)' })
-    .click()
+  // One switch with a label that stays put: the screen reader says on or off.
+  const notFitting = finder.getByRole('switch', {
+    name: 'Show what does not fit (1)',
+  })
+  await expect(notFitting).toHaveAttribute('aria-checked', 'false')
+  await notFitting.click()
+  await expect(notFitting).toHaveAttribute('aria-checked', 'true')
   await expect(
     finder.getByRole('heading', { name: 'Does not fit · 1' }),
   ).toBeVisible()
