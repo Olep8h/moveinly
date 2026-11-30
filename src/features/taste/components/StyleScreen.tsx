@@ -7,10 +7,9 @@ import { useStyleScreen } from '../useStyleScreen'
 import { QuizIntro } from './QuizIntro'
 import { QuizResult } from './QuizResult'
 import { QuizRound } from './QuizRound'
-import { QuizSignedOut } from './QuizSignedOut'
 
 /**
- * The style quiz: signed out, the intro, a round, or the profile. Browser only (it reads the session).
+ * The style quiz, open to everyone: the intro, a round, or the profile. Browser only (it reads the session).
  * `next` is where the person goes on to afterwards (already checked by `safeNextPath`).
  */
 export function StyleScreen(props: { next: string | null }) {
@@ -43,7 +42,6 @@ export function StyleScreen(props: { next: string | null }) {
             {m.style_loading()}
           </p>
         )}
-        {view.kind === 'signed-out' && <QuizSignedOut next={props.next} />}
         {view.kind === 'error' && (
           <div role="alert" className="flex flex-col items-start gap-3">
             <p className="text-destructive text-sm">
@@ -79,6 +77,7 @@ export function StyleScreen(props: { next: string | null }) {
             result={view.result}
             next={props.next}
             onRetry={screen.retrySave}
+            onClaim={screen.claimResult}
             onRetake={screen.retake}
             onReload={screen.reload}
           />

@@ -2,14 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { scoreQuiz } from '#/domain'
 import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
+import { claimPendingTaste, keepPendingTaste } from './pendingTaste'
 import { answersOf } from './quizRun'
 import { TasteUnavailableError } from './remote'
 import { useQuizRun } from './useQuizRun'
 import { useTasteProfile } from './useTasteProfile'
 import type { TasteAnswers, TasteProfile } from '#/domain'
 
-/** Whether the profile on the result screen is in the account. */
-export type SaveState = 'saved' | 'saving' | 'failed' | 'other-user'
+/**
+ * Whether the profile on the result screen is in the account. `signed-out`: nobody is signed in,
+ * so it is kept in this tab (`pendingTaste`) until an account is made or signed in to.
+ */
+export type SaveState =
+  'saved' | 'saving' | 'failed' | 'other-user' | 'signed-out'
 
 export interface ShownResult {
   answers: TasteAnswers
@@ -19,7 +24,6 @@ export interface ShownResult {
 
 export type StyleView =
   | { kind: 'loading' }
-  | { kind: 'signed-out' }
   | { kind: 'error'; reason: 'unavailable' | 'other-user' }
   | { kind: 'intro' }
   | { kind: 'round' }
@@ -29,9 +33,19 @@ export type StyleView =
 type Step = 'auto' | 'intro' | 'round' | 'result'
 
 const failureOf = (error: unknown): SaveState =>
-  error instanceof TasteUnavailableError && error.reason === 'other-user'
-    ? 'other-user'
+  error instanceof TasteUnavailableError &&
+  (error.reason === 'other-user' || error.reason === 'signed-out')
+    ? error.reason
     : 'failed'
+
+/** `sessionStorage`, or null where it is blocked. */
+function sessionStorageOrNull(): Storage | null {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
 
 /** What the style page shows, and the actions behind its buttons. */
 export function useStyleScreen() {
@@ -45,17 +59,27 @@ export function useStyleScreen() {
   const quiz = useQuizRun()
   const [step, setStep] = useState<Step>('auto')
   const [finished, setFinished] = useState<ShownResult | null>(null)
-  /** The account an attempt (and its result) belongs to: set when it starts. */
+  /** The account an attempt (and its result) belongs to: set when it starts; null signed out. */
   const [owner, setOwner] = useState<string | null>(null)
 
+  /** Signed out: the result waits in this tab for an account (see `pendingTaste`). */
+  const keep = (answers: TasteAnswers, profile: TasteProfile) => {
+    const storage = sessionStorageOrNull()
+    if (storage) keepPendingTaste(storage, answers)
+    setFinished({ answers, profile, save: 'signed-out' })
+  }
+
   const send = async (answers: TasteAnswers, profile: TasteProfile) => {
-    if (owner === null) return
+    if (owner === null) return keep(answers, profile)
     setFinished({ answers, profile, save: 'saving' })
     try {
       await taste.save(answers, owner)
       setFinished({ answers, profile, save: 'saved' })
     } catch (error) {
-      setFinished({ answers, profile, save: failureOf(error) })
+      const failure = failureOf(error)
+      // The session ended meanwhile: kept here, as for anyone signed out.
+      if (failure === 'signed-out') keep(answers, profile)
+      else setFinished({ answers, profile, save: failure })
     }
   }
 
@@ -71,15 +95,16 @@ export function useStyleScreen() {
     const isAttempt = step === 'round' || step === 'result'
     // Someone else signed in meanwhile (another tab): this attempt is not theirs. A moment
     // without a session (the auth service did not answer) does not end it: saving says so.
-    if (isAttempt && user !== null && user.id !== owner)
+    // An attempt taken signed out is nobody's: it is only ever kept, never saved, so it goes on.
+    if (isAttempt && owner !== null && user !== null && user.id !== owner)
       return { kind: 'error', reason: 'other-user' }
-    if (user === null && !isAttempt) return { kind: 'signed-out' }
     if (step === 'round') return { kind: 'round' }
     if (step === 'result' && finished)
       return { kind: 'result', result: finished }
     if (step === 'intro' || user === null) return { kind: 'intro' }
     if (taste.isPending) return { kind: 'loading' }
-    if (taste.error?.reason === 'signed-out') return { kind: 'signed-out' }
+    // The service says nobody: the quiz is open to everyone.
+    if (taste.error?.reason === 'signed-out') return { kind: 'intro' }
     if (taste.error) return { kind: 'error', reason: taste.error.reason }
     if (taste.taste)
       return {
@@ -117,6 +142,11 @@ export function useStyleScreen() {
     finish: () => void finish(),
     retrySave: () => {
       if (finished) void send(finished.answers, finished.profile)
+    },
+    /** The result's "Create account" or "Sign in": that sign-in takes the kept result. */
+    claimResult: () => {
+      const storage = sessionStorageOrNull()
+      if (storage) claimPendingTaste(storage)
     },
     retake: () => {
       setFinished(null)

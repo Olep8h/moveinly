@@ -1,21 +1,50 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { resetAccountSync } from '#/features/projects/cloud/accountSync'
 import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
+import { savePendingTaste } from '#/features/taste/pendingTaste'
+import { tasteOf } from '#/features/taste/remote'
+import { TASTE_QUERY_KEY } from '#/features/taste/useTasteProfile'
 import {
   SESSION_QUERY_KEY,
   completeRedirectSignIn,
   fetchSession,
 } from './session'
 
-/** Who is signed in on the account page, and asking again once that changes (see `useSignOut`). */
+/** `sessionStorage`, or null where it is blocked. */
+function sessionStorageOrNull(): Storage | null {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Who is signed in on the account page, and asking again once that changes (see `useSignOut`).
+ * Every sign-in ends here, so here a quiz result taken signed out reaches the account, when the
+ * result's own buttons led to it (`pendingTaste`).
+ */
 export function useAccountSession() {
   const queryClient = useQueryClient()
+
+  /** Saves a claimed quiz result to the account, before anything goes on to `next`. */
+  const savePendingTasteOf = async (userId: string) => {
+    const storage = sessionStorageOrNull()
+    if (!storage) return
+    const taste = await savePendingTaste(storage, (answers) =>
+      tasteOf(userId).save(answers),
+    )
+    if (taste) queryClient.setQueryData(TASTE_QUERY_KEY(userId), taste)
+  }
+
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
     // Back from Google: the one-time token in the address becomes the session first.
     queryFn: async () => {
       await completeRedirectSignIn()
-      return fetchSession()
+      const user = await fetchSession()
+      if (user) await savePendingTasteOf(user.id)
+      return user
     },
   })
 

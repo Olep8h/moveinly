@@ -3,6 +3,23 @@ import type { Page, Route } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
 
+/** What the stand-in server works out from any answers. */
+const PROFILE = {
+  quizVersion: 1,
+  styles: {
+    scandinavian: 1,
+    japandi: 0,
+    minimal: 0,
+    'mid-century': 0,
+    industrial: 0,
+    boho: 0,
+    classic: 0,
+    rustic: 0.5,
+  },
+  palettes: { light: 1, neutral: 0, warm: 0, dark: 0, colourful: 0 },
+  materials: {},
+}
+
 /** Ann is signed in. `/api/taste` is answered here: the server cannot see this stand-in session. */
 async function signedIn(
   page: Page,
@@ -27,8 +44,11 @@ async function signedIn(
       const body = request.postDataJSON() as (typeof sent)[number]
       sent.push(body)
       if (options.put) return options.put(route, sent.length)
-      stored = { answers: body.answers, profile: {}, updatedAt: Date.now() }
-      // The server works the profile out; the screen shows what it worked out itself.
+      stored = {
+        answers: body.answers,
+        profile: PROFILE,
+        updatedAt: Date.now(),
+      }
       return route.fulfill({ json: { status: 'ok', taste: stored } })
     }
     return route.fulfill({ status: 405, json: { status: 'invalid' } })
@@ -57,15 +77,47 @@ async function pickThrough(page: Page, from = 1) {
   }
 }
 
-test('signed out sees what the quiz is and a way to sign in', async ({
+test('signed out takes the quiz, and the result is saved by the sign-in it leads to', async ({
   page,
 }) => {
-  await page.goto('/style')
-  const link = page.getByRole('link', { name: 'Sign in to take the quiz' })
-  await expect(link).toBeVisible()
-  expect(await link.getAttribute('href')).toMatch(
+  await start(page)
+  await pickThrough(page)
+  await expect(
+    page.getByRole('list', { name: 'Leading styles' }),
+  ).toContainText('%')
+  await expect(
+    page.getByText('Create an account to keep your style.'),
+  ).toBeVisible()
+  const create = page.getByRole('link', { name: 'Create account' })
+  expect(await create.getAttribute('href')).toMatch(
     /\/account\?next=(%2F|\/)style$/,
   )
+
+  // Ann signs in on the account page the button leads to.
+  const { sent } = await signedIn(page)
+  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/style$/)
+  await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
+  await expect(page.getByText('Create an account to keep')).toBeHidden()
+  expect(sent).toHaveLength(1)
+  expect(Object.keys(sent[0].answers.picks)).toHaveLength(8)
+})
+
+test('a result taken signed out is not saved by a sign-in it did not lead to', async ({
+  page,
+}) => {
+  await start(page)
+  await pickThrough(page)
+  await expect(
+    page.getByText('Create an account to keep your style.'),
+  ).toBeVisible()
+
+  const { sent } = await signedIn(page)
+  await page.goto('/account')
+  await expect(
+    page.getByRole('link', { name: 'Take the style quiz' }),
+  ).toBeVisible()
+  expect(sent).toHaveLength(0)
 })
 
 test('takes the quiz and sees the result', async ({ page }) => {
@@ -220,9 +272,7 @@ test('says when another account is signed in', async ({ page }) => {
 test('works in Czech', async ({ page }) => {
   await page.goto('/cs/style')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Váš styl')
-  await expect(
-    page.getByRole('link', { name: 'Přihlaste se a udělejte kvíz' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Začít' })).toBeVisible()
 })
 
 test('the account page offers the quiz, then names the style', async ({
