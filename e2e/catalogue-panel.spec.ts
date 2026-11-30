@@ -190,6 +190,29 @@ test('K and the menu open it; a guest is invited to sign in', async ({
   await expect(finder).toBeVisible()
 })
 
+test('the menu offers "Find in catalogue" only for kinds the catalogue has', async ({
+  page,
+}) => {
+  await page.goto('/editor')
+  await expect(page.locator('canvas').first()).toBeVisible()
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Plant', exact: true })
+    .focus()
+  await page.keyboard.press('Enter')
+
+  await page.getByRole('application', { name: 'Floor plan canvas' }).focus()
+  await page.keyboard.press('Shift+F10')
+  const find = page.getByRole('menuitem', { name: 'Find in catalogue' })
+  await expect(find).toBeDisabled()
+  await expect(find).toHaveAccessibleDescription(
+    'Nothing of this kind in the catalogue yet',
+  )
+  await expect(
+    page.getByRole('menuitem', { name: /Duplicate/ }),
+  ).not.toBeDisabled()
+})
+
 test('too many searches: says so, and tries again', async ({ page }) => {
   await signIn(page)
   const catalogue = await answerCatalogue(page)

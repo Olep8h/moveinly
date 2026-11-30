@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import {
   ArrowDownToLine,
   ArrowUpToLine,
@@ -19,7 +20,7 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from '#/components/ui/context-menu'
-import { sidesFromProduct } from '#/domain'
+import { catalogueKindsFor, sidesFromProduct } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { ITEM_COLORS } from '../../items/palette'
 import { useEditor } from '../../state/EditorStoreProvider'
@@ -42,6 +43,10 @@ export function ItemMenuItems({ id }: { id: string }) {
     (state) => state.setItemSizeFromProduct,
   )
   const isFollowingProduct = item?.sizeFromProduct === true
+  // As the panel's button: off, with the same note, for a kind the catalogue does not have.
+  const hasCatalogueKind =
+    item !== undefined && catalogueKindsFor(item.kind).length > 0
+  const noKindId = useId()
   // Offered when the item's product states a size, or the link is on and can be switched off.
   const canFollowProduct = useEditor(
     (state) =>
@@ -73,11 +78,27 @@ export function ItemMenuItems({ id }: { id: string }) {
         {m.editor_item_product()}
         <ContextMenuShortcut>B</ContextMenuShortcut>
       </ContextMenuItem>
-      <ContextMenuItem onSelect={() => openCatalogueFinder(id)}>
+      <ContextMenuItem
+        disabled={!hasCatalogueKind}
+        aria-describedby={hasCatalogueKind ? undefined : noKindId}
+        onSelect={() => openCatalogueFinder(id)}
+      >
         <Search />
-        {productId === undefined
-          ? m.catalogue_find()
-          : m.catalogue_find_another()}
+        <span className="flex flex-col">
+          {productId === undefined
+            ? m.catalogue_find()
+            : m.catalogue_find_another()}
+          {!hasCatalogueKind && (
+            // Read as the item's description, not as part of its name.
+            <span
+              id={noKindId}
+              aria-hidden="true"
+              className="text-muted-foreground text-xs"
+            >
+              {m.catalogue_no_kind()}
+            </span>
+          )}
+        </span>
         <ContextMenuShortcut>K</ContextMenuShortcut>
       </ContextMenuItem>
       {canFollowProduct && (
