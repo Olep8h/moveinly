@@ -68,6 +68,7 @@ Decided:
 - Phase 2+: PostgreSQL + Drizzle ORM
 
 - 3D view: react-three-fiber (`three`, `@react-three/fiber`, `@react-three/drei`), loaded lazily, rendering the same plan document
+- Catalogue interface (2026-11-30): Motion (`motion/react` through `LazyMotion` with `domAnimation` and `MotionConfig reducedMotion="user"`: `CatalogueMotion`; timings in `src/features/catalogue/motion.ts`, equal to the `--duration-*` / `--ease-*` tokens in `src/styles.css`) and TanStack Virtual (`@tanstack/react-virtual`), both only in the catalogue's lazily loaded chunk
 
 Proposed for later phases, not yet confirmed (ask before installing):
 - Auth: Better Auth. Files: Cloudflare R2. Postgres hosting: Neon

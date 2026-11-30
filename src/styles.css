@@ -39,6 +39,20 @@
   --sidebar-accent-foreground: rgb(0 0 0 / 0.95);
   --sidebar-border: rgb(0 0 0 / 0.08);
   --sidebar-ring: #0075de;
+  /* Motion (the catalogue): only transform and opacity; `src/features/catalogue/motion.ts` holds the same values. */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+  --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
 }
 
 @theme inline {
