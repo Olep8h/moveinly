@@ -143,7 +143,9 @@ export function createCatalogueSlice(
       let itemId: string
       let isLinked = false
       try {
-        itemId = state.addItem({ ...template, ...boxOf(template, product) })
+        // The stand-in as it is; the product's sizes come through "size as the product", which
+        // keeps what hangs on the size (a cut, the room under a top, a seat) and the bounds.
+        itemId = state.addItem(template)
         isLinked = get().addProduct(product, itemId) !== null
         if (isLinked) get().setItemSizeFromProduct(itemId, true)
       } finally {

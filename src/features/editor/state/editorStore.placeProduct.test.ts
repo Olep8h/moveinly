@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_PRODUCTS, createEmptyPlan, createRectRoom } from '#/domain'
+import {
+  MAX_PRODUCTS,
+  createEmptyPlan,
+  createRectRoom,
+  parsePlan,
+} from '#/domain'
 import { createEditorStore } from './editorStore'
 import type { PlanDocument } from '#/domain'
 import type { ProductInput } from './types'
@@ -80,4 +85,58 @@ describe('putting a catalogue product on the plan', () => {
     expect(store.getState().plan).toBe(before)
     expect(store.getState().canUndo).toBe(false)
   })
+})
+
+describe('a product whose sizes the stand-in cannot simply take', () => {
+  const cases: Array<[string, string, Partial<ProductInput>]> = [
+    [
+      'a coffee table lower than what fits under the template',
+      'coffee_table',
+      { width: 900, depth: 500, height: 380 },
+    ],
+    [
+      'a bar stool lower than its seat',
+      'bar_stool',
+      { width: 350, depth: 350, height: 650 },
+    ],
+    [
+      'a corner sofa narrower than its cut',
+      'sofa_corner',
+      { width: 1500, depth: 1600, height: 800 },
+    ],
+    [
+      "a kids' desk lower than its clearance",
+      'kids_desk',
+      { width: 900, depth: 500, height: 520 },
+    ],
+  ]
+  it.each(cases)(
+    '%s: a plan parsePlan accepts, at the size, undone in one step',
+    (_, kind, sizes) => {
+      const store = setup()
+      const before = store.getState().plan
+      const itemId = store
+        .getState()
+        .placeCatalogueProduct({ ...NORA, ...sizes }, kind)
+      expect(itemId).not.toBeNull()
+      const { plan } = store.getState()
+      expect(() => parsePlan(plan)).not.toThrow()
+      const item = plan.items.find((entry) => entry.id === itemId)
+      expect(item).toMatchObject({ kind, ...sizes, sizeFromProduct: true })
+      store.getState().undo()
+      expect(store.getState().plan).toEqual(before)
+      expect(store.getState().canUndo).toBe(false)
+    },
+  )
+})
+
+it("keeps the stand-in's own side for a side larger than an item may be", () => {
+  const store = setup()
+  const itemId = store
+    .getState()
+    .placeCatalogueProduct({ ...NORA, width: 20_000 }, 'bed')
+  const item = store.getState().plan.items.find((e) => e.id === itemId)
+  expect(item?.width).toBeLessThanOrEqual(10_000)
+  expect(item?.depth).toBe(2150)
+  expect(() => parsePlan(store.getState().plan)).not.toThrow()
 })
