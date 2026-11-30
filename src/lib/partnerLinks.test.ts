@@ -16,10 +16,34 @@ describe('partnerShopOf', () => {
   it('not a look-alike host, another shop, or not an address', () => {
     expect(partnerShopOf('https://bonami.cz.evil.com/p')).toBeNull()
     expect(partnerShopOf('https://notbonami.cz/p')).toBeNull()
-    expect(partnerShopOf('https://shop.bonami.cz/p')).toBeNull()
     expect(partnerShopOf('https://www.ikea.com/cz/')).toBeNull()
     expect(partnerShopOf('ftp://bonami.cz/p')).toBeNull()
     expect(partnerShopOf('not a url')).toBeNull()
+  })
+})
+
+describe('a subdomain of a partner shop (owner, 2026-11-30)', () => {
+  it("is the shop's main site, and its link a partner link", () => {
+    expect(partnerShopOf('https://m.bonami.cz/p/sofa')).toBe('bonami-cz')
+    expect(partnerShopOf('https://shop.kondela.sk/x')).toBe('kondela-sk')
+    expect(
+      partnerLink('https://m.bonami.cz/p/sofa?c=1#top', {
+        'bonami-cz': 'https://ehub.cz/c?url={url}',
+      }),
+    ).toEqual({
+      href: `https://ehub.cz/c?url=${encodeURIComponent('https://www.bonami.cz/p/sofa?c=1#top')}`,
+      partner: true,
+    })
+  })
+
+  it('the main site keeps its address as it is', () => {
+    expect(
+      partnerLink('http://bonami.cz:8080/p', {
+        'bonami-cz': 'https://ehub.cz/c?url={url}',
+      }).href,
+    ).toBe(
+      `https://ehub.cz/c?url=${encodeURIComponent('http://bonami.cz:8080/p')}`,
+    )
   })
 })
 

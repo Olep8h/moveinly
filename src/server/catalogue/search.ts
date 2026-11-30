@@ -195,9 +195,10 @@ const COLUMN: Record<Side, SQL> = {
   height: sql`height`,
 }
 
-/** The cursor: the sort, the tier and three sort keys of the last row, and its id. */
+/** The cursor: the sort, a hash of the filters, the tier and three sort keys of the last row, and its id. */
 const cursorSchema = z.tuple([
   z.enum(SORTS),
+  z.string().max(20),
   // The tier (0-2), three finite keys and an id without a NUL: anything else is not a cursor of ours,
   // and must be refused here rather than fail in the database.
   z.int().min(0).max(2),
@@ -211,7 +212,41 @@ const cursorSchema = z.tuple([
 ])
 type Cursor = z.output<typeof cursorSchema>
 
-function readCursor(text: string | undefined, sort: SearchSort): Cursor | null {
+/**
+ * A short hash of what the query asks for (everything but the cursor and the page size), so a
+ * cursor is refused with other filters instead of giving a wrong page (owner, 2026-11-30).
+ */
+export function filtersKey(query: SearchQuery & { market: Market }): string {
+  const sorted = (list: readonly string[]) => [...list].sort()
+  const text = JSON.stringify([
+    query.market,
+    query.sort,
+    sorted(query.kinds),
+    query.place?.maxWidth ?? null,
+    query.place?.maxDepth ?? null,
+    query.place?.maxHeight ?? null,
+    query.outside,
+    query.minPrice ?? null,
+    query.maxPrice ?? null,
+    sorted(query.palettes),
+    sorted(query.materials),
+    query.inStock,
+    query.text ?? null,
+  ])
+  // FNV-1a, 32 bits: a check against mistakes, not a secret.
+  let hash = 0x811c9dc5
+  for (let index = 0; index < text.length; index++) {
+    hash ^= text.charCodeAt(index)
+    hash = Math.imul(hash, 0x01000193) >>> 0
+  }
+  return hash.toString(36)
+}
+
+function readCursor(
+  text: string | undefined,
+  sort: SearchSort,
+  key: string,
+): Cursor | null {
   if (text === undefined) return null
   let parsed: ReturnType<typeof cursorSchema.safeParse>
   try {
@@ -219,13 +254,13 @@ function readCursor(text: string | undefined, sort: SearchSort): Cursor | null {
   } catch {
     throw new SearchRefused('bad-cursor')
   }
-  if (!parsed.success || parsed.data[0] !== sort)
+  if (!parsed.success || parsed.data[0] !== sort || parsed.data[1] !== key)
     throw new SearchRefused('bad-cursor')
   return parsed.data
 }
 
-const writeCursor = (sort: SearchSort, row: Row) =>
-  btoa(JSON.stringify([sort, row.k0, row.k1, row.k2, row.k3, row.id]))
+const writeCursor = (sort: SearchSort, key: string, row: Row) =>
+  btoa(JSON.stringify([sort, key, row.k0, row.k1, row.k2, row.k3, row.id]))
 
 const oneOf = <T extends string>(ids: readonly T[], value: string | null) =>
   value !== null && (ids as readonly string[]).includes(value)
@@ -250,7 +285,8 @@ export async function searchProducts(
 ): Promise<{ results: SearchResult[]; nextCursor: string | null }> {
   if (query.sort === 'taste' && profile === null)
     throw new SearchRefused('taste-without-profile')
-  const cursor = readCursor(query.cursor, query.sort)
+  const key = filtersKey(query)
+  const cursor = readCursor(query.cursor, query.sort, key)
   const hidden = options.hideOldPrice ?? HIDING_OLD_PRICE
   const limits = limitsOf(query)
   const sides = limits.map(([side]) => side)
@@ -329,7 +365,7 @@ export async function searchProducts(
   }
   const [k1, k2, k3] = KEYS[query.sort]
   const after = cursor
-    ? sql`and (tier, k1, k2, k3, id) > (${cursor[1]}::int, ${cursor[2]}::float8, ${cursor[3]}::float8, ${cursor[4]}::float8, ${cursor[5]})`
+    ? sql`and (tier, k1, k2, k3, id) > (${cursor[2]}::int, ${cursor[3]}::float8, ${cursor[4]}::float8, ${cursor[5]}::float8, ${cursor[6]})`
     : sql``
 
   const result: unknown = await db.execute(sql`
@@ -396,6 +432,8 @@ export async function searchProducts(
       score: row.score,
     })),
     nextCursor:
-      rows.length > query.limit && last ? writeCursor(query.sort, last) : null,
+      rows.length > query.limit && last
+        ? writeCursor(query.sort, key, last)
+        : null,
   }
 }
