@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { placeLimits } from '#/domain'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { cardStatusOf } from './cardStatus'
@@ -6,12 +6,14 @@ import { catalogueQueryKey } from './catalogueQuery'
 import { placeList } from './placeList'
 import { CatalogueUnavailable } from './remote'
 import { useCatalogueSearch } from './useCatalogueSearch'
+import { useNextPage } from './useNextPage'
 import type { PlaceLimits, PlanDocument } from '#/domain'
 import type { CardStatus } from './cardStatus'
 import type { CatalogueFilters } from './catalogueQuery'
+import type { MoreAsk } from './morePages'
 import type { CatalogueCardView, CatalogueUnavailableReason } from './remote'
 
-/** A page that leaves fewer cards than this on show brings the next one at once. */
+/** A page that leaves fewer cards than this on show brings the next one at once (up to `AUTO_PAGES`). */
 const FEWEST_SHOWN = 8
 
 /** Each card's status, worked out once per card and plan (each is a `fitForPlace`). */
@@ -100,11 +102,31 @@ export function useFinderResults(input: {
   }, [pages, outside.data])
   const shownCount = list.groups.reduce((sum, g) => sum + g.cards.length, 0)
 
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = fitting
+  const fittingNext = useNextPage(fitting)
+  const outsideNext = useNextPage(outside)
+  const askFitting = fittingNext.ask
   useEffect(() => {
-    if (shownCount < FEWEST_SHOWN && hasNextPage && !isFetchingNextPage)
-      void fetchNextPage()
-  }, [shownCount, hasNextPage, isFetchingNextPage, fetchNextPage])
+    if (shownCount < FEWEST_SHOWN) askFitting('fill')
+  }, [shownCount, askFitting])
+
+  const fitsMore = fitting.hasNextPage
+  const askOutside = outsideNext.ask
+  /** Brings the next page of whichever list is at the end. */
+  const loadMore = useCallback(
+    (asked: MoreAsk) => {
+      if (fitsMore) askFitting(asked)
+      else if (showNotFitting) askOutside(asked)
+    },
+    [fitsMore, showNotFitting, askFitting, askOutside],
+  )
+  const hasFittingError = fitting.error !== null
+  const hasOutsideError = outside.error !== null
+  const retryFitting = fittingNext.retry
+  const retryOutside = outsideNext.retry
+  const retry = useCallback(() => {
+    if (hasFittingError) retryFitting()
+    if (hasOutsideError) retryOutside()
+  }, [hasFittingError, hasOutsideError, retryFitting, retryOutside])
 
   // The key of the result on screen: it changes only when a new result has come (the old one
   // stays while the new one loads), so the list cross-fades from one to the other.
@@ -130,23 +152,10 @@ export function useFinderResults(input: {
     isRefreshing: fitting.isPlaceholderData,
     hasResult: fitting.data !== undefined,
     error,
-    retry: () => {
-      if (fitting.error) void fitting.refetch()
-      if (outside.error) void outside.refetch()
-    },
+    retry,
     showNotFitting,
     setShowNotFitting,
-    /** Brings the next page of whichever list is at the end. */
-    loadMore: () => {
-      if (fitting.hasNextPage) {
-        if (!fitting.isFetchingNextPage) void fitting.fetchNextPage()
-      } else if (
-        showNotFitting &&
-        outside.hasNextPage &&
-        !outside.isFetchingNextPage
-      )
-        void outside.fetchNextPage()
-    },
+    loadMore,
     hasMore: fitting.hasNextPage || (showNotFitting && outside.hasNextPage),
   }
 }

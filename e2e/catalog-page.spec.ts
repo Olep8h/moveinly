@@ -215,3 +215,59 @@ test('a guest is invited to sign in and come back', async ({ page }) => {
     /\/account\?next=%2Fcatalog%3Fkind%3Dbed/,
   )
 })
+
+test('a next page refused for too many searches is asked for again only by "Try again"', async ({
+  page,
+}) => {
+  await signIn(page)
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({ json: { status: 'ok', market: null } }),
+  )
+  const firstPage = Array.from({ length: 24 }, (_, at) =>
+    card(`sofa-${at}`, `Sofa ${at}`, 'sofa', [2000, 900, 800]),
+  )
+  let nextPageAsks = 0
+  let refuse = true
+  await page.route('**/api/catalogue', (route) => {
+    const body = route.request().postDataJSON() as { cursor?: string }
+    if (body.cursor === undefined)
+      return route.fulfill({
+        json: {
+          status: 'ok',
+          market: 'cz',
+          results: firstPage,
+          nextCursor: 'c2',
+        },
+      })
+    nextPageAsks += 1
+    return refuse
+      ? route.fulfill({ status: 429, json: { status: 'too-many' } })
+      : route.fulfill({
+          json: {
+            status: 'ok',
+            market: 'cz',
+            results: [card('last', 'Last sofa', 'sofa', [2000, 900, 800])],
+            nextCursor: null,
+          },
+        })
+  })
+  await page.goto('/catalog')
+  await expect(cards(page).first()).toBeVisible()
+  await page.mouse.wheel(0, 20_000)
+
+  const message = page.getByText(
+    'Too many searches in a minute. Try again in a moment.',
+  )
+  await expect(message).toBeVisible()
+  // A while for a loop to show itself.
+  await page.waitForTimeout(1000)
+  expect(nextPageAsks).toBe(1)
+  const asked = nextPageAsks
+
+  refuse = false
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(message).toBeHidden()
+  expect(nextPageAsks).toBe(asked + 1)
+  await page.mouse.wheel(0, 20_000)
+  await expect(page.getByText('Last sofa')).toBeVisible()
+})

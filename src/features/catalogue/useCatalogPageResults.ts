@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { catalogueQueryKey } from './catalogueQuery'
 import { CatalogueUnavailable } from './remote'
 import { useCatalogueSearch } from './useCatalogueSearch'
+import { useNextPage } from './useNextPage'
 import type { CatalogueFilters } from './catalogueQuery'
 import type { CatalogueCardView, CatalogueUnavailableReason } from './remote'
 
@@ -50,6 +51,11 @@ export function useCatalogPageResults(input: {
         ? search.error.reason
         : 'unavailable'
 
+  const next = useNextPage(search)
+  const ask = next.ask
+  // Stable between renders: the grid asks for more from an effect that depends on it.
+  const loadMore = useCallback(() => ask('near-end'), [ask])
+
   return {
     cards,
     pageOf: (card: CatalogueCardView) => pageOf.get(card.id) ?? 0,
@@ -59,11 +65,8 @@ export function useCatalogPageResults(input: {
     hasResult: search.data !== undefined,
     isRefreshing: search.isPlaceholderData,
     error,
-    retry: () => void search.refetch(),
+    retry: next.retry,
     hasMore: search.hasNextPage,
-    loadMore: () => {
-      if (search.hasNextPage && !search.isFetchingNextPage)
-        void search.fetchNextPage()
-    },
+    loadMore,
   }
 }
