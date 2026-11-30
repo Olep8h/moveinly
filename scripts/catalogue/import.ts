@@ -6,6 +6,7 @@ import { drizzle } from 'drizzle-orm/neon-http'
 import { decodeFeed, withIdleTimeout } from '#/server/catalogue/feedStream'
 import { importShop } from '#/server/catalogue/importShop'
 import { SHOPS } from '#/server/catalogue/shops'
+import { databaseSizeMb } from '#/server/catalogue/store'
 
 /** A feed that sends nothing for this long is given up for tonight. */
 const FEED_IDLE_MS = 120_000
@@ -41,6 +42,12 @@ async function main() {
       failed++
       console.error(`${shop.id}: failed:`, error)
     }
+  }
+  // The free plan holds 512 MB: the report says how much of it the database uses.
+  try {
+    console.log(`database: ${await databaseSizeMb(db)} MB`)
+  } catch (error) {
+    console.error('database size: not read:', error)
   }
   if (failed > 0) process.exitCode = 1
 }

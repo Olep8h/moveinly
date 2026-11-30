@@ -384,3 +384,15 @@ export async function recordPage(
     })
     .where(where)
 }
+
+/** The whole database's size in MB, one decimal: the nightly import reports it (owner, 2026-11-30). */
+export async function databaseSizeMb(db: ProjectsDb): Promise<number> {
+  const result = await db.execute<{ bytes: string | number }>(
+    sql`select pg_database_size(current_database()) as bytes`,
+  )
+  const rows = Array.isArray(result)
+    ? result
+    : (result as { rows: Array<{ bytes: string | number }> }).rows
+  const bytes = Number(rows[0]?.bytes ?? 0)
+  return Math.round((bytes / 1024 / 1024) * 10) / 10
+}

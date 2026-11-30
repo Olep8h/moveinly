@@ -14,6 +14,7 @@ import {
   recordPage,
   takePending,
   upsertProducts,
+  databaseSizeMb,
 } from './store'
 import type { CatalogueRow, ImportCounts } from './store'
 import type { ProjectsDb } from '#/server/projects/store'
@@ -255,5 +256,13 @@ describe('catalogue store', () => {
       attempts: 0,
       fetchedAt: T1,
     })
+  })
+})
+
+describe('databaseSizeMb (owner, 2026-11-30)', () => {
+  it("is the whole database's size in MB, one decimal", async () => {
+    const size = await databaseSizeMb(db)
+    expect(size).toBeGreaterThan(0)
+    expect(Number.isInteger(size * 10)).toBe(true)
   })
 })

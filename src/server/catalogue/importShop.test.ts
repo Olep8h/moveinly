@@ -194,6 +194,31 @@ describe('importShop', () => {
     expect(bed).toMatchObject({ kind: 'bed_single', width: 950 })
   })
 
+  it("a side out of its kind's bounds is not stated, and the run counts such products (owner, 2026-11-30)", async () => {
+    const kondela = SHOPS.find((shop) => shop.id === 'kondela-cz')
+    if (!kondela) throw new Error('no kondela-cz')
+    // The OTO bed written 20 cm wide, as Kondela writes some corner sofas.
+    const text = readFileSync(
+      new URL('./fixtures/kondela-cz.xml', import.meta.url),
+      'utf8',
+    ).replace(
+      'Dodávána v demontu</DESCRIPTION>',
+      'Dodávána v demontu</DESCRIPTION>' +
+        '<PARAM><PARAM_NAME>Šířka</PARAM_NAME><VAL>20 cm</VAL></PARAM>' +
+        '<PARAM><PARAM_NAME>Hloubka</PARAM_NAME><VAL>205 cm</VAL></PARAM>',
+    )
+    async function* whole(): AsyncIterable<string> {
+      yield text
+    }
+    const before = await importShop(db, kondela, whole(), at(T0))
+    const [bed] = (await db.select().from(catalogueProducts)).filter(
+      (product) => product.id === 'kondela-cz:0000030010',
+    )
+    expect(bed).toMatchObject({ width: null, depth: 2050 })
+    expect(bed.sizeSources).toEqual({ depth: 'feed' })
+    expect(before.outOfBounds).toBeGreaterThanOrEqual(1)
+  })
+
   it("reads a shop's feed with that shop's ways: Tvojregal's sizes in bare centimetres", async () => {
     const tvojregal = SHOPS.find((shop) => shop.id === 'tvojregal-sk')
     if (!tvojregal) throw new Error('no tvojregal-sk')
