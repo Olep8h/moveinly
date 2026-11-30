@@ -103,7 +103,7 @@ For motion, Motion was chosen over View Transitions and plain CSS with our own F
   It is a Konva layer that does not listen; it goes away when the card loses hover and focus.
 - **Choose:** one undo step: the product is added to the plan (schema v5 `products`: name, `url`, shop, price, currency, image, sizes), linked to the item, and the item takes the product's size (`sizeFromProduct` on).
   The existing `ProductSizeLink` lets the person go back to the stand-in's size. The panel closes, focus returns to the item.
-- **Open in shop:** the partner link, `target="_blank"`, `rel="sponsored noopener noreferrer"`.
+- **Open in shop:** the partner link (chosen by the link's host), `target="_blank"`, `rel="sponsored noopener noreferrer"`.
 - **Keyboard:** arrows move between cards (roving focus), Enter chooses, Esc closes; results changes are announced in a live region ("24 products, 18 fit").
 
 ### Motion
@@ -144,8 +144,8 @@ For motion, Motion was chosen over View Transitions and plain CSS with our own F
 - A group of variants shows its best variant and "N variants"; no variant picker in the first version.
 - `K` opens the panel (free; B stays the product form).
 - Page size 24; at most 48.
-- **Choosing moves the item** to the centre `fitsInPlace` gives (back to the wall, width slid where needed), in the same undo step as the product and the size; the flight lands there.
-  Otherwise a product marked "fits" could end up in a wall or a door swing once resized around the stand-in's own centre. A product chosen with "unknown" or "does not fit" keeps the stand-in's centre.
+- **Choosing may move the item** (see the owner's answer below): only when the product does not stand at the stand-in's centre, by the smallest distance, never turned; the flight lands where the item ends up.
+  A product chosen with "unknown" or "does not fit" keeps the stand-in's centre.
 - **"Unknown" stays its own status** (C3: a side the shop does not state), shown as "size not stated: check the depth" with its own icon, after "snug" in "Best fit", and counted apart in the announcement
   ("24 products: 15 fit, 3 snug, 6 without a depth"). It is not hidden: tier 2 is a large share of the catalogue.
 - **When the browser is stricter than the server** (door swings, sliding, the corner rule), a product of the first list that the browser judges "does not fit" is hidden while the switch is off;
@@ -173,7 +173,11 @@ For motion, Motion was chosen over View Transitions and plain CSS with our own F
 
 Access without sign-in, a shop filter, products' 3D models, a room within a budget (D), weighting taste against price, a variant picker.
 
-## Questions for the owner
+## Answered by the owner after the review (2026-11-30)
 
-- **Dark theme.** `docs/DESIGN.md` says "Light theme only for now", the brief asks for mockups in both. Mockups in both themes, code in the light theme only; or a dark theme for the whole app now?
-- **The plan product's link.** Store the shop's address (the partner link is built when shown) or the partner link itself? See the answer in the decision log once given.
+- **The plan product keeps the shop's own address**; the partner link is built whenever the link is shown (catalogue card, the item's product block, the shopping list).
+  The program is chosen by the link's host: `bonami.cz` through the Bonami.cz program, `bonami.sk` through Bonami.sk, the same for Kondela (`kondela.cz`, `kondela.sk`), Nejlevnějšínábytek and Tvojregal; otherwise the commission is not counted.
+  Every link that became a partner link is marked "partner link", products the person added by hand included. The templates (`EHUB_DEEPLINKS`) are public and reach the browser with the page.
+- **Dark theme:** mockups in both themes; the catalogue's code in the light theme only. A dark theme for the whole app is a separate task later.
+- **Moving the item on choose** (replaces "My calls: choosing moves the item"): the item is moved **only when the product does not stand where the stand-in is** (resized around the stand-in's centre, by the C2 rules);
+  then by the **smallest distance** that makes it stand, **never turned**. A short message says what happened, for example "Moved 12 cm away from the door", with an "Undo" button (the same single undo step).
