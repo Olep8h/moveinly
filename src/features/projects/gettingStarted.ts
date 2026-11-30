@@ -1,6 +1,7 @@
 // The "Getting started" list on the projects page: five steps, each ticked by what the person has
 // really done (worked out from the account and its plans, not from clicks), except the catalogue,
 // whose flag the account keeps. Design: docs/superpowers/specs/2026-11-30-projects-under-account-design.md
+import type { GettingStartedFlags } from './gettingStartedRemote'
 import type { StoredProject } from './repository'
 
 export const GETTING_STARTED_STEPS = [
@@ -60,4 +61,25 @@ export function gettingStartedCounts(projects: ReadonlyArray<StoredProject>) {
     productCount += plan?.products.length ?? 0
   }
   return { projectCount: projects.length, itemCount, productCount }
+}
+
+/** The account's flags as read for this page: what it said, or that it could not be asked. */
+export type GettingStartedRead =
+  { status: 'ok'; flags: GettingStartedFlags } | { status: 'failed' }
+
+const NO_FLAGS: GettingStartedFlags = {
+  dismissed: false,
+  choseFromCatalogue: false,
+}
+
+/**
+ * The flags the list goes by: the account's, or, while it cannot be read (offline), the last ones
+ * this browser heard from it, so a hidden list does not come back. With nothing heard either, none.
+ */
+export function flagsToShow(
+  read: GettingStartedRead,
+  lastKnown: GettingStartedFlags | null,
+): GettingStartedFlags {
+  if (read.status === 'ok') return read.flags
+  return lastKnown ?? NO_FLAGS
 }

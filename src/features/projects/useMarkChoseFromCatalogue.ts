@@ -4,6 +4,7 @@ import {
   GETTING_STARTED_QUERY_KEY,
   gettingStartedOf,
 } from './gettingStartedRemote'
+import { browserLastKnownFlags } from './lastKnownFlags'
 import type { GettingStartedFlags } from './gettingStartedRemote'
 
 /**
@@ -29,7 +30,10 @@ export function useMarkChoseFromCatalogue() {
     gettingStartedOf(user.id)
       .turnOn({ choseFromCatalogue: true })
       .then(
-        (flags) => queryClient.setQueryData(key, flags),
+        (flags) => {
+          browserLastKnownFlags().write(user.id, flags)
+          queryClient.setQueryData(key, flags)
+        },
         () => {
           // Not told now: the tick stays for this page, and the next visit asks again.
         },

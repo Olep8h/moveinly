@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyPlan } from '#/domain'
 import {
+  flagsToShow,
   gettingStartedCounts,
   gettingStartedTicks,
   isGettingStartedShown,
@@ -140,5 +141,26 @@ describe('gettingStartedCounts', () => {
       itemCount: 0,
       productCount: 0,
     })
+  })
+})
+
+describe('flagsToShow', () => {
+  const NONE = { dismissed: false, choseFromCatalogue: false }
+  const HIDDEN = { dismissed: true, choseFromCatalogue: false }
+  const CHOSE = { dismissed: false, choseFromCatalogue: true }
+
+  it('takes what the account says when it could be read', () => {
+    expect(flagsToShow({ status: 'ok', flags: CHOSE }, HIDDEN)).toEqual(CHOSE)
+    expect(flagsToShow({ status: 'ok', flags: NONE }, null)).toEqual(NONE)
+  })
+
+  it('keeps the last known flags while the account cannot be read', () => {
+    // A hidden list stays hidden offline, and a done catalogue step stays done.
+    expect(flagsToShow({ status: 'failed' }, HIDDEN)).toEqual(HIDDEN)
+    expect(flagsToShow({ status: 'failed' }, CHOSE)).toEqual(CHOSE)
+  })
+
+  it('knows nothing when the read failed and nothing was kept: as a new account', () => {
+    expect(flagsToShow({ status: 'failed' }, null)).toEqual(NONE)
   })
 })
