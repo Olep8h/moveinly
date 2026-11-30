@@ -90,7 +90,7 @@ describe('signing out', () => {
     expect(calls).toEqual(['forget', 'sign-out'])
   })
 
-  it('asks about a project the account does not have yet, and removes the rest', async () => {
+  it('asks about a project the account does not have yet, and removes nothing before the answer', async () => {
     const flat = await inAccount('Karlín')
     const draft = await ann.create({ name: 'Draft', plan: createEmptyPlan() })
 
@@ -98,18 +98,36 @@ describe('signing out', () => {
       kind: 'ask',
       unsent: [draft.id],
     })
-    expect(await base.get(flat.id)).toBeNull()
+    expect(await base.get(flat.id)).not.toBeNull()
     expect(await base.get(draft.id)).not.toBeNull()
     // Nothing is signed out until the person says so.
     expect(calls).toEqual([])
   })
 
-  it("keeps the unsent project as the account's when signing out anyway", async () => {
+  it('leaves every project in place when the person stays signed in', async () => {
+    const flat = await inAccount('Karlín')
+    const draft = await ann.create({ name: 'Draft', plan: createEmptyPlan() })
+    const before = await states.all()
+
+    // "Stay signed in" is no step at all: the question is all that happened.
+    await startSignOut(work())
+
+    expect((await ann.list()).map((project) => project.id).sort()).toEqual(
+      [flat.id, draft.id].sort(),
+    )
+    expect(await states.all()).toEqual(before)
+    expect(calls).toEqual([])
+  })
+
+  it("removes what the account has and keeps the unsent project as the account's when signing out anyway", async () => {
+    const flat = await inAccount('Karlín')
     const draft = await ann.create({ name: 'Draft', plan: createEmptyPlan() })
     await startSignOut(work())
 
     expect(await finishSignOut(work())).toBe('signed-out')
     expect(calls).toEqual(['forget', 'sign-out'])
+    expect(await base.get(flat.id)).toBeNull()
+    expect(await states.get(flat.id)).toBeUndefined()
     expect(await base.get(draft.id)).not.toBeNull()
     expect(await states.get(draft.id)).toMatchObject({ ownerId: 'ann' })
   })

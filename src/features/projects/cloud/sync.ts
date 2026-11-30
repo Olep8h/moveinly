@@ -135,6 +135,11 @@ export interface ProjectSync {
   removeFromBrowser: (options: {
     keepUnsent: boolean
   }) => Promise<{ removed: string[]; unsent: string[] }>
+  /**
+   * The account's projects that `removeFromBrowser` would keep as unsent, without removing
+   * anything: signing out asks about them first. Needs no network.
+   */
+  unsentProjects: () => Promise<string[]>
 }
 
 /** JSON with the keys of every object in order: two equal documents give equal text, whoever wrote them. */
@@ -474,6 +479,26 @@ export function createProjectSync(options: {
     // An editor holds its plan in memory, maybe ahead of what was sent.
     !(await isOpen(project.id))
 
+  /**
+   * This account's projects, each with whether the account has it as it is here. A deletion the
+   * server has not heard of yet has no project here and is left out.
+   */
+  const ownProjectsInStep = async () => {
+    const result: Array<{
+      state: SyncState
+      project: StoredProject | null
+      inStep: boolean
+    }> = []
+    for (const state of await states.all()) {
+      if (state.ownerId !== ownerId || state.removed) continue
+      const project = await local.get(state.id)
+      // A state whose project is gone holds nothing to keep.
+      const inStep = !project || (await isInStep(project, state))
+      result.push({ state, project, inStep })
+    }
+    return result
+  }
+
   return {
     push: (id) => exclusive(() => pushOne(id)),
 
@@ -589,17 +614,15 @@ export function createProjectSync(options: {
       exclusive(async () => {
         const removed: string[] = []
         const unsent: string[] = []
-        for (const state of await states.all()) {
-          if (state.ownerId !== ownerId) continue
-          // A deletion the server has not heard of yet has no project here: it stays, and is told
-          // the next time the account syncs here (or goes with an account that is gone).
-          if (state.removed) {
-            if (!keepUnsent) await states.delete(state.id)
-            continue
+        // A deletion the server has not heard of yet has no project here: it stays, and is told
+        // the next time the account syncs here (or goes with an account that is gone).
+        if (!keepUnsent) {
+          for (const state of await states.all()) {
+            if (state.ownerId === ownerId && state.removed)
+              await states.delete(state.id)
           }
-          const project = await local.get(state.id)
-          // A state whose project is gone holds nothing to keep.
-          const inStep = !project || (await isInStep(project, state))
+        }
+        for (const { state, project, inStep } of await ownProjectsInStep()) {
           if (!inStep) unsent.push(state.id)
           if (!inStep && keepUnsent) continue
           // The project before its state: a state left without its project only keeps this
@@ -612,5 +635,12 @@ export function createProjectSync(options: {
         }
         return { removed, unsent }
       }),
+
+    unsentProjects: () =>
+      exclusive(async () =>
+        (await ownProjectsInStep())
+          .filter(({ inStep }) => !inStep)
+          .map(({ state }) => state.id),
+      ),
   }
 }

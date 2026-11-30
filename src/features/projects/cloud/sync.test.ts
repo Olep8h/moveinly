@@ -1091,6 +1091,25 @@ describe("removing an account's projects from this browser", () => {
     ])
   })
 
+  it('names what the account does not have without removing anything', async () => {
+    const laptop = browser()
+    const synced = await laptop.local.create({
+      name: 'Synced',
+      plan: withRoom(4000),
+    })
+    await laptop.sync.pull()
+    const draft = await laptop.local.create({
+      name: 'Draft',
+      plan: withRoom(4000),
+    })
+    await laptop.base.create({ name: 'Stray', plan: withRoom(4000) })
+
+    expect(await laptop.sync.unsentProjects()).toEqual([draft.id])
+    expect(await laptop.base.get(synced.id)).not.toBeNull()
+    expect(await laptop.states.get(synced.id)).toMatchObject({ ownerId: 'ann' })
+    expect(await names(laptop.local)).toEqual(['Draft', 'Synced'])
+  })
+
   it('brings the removed projects back at the next sign-in', async () => {
     const laptop = browser()
     const flat = await laptop.local.create({
