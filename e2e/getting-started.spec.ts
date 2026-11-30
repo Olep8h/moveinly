@@ -112,3 +112,21 @@ test('offline, the list hides and does not come back while the page is open', as
   await page.waitForTimeout(500)
   await expect(list(page)).toHaveCount(0)
 })
+
+test('offline, a list hidden before stays hidden', async ({ page }) => {
+  await flags(page)
+  await page.goto('/projects')
+  await list(page).getByRole('button', { name: 'Hide getting started' }).click()
+  await expect(list(page)).toHaveCount(0)
+  // The next visit cannot read the account's flags.
+  await page.route('**/api/account/getting-started', (route) =>
+    route.request().method() === 'GET'
+      ? route.abort('internetdisconnected')
+      : route.fallback(),
+  )
+  await page.reload()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
+  await expect(list(page)).toHaveCount(0)
+})
