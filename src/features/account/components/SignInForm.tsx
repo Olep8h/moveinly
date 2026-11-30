@@ -16,8 +16,10 @@ export function SignInForm(props: {
   onDone: () => Promise<unknown>
   /** Where to go once signed in: Google brings the browser back to it too. */
   next: string | null
+  /** The claim of a kept quiz result (`keep=taste`): kept through the trip to Google as well. */
+  keepTaste: boolean
 }) {
-  const form = useSignInForm(props.onDone, props.next)
+  const form = useSignInForm(props.onDone, props.next, props.keepTaste)
   const nameId = useId()
   const emailId = useId()
   const passwordId = useId()

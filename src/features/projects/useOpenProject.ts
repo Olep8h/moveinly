@@ -12,7 +12,7 @@ import { useHandedOffProduct } from './useHandedOffProduct'
 import { useLeaveWarning } from './useLeaveWarning'
 import { useProjectLock } from './useProjectLock'
 import { useProjectSaving } from './useProjectSaving'
-import type { Project } from './repository'
+import type { Project, ProjectRepository } from './repository'
 
 /**
  * The project to open: the stored one, or the state that was put aside when the page was last
@@ -33,9 +33,9 @@ function withPendingChanges(project: Project): {
 
 /**
  * A project open in the editor: its editor store, its name, and everything that keeps it
- * saved and tells the user where it stands. Browser only.
+ * saved (into `repository`, the account's projects) and tells the user where it stands. Browser only.
  */
-export function useOpenProject(stored: Project) {
+export function useOpenProject(stored: Project, repository: ProjectRepository) {
   const { images } = browserStorage()
   const [{ project, isRecovered }] = useState(() => withPendingChanges(stored))
   // A plan from storage may hold things the editor cannot work with (a door wider than its wall):
@@ -60,6 +60,7 @@ export function useOpenProject(stored: Project) {
     project,
     store,
     isRecovered || repaired.removed > 0,
+    repository,
   )
   useLeaveWarning(saving.status !== 'saved')
   const isOpenElsewhere = useProjectLock(project.id)

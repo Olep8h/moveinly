@@ -99,8 +99,10 @@ test('signs in, shows who is signed in on the projects page, and signs out', asy
   await page.goto('/projects')
   // A click made while the page is still starting up can be lost: try until it takes.
   await expect(async () => {
-    await page.getByRole('link', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(/\/account$/, { timeout: 2000 })
+    await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
+    await expect(page).toHaveURL(/\/account\?next=%2Fprojects$/, {
+      timeout: 2000,
+    })
   }).toPass()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account')
 
@@ -116,15 +118,15 @@ test('signs in, shows who is signed in on the projects page, and signs out', asy
 
   await page.getByLabel('Password').fill('correct horse')
   await page.getByLabel('Password').press('Enter')
-  await expect(
-    page.getByText('You are signed in as ann@example.com.'),
-  ).toBeVisible()
-
-  await page.getByRole('link', { name: 'My projects' }).click()
+  // Back where the person was going.
+  await expect(page).toHaveURL(/\/projects$/)
   await expect(
     page.getByRole('link', { name: 'ann@example.com' }),
   ).toBeVisible()
   await page.getByRole('link', { name: 'ann@example.com' }).click()
+  await expect(
+    page.getByText('You are signed in as ann@example.com.'),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
 })
@@ -275,8 +277,11 @@ test('works in Czech, and without the service the planner is not affected', asyn
   await expect(page.getByRole('alert')).toContainText(
     'Přihlášení teď není dostupné',
   )
+  // Without the service and with no account remembered here, nobody is signed in.
   await page.goto('/cs/projects')
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Vaše plány jsou ve vašem účtu',
+  )
 })
 
 test('sets a new password with a code, then signs in with it', async ({

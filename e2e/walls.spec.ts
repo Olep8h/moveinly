@@ -1,6 +1,9 @@
 import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 /** Opens the editor and returns the screen position of the plan origin (the canvas centre). */
 async function openEditor(page: Page) {
   await page.goto('/editor')

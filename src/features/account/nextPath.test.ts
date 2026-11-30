@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { safeNextPath } from './nextPath'
+import { accountPath, safeNextPath } from './nextPath'
 
 describe('safeNextPath', () => {
   it('accepts a path of this app', () => {
@@ -25,5 +25,22 @@ describe('safeNextPath', () => {
       `/${'a'.repeat(300)}`,
     ])
       expect(safeNextPath(value)).toBeNull()
+  })
+})
+
+describe('accountPath', () => {
+  it('is the account page with where to go on to', () => {
+    expect(accountPath(null, false)).toBe('/account')
+    expect(accountPath('/style?next=/projects', false)).toBe(
+      '/account?next=%2Fstyle%3Fnext%3D%2Fprojects',
+    )
+  })
+
+  // Google sends the browser back to this address: the claim of a kept quiz result must survive.
+  it('keeps the claim of a kept quiz result', () => {
+    expect(accountPath('/style', true)).toBe(
+      '/account?next=%2Fstyle&keep=taste',
+    )
+    expect(accountPath(null, true)).toBe('/account?keep=taste')
   })
 })

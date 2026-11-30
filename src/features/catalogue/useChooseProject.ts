@@ -1,28 +1,27 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import {
-  browserStorage,
-  requestPersistentStorage,
-} from '#/features/projects/browserStorage'
+import { requestPersistentStorage } from '#/features/projects/browserStorage'
+import { useOwnedStorage } from '#/features/projects/useOwnedStorage'
 import { PROJECTS_QUERY_KEY } from '#/features/projects/useProjectsScreen'
 import { m } from '#/paraglide/messages'
 import { handOffProduct } from './placeOnPlan'
 import type { HandedOffCard } from './placeOnPlan'
 
 /**
- * "Put on a plan": the projects in this browser, and opening one (or a new one) with the product
- * handed to its editor, which places it. Browser only (it reads IndexedDB).
+ * "Put on a plan": the signed-in account's projects in this browser, and opening one (or a new
+ * one) with the product handed to its editor, which places it. Browser only (it reads IndexedDB).
  */
 export function useChooseProject(card: HandedOffCard | null) {
-  const { repository } = browserStorage()
+  const storage = useOwnedStorage()
+  const ready = storage.state === 'ready' ? storage : null
   const navigate = useNavigate()
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const projects = useQuery({
-    queryKey: PROJECTS_QUERY_KEY,
-    queryFn: () => repository.list(),
-    enabled: card !== null,
+    queryKey: [...PROJECTS_QUERY_KEY, ready?.user.id ?? null],
+    queryFn: () => ready?.repository.list() ?? [],
+    enabled: card !== null && ready !== null,
     // Editors change projects behind the query's back: always read again.
     staleTime: 0,
     gcTime: 0,
@@ -51,7 +50,8 @@ export function useChooseProject(card: HandedOffCard | null) {
     open: (projectId: string) => run(() => Promise.resolve(projectId)),
     openNew: () =>
       run(async () => {
-        const project = await repository.create({
+        if (!ready) throw new Error('not signed in')
+        const project = await ready.repository.create({
           name: m.projects_default_name(),
         })
         requestPersistentStorage()

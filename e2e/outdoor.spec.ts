@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 test('makes a balcony next to a room, with a railing and an open side', async ({
   page,
 }) => {

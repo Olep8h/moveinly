@@ -9,10 +9,14 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 
 import { getLocale } from '#/paraglide/runtime'
+import { registerSessionEndedHandler } from '#/features/account/sessionEndedHandler'
 
 import appCss from '../styles.css?url'
 
 import type { QueryClient } from '@tanstack/react-query'
+
+// A session that ended elsewhere takes its account's projects out of this browser, wherever it is noticed.
+if (typeof window !== 'undefined') registerSessionEndedHandler()
 
 interface MyRouterContext {
   queryClient: QueryClient
