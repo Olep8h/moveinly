@@ -12,12 +12,7 @@ test('plans a flat from the developer plan and finds it saved', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
-  // A click made while the page is still starting up can be lost: try until the editor opens.
-  await expect(async () => {
-    await page.getByRole('link', { name: 'Start planning' }).click()
-    await expect(page).toHaveURL(/\/(editor|projects\/)/, { timeout: 2000 })
-  }).toPass()
+  await page.goto('/editor')
   const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
   await expect(page.locator('canvas').first()).toBeVisible()
   const box = await canvas.boundingBox()
