@@ -405,8 +405,8 @@
   "sync_resolve_theirs": "Take the account's version",
   "sync_resolve_copy": "Keep mine as a copy",
   "sync_offline": "No connection to your account right now. Changes are kept in this browser and sent when the connection is back.",
-  "welcome_title": "Your plans live in your account",
-  "welcome_text": "Sign in to see your projects, or create an account to start your first one.",
+  "welcome_title": "Your projects live in your account",
+  "welcome_text": "Sign in to open them, or start in a minute.",
   "welcome_create_account": "Create account",
   "welcome_sign_in": "Sign in",
   "welcome_quiz": "Take the style quiz first",
@@ -751,5 +751,13 @@
   "home_picture_product": "A shop link becomes a product card with size and price",
   "home_picture_catalogue": "Catalogue products that fit the place, with the product’s outline on the plan",
   "home_start_style": "Start with your style",
-  "home_have_account": "I have an account"
+  "home_have_account": "I have an account",
+  "welcome_steps_label": "How it goes",
+  "welcome_start_here": "Start here",
+  "welcome_step_style": "Style",
+  "welcome_step_account": "Account",
+  "welcome_step_plan": "Plan",
+  "welcome_step_furniture": "Furniture",
+  "welcome_step_product": "Product",
+  "welcome_step_catalogue": "Catalogue"
 }

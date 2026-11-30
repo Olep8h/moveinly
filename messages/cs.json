@@ -405,8 +405,8 @@
   "sync_resolve_theirs": "Vzít verzi z účtu",
   "sync_resolve_copy": "Ponechat moji jako kopii",
   "sync_offline": "Spojení s účtem teď není. Změny zůstávají v tomto prohlížeči a odešlou se, až se spojení obnoví.",
-  "welcome_title": "Vaše plány jsou ve vašem účtu",
-  "welcome_text": "Přihlaste se a uvidíte své projekty, nebo si založte účet a začněte první.",
+  "welcome_title": "Vaše projekty jsou ve vašem účtu",
+  "welcome_text": "Přihlaste se a otevřete je, nebo začněte za minutu.",
   "welcome_create_account": "Založit účet",
   "welcome_sign_in": "Přihlásit se",
   "welcome_quiz": "Nejdřív test stylu",
@@ -751,5 +751,13 @@
   "home_picture_product": "Z odkazu do obchodu je karta produktu s rozměry a cenou",
   "home_picture_catalogue": "Produkty z katalogu, které se vejdou, s obrysem produktu na plánu",
   "home_start_style": "Začněte svým stylem",
-  "home_have_account": "Už mám účet"
+  "home_have_account": "Už mám účet",
+  "welcome_steps_label": "Jak to jde",
+  "welcome_start_here": "Začněte tady",
+  "welcome_step_style": "Styl",
+  "welcome_step_account": "Účet",
+  "welcome_step_plan": "Plán",
+  "welcome_step_furniture": "Nábytek",
+  "welcome_step_product": "Produkt",
+  "welcome_step_catalogue": "Katalog"
 }

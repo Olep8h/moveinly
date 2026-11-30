@@ -50,7 +50,7 @@ async function fakeAuth(page: Page) {
 }
 
 const welcome = (page: Page) =>
-  page.getByRole('heading', { name: 'Your plans live in your account' })
+  page.getByRole('heading', { name: 'Your projects live in your account' })
 
 /** Signs in from the welcome of `/projects`, and lands back on the projects. */
 async function signInFromWelcome(page: Page, email: Email) {
@@ -141,4 +141,37 @@ test('another account signed in on the same browser does not see it', async ({
 
   await signInFromWelcome(page, 'ann@example.com')
   await expect(page.getByRole('link', { name: 'Open Karlín' })).toBeVisible()
+})
+
+test('the welcome shows the six steps, and "Create account" opens on that form', async ({
+  page,
+}) => {
+  await page.goto('/projects')
+  await expect(welcome(page)).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'How it goes' }).getByRole('listitem'),
+  ).toHaveText([
+    'Style (Start here)',
+    'Account (Start here)',
+    'Plan',
+    'Furniture',
+    'Product',
+    'Catalogue',
+  ])
+  // A click made while the page is still starting up can be lost: try until it takes.
+  await expect(async () => {
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Create account' })
+      .click()
+    await expect(page).toHaveURL(/\/account\?.*mode=sign-up/, {
+      timeout: 2000,
+    })
+  }).toPass()
+  await expect(
+    page
+      .getByRole('group', { name: 'Sign in or create an account' })
+      .getByRole('button', { name: 'Create account' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Name')).toBeVisible()
 })
