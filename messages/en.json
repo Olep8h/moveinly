@@ -174,8 +174,6 @@
   "projects_new": "New project",
   "projects_import": "Import from file",
   "projects_default_name": "My apartment",
-  "projects_empty_title": "No projects yet",
-  "projects_empty_text": "Start with the floor plan of your new home: draw the rooms, or trace the plan you got from the developer.",
   "projects_open": "Open {name}",
   "projects_rename": "Rename",
   "projects_duplicate": "Duplicate",
@@ -759,5 +757,17 @@
   "welcome_step_plan": "Plan",
   "welcome_step_furniture": "Furniture",
   "welcome_step_product": "Product",
-  "welcome_step_catalogue": "Catalogue"
+  "welcome_step_catalogue": "Catalogue",
+  "projects_first_project": "Create your first project",
+  "getting_started_title": "Getting started",
+  "getting_started_hide": "Hide getting started",
+  "getting_started_progress": "Steps done",
+  "getting_started_progress_value": "{done} of {count}",
+  "getting_started_done": "done",
+  "getting_started_next": "Next",
+  "getting_started_style": "Find your style",
+  "getting_started_project": "Create a project",
+  "getting_started_item": "Place a piece of furniture",
+  "getting_started_product": "Add a real product",
+  "getting_started_catalogue": "Choose one from the catalogue"
 }

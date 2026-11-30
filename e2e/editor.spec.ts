@@ -8,8 +8,10 @@ test('home page leads a signed-in person to the projects', async ({ page }) => {
   // A click that lands while the page is still starting up can be lost: try until it takes.
   await expect(async () => {
     await page.getByRole('link', { name: 'I have an account' }).click()
-    await expect(page).toHaveURL(/\/projects$/, { timeout: 2000 })
+    await expect(page).toHaveURL(/\/(account|projects)/, { timeout: 2000 })
   }).toPass()
+  // Signed in already: the account page goes straight on to the projects.
+  await expect(page).toHaveURL(/\/projects$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Your projects',
   )

@@ -174,8 +174,6 @@
   "projects_new": "Nový projekt",
   "projects_import": "Importovat ze souboru",
   "projects_default_name": "Můj byt",
-  "projects_empty_title": "Zatím žádné projekty",
-  "projects_empty_text": "Začněte půdorysem nového domova: nakreslete místnosti, nebo obkreslete plán od developera.",
   "projects_open": "Otevřít {name}",
   "projects_rename": "Přejmenovat",
   "projects_duplicate": "Duplikovat",
@@ -759,5 +757,17 @@
   "welcome_step_plan": "Plán",
   "welcome_step_furniture": "Nábytek",
   "welcome_step_product": "Produkt",
-  "welcome_step_catalogue": "Katalog"
+  "welcome_step_catalogue": "Katalog",
+  "projects_first_project": "Založte svůj první projekt",
+  "getting_started_title": "Začínáme",
+  "getting_started_hide": "Skrýt Začínáme",
+  "getting_started_progress": "Hotové kroky",
+  "getting_started_progress_value": "{done} z {count}",
+  "getting_started_done": "hotovo",
+  "getting_started_next": "Další",
+  "getting_started_style": "Zjistěte svůj styl",
+  "getting_started_project": "Založte projekt",
+  "getting_started_item": "Umístěte kus nábytku",
+  "getting_started_product": "Přidejte skutečný produkt",
+  "getting_started_catalogue": "Vyberte něco z katalogu"
 }

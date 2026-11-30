@@ -71,6 +71,18 @@
   }
 }
 
+/* The first project's picture (`FirstProject`): the furniture comes into the empty plan. */
+@keyframes furnish {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes stage-progress {
   from {
     transform: scaleX(0);

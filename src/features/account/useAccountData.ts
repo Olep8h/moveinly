@@ -5,6 +5,7 @@ import { accountSync } from '#/features/projects/cloud/accountSync'
 import { remoteProjectsOf } from '#/features/projects/cloud/remote'
 import { downloadText } from '#/features/projects/download'
 import { catalogueMarketOf } from '#/features/catalogue/marketRemote'
+import { gettingStartedOf } from '#/features/projects/gettingStartedRemote'
 import { tasteOf } from '#/features/taste/remote'
 import { accountExportOf } from './accountExport'
 import { closeAccount, closeFailureOf } from './closeAccount'
@@ -34,10 +35,20 @@ export function useAccountData(user: SessionUser) {
     const market = await catalogueMarketOf(user.id)
       .get()
       .catch(() => null)
+    const gettingStarted = await gettingStartedOf(user.id)
+      .get()
+      .catch(() => null)
     downloadText(
       'moveinly-export.json',
       JSON.stringify(
-        accountExportOf(user, projects, taste, market, new Date()),
+        accountExportOf(
+          user,
+          projects,
+          taste,
+          market,
+          gettingStarted,
+          new Date(),
+        ),
         null,
         2,
       ),

@@ -18,6 +18,7 @@ import { Route as ApiCatalogueRouteImport } from './routes/api/catalogue'
 import { Route as ApiTasteRouteImport } from './routes/api/taste'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
+import { Route as ApiAccountGettingStartedRouteImport } from './routes/api/account_.getting-started'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCatalogueMarketRouteImport } from './routes/api/catalogue_.market'
 import { Route as ApiImagesImageIdRouteImport } from './routes/api/images/$imageId'
@@ -67,6 +68,12 @@ const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
   path: '/projects/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAccountGettingStartedRoute =
+  ApiAccountGettingStartedRouteImport.update({
+    id: '/api/account_/getting-started',
+    path: '/api/account/getting-started',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
@@ -107,6 +115,7 @@ export interface FileRoutesByTo {
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects': typeof ProjectsIndexRoute
+  '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
@@ -122,6 +131,7 @@ export interface FileRoutesById {
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/api/account_/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue_/market': typeof ApiCatalogueMarketRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects/'
+    | '/api/account/getting-started'
     | '/api/auth/$'
     | '/api/catalogue/market'
     | '/api/images/$imageId'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects'
+    | '/api/account/getting-started'
     | '/api/auth/$'
     | '/api/catalogue/market'
     | '/api/images/$imageId'
@@ -166,6 +178,7 @@ export interface FileRouteTypes {
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects/'
+    | '/api/account_/getting-started'
     | '/api/auth/$'
     | '/api/catalogue_/market'
     | '/api/images/$imageId'
@@ -181,6 +194,7 @@ export interface RootRouteChildren {
   ApiTasteRoute: typeof ApiTasteRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
+  ApiAccountGettingStartedRoute: typeof ApiAccountGettingStartedRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCatalogueMarketRoute: typeof ApiCatalogueMarketRoute
   ApiImagesImageIdRoute: typeof ApiImagesImageIdRoute
@@ -251,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/account_/getting-started': {
+      id: '/api/account_/getting-started'
+      path: '/api/account/getting-started'
+      fullPath: '/api/account/getting-started'
+      preLoaderRoute: typeof ApiAccountGettingStartedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -285,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTasteRoute: ApiTasteRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
+  ApiAccountGettingStartedRoute: ApiAccountGettingStartedRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCatalogueMarketRoute: ApiCatalogueMarketRoute,
   ApiImagesImageIdRoute: ApiImagesImageIdRoute,

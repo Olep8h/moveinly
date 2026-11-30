@@ -71,7 +71,9 @@ async function signInFromWelcome(page: Page, email: Email) {
 
 /** Ann makes a project named "Karlín"; resolves to its own address. */
 async function makeKarlin(page: Page) {
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'New project' }).first().click()
   await expect(page.locator('canvas').first()).toBeVisible()
   const name = page.getByRole('textbox', { name: 'Project name' })
@@ -130,7 +132,9 @@ test('another account signed in on the same browser does not see it', async ({
   await signOutKeepingKarlin(page)
 
   await signInFromWelcome(page, 'bob@example.com')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
   await expect(page.getByText('Karlín')).toHaveCount(0)
   await page.goto(address)
   await expect(page.getByText('Project not found')).toBeVisible()
