@@ -51,7 +51,7 @@ export function ProjectHeader(props: {
           }}
         />
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex items-center justify-self-end gap-2">
         <EditorGettingStarted
           user={props.user}
           repository={props.repository}
@@ -67,7 +67,8 @@ export function ProjectHeader(props: {
           onClick={props.onExport}
         >
           <Download />
-          {m.projects_export()}
+          {/* Under 1536 px only the icon (its name stays for a screen reader). */}
+          <span className="sr-only 2xl:not-sr-only">{m.projects_export()}</span>
         </Button>
         <LocaleSwitcher />
       </div>

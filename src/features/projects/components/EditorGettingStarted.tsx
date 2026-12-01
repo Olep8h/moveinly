@@ -42,7 +42,8 @@ export function EditorGettingStarted(props: {
           aria-label={m.getting_started_button({ done, count })}
         >
           <ListChecks aria-hidden="true" />
-          {m.getting_started_title()}
+          {/* Under 1280 px only the count: the header has no room for the words. */}
+          <span className="hidden xl:inline">{m.getting_started_title()}</span>
           <span className="text-muted-foreground tabular-nums">
             {done}/{count}
           </span>

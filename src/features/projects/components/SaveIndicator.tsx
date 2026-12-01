@@ -40,7 +40,10 @@ export function SaveIndicator(props: {
           aria-hidden="true"
         />
       )}
-      {isSaved ? m.save_status_saved() : m.save_status_saving()}
+      {/* Under 1024 px only the mark: the header has no room for the words. */}
+      <span className="sr-only lg:not-sr-only">
+        {isSaved ? m.save_status_saved() : m.save_status_saving()}
+      </span>
     </span>
   )
 }

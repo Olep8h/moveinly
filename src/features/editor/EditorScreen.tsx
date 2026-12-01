@@ -24,16 +24,20 @@ export function EditorScreen(props: {
   return (
     <EditorStoreProvider store={props.store}>
       <div className="flex h-dvh flex-col">
-        <header className="bg-card relative flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
+        {/* Three columns: the switch keeps the middle, and each side gets what is left of its
+            half (the header's content is two children: its start and its end). */}
+        <header className="bg-card grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b px-4">
           {props.header ?? (
             <>
               <Link
                 to="/"
-                className="focus-visible:ring-ring rounded-sm text-sm font-semibold tracking-tight outline-none focus-visible:ring-2"
+                className="focus-visible:ring-ring justify-self-start rounded-sm text-sm font-semibold tracking-tight outline-none focus-visible:ring-2"
               >
                 {m.app_name()}
               </Link>
-              <LocaleSwitcher />
+              <div className="justify-self-end">
+                <LocaleSwitcher />
+              </div>
             </>
           )}
           <ViewSwitch view={view} onChange={setView} />

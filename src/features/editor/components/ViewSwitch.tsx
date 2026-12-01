@@ -1,7 +1,10 @@
 import { m } from '#/paraglide/messages'
 import type { EditorView } from '../hooks/useEditorView'
 
-/** The switch between the plan and its 3D model, in the middle of the header. The keys 2 and 3 do the same. */
+/**
+ * The switch between the plan and its 3D model, in the middle column of the header's grid. The keys
+ * 2 and 3 do the same.
+ */
 export function ViewSwitch(props: {
   view: EditorView
   onChange: (view: EditorView) => void
@@ -10,7 +13,7 @@ export function ViewSwitch(props: {
     <div
       role="group"
       aria-label={m.view_switch_label()}
-      className="bg-muted absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 grid-cols-2 gap-0.5 rounded-md p-0.5"
+      className="bg-muted col-start-2 row-start-1 grid grid-cols-2 gap-0.5 rounded-md p-0.5"
     >
       {(
         [
