@@ -16,6 +16,8 @@ export async function importShop(
   shop: Shop,
   chunks: AsyncIterable<string>,
   now: () => Date,
+  /** `acceptShrink`: the owner accepted that this shop shrank (`finishRun`). */
+  options: { acceptShrink?: boolean } = {},
 ): Promise<{
   counts: ImportCounts
   removed: number
@@ -124,6 +126,7 @@ export async function importShop(
     finishedAt: now(),
     complete: true,
     counts,
+    acceptShrink: options.acceptShrink,
   })
   return { counts, removed, suspicious, outOfBounds }
 }

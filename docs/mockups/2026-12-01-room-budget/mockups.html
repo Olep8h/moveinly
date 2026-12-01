@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room budget mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#f6f5f4; --card:#fff; --fg:rgba(0,0,0,.95); --fg2:rgba(0,0,0,.6); --body:#615d59;
+  --line:rgba(0,0,0,.08); --accent:#0075de; --sky:#e6f3fe; --hover:rgba(0,0,0,.05);
+  --fit:#1a7f4b; --snug:#9a5800; --danger:#e32d14;
+  --r-s:4px; --r:8px; --r-l:12px;
+  --shadow:0 8px 24px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:light}
+body{margin:0;background:var(--ground);color:var(--fg);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+.page{max-width:1400px;margin:0 auto;padding:32px 24px 64px}
+h1{font-size:24px;font-weight:600;margin:0 0 8px;letter-spacing:-.01em}
+.lead{color:var(--body);max-width:860px;margin:0 0 8px}
+.lead b{color:var(--fg);font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--body);font-size:12px;margin:12px 0 0}
+section.variant{margin-top:48px}
+.cap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.cap h2{font-size:18px;font-weight:600;margin:0 0 4px}
+.cap .idea{color:var(--body);margin:0}
+.cap .pc{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);padding:12px 14px;font-size:13px;color:var(--body)}
+.cap .pc h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--fg);text-transform:uppercase;letter-spacing:.04em}
+.cap ul{margin:0;padding-left:18px}
+.tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--accent);font-size:12px;font-weight:500;vertical-align:middle}
+
+/* editor frame */
+.frame{position:relative;border:1px solid var(--line);border-radius:var(--r-l);background:var(--ground);height:740px;display:grid;grid-template-rows:48px minmax(0,1fr);overflow:hidden}
+.topbar{display:flex;align-items:center;gap:12px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{font-weight:600}
+.crumb{color:var(--fg2)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);padding:2px;gap:2px}
+.seg span{padding:3px 10px;border-radius:6px;font-size:13px;color:var(--fg2)}
+.seg span.on{background:var(--hover);color:var(--fg);font-weight:500}
+.spacer{flex:1}
+.iconbtn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--r);border:0;background:transparent;position:relative}
+.iconbtn:hover{background:var(--hover)}
+.iconbtn:disabled{opacity:.35;cursor:default;background:transparent}
+.iconbtn .tip{position:absolute;top:36px;right:0;white-space:nowrap;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--r);padding:4px 8px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.iconbtn:hover .tip,.iconbtn:focus-visible .tip{opacity:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);font-weight:500;font-size:13px;white-space:nowrap;transition:background .2s}
+.btn:hover{background:#f3f2f1}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#0068c6}
+.btn.primary:disabled{opacity:.45;cursor:default}
+.btn.soft{background:var(--sky);border-color:transparent;color:var(--accent)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--accent);padding:0 8px}
+.btn.ghost:hover{background:var(--sky)}
+.btn.sm{height:28px;font-size:12px;padding:0 10px}
+.body{display:grid;grid-template-columns:48px minmax(0,1fr) 392px;min-height:0}
+.tools{background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0}
+.tools .t{width:32px;height:32px;border-radius:var(--r);display:grid;place-items:center;color:var(--fg2)}
+.tools .t.on{background:var(--sky);color:var(--accent)}
+.canvas{position:relative;min-width:0;min-height:0;background-color:var(--ground);
+  background-image:linear-gradient(rgba(0,0,0,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.04) 1px,transparent 1px);background-size:24px 24px}
+.canvas svg.plan{position:absolute;inset:16px;width:calc(100% - 32px);height:calc(100% - 32px)}
+.panel{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.ph{padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+.ph .row1{display:flex;align-items:center;gap:8px}
+.ph h4{margin:0;font-size:16px;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;background:var(--hover);font-size:12px;color:var(--fg2)}
+.chip.blue{background:var(--sky);color:var(--accent)}
+.scroll{overflow:auto;min-height:0;flex:1}
+.foot{border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.label{font-size:12px;color:var(--fg2);font-weight:500}
+.budgetrow{display:flex;align-items:center;gap:10px;margin-top:6px}
+.money{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);height:32px;padding:0 10px;gap:4px;background:var(--card);width:128px}
+.money input{border:0;outline:0;font:inherit;font-weight:600;width:100%;font-variant-numeric:tabular-nums;background:transparent}
+.money:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,117,222,.15)}
+.money .cur{color:var(--fg2)}
+input[type=range]{flex:1;accent-color:var(--accent);min-width:60px}
+.meter{position:relative;height:8px;border-radius:999px;background:var(--hover);overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:999px;transition:width .2s ease,background .2s}
+.meter.over i{background:var(--danger)}
+.meterline{display:flex;justify-content:space-between;font-size:12px;color:var(--fg2);margin-top:6px}
+.meterline b{color:var(--fg);font-weight:600}
+.meterline .over{color:var(--danger);font-weight:500}
+.note{font-size:12px;color:var(--body);background:var(--ground);border-radius:var(--r);padding:8px 10px;display:flex;gap:8px;align-items:flex-start}
+.note.warn{background:#fdf1ee;color:#8a1f0e}
+.note .acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 4px;font-size:12px;color:var(--fg2);font-weight:500}
+
+/* product rows */
+.prow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);align-items:start;transition:background .2s}
+.prow:hover,.prow.active{background:#fbfaf9}
+.prow.active{box-shadow:inset 3px 0 0 var(--accent)}
+.prow.off{opacity:.5}
+.ph56{width:56px;height:56px;border-radius:var(--r);background:#efece9;display:block}
+.place{font-size:12px;color:var(--fg2)}
+.pname{font-weight:500;line-height:1.3;margin:1px 0 4px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.price{font-weight:600;text-align:right;white-space:nowrap}
+.delta{font-size:12px;font-weight:500;text-align:right;white-space:nowrap}
+.delta.up{color:var(--snug)} .delta.down{color:var(--fit)}
+.status{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500}
+.status.fits{color:var(--fit)} .status.snug{color:var(--snug)} .status.unknown{color:var(--fg2)}
+.taste{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--fg2)}
+.dots{display:inline-flex;gap:2px}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.12)}
+.dots i.on{background:var(--accent)}
+.stylemark{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;background:var(--sky);color:var(--accent);font-size:11px;font-weight:500}
+.pinned{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;background:var(--hover);color:var(--fg);font-size:11px;font-weight:500}
+.rowacts{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.alts{grid-column:1/-1;margin:6px 0 2px;border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;background:var(--card)}
+.alts .ah{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-size:12px;color:var(--fg2);background:var(--ground)}
+.alt{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+.alt .ph56{width:40px;height:40px}
+.alt .nm{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt.cur{background:var(--sky)}
+.alt .ovr{font-size:11px;color:var(--danger)}
+.muted{color:var(--fg2)}
+.fixed{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);color:var(--fg2)}
+.check{width:16px;height:16px;accent-color:var(--accent)}
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--r-l);padding:8px 8px 8px 14px;display:flex;align-items:center;gap:12px;white-space:nowrap;z-index:30;animation:rise .2s ease}
+@keyframes rise{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}.meter i{transition:none}}
+.totline{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.totline .big{font-size:20px;font-weight:600}
+.totline .of{color:var(--fg2)}
+.actsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;color:var(--fg2);background:var(--card)}
+
+/* variant B */
+.bodyB,.body.noside{display:grid;grid-template-columns:48px minmax(0,1fr);min-height:0}
+.frame.b .canvas svg.plan{top:84px;height:calc(100% - 84px - 214px)}
+.floatbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--r-l);padding:8px 10px 8px 14px;width:min(860px,calc(100% - 24px));z-index:10}
+.floatbar .meterwrap{flex:1;min-width:120px}
+.tray{position:absolute;left:12px;right:12px;bottom:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--r-l);z-index:10}
+.tray .cards{display:flex;gap:8px;overflow-x:auto;padding:10px;scroll-snap-type:x proximity}
+.card{flex:0 0 172px;scroll-snap-align:start;border:1px solid var(--line);border-radius:var(--r-l);padding:8px;text-align:left;background:var(--card);display:flex;flex-direction:column;gap:4px;transition:border-color .2s,box-shadow .2s}
+.card:hover{border-color:rgba(0,0,0,.18)}
+.card.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,117,222,.2)}
+.card .img{position:relative}
+.card .img svg{width:100%;height:84px;border-radius:var(--r);display:block;background:#efece9}
+.num{position:absolute;top:6px;left:6px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center}
+.card .pname{font-size:13px;-webkit-line-clamp:1;margin:0}
+.card .bottom{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.altstrip{border-bottom:1px solid var(--line);padding:8px 10px 10px}
+.altstrip .ah{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--fg2);margin-bottom:8px}
+.altstrip .list{display:flex;gap:8px;overflow-x:auto}
+.mini{flex:0 0 210px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;border:1px solid var(--line);border-radius:var(--r);padding:6px;text-align:left;background:var(--card);align-items:center}
+.mini:hover{background:#fbfaf9}
+.mini.cur{border-color:var(--accent);background:var(--sky)}
+.mini svg{width:40px;height:40px;border-radius:6px;background:#efece9}
+.mini .nm{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .ln{display:flex;gap:6px;align-items:center;font-size:12px}
+
+/* variant C */
+.scrim{position:absolute;inset:48px 0 0 0;background:rgba(15,15,15,.28);z-index:15}
+.dialog{position:absolute;z-index:16;left:50%;top:calc(48px + 20px);transform:translateX(-50%);width:min(1120px,calc(100% - 32px));height:calc(100% - 48px - 40px);background:var(--card);border-radius:var(--r-l);box-shadow:var(--shadow);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh h4{margin:0;font-size:16px;font-weight:600}
+.dbody{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:0}
+.dleft{border-right:1px solid var(--line);overflow:auto;padding:14px 16px}
+.dright{overflow:auto;min-height:0;display:flex;flex-direction:column}
+.step{font-size:12px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px}
+.inc{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.inc .nm{font-weight:500}
+.inc .sub{font-size:12px;color:var(--fg2)}
+.prio{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);padding:2px}
+.prio button{border:0;background:transparent;font-size:11px;padding:2px 7px;border-radius:5px;color:var(--fg2)}
+.prio button[aria-pressed=true]{background:var(--sky);color:var(--accent);font-weight:500}
+.alloc{display:flex;height:28px;border-radius:var(--r);overflow:hidden;background:var(--hover);margin:6px 0 4px}
+.alloc span{height:100%;transition:width .2s ease;position:relative;border-right:2px solid #fff}
+.alloc span:hover{filter:brightness(.95)}
+.alloc .rest{background:repeating-linear-gradient(45deg,rgba(0,0,0,.04) 0 6px,transparent 6px 12px);border:0}
+.alloclegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--fg2)}
+.alloclegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:baseline}
+.df{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
+.crow{display:grid;grid-template-columns:10px 56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
+.crow .sw{width:10px;height:56px;border-radius:3px}
+.backlink{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.altbig{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
+.altbig svg{width:72px;height:72px;border-radius:var(--r);background:#efece9}
+.altbig.cur{background:var(--sky)}
+
+@media (max-width:1180px){
+  .body{grid-template-columns:44px minmax(0,1fr) 340px}
+  .cap{grid-template-columns:1fr 1fr}
+  .cap > div:first-child{grid-column:1/-1}
+  .dbody{grid-template-columns:290px minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .frame{height:auto}
+  .body{grid-template-columns:1fr}
+  .tools{display:none}
+  .canvas{height:380px}
+  .panel{border-left:0;border-top:1px solid var(--line);max-height:640px}
+  .bodyB,.body.noside{grid-template-columns:1fr}
+  .frame.b .canvas,.frame.c .canvas{height:100%}
+  .frame.b{height:760px}
+  .frame.c{height:900px}
+  .dbody{grid-template-columns:1fr}
+  .dleft{border-right:0;border-bottom:1px solid var(--line);max-height:300px}
+  .cap{grid-template-columns:1fr}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>D. Комната целиком в бюджет — три макета</h1>
+  <p class="lead">Сценарий во всех трёх одинаковый: в редакторе выделена <b>Гостиная</b>, человек задаёт сумму, приложение предлагает по товару каталога на каждую заготовку,
+  которая ещё без товара. Двигайте ползунок бюджета — набор пересчитывается (маленький рюкзак прямо в странице, как в рекомендации D1). «Swap» открывает альтернативы с разницей цены;
+  выбранная вручную строка закрепляется. «Apply all» ставит набор одним шагом: «Undo» в сообщении или в верхней панели возвращает всё сразу. Попробуйте бюджет ниже 21 640 Kč.</p>
+  <div class="legend"><span>Данные выдуманные.</span><span>Интерфейс на английском (как в продукте; чешский — те же ключи).</span><span>Статусы места — из C3: Fits, Snug, Size not stated.</span><span>Ширина 1440 — основная, 1024 — упрощение.</span></div>
+
+  <!-- A -->
+  <section class="variant" aria-labelledby="hA">
+    <div class="cap">
+      <div><h2 id="hA">A. Панель комнаты <span class="tag">рекомендую</span></h2>
+        <p class="idea">Тот же правый край, что у «Find in catalogue»: бюджет сверху, строки по предметам, итог и «Apply all» внизу. Призраки всего набора на плане; строка под мышью подсвечивает свой.
+        Замена — раскрытие строки со списком альтернатив и разницей цены.</p></div>
+      <div class="pc"><h3>Плюсы</h3><ul><li>Повторяет устройство C4: те же строки, статусы, призрак — меньше кода и учёбы.</li><li>Хорошо с клавиатуры и читалкой: обычный список.</li><li>Влезает в 1024 (панель 340 px).</li></ul></div>
+      <div class="pc"><h3>Минусы</h3><ul><li>План частично закрыт панелью; связь «строка — место» только через подсветку.</li><li>Распределение денег между предметами видно хуже, чем в C.</li></ul></div>
+    </div>
+    <div class="frame" id="A"></div>
+  </section>
+
+  <!-- B -->
+  <section class="variant" aria-labelledby="hB">
+    <div class="cap">
+      <div><h2 id="hB">B. План в центре</h2>
+        <p class="idea">План на весь экран, товары — пронумерованные призраки на своих местах. Бюджет — плавающая полоса сверху, набор — лента карточек снизу.
+        Нажатие на карточку (или номер на плане) открывает полосу альтернатив над лентой.</p></div>
+      <div class="pc"><h3>Плюсы</h3><ul><li>Самый «вау»: видно, как набор стоит в комнате, и это наше отличие от магазинов.</li><li>Большие фото — ближе к ощущению каталога.</li></ul></div>
+      <div class="pc"><h3>Минусы</h3><ul><li>Мало места под текст: статус, вкус и разница цены теснятся.</li><li>Лента и полоса закрывают низ и верх плана; на 1024 тесно.</li><li>Новые компоненты, не из C4.</li></ul></div>
+    </div>
+    <div class="frame b" id="B"></div>
+  </section>
+
+  <!-- C -->
+  <section class="variant" aria-labelledby="hC">
+    <div class="cap">
+      <div><h2 id="hC">C. Окно с распределением бюджета</h2>
+        <p class="idea">Отдельное окно в два столбца. Слева — что обставлять и насколько важно (Important / Normal / Save). Справа — полоса распределения денег по предметам
+        в их цветах с плана и предложенный набор. Замена — экран альтернатив вместо правого столбца.</p></div>
+      <div class="pc"><h3>Плюсы</h3><ul><li>Видно, куда уходят деньги; приоритеты дают контроль при нехватке.</li><li>Место под подробности и большие альтернативы.</li></ul></div>
+      <div class="pc"><h3>Минусы</h3><ul><li>Окно закрывает план: нет призраков, связь с местом теряется.</li><li>Приоритеты — лишний выбор для большинства; больше копирайта и тестов.</li></ul></div>
+    </div>
+    <div class="frame c" id="C"></div>
+  </section>
+</div>
+
+<script>
+/* ---------- data (invented) ---------- */
+const CUR = 'Kč';
+const ITEMS = [
+  {id:'sofa', kind:'sofa', name:'Sofa', size:'220 × 95', weight:3, cx:2550, cy:3725, w:2200, d:950, back:'bottom', color:'#f1e4d3', cands:[
+    {id:'s1', name:'Lund 3-seat sofa, oat bouclé', shop:'Bonami', price:21990, fit:'fits', taste:.86, w:2240, d:960, tone:'#e6d9c4'},
+    {id:'s2', name:'Moss 3-seat sofa, sage', shop:'Bonami', price:16490, fit:'fits', taste:.74, w:2180, d:920, tone:'#c4cfb8'},
+    {id:'s3', name:'Arvo sofa, light grey', shop:'Kondela', price:11990, fit:'snug', taste:.58, w:2280, d:950, tone:'#d3d3d1'},
+    {id:'s4', name:'Kent sofa bed, graphite', shop:'Nejlevnějšínábytek', price:8990, fit:'fits', taste:.41, w:2050, d:900, tone:'#6e6e6e'},
+    {id:'s5', name:'Halden 3-seat, cognac leather', shop:'Bonami', price:34900, fit:'fits', taste:.91, w:2200, d:940, tone:'#b0703f'},
+  ]},
+  {id:'coffee', kind:'table', name:'Coffee table', size:'110 × 60', weight:2, cx:2550, cy:2450, w:1100, d:600, color:'#f6ead0', cands:[
+    {id:'c1', name:'Nora coffee table, oak', shop:'Bonami', price:5490, fit:'fits', taste:.82, w:1100, d:600, tone:'#c8a47a'},
+    {id:'c2', name:'Pebble round table Ø 80', shop:'Bonami', price:3290, fit:'fits', taste:.70, w:800, d:800, tone:'#e9e4dc', round:true},
+    {id:'c3', name:'Clio glass coffee table', shop:'Kondela', price:2190, fit:'snug', taste:.44, w:1150, d:620, tone:'#cfe0e6'},
+    {id:'c4', name:'Brio coffee table, walnut', shop:'Bonami', price:8900, fit:'fits', taste:.88, w:1200, d:600, tone:'#7a5236'},
+  ]},
+  {id:'arm', kind:'armchair', name:'Armchair', size:'80 × 85', weight:2, cx:750, cy:2450, w:800, d:850, color:'#e7eef5', cands:[
+    {id:'a1', name:'Ova lounge chair, cream', shop:'Bonami', price:7990, fit:'fits', taste:.84, w:780, d:820, tone:'#efe6d6'},
+    {id:'a2', name:'Pila armchair, rust', shop:'Kondela', price:4490, fit:'fits', taste:.69, w:720, d:780, tone:'#b5603a'},
+    {id:'a3', name:'Sten armchair, grey', shop:'Nejlevnějšínábytek', price:2990, fit:'unknown', taste:.51, w:760, d:null, tone:'#a9a9a6'},
+    {id:'a4', name:'Edda wingback, bottle green', shop:'Bonami', price:12490, fit:'snug', taste:.79, w:820, d:900, tone:'#3f5e4b'},
+  ]},
+  {id:'shelf', kind:'shelf', name:'Bookshelf', size:'80 × 35', weight:1.5, cx:4925, cy:1650, w:800, d:350, rot:90, color:'#efe9f6', cands:[
+    {id:'b1', name:'Ladd bookshelf, oak', shop:'Tvojregal', price:3990, fit:'fits', taste:.80, w:800, d:330, tone:'#c8a47a'},
+    {id:'b2', name:'Kubo bookshelf, white', shop:'Kondela', price:1790, fit:'fits', taste:.55, w:770, d:300, tone:'#f4f4f2'},
+    {id:'b3', name:'Rama shelf, black metal', shop:'Bonami', price:2690, fit:'snug', taste:.62, w:800, d:350, tone:'#2f2f2f'},
+  ]},
+  {id:'flamp', kind:'floorlamp', name:'Floor lamp', size:'Ø 40', weight:1, cx:1150, cy:3850, w:400, d:400, round:true, color:'#fbf3dc', cands:[
+    {id:'f1', name:'Arc floor lamp, brass', shop:'Bonami', price:3490, fit:'fits', taste:.78, w:400, d:400, tone:'#c9a54a', round:true},
+    {id:'f2', name:'Stick floor lamp, linen shade', shop:'Kondela', price:1290, fit:'fits', taste:.66, w:300, d:300, tone:'#e5dccb', round:true},
+    {id:'f3', name:'Tripod floor lamp, oak', shop:'Bonami', price:2290, fit:'fits', taste:.72, w:450, d:450, tone:'#c8a47a', round:true},
+  ]},
+  {id:'rug', kind:'rug', name:'Rug', size:'300 × 200', weight:1, cx:2550, cy:2450, w:3000, d:2000, color:'#f3efe9', under:true, cands:[
+    {id:'r1', name:'Fjord wool rug 200 × 300', shop:'Bonami', price:6990, fit:'fits', taste:.83, w:3000, d:2000, tone:'#ddd3c3'},
+    {id:'r2', name:'Sisa jute rug 200 × 290', shop:'Bonami', price:3490, fit:'fits', taste:.71, w:2900, d:2000, tone:'#c7ad7d'},
+    {id:'r3', name:'Basic rug 200 × 300, grey', shop:'Kondela', price:1990, fit:'fits', taste:.48, w:3000, d:2000, tone:'#bdbdbb'},
+  ]},
+  {id:'pend', kind:'pendant', name:'Ceiling lamp', size:'Ø 50', weight:1, cx:2550, cy:950, w:500, d:500, round:true, hanging:true, color:'#fff', cands:[
+    {id:'l1', name:'Dome pendant, linen', shop:'Bonami', price:2490, fit:'fits', taste:.80, w:450, d:450, tone:'#e5dccb', round:true},
+    {id:'l2', name:'Disc ceiling light, white', shop:'Kondela', price:890, fit:'fits', taste:.52, w:380, d:380, tone:'#f4f4f2', round:true},
+  ]},
+];
+const FIXED = {id:'tv', kind:'tv', name:'TV stand', product:'Oslo TV stand, oak', price:6490, bought:true, cx:2550, cy:200, w:1800, d:400, color:'#ece7e0', tone:'#c8a47a'};
+const OUTSIDE = {id:'plant', name:'Plant', cx:330, cy:3870, w:420, d:420, round:true, color:'#e3efe3'};
+const ALLOC_COLORS = {sofa:'#e4b98d', coffee:'#e8cf8a', arm:'#a9c6e3', shelf:'#c7b6e2', flamp:'#f0d27a', rug:'#d8c7b0', pend:'#bfd8c6'};
+
+const fmt = n => n.toLocaleString('cs-CZ').replace(/ /g,' ') + ' ' + CUR;
+const fmtNum = n => n.toLocaleString('cs-CZ').replace(/ /g,' ');
+const signed = n => (n>0?'+':n<0?'−':'±') + fmt(Math.abs(n));
+const byId = id => ITEMS.find(i=>i.id===id);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- the proposal: a small multiple-choice knapsack ---------- */
+class Proposal{
+  constructor(){
+    this.budget = 50000; this.included = new Set(ITEMS.map(i=>i.id));
+    this.pinned = new Map(); this.priority = {}; this.allowUnknown = false;
+    this.picks = {}; this.applied = false; this.solve();
+  }
+  allowed(item){ return item.cands.filter(c=>c.fit==='fits'||c.fit==='snug'||(this.allowUnknown&&c.fit==='unknown')); }
+  group(item){ return this.pinned.has(item.id) ? [this.pinned.get(item.id)] : this.allowed(item); }
+  weight(item){ const p=this.priority[item.id]||'normal'; return p==='save'?0:item.weight*(p==='important'?2:1); }
+  util(item,c){ return this.weight(item)*(c.taste + (c.fit==='fits'?0.08:0) - (c.fit==='unknown'?0.15:0)); }
+  items(){ return ITEMS.filter(i=>this.included.has(i.id)); }
+  minimum(){ return this.items().reduce((s,i)=>s+Math.min(...this.group(i).map(c=>c.price)),0); }
+  total(){ return this.items().reduce((s,i)=>s+(this.picks[i.id]?this.picks[i.id].price:0),0); }
+  solve(){
+    const items=this.items(), step=100, B=Math.floor(this.budget/step);
+    const groups=items.map(i=>this.group(i));
+    this.feasible = this.minimum() <= this.budget;
+    if(!this.feasible){ items.forEach((i,k)=>{ this.picks[i.id]=groups[k].reduce((a,b)=>b.price<a.price?b:a); }); return; }
+    let U=new Float64Array(B+1), P=new Float64Array(B+1); const choice=[];
+    groups.forEach((g,k)=>{
+      const nU=new Float64Array(B+1).fill(-Infinity), nP=new Float64Array(B+1).fill(Infinity), ch=new Int16Array(B+1).fill(-1);
+      for(let b=0;b<=B;b++) g.forEach((c,j)=>{
+        const cost=Math.ceil(c.price/step); if(cost>b||U[b-cost]===-Infinity) return;
+        const u=U[b-cost]+this.util(items[k],c), p=P[b-cost]+c.price;
+        if(u>nU[b]+1e-9 || (Math.abs(u-nU[b])<=1e-9 && p<nP[b])){ nU[b]=u; nP[b]=p; ch[b]=j; }
+      });
+      choice.push(ch); U=nU; P=nP;
+    });
+    let b=B;
+    for(let k=items.length-1;k>=0;k--){ const c=groups[k][choice[k][b]]; this.picks[items[k].id]=c; b-=Math.ceil(c.price/step); }
+  }
+  swap(itemId,candId){ const c=byId(itemId).cands.find(x=>x.id===candId); this.picks[itemId]=c; this.pinned.set(itemId,c); }
+  unpin(itemId){ this.pinned.delete(itemId); this.solve(); }
+  alternatives(item){
+    const cur=this.picks[item.id], others=this.total()-(cur?cur.price:0), order={fits:0,snug:1,unknown:2};
+    return item.cands.slice().sort((a,b)=>order[a.fit]-order[b.fit]||b.taste-a.taste||a.price-b.price)
+      .map(c=>({c, delta:c.price-(cur?cur.price:0), within: others+c.price<=this.budget, current: cur&&c.id===cur.id}));
+  }
+  lightest(){ // what to leave out to fit: lightest items first, until the minimum fits
+    const out=[]; const items=this.items().filter(i=>!this.pinned.has(i.id)).sort((a,b)=>a.weight-b.weight||b.d*b.w-a.d*a.w);
+    let min=this.minimum();
+    for(const i of items){ if(min<=this.budget) break; min-=Math.min(...this.group(i).map(c=>c.price)); out.push(i); }
+    return min<=this.budget?out:null;
+  }
+}
+
+/* ---------- drawing ---------- */
+function photo(kind,tone,round){
+  const s='stroke="rgba(0,0,0,.28)" stroke-width="1.2"';
+  const f=`fill="${tone}"`;
+  const shapes={
+    sofa:`<rect x="12" y="20" width="40" height="14" rx="4" ${f} ${s}/><rect x="8" y="30" width="48" height="14" rx="4" ${f} ${s}/><rect x="6" y="28" width="8" height="18" rx="3" ${f} ${s}/><rect x="50" y="28" width="8" height="18" rx="3" ${f} ${s}/><path d="M12 46v5M52 46v5" stroke="rgba(0,0,0,.4)" stroke-width="2"/>`,
+    table: round?`<ellipse cx="32" cy="30" rx="22" ry="6" ${f} ${s}/><path d="M32 36v14M24 50h16" stroke="rgba(0,0,0,.45)" stroke-width="2"/>`
+      :`<rect x="8" y="26" width="48" height="6" rx="2" ${f} ${s}/><path d="M13 32v16M51 32v16M20 32v12M44 32v12" stroke="rgba(0,0,0,.45)" stroke-width="2"/>`,
+    armchair:`<rect x="18" y="12" width="28" height="26" rx="6" ${f} ${s}/><rect x="14" y="32" width="36" height="12" rx="4" ${f} ${s}/><rect x="10" y="28" width="8" height="18" rx="3" ${f} ${s}/><rect x="46" y="28" width="8" height="18" rx="3" ${f} ${s}/><path d="M16 46v6M48 46v6" stroke="rgba(0,0,0,.45)" stroke-width="2"/>`,
+    shelf:`<rect x="18" y="6" width="28" height="52" rx="1" fill="none" stroke="${tone==='#f4f4f2'?'#bbb':tone}" stroke-width="3"/><path d="M18 19h28M18 32h28M18 45h28" stroke="${tone==='#f4f4f2'?'#bbb':tone}" stroke-width="3"/><rect x="22" y="10" width="4" height="8" fill="#b9a68b"/><rect x="27" y="11" width="3" height="7" fill="#8aa1b3"/><rect x="36" y="36" width="6" height="8" fill="#c9b08a"/>`,
+    floorlamp:`<path d="M22 10h20l5 14H17z" ${f} ${s}/><path d="M32 24v30M24 54h16" stroke="rgba(0,0,0,.5)" stroke-width="2"/>`,
+    rug:`<rect x="8" y="18" width="48" height="28" rx="2" ${f} ${s}/><rect x="14" y="23" width="36" height="18" rx="1" fill="none" stroke="rgba(0,0,0,.15)"/><path d="M8 20h-3M8 26h-3M8 32h-3M8 38h-3M8 44h-3M56 20h3M56 26h3M56 32h3M56 38h3M56 44h3" stroke="rgba(0,0,0,.25)"/>`,
+    pendant:`<path d="M32 4v18" stroke="rgba(0,0,0,.45)" stroke-width="1.5"/><path d="M16 40a16 16 0 0 1 32 0z" ${f} ${s}/><circle cx="32" cy="42" r="3" fill="#f6e7a8"/>`,
+    tv:`<rect x="6" y="30" width="52" height="14" rx="2" ${f} ${s}/><path d="M32 30v14M10 44v4M54 44v4" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>`,
+  };
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${shapes[kind]||''}</svg>`;
+}
+function thumb(kind,c,cls='ph56'){ return photo(kind,c.tone,c.round).replace('<svg ',`<svg class="${cls}" `); }
+
+const statusIcon = {
+  fits:'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  snug:'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h3M7.5 6h3M4.5 3.5v5M7.5 3.5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  unknown:'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 5.5v3M6 3.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+};
+const statusText = {fits:'Fits', snug:'Snug', unknown:'Depth not stated'};
+const status = c => `<span class="status ${c.fit}">${statusIcon[c.fit]}${statusText[c.fit]}</span>`;
+function taste(c){
+  const n=Math.round(c.taste*5);
+  return `<span class="taste" title="Taste match ${Math.round(c.taste*100)} %"><span class="dots">${[0,1,2,3,4].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span><span class="sr">Taste match</span>${Math.round(c.taste*100)}</span>`;
+}
+const stylemark = c => c.taste>=.8 ? '<span class="stylemark"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0l1.2 3.8L10 5 6.2 6.2 5 10 3.8 6.2 0 5l3.8-1.2z" fill="currentColor"/></svg>Your style</span>' : '';
+
+function planSvg(P, opts={}){
+  const ghosts = opts.ghosts && !P.applied, active=opts.active, pins=opts.pins;
+  const W=5100, H=4200, t=150;
+  let s=`<svg class="plan" viewBox="-450 -650 9000 5550" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan: the living room is selected${ghosts?'; the proposed products are drawn as outlines in their places':''}">`;
+  // neighbours
+  s+=`<rect x="${W+t}" y="0" width="2700" height="2500" fill="#fff"/><rect x="${W+t}" y="${2500+t}" width="2700" height="${H-2500-t}" fill="#fff"/>`;
+  s+=`<text x="${W+t+180}" y="330" font-size="140" fill="rgba(0,0,0,.6)" font-weight="500">Kitchen</text><text x="${W+t+180}" y="${2500+t+330}" font-size="140" fill="rgba(0,0,0,.6)" font-weight="500">Hall</text>`;
+  // living room
+  s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e6f3fe"/>`;
+  // walls
+  s+=`<path fill="#111" fill-rule="evenodd" d="M${-t} ${-t}H${W*1+t+2700+t}V${H+t}H${-t}Z M0 0H${W}V${H}H0Z M${W+t} 0h2700v2500h-2700Z M${W+t} ${2500+t}h2700v${H-2500-t}h-2700Z"/>`;
+  // door living→hall (right wall) and window (top wall)
+  s+=`<rect x="${W-5}" y="3050" width="${t+10}" height="900" fill="#fff"/><path d="M${W} 3050 A900 900 0 0 0 ${W-900} 3950" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="14"/><path d="M${W} 3950 L${W-900} 3950" stroke="rgba(0,0,0,.35)" stroke-width="14"/>`;
+  s+=`<rect x="3750" y="${-t}" width="1100" height="${t}" fill="#fff"/><path d="M3750 ${-t/2-25}h1100M3750 ${-t/2+25}h1100" stroke="#111" stroke-width="14"/>`;
+  s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#0075de" stroke-width="28"/>`;
+  // dimension
+  s+=`<path d="M0 -420H${W}M0 -480v120M${W} -480v120" stroke="rgba(0,0,0,.45)" stroke-width="12"/><text x="${W/2}" y="-470" text-anchor="middle" font-size="130" fill="rgba(0,0,0,.6)">5.10 m</text>`;
+  s+=`<text x="-330" y="${H/2}" text-anchor="middle" font-size="130" fill="rgba(0,0,0,.6)" transform="rotate(-90 -330 ${H/2})">4.20 m</text>`;
+  const shape=(x,y,w,d,round,attrs)=> round?`<ellipse cx="${x}" cy="${y}" rx="${w/2}" ry="${d/2}" ${attrs}/>`:`<rect x="${x-w/2}" y="${y-d/2}" width="${w}" height="${d}" rx="20" ${attrs}/>`;
+  const order=[...ITEMS.filter(i=>i.under), FIXED, OUTSIDE, ...ITEMS.filter(i=>!i.under&&!i.hanging), ...ITEMS.filter(i=>i.hanging)];
+  const labels=[];
+  order.forEach(it=>{
+    const isItem=!!it.cands, inc=isItem&&P.included.has(it.id), pick=isItem&&P.picks[it.id];
+    let w=it.w,d=it.d,x=it.cx,y=it.cy,round=it.round;
+    const placed = isItem && P.applied && inc && pick;
+    if(placed){ ({w,d}=dims(it,pick)); ({x,y}=centre(it,pick)); round=pick.round; }
+    const dash = it.hanging ? 'stroke-dasharray="60 40"' : '';
+    const fade = ghosts && inc ? 'opacity=".45"' : '';
+    s+=shape(x,y,w,d,round,`fill="${placed?pick.tone:it.color}" fill-opacity="${placed?.55:1}" stroke="rgba(0,0,0,.5)" stroke-width="14" ${dash} ${fade}`);
+    const lab = placed ? pick.name.split(',')[0] : (it.product? it.product.split(',')[0] : it.name);
+    const ly = it.under ? y-d/2+190 : y+45;
+    labels.push(`<text x="${x}" y="${ly}" text-anchor="middle" font-size="${it.under?115:105}" fill="rgba(0,0,0,${ghosts&&inc?.4:.75})" font-weight="500">${esc(lab)}</text>`);
+  });
+  if(ghosts){
+    P.items().forEach((it,k)=>{
+      const c=P.picks[it.id]; if(!c) return;
+      const {w,d}=dims(it,c), {x,y}=centre(it,c), on=active===it.id;
+      s+=shape(x,y,w,d,c.round,`fill="rgba(0,117,222,${on?.2:.07})" stroke="#0075de" stroke-width="${on?30:16}" stroke-dasharray="${on?'none':'70 45'}"`);
+      if(pins){ const px=x+(c.round?w/2*0.7:w/2), py=y-(c.round?d/2*0.7:d/2);
+        s+=`<g data-pin="${it.id}" style="cursor:pointer"><circle cx="${px}" cy="${py}" r="${on?175:145}" fill="${on?'#0075de':'#fff'}" stroke="#0075de" stroke-width="26"/><text x="${px}" y="${py+52}" text-anchor="middle" font-size="150" font-weight="600" fill="${on?'#fff':'#0075de'}">${k+1}</text></g>`; }
+    });
+  }
+  s+=labels.join('');
+  s+=`<text x="160" y="320" font-size="150" font-weight="600" fill="#0075de">Living room</text><text x="160" y="500" font-size="120" fill="rgba(0,0,0,.55)">21.4 m²</text>`;
+  return s+'</svg>';
+}
+function dims(it,c){ const w=c.w, d=c.d??it.d; return it.rot===90?{w:d,d:w}:{w,d}; }
+function centre(it,c){ const {d}=dims(it,c); return it.back==='bottom'?{x:it.cx,y:4200-d/2}:{x:it.cx,y:it.cy}; }
+
+function topbar(id,P){
+  return `<div class="topbar"><span class="brand">moveinly</span><span class="crumb">/ Byt Karlín</span>
+  <span class="seg" aria-hidden="true"><span class="on">Plan</span><span>3D</span></span><span class="spacer"></span>
+  <button class="iconbtn" data-act="undo" ${P.applied?'':'disabled'} aria-label="Undo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L2 6l3 3M2.5 6H10a4 4 0 010 8H7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tip">${P.applied?`Undo: add ${P.items().length} products to Living room`:'Nothing to undo'}</span></button>
+  <button class="iconbtn" disabled aria-label="Redo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3l3 3-3 3M13.5 6H6a4 4 0 000 8h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="btn sm">Shopping list</button></div>`;
+}
+const toolsHtml = `<div class="tools" aria-hidden="true">${['M3 3l7 17 2-7 7-2z','M4 4h16v16H4z','M4 12h16','M12 4v16M4 12h16'].map((d,k)=>`<span class="t ${k===0?'on':''}"><svg width="18" height="18" viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>`).join('')}</div>`;
+
+function meterHtml(P){
+  const tot=P.total(), pct=Math.min(100,tot/P.budget*100), over=tot>P.budget;
+  return `<div class="meter ${over?'over':''}" role="meter" aria-valuemin="0" aria-valuemax="${P.budget}" aria-valuenow="${tot}" aria-label="Spent of the budget"><i style="width:${pct}%"></i></div>
+  <div class="meterline"><span><b>${fmt(tot)}</b> of ${fmt(P.budget)}</span>${over?`<span class="over">Over by ${fmt(tot-P.budget)}</span>`:`<span>${fmt(P.budget-tot)} left</span>`}</div>`;
+}
+function shortNote(P){
+  if(P.feasible) return '';
+  const min=P.minimum(), drop=P.lightest();
+  return `<div class="note warn" role="status"><div><b>The budget is too small for this room.</b> The cheapest set that fits these places costs ${fmt(min)}${P.pinned.size?' with your picks':''}.
+    <div class="acts"><button class="btn sm" data-act="raise">Raise to ${fmt(min)}</button>${drop&&drop.length?`<button class="btn sm" data-act="drop" data-ids="${drop.map(i=>i.id).join(',')}">Leave out ${drop.map(i=>i.name.toLowerCase()).join(' and ')}</button>`:''}</div></div></div>`;
+}
+function overNote(P){
+  if(!P.feasible || P.total()<=P.budget) return '';
+  return `<div class="note warn" role="status"><div>Your pick takes the set over the budget by <b>${fmt(P.total()-P.budget)}</b>. Nothing else changed.
+    <div class="acts"><button class="btn sm" data-act="rebalance">Rebalance the rest</button><button class="btn sm" data-act="raise-to-total">Raise budget to ${fmt(P.total())}</button></div></div></div>`;
+}
+function toastHtml(P){ return `<div class="toast" role="status"><span>${P.items().length} products added to <b>Living room</b></span><button class="btn ghost sm" data-act="undo">Undo</button><span class="kbd">⌘Z</span></div>`; }
+
+function commonActs(P, act, el, rerender){
+  if(act==='raise'){ P.budget=Math.ceil(P.minimum()/500)*500; P.solve(); }
+  else if(act==='raise-to-total'){ P.budget=Math.ceil(P.total()/500)*500; }
+  else if(act==='drop'){ el.dataset.ids.split(',').forEach(id=>P.included.delete(id)); P.solve(); }
+  else if(act==='rebalance'){ P.solve(); }
+  else if(act==='apply'){ P.applied=true; }
+  else if(act==='undo'){ P.applied=false; }
+  else return false;
+  rerender(); return true;
+}
+function budgetInputs(P,id){
+  return `<div class="budgetrow"><label class="money"><span class="sr">Budget</span><input id="${id}-num" inputmode="numeric" value="${fmtNum(P.budget)}" aria-label="Budget in Kč"><span class="cur">${CUR}</span></label>
+  <input type="range" id="${id}-rng" min="15000" max="80000" step="500" value="${P.budget}" aria-label="Budget"></div>`;
+}
+function wireBudget(root,P,id,after){
+  const num=root.querySelector(`#${id}-num`), rng=root.querySelector(`#${id}-rng`);
+  rng.addEventListener('input',()=>{ P.budget=+rng.value; num.value=fmtNum(P.budget); P.solve(); after(); });
+  num.addEventListener('change',()=>{ const v=parseInt(num.value.replace(/\D/g,''),10); if(v>0){ P.budget=v; rng.value=v; } num.value=fmtNum(P.budget); P.solve(); after(); });
+}
+function syncBudget(root,P,id){ const num=root.querySelector(`#${id}-num`), rng=root.querySelector(`#${id}-rng`); if(num&&document.activeElement!==num) num.value=fmtNum(P.budget); if(rng) rng.value=P.budget; }
+
+/* ---------- Variant A: the room panel ---------- */
+(function(){
+  const root=document.getElementById('A'), P=new Proposal(); let open=null, active=null;
+  root.innerHTML = `<div data-top></div><div class="body">${toolsHtml}<div class="canvas" data-canvas></div>
+   <aside class="panel" aria-label="Furnish within a budget">
+    <div class="ph"><div class="row1"><h4>Furnish within a budget</h4><span class="spacer"></span><button class="iconbtn" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+     <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap"><span class="chip blue">Living room · 21.4 m²</span><span class="chip">By your taste</span><span class="chip">CZ shops</span></div>
+     <div style="margin-top:12px"><div class="label">Budget for what is not chosen yet</div>${budgetInputs(P,'a')}<div style="margin-top:10px" data-meter></div></div>
+    </div>
+    <div class="scroll" data-list></div>
+    <div class="foot" data-foot></div>
+   </aside></div>`;
+  wireBudget(root,P,'a',render);
+  function render(){
+    root.querySelector('[data-top]').innerHTML=topbar('A',P);
+    root.querySelector('[data-canvas]').innerHTML=planSvg(P,{ghosts:true,active})+(P.applied?toastHtml(P):'');
+    root.querySelector('[data-meter]').innerHTML=meterHtml(P);
+    syncBudget(root,P,'a');
+    let h=shortNote(P)+overNote(P); if(h) h=`<div style="padding:12px 16px 0">${h}</div>`;
+    h+=`<div class="sectionhead"><span>Proposed · ${P.items().length} items</span><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" class="check" data-act="unknown" ${P.allowUnknown?'checked':''}>Include sizes not stated</label></div>`;
+    ITEMS.forEach(it=>{
+      const inc=P.included.has(it.id), c=P.picks[it.id], pin=P.pinned.has(it.id);
+      h+=`<div class="prow ${inc?'':'off'} ${active===it.id?'active':''}" data-item="${it.id}">
+        ${inc&&c?thumb(it.kind,c):`<span class="ph56"></span>`}
+        <div><div class="place">${it.name} · place ${it.size}</div>
+          ${inc&&c?`<div class="pname">${esc(c.name)}</div><div class="meta">${status(c)}${taste(c)}${stylemark(c)}${pin?'<span class="pinned">Your pick</span>':''}</div><div class="place" style="margin-top:2px">${c.shop}</div>`:`<div class="pname muted">Left out</div>`}
+        </div>
+        <div class="rowacts">${inc&&c?`<div class="price">${fmt(c.price)}</div>`:''}
+          <div style="display:flex;gap:2px;align-items:center">${inc?`<button class="btn ghost sm" data-act="swap" aria-expanded="${open===it.id}">${open===it.id?'Close':'Swap'}</button>`:''}
+          <input type="checkbox" class="check" data-act="toggle" ${inc?'checked':''} aria-label="Include ${it.name}"></div>
+          ${pin?`<button class="btn ghost sm" data-act="unpin" style="color:var(--fg2)">Let us choose</button>`:''}</div>
+        ${open===it.id&&inc?altsA(it):''}
+      </div>`;
+    });
+    h+=`<div class="sectionhead"><span>Not in the proposal</span></div>
+     <div class="fixed">${photo('tv',FIXED.tone).replace('<svg ','<svg class="ph56" ')}<div><div class="place">TV stand · already chosen</div><div class="pname" style="color:var(--fg)">${FIXED.product}</div><span class="pinned">Bought</span></div><div class="price" style="color:var(--fg)">${fmt(FIXED.price)}</div></div>
+     <div class="fixed"><span class="ph56"></span><div><div class="place">Plant</div><div>Not in the catalogue</div></div><div></div></div>`;
+    root.querySelector('[data-list]').innerHTML=h;
+    const tot=P.total();
+    root.querySelector('[data-foot]').innerHTML = P.applied
+      ? `<div class="totline"><span>Added to the plan and the shopping list</span></div><div class="actsrow"><button class="btn soft">Open shopping list</button><button class="btn ghost" data-act="undo">Undo</button></div>`
+      : `<div class="totline"><span class="muted">Whole room with what is chosen</span><span>${fmt(tot+FIXED.price)}</span></div>
+         <div class="actsrow"><button class="btn primary" data-act="apply" ${tot>P.budget||!P.feasible?'disabled':''}>Apply all (${P.items().length})</button><button class="btn">Cancel</button><span class="muted" style="font-size:12px">One step to undo</span></div>`;
+  }
+  function altsA(it){
+    return `<div class="alts" role="group" aria-label="Alternatives for ${it.name}"><div class="ah"><span>Alternatives for this place · price change</span><span>${fmt(P.budget-P.total())} left</span></div>
+     ${P.alternatives(it).map(a=>`<div class="alt ${a.current?'cur':''}">${thumb(it.kind,a.c)}<div style="min-width:0"><div class="nm">${esc(a.c.name)}</div><div class="meta">${status(a.c)}${taste(a.c)}</div></div>
+      <div style="text-align:right"><div class="delta ${a.delta>0?'up':a.delta<0?'down':''}">${a.current?'Chosen':signed(a.delta)}</div>${!a.current&&!a.within?`<div class="ovr">over budget</div>`:''}</div>
+      ${a.current?'<span></span>':`<button class="btn sm" data-act="use" data-c="${a.c.id}">Use</button>`}</div>`).join('')}</div>`;
+  }
+  root.addEventListener('click',e=>{
+    const el=e.target.closest('[data-act]'); if(!el) return;
+    const row=el.closest('[data-item]'), id=row&&row.dataset.item, act=el.dataset.act;
+    if(commonActs(P,act,el,render)) return;
+    if(act==='swap'){ open=open===id?null:id; active=id; }
+    else if(act==='use'){ P.swap(id,el.dataset.c); open=null; }
+    else if(act==='unpin'){ P.unpin(id); }
+    else if(act==='toggle'){ el.checked?P.included.add(id):P.included.delete(id); P.solve(); }
+    else if(act==='unknown'){ P.allowUnknown=el.checked; P.solve(); }
+    render();
+  });
+  root.addEventListener('pointerover',e=>{ if(P.applied) return; const r=e.target.closest('[data-item]'); const id=r?r.dataset.item:open; if(id!==active){ active=id; root.querySelector('[data-canvas]').innerHTML=planSvg(P,{ghosts:true,active})+(P.applied?toastHtml(P):''); root.querySelectorAll('.prow').forEach(x=>x.classList.toggle('active',x.dataset.item===active)); }});
+  render();
+})();
+
+/* ---------- Variant B: the plan in the middle ---------- */
+(function(){
+  const root=document.getElementById('B'), P=new Proposal(); let sel=null;
+  root.innerHTML=`<div data-top></div><div class="bodyB">${toolsHtml}<div class="canvas" data-canvas style="position:relative">
+    <div data-svg></div>
+    <div class="floatbar" role="group" aria-label="Room budget"><div><div class="label">Living room</div><div style="font-weight:600">Budget</div></div>
+      <div style="flex:1.2;min-width:200px">${budgetInputs(P,'b')}</div>
+      <div class="meterwrap" data-meter></div>
+      <button class="btn primary" data-act="apply">Apply all</button></div>
+    <div data-note style="position:absolute;top:84px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));z-index:10"></div>
+    <div class="tray" data-tray></div>
+  </div></div>`;
+  wireBudget(root,P,'b',render);
+  function render(){
+    root.querySelector('[data-top]').innerHTML=topbar('B',P);
+    root.querySelector('[data-svg]').innerHTML=planSvg(P,{ghosts:true,active:sel,pins:true})+(P.applied?toastHtml(P):'');
+    root.querySelector('[data-meter]').innerHTML=meterHtml(P);
+    syncBudget(root,P,'b');
+    const ap=root.querySelector('[data-act=apply]'); ap.disabled=P.applied||P.total()>P.budget||!P.feasible; ap.textContent=P.applied?'Applied':'Apply all';
+    const n=shortNote(P)+overNote(P); root.querySelector('[data-note]').innerHTML=n?`<div style="box-shadow:var(--shadow);border-radius:8px">${n}</div>`:'';
+    const tray=root.querySelector('[data-tray]');
+    tray.style.display=P.applied?'none':'';
+    let h='';
+    if(sel){ const it=byId(sel);
+      h+=`<div class="altstrip"><div class="ah"><span><b style="color:var(--fg)">${it.name}</b> · place ${it.size} · alternatives with price change</span><button class="btn ghost sm" data-act="close">Close</button></div>
+       <div class="list">${P.alternatives(it).map(a=>`<button class="mini ${a.current?'cur':''}" data-act="use" data-c="${a.c.id}" ${a.current?'aria-current="true"':''}>${photo(it.kind,a.c.tone,a.c.round)}<span style="min-width:0"><span class="nm" style="display:block">${esc(a.c.name)}</span>
+        <span class="ln">${status(a.c)}<span class="delta ${a.delta>0?'up':a.delta<0?'down':''}">${a.current?'Chosen':signed(a.delta)}</span></span>${!a.current&&!a.within?'<span class="ovr" style="font-size:11px;color:var(--danger)">over budget</span>':''}</span></button>`).join('')}</div></div>`;
+    }
+    h+=`<div class="cards" role="list">${P.items().map((it,k)=>{ const c=P.picks[it.id];
+      return `<button class="card ${sel===it.id?'active':''}" role="listitem" data-act="sel" data-id="${it.id}" aria-pressed="${sel===it.id}"><span class="img">${photo(it.kind,c.tone,c.round)}<span class="num">${k+1}</span></span>
+        <span class="place">${it.name}</span><span class="pname">${esc(c.name)}</span><span class="meta">${status(c)}${taste(c)}</span>
+        <span class="bottom"><span class="price">${fmt(c.price)}</span>${P.pinned.has(it.id)?'<span class="pinned">Your pick</span>':''}</span></button>`;}).join('')}
+      <div class="card" style="justify-content:center;color:var(--fg2);background:var(--ground)"><span class="place">Already chosen</span><span>TV stand · ${fmt(FIXED.price)}</span><span class="place" style="margin-top:6px">Not in the catalogue</span><span>Plant</span></div></div>`;
+    tray.innerHTML=h;
+  }
+  root.addEventListener('click',e=>{
+    const pin=e.target.closest('[data-pin]'); if(pin){ sel=sel===pin.dataset.pin?null:pin.dataset.pin; render(); return; }
+    const el=e.target.closest('[data-act]'); if(!el) return; const act=el.dataset.act;
+    if(commonActs(P,act,el,render)) return;
+    if(act==='sel') sel=sel===el.dataset.id?null:el.dataset.id;
+    else if(act==='close') sel=null;
+    else if(act==='use'){ P.swap(sel,el.dataset.c); }
+    render();
+  });
+  render();
+})();
+
+/* ---------- Variant C: the budget split dialog ---------- */
+(function(){
+  const root=document.getElementById('C'), P=new Proposal(); let swapping=null;
+  root.innerHTML=`<div data-top></div><div class="body noside">${toolsHtml}<div class="canvas" data-canvas></div></div>
+   <div class="scrim" data-scrim></div>
+   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dC" data-dialog>
+    <div class="dh"><h4 id="dC">Furnish the living room within a budget</h4><span class="chip">21.4 m² · 7 places</span><span class="spacer"></span><button class="iconbtn" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+    <div class="dbody">
+      <div class="dleft"><p class="step">1 · Budget</p>${budgetInputs(P,'c')}
+        <p class="step" style="margin-top:20px">2 · What to furnish</p><div data-inc></div>
+        <div class="note" style="margin-top:12px">TV stand is already chosen (${fmt(FIXED.price)}, bought) and is not part of the budget. Plant: not in the catalogue.</div></div>
+      <div class="dright" data-right></div>
+    </div>
+    <div class="df" data-foot></div>
+   </div>`;
+  wireBudget(root,P,'c',render);
+  function render(){
+    root.querySelector('[data-top]').innerHTML=topbar('C',P);
+    root.querySelector('[data-canvas]').innerHTML=planSvg(P,{ghosts:false})+(P.applied?toastHtml(P):'');
+    root.querySelector('[data-scrim]').hidden=P.applied; root.querySelector('[data-dialog]').hidden=P.applied;
+    syncBudget(root,P,'c');
+    root.querySelector('[data-inc]').innerHTML=ITEMS.map(it=>{ const p=P.priority[it.id]||'normal';
+      return `<div class="inc"><input type="checkbox" class="check" data-act="toggle" data-id="${it.id}" ${P.included.has(it.id)?'checked':''} aria-label="Include ${it.name}">
+       <div><div class="nm">${it.name}</div><div class="sub">place ${it.size}</div></div>
+       <div class="prio" role="group" aria-label="Priority of ${it.name}">${[['important','Important'],['normal','Normal'],['save','Save']].map(([k,l])=>`<button data-act="prio" data-id="${it.id}" data-p="${k}" aria-pressed="${p===k}">${l}</button>`).join('')}</div></div>`;}).join('');
+    const right=root.querySelector('[data-right]');
+    if(swapping){ const it=byId(swapping);
+      right.innerHTML=`<div class="backlink"><button class="btn ghost sm" data-act="back">← Back to the set</button><span class="muted">${it.name} · place ${it.size} · ${fmt(P.budget-P.total())} left</span></div>
+       ${P.alternatives(it).map(a=>`<div class="altbig ${a.current?'cur':''}">${photo(it.kind,a.c.tone,a.c.round)}<div style="min-width:0"><div class="pname">${esc(a.c.name)}</div><div class="meta">${status(a.c)}${taste(a.c)}${stylemark(a.c)}</div><div class="place">${a.c.shop} · ${fmt(a.c.price)}</div></div>
+        <div class="rowacts"><div class="delta ${a.delta>0?'up':a.delta<0?'down':''}">${a.current?'Chosen':signed(a.delta)}</div>${!a.current&&!a.within?'<div class="ovr" style="font-size:11px;color:var(--danger)">over budget</div>':''}${a.current?'':`<button class="btn sm" data-act="use" data-c="${a.c.id}">Use this</button>`}</div></div>`).join('')}`;
+    } else {
+      const tot=P.total(), base=Math.max(P.budget,tot);
+      let h=`<div style="padding:14px 18px 6px"><p class="step">3 · Where the money goes</p>
+        <div class="alloc" aria-hidden="true">${P.items().map(it=>`<span style="width:${P.picks[it.id].price/base*100}%;background:${ALLOC_COLORS[it.id]}" title="${it.name} ${fmt(P.picks[it.id].price)}"></span>`).join('')}${tot<P.budget?`<span class="rest" style="width:${(P.budget-tot)/base*100}%"></span>`:''}</div>
+        <div class="alloclegend">${P.items().map(it=>`<span><i style="background:${ALLOC_COLORS[it.id]}"></i>${it.name} ${Math.round(P.picks[it.id].price/tot*100)} %</span>`).join('')}</div>
+        <div style="margin-top:10px">${meterHtml(P)}</div><div style="margin-top:10px">${shortNote(P)}${overNote(P)}</div></div>`;
+      h+=P.items().map(it=>{ const c=P.picks[it.id];
+        return `<div class="crow"><span class="sw" style="background:${ALLOC_COLORS[it.id]}"></span>${thumb(it.kind,c)}
+         <div style="min-width:0"><div class="place">${it.name} · place ${it.size}</div><div class="pname">${esc(c.name)}</div><div class="meta">${status(c)}${taste(c)}${stylemark(c)}${P.pinned.has(it.id)?'<span class="pinned">Your pick</span>':''}</div></div>
+         <div class="rowacts"><div class="price">${fmt(c.price)}</div><button class="btn ghost sm" data-act="swap" data-id="${it.id}">Swap</button></div></div>`;}).join('');
+      right.innerHTML=h;
+    }
+    const tot=P.total();
+    root.querySelector('[data-foot]').innerHTML=`<div><div class="muted" style="font-size:12px">Set total</div><div style="font-weight:600;font-size:18px;${tot>P.budget?'color:var(--danger)':''}">${fmt(tot)} <span class="muted" style="font-weight:400;font-size:14px">of ${fmt(P.budget)}</span></div></div>
+      <span class="spacer"></span><span class="muted" style="font-size:12px">Adds ${P.items().length} products and their sizes · one step to undo</span><button class="btn">Cancel</button><button class="btn primary" data-act="apply" ${tot>P.budget||!P.feasible?'disabled':''}>Apply all (${P.items().length})</button>`;
+  }
+  root.addEventListener('click',e=>{
+    const el=e.target.closest('[data-act]'); if(!el) return; const act=el.dataset.act;
+    if(commonActs(P,act,el,render)) return;
+    if(act==='toggle'){ el.checked?P.included.add(el.dataset.id):P.included.delete(el.dataset.id); P.solve(); }
+    else if(act==='prio'){ P.priority[el.dataset.id]=el.dataset.p; P.solve(); }
+    else if(act==='swap') swapping=el.dataset.id;
+    else if(act==='back') swapping=null;
+    else if(act==='use'){ P.swap(swapping,el.dataset.c); swapping=null; }
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -15,3 +15,6 @@ CLAUDE.md
 src/server/products/fixtures
 src/server/catalogue/fixtures
 data/b6
+
+# Design mockups: kept as their makers wrote them (2026-12-01)
+docs/mockups/
