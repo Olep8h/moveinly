@@ -154,6 +154,22 @@ Then a product is flush against the wall even when the stand-in was drawn a few 
 - The answer is exact to the millimetre: if any position in whole millimetres is free, the product fits.
   The builder chooses the method, for example the centred position plus the positions where an edge of the product meets an edge of a limit, or where it covers exactly half of a window.
 
+### Speed: the contact search stops at 10 mm (2026-12-01)
+
+`fitsInPlace` needs from the free space only which sides are **against** something and where (the contact lines), never how far a side could go. So it asks `contactsOf`, not the whole measure.
+Both run the same search. A side's reach is `hit - 1`, where `hit` is the smallest growth, over all limits, at which a limit stops the side; for each limit `hit` is found by bisection between 1 and `MAX_REACH`.
+A side is against something exactly when that reach is 10 mm or less, that is when `hit <= ANCHOR_GAP + 1 = 11`. A larger `hit`, or none, gives no contact line, whatever its value. So the search only has to tell "11 or less, and which" from "more than 11".
+
+- The bisection is not changed, only cut short. It takes the same steps as before, and its lower end only rises; its answer is where it ends.
+  So once the lower end passes 11, the answer can only be beyond 11, and the search stops. Up to that point every step is a step of the full search, so an answer of 11 or less is the same number, and so is the contact line.
+  This holds even where a test switches more than once (an item that fits under another only for a stretch): the steps are the same steps, not a new search.
+- Over the limits of one side, only a hit nearer than the nearest so far can change the smallest, so each limit's search is cut at the nearest hit so far minus one (this also serves the whole measure behind `freeSpaceAround`, with the same answers).
+- What a side sweeps at a growth does not depend on the limit, so it is worked out once per side and growth and shared by every limit (the same numbers as before, not recomputed).
+
+`fitsInPlace.equivalence.test.ts` holds this to the search as it was (kept only for the test, in `freeSpace.reference.fixture.ts` and `fitsInPlace.reference.fixture.ts`): `fitForPlace`, `fitsInPlace`, `fitAmount` and `freeSpaceAround` give equal answers on two large flats (every item, sizes from 200 mm smaller to 200 mm larger, a side not stated) and on 2000 random plans (`randomPlan.fixture.ts`, seeds from `FIT_EQUIVALENCE_SEED`, 20261201 by default; the failing seed is in the message).
+48 cards on the large flat (`pnpm exec tsx scripts/bench/fit-in-place.ts`, median of 7 runs), before → after: sofa 69 → 21 ms, wardrobe 95 → 25 ms, bed 137 → 37 ms on the whole plan; 57 → 15, 82 → 19, 115 → 29 ms on the place's neighbourhood (the cut alone gave about 70 → 49, 93 → 54, 133 → 76 on the whole plan; sharing the sweep gives the rest).
+A check at 11 mm alone, without the bisection's own steps (`meets(11)` false, so nothing nearer), would save a further 5-10 % but rests on the sweep growing exactly with every millimetre in floating point and the 0.5 mm overlap tolerance; it was left out.
+
 ## Where it lives
 
 - `src/domain/plan/freeSpace.ts` with `freeSpace.test.ts`. It is exported through `#/domain` like the other plan modules.
