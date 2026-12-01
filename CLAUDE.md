@@ -329,7 +329,7 @@ Geometry and unit conversion code must be pure functions with unit tests.
 - `pnpm test:e2e`: Playwright (`e2e/`) in Chromium, Firefox and WebKit (`--project=chromium` runs one; `pnpm exec playwright install` once to get the browsers).
   It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
   `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
-- CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, one for e2e against the production build
+- CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, and one e2e job per browser (side by side) against the production build
 
 - `pnpm catalogue:import` / `pnpm catalogue:page-sizes`: the catalogue's import and page reading (run by GitHub Actions; locally only against a development branch of the database, with `DATABASE_URL` and `FEED_*` set)
 - `pnpm catalogue:size-estimate [--fixtures] [--current-mb=<n>] [--products=<n>]`: what `catalogue_products` will weigh once the import fills the group 1 columns (the feeds `FEED_*`, or the fixtures; with a read-only `DATABASE_URL` it measures the database, else `--current-mb` is needed); prints "under 250 MB: may migrate" or "OVER 250 MB: do not migrate"
@@ -344,7 +344,7 @@ Update this section in the same commit that adds or changes a script.
 
 - **21st.dev**: source of shadcn-style React + Tailwind components. Take a component prompt from there and adapt it to the project theme. Prefer it over writing generic UI from scratch.
 - **`docs/DESIGN.md`**: the chosen visual system (Notion style from Refero Styles, https://styles.refero.design). All UI must follow it; its "How moveinly applies it" section wins over the reference part.
-  Font: Inter, self-hosted via `@fontsource-variable/inter`.
+  Font: Inter, self-hosted via `@fontsource-variable/inter`; the Latin face is preloaded (`__root.tsx`; Latin Extended too on Czech pages) and `Inter Fallback` in `src/styles.css` (Arial or a metric twin, scaled to Inter) stands in until it comes, so nothing shifts at the swap (`e2e/font-swap.spec.ts` holds it, with the system font made a wide one).
 - **deck.gallery**: reference for presentation and storytelling quality (pitch deck, landing page narrative), not for app UI.
 - Use the `frontend-design` skill for new screens. Avoid default-looking templates.
 
