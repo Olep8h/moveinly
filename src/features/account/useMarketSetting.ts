@@ -5,8 +5,8 @@ import type { CatalogueMarket } from '#/features/catalogue/catalogueQuery'
 export type MarketSaveStatus = 'idle' | 'saving' | 'saved' | 'failed'
 
 /**
- * The account page's "Country for prices": the account's choice, else the visitor's country
- * (as the catalogue goes by it), and choosing one, with how the last save went. `hasFocus`: the
+ * The account page's "Country for prices": the account's choice, the visitor's country while
+ * there is none (as the catalogue goes by it), and choosing one, with how the last save went. `hasFocus`: the
  * page was opened to change it, so the setting takes the focus once (`sectionRef`).
  */
 export function useMarketSetting(ownerId: string, hasFocus: boolean) {
@@ -33,11 +33,16 @@ export function useMarketSetting(ownerId: string, hasFocus: boolean) {
 
   return {
     sectionRef,
-    /** The country checked; null while it is not known. */
-    value: market.market ?? market.visitorMarket,
-    /** Nothing chosen yet: the catalogue goes by where the visitor is. */
-    isByLocation:
-      !market.isPending && !market.isError && market.market === null,
+    /**
+     * The country checked: the account's choice only. Null when none is chosen (or while it is
+     * not known), so choosing the visitor's own country stores it too.
+     */
+    value: market.market,
+    /** Nothing chosen yet: the country the catalogue goes by, from where the visitor is. */
+    byLocation:
+      !market.isPending && !market.isError && market.market === null
+        ? market.visitorMarket
+        : null,
     isPending: market.isPending,
     loadFailed: market.isError,
     status,

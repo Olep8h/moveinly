@@ -517,8 +517,17 @@ test('the country of the prices is changed on the account page, and the catalogu
   await expect(
     page.getByRole('region', { name: 'Country for prices' }),
   ).toBeFocused()
-  await expect(setting).toContainText('Not chosen yet: by where you are now.')
-  await expect(setting.getByRole('radio', { name: /Czechia/ })).toBeChecked()
+  // Nothing chosen: no country is checked, the line says which one the catalogue goes by, and
+  // choosing that very country stores it.
+  await expect(setting).toContainText('By your location: Czechia')
+  await expect(setting.getByRole('radio', { checked: true })).toHaveCount(0)
+  await setting.getByRole('radio', { name: /Czechia/ }).check()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Saved' }),
+  ).toHaveText('Saved: prices for Czechia.')
+  expect(account.market).toBe('cz')
+  await expect(setting).not.toContainText('By your location')
+
   await setting.getByRole('radio', { name: /Slovakia/ }).check()
   await expect(
     page.getByRole('status').filter({ hasText: 'Saved' }),
@@ -547,7 +556,7 @@ test('a country that could not be saved is said, and the choice goes back', asyn
   await page.goto('/account')
   const setting = page.getByRole('group', { name: 'Country for prices' })
   await expect(setting.getByRole('radio', { name: /Czechia/ })).toBeChecked()
-  await expect(setting).not.toContainText('Not chosen yet')
+  await expect(setting).not.toContainText('By your location')
   // A click, not `check`: the refusal may put the choice back before the check looks.
   await setting.getByRole('radio', { name: /Slovakia/ }).click()
   await expect(page.getByRole('alert')).toHaveText(

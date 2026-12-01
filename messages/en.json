@@ -435,7 +435,7 @@
   "account_delete_failed": "The account could not be deleted right now. Nothing was removed from this browser. Try again in a moment.",
   "account_market_legend": "Country for prices",
   "account_market_hint": "The catalogue shows the shops, prices and delivery of this country.",
-  "account_market_by_location": "Not chosen yet: by where you are now.",
+  "account_market_by_location": "By your location: {country}",
   "account_market_saving": "Saving…",
   "account_market_saved": "Saved: prices for {country}.",
   "account_market_failed": "The country could not be saved. Check the connection and try again.",

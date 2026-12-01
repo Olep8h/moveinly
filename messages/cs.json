@@ -435,7 +435,7 @@
   "account_delete_failed": "Účet se teď nepodařilo smazat. Z tohoto prohlížeče se nic neodstranilo. Zkuste to za chvíli.",
   "account_market_legend": "Země pro ceny",
   "account_market_hint": "Katalog ukazuje obchody, ceny a doručení v této zemi.",
-  "account_market_by_location": "Zatím nevybráno: podle toho, kde právě jste.",
+  "account_market_by_location": "Podle vaší polohy: {country}",
   "account_market_saving": "Ukládá se…",
   "account_market_saved": "Uloženo: ceny pro {country}.",
   "account_market_failed": "Zemi se nepodařilo uložit. Zkontrolujte připojení a zkuste to znovu.",

@@ -20,6 +20,7 @@ export function MarketSetting(props: {
 }) {
   const setting = useMarketSetting(props.userId, props.hasFocus)
   const hintId = useId()
+  const locationId = useId()
   const legendId = useId()
   const name = useId()
   return (
@@ -30,7 +31,9 @@ export function MarketSetting(props: {
       className="border-t pt-6 outline-none"
     >
       <fieldset
-        aria-describedby={hintId}
+        aria-describedby={
+          setting.byLocation === null ? hintId : `${hintId} ${locationId}`
+        }
         disabled={setting.isPending}
         className="flex min-w-0 flex-col gap-2"
       >
@@ -39,8 +42,14 @@ export function MarketSetting(props: {
         </legend>
         <p id={hintId} className="text-muted-foreground text-sm text-pretty">
           {m.account_market_hint()}
-          {setting.isByLocation && ` ${m.account_market_by_location()}`}
         </p>
+        {setting.byLocation !== null && (
+          <p id={locationId} className="text-sm">
+            {m.account_market_by_location({
+              country: marketName(setting.byLocation),
+            })}
+          </p>
+        )}
         <div className="flex flex-col gap-1.5">
           {MARKETS.map((market) => (
             <label
