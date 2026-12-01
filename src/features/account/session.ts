@@ -161,6 +161,7 @@ export async function fetchSession(): Promise<SessionUser | null> {
   const storage = browserStorage()
   const answer = await readSession()
   if (answer.kind === 'user') {
+    exchangeFailed = false
     if (storage) rememberAccount(storage, answer.user)
     return answer.user
   }
@@ -209,12 +210,18 @@ export const signOut = () => post('sign-out', {})
 
 /**
  * Why a sign-in through another site did not work, read from the address the user was sent
- * back to (`?error=...`); null when there is no such note. The note is taken out of the address.
+ * back to (`?error=...`), or a token from it that could not be exchanged (`fetchSession`); null
+ * when there is no such note. The note is taken out of the address; each is told once.
  */
 export function takeRedirectFailure(): 'not-linked' | 'failed' | null {
   const url = new URL(window.location.href)
   const error = url.searchParams.get('error')
-  if (error === null) return null
+  if (error === null) {
+    // Back from Google with a token that could not be exchanged: said like an `?error=`.
+    const failed = exchangeFailed
+    exchangeFailed = false
+    return failed ? 'failed' : null
+  }
   url.searchParams.delete('error')
   window.history.replaceState(window.history.state, '', url)
   // There is an account with this address already, and it has not confirmed the address:
@@ -257,6 +264,8 @@ export async function signInWithGoogle(returnTo: string): Promise<AuthFailure> {
 
 /** The exchange of a one-time token from another site, while it is under way. */
 let exchanging: Promise<void> | null = null
+/** The last exchange did not work, and nobody has been signed in since: the form says so once. */
+let exchangeFailed = false
 
 /**
  * Starts finishing a sign-in that went through another site: the auth service sends the user back
@@ -277,11 +286,13 @@ function startRedirectSignIn(): void {
 
 async function exchangeToken(verifier: string): Promise<void> {
   try {
-    await fetch(
+    const answer = await fetch(
       `/api/auth/get-session?${VERIFIER_PARAM}=${encodeURIComponent(verifier)}`,
     )
+    exchangeFailed = !answer.ok
   } catch {
-    // The question that follows shows whether anyone is signed in.
+    // The question that follows shows whether anyone is signed in; the form says what happened.
+    exchangeFailed = true
   }
 }
 
