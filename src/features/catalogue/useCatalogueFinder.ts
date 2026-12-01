@@ -18,6 +18,9 @@ import { useFinderProductStep } from './useFinderProductStep'
 import { useFinderResults } from './useFinderResults'
 import type { ChoiceFlightPlan } from './choiceFlight'
 
+/** The kind whose own filter the panel offers: none yet. */
+const FILTER_KIND = ''
+
 export type FinderView = 'signed-out' | 'loading' | 'error' | 'results'
 
 /**
@@ -48,7 +51,7 @@ export function useCatalogueFinder(
   const [place] = useState(() => placeLimits(store.getState().plan, itemId))
   const askedSort = choice.asked.sort ?? defaultSort('panel', hasProfile)
   const filters = useMemo(
-    () => filtersOf(choice.asked, kinds, askedSort),
+    () => filtersOf(choice.asked, kinds, askedSort, FILTER_KIND),
     [choice.asked, kinds, askedSort],
   )
   const results = useFinderResults({
@@ -91,8 +94,9 @@ export function useCatalogueFinder(
     setSort: choice.setSort,
     choice: choice.choice,
     changeChoice: choice.change,
-    chips: activeFilters(choice.choice, currency, getLocale()),
-    changedFilters: changedFilterCount(choice.choice),
+    chips: activeFilters(choice.choice, currency, getLocale(), FILTER_KIND),
+    changedFilters: changedFilterCount(choice.choice, FILTER_KIND),
+    filterKind: FILTER_KIND,
     removeFilter: choice.remove,
     clearFilters: choice.clear,
     currency,

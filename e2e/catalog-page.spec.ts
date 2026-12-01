@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { answerProducts, productDetail } from './support/catalogueProduct'
 import type { Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -13,7 +14,7 @@ function card(
 ) {
   const url = `https://www.bonami.cz/p/${id}`
   return {
-    id,
+    id: `bonami-cz:${id}`,
     name,
     shop: 'bonami-cz',
     url,
@@ -39,6 +40,7 @@ const SOFAS = [
   card('malmo', 'Malmö sofa bed', 'sofa_bed', [2100, null, 900]),
 ]
 const BEDS = [card('nora', 'Nora bed', 'bed', [1700, 2150, 1000])]
+const TABLES = [card('jurien', 'Jurien table', 'table', [1600, 900, 750])]
 
 /** Ann is signed in, without a taste profile. */
 async function signIn(page: Page) {
@@ -57,6 +59,7 @@ interface SearchBody {
   sort: string
   palettes?: string[]
   place?: unknown
+  minSeats?: number
 }
 
 /** The catalogue answers by the kinds asked for; every search's body is kept. */
@@ -73,7 +76,11 @@ async function answerCatalogue(page: Page) {
       json: {
         status: 'ok',
         market: 'cz',
-        results: body.kinds.includes('bed') ? BEDS : SOFAS,
+        results: body.kinds.includes('bed')
+          ? BEDS
+          : body.kinds.includes('table')
+            ? TABLES
+            : SOFAS,
         nextCursor: null,
       },
     })
@@ -98,9 +105,9 @@ async function flagWrites(page: Page) {
   return sent
 }
 
-const cards = (page: Page) => page.getByTestId('catalog-card')
+const cards = (page: Page) => page.getByTestId('catalog-row')
 
-test('kind tiles switch the list; sort and filters live in the address', async ({
+test('the kind list switches the list; sort and filters live in the address', async ({
   page,
 }) => {
   await signIn(page)
@@ -108,7 +115,7 @@ test('kind tiles switch the list; sort and filters live in the address', async (
   await page.goto('/catalog')
 
   await expect(
-    page.getByRole('heading', { name: 'What are you furnishing?' }),
+    page.getByRole('heading', { name: 'Sofa', level: 1 }),
   ).toBeVisible()
   await expect(cards(page)).toHaveCount(2)
   const arlo = cards(page).filter({ hasText: 'Arlo 3-seat sofa' })
@@ -117,6 +124,7 @@ test('kind tiles switch the list; sort and filters live in the address', async (
   await expect(
     arlo.getByRole('link', { name: 'Open in the shop, partner link' }),
   ).toHaveAttribute('rel', 'sponsored noopener noreferrer')
+  await expect(arlo).toHaveAccessibleDescription('Enter: details')
   await expect(
     page.getByText('Delivery only to Czechia and Slovakia'),
   ).toBeVisible()
@@ -126,43 +134,85 @@ test('kind tiles switch the list; sort and filters live in the address', async (
   })
   expect(bodies[0].place).toBeUndefined()
 
-  const kinds = page.getByRole('group', { name: 'What are you furnishing?' })
+  // The kinds by room, a link each; the filters are open without a button.
+  const kinds = page.getByRole('navigation', { name: 'Kind' })
   await expect(
-    kinds.getByRole('button', { name: 'Sofa', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  await kinds.getByRole('button', { name: 'Double bed' }).click()
-  await expect(page).toHaveURL(/kind=bed/)
-  await expect(cards(page)).toHaveCount(1)
-  await expect(cards(page).first()).toContainText('Nora bed')
+    kinds.getByRole('heading', { name: 'Living room' }),
+  ).toBeVisible()
+  await expect(kinds.getByRole('heading', { name: 'Bedroom' })).toBeVisible()
+  await expect(
+    kinds.getByRole('link', { name: 'Sofa', exact: true }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(
+    page.getByRole('button', { name: 'Light', exact: true }),
+  ).toBeVisible()
 
   await page.getByRole('button', { name: 'Price ↓' }).click()
   await expect(page).toHaveURL(/sort=price-desc/)
-  await page.getByRole('button', { name: /^Filters/ }).click()
+  await kinds.getByRole('link', { name: 'Double bed' }).click()
+  await expect(page).toHaveURL(/kind=bed/)
+  await expect(page).toHaveURL(/sort=price-desc/)
+  await expect(
+    page.getByRole('heading', { name: 'Double bed', level: 1 }),
+  ).toBeVisible()
+  await expect(cards(page)).toHaveCount(1)
+  await expect(cards(page).first()).toContainText('Nora bed')
+
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await expect(page).toHaveURL(/palette=/)
-  await expect(
-    page
-      .getByRole('list', { name: 'Filters in use' })
-      .getByRole('button', { name: 'Remove the filter: Light' }),
-  ).toBeVisible()
 
   await page.reload()
-  await expect(
-    kinds.getByRole('button', { name: 'Double bed' }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(kinds.getByRole('link', { name: 'Double bed' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   await expect(page.getByRole('button', { name: 'Price ↓' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
   await expect(
-    page.getByRole('button', { name: 'Remove the filter: Light' }),
-  ).toBeVisible()
+    page.getByRole('button', { name: 'Light', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
   await expect(cards(page)).toHaveCount(1)
   expect(bodies.at(-1)).toMatchObject({
     kinds: ['bed'],
     sort: 'price-desc',
     palettes: ['light'],
   })
+})
+
+test("the kind's own filter: seats at a table, dropped for another kind", async ({
+  page,
+}) => {
+  await signIn(page)
+  const bodies = await answerCatalogue(page)
+  await page.goto('/catalog?kind=table')
+  await expect(cards(page)).toHaveCount(1)
+
+  const seats = page.getByRole('group', { name: 'Seats' })
+  await seats.getByRole('button', { name: '6+' }).click()
+  await expect(page).toHaveURL(/seats=6/)
+  await expect.poll(() => bodies.at(-1)?.minSeats).toBe(6)
+  await expect(seats.getByRole('button', { name: '6+' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  // A sofa has its own seats (2+, 3+, 4+): a table's 6+ is not carried over.
+  await page
+    .getByRole('navigation', { name: 'Kind' })
+    .getByRole('link', { name: 'Sofa', exact: true })
+    .click()
+  await expect(cards(page)).toHaveCount(2)
+  await expect(page).not.toHaveURL(/seats=/)
+  expect(bodies.at(-1)).not.toHaveProperty('minSeats')
+
+  // Typed into the address for a kind without seats: dropped, never filtering silently.
+  await page.goto('/catalog?kind=bed&seats=6')
+  await expect(cards(page)).toHaveCount(1)
+  expect(bodies.at(-1)).toMatchObject({ kinds: ['bed'] })
+  expect(bodies.at(-1)).not.toHaveProperty('minSeats')
+  await expect(page.getByRole('group', { name: 'Seats' })).toBeHidden()
 })
 
 test('an address edited by hand opens the defaults, not an error', async ({
@@ -291,4 +341,103 @@ test('a next page refused for too many searches is asked for again only by "Try 
   expect(nextPageAsks).toBe(asked + 1)
   await page.mouse.wheel(0, 20_000)
   await expect(page.getByText('Last sofa')).toBeVisible()
+})
+
+/** Arlo has a detail; any other product is gone from the catalogue. */
+async function answerArlo(page: Page) {
+  const arlo = SOFAS[0]
+  return answerProducts(page, {
+    [arlo.id]: {
+      product: productDetail(arlo),
+      variants: [{ ...arlo, colour: null }],
+    },
+  })
+}
+
+test('a row opens the product sheet in the address; Back and Escape close it, back to the row', async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  await answerArlo(page)
+  await page.goto('/catalog')
+  const arlo = cards(page).filter({ hasText: 'Arlo 3-seat sofa' })
+  const sheet = page.getByRole('dialog', { name: 'Product' })
+  const name = sheet.getByRole('heading', { name: 'Arlo 3-seat sofa' })
+
+  await arlo.getByText('Arlo 3-seat sofa').click()
+  await expect(page).toHaveURL(/product=bonami-cz/)
+  await expect(name).toBeFocused()
+  await expect(sheet.getByText('Solid frame, removable covers.')).toBeVisible()
+
+  await page.goBack()
+  await expect(sheet).toBeHidden()
+  await expect(page).not.toHaveURL(/product=/)
+  await expect(arlo).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(name).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(page).not.toHaveURL(/product=/)
+  await expect(arlo).toBeFocused()
+  await expect(page).toHaveURL(/\/catalog/)
+
+  // "Put on a plan" in the sheet opens the project picker over it.
+  await arlo.press('Enter')
+  await sheet.getByRole('button', { name: 'Put on a plan' }).click()
+  const picker = page.getByRole('dialog', { name: 'Put on a plan' })
+  await expect(picker).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(picker).toBeHidden()
+  await expect(sheet).toBeVisible()
+})
+
+test('a pasted link to a product no longer there: a quiet message, and closing stays in the app', async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  const asked = await answerArlo(page)
+  await page.goto('/catalog?product=bonami-cz:gone')
+  const sheet = page.getByRole('dialog', { name: 'Product' })
+  await expect(
+    sheet.getByText('This product is no longer in the catalogue.'),
+  ).toBeVisible()
+  expect(asked).toContain('bonami-cz:gone')
+  await expect(sheet.getByRole('button', { name: 'Try again' })).toBeHidden()
+
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(page).toHaveURL(/\/catalog$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+
+  // An id that is not a catalogue id never reaches the server.
+  await page.goto('/catalog?product=%3Cscript%3E')
+  await expect(cards(page)).toHaveCount(2)
+  await expect(sheet).toBeHidden()
+  expect(asked).not.toContain('<script>')
+})
+
+test.describe('on a narrow screen', () => {
+  test.use({ viewport: { width: 900, height: 800 } })
+
+  test('"Kinds and filters" opens the sidebar as a sheet', async ({ page }) => {
+    await signIn(page)
+    await answerCatalogue(page)
+    await page.goto('/catalog')
+    await expect(cards(page)).toHaveCount(2)
+    await expect(page.getByRole('navigation', { name: 'Kind' })).toBeHidden()
+
+    const button = page.getByRole('button', { name: 'Kinds and filters' })
+    await button.click()
+    const sheet = page.getByRole('dialog', { name: 'Kinds and filters' })
+    await expect(sheet.getByRole('navigation', { name: 'Kind' })).toBeVisible()
+    await expect(
+      sheet.getByRole('button', { name: 'Light', exact: true }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    await expect(button).toBeFocused()
+  })
 })

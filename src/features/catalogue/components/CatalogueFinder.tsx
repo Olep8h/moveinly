@@ -97,6 +97,7 @@ export function CatalogueFinder(props: {
                 <FilterMenu
                   id={filtersId}
                   choice={finder.choice}
+                  kind={finder.filterKind}
                   currency={finder.currency}
                   onChange={finder.changeChoice}
                 />

@@ -4,10 +4,17 @@
 // so the address stays short; every key is still named (as undefined), because the root route
 // passes the raw search on and an unchecked value of it would otherwise win.
 import { z } from 'zod'
-import { CATALOGUE_KINDS, MATERIAL_IDS, PALETTE_IDS } from '#/domain'
+import {
+  CATALOGUE_KINDS,
+  MATERIAL_IDS,
+  PALETTE_IDS,
+  PRODUCT_ID,
+  WIDTH_BAND_IDS,
+} from '#/domain'
 import { defaultSort } from './catalogueQuery'
 import { INITIAL_CHOICE } from './finderChoice'
-import type { MaterialId, PaletteId } from '#/domain'
+import { kindChoiceFor } from './kindChoice'
+import type { MaterialId, MattressWidth, PaletteId, WidthBand } from '#/domain'
 import type { SearchSort } from '#/server/catalogue/search'
 import type { FinderChoice } from './finderChoice'
 
@@ -32,6 +39,14 @@ export interface CatalogSearch {
   material?: MaterialId[]
   /** Only `false` is written: in stock only is the default. */
   inStock?: false
+  /** The kind's own filter (only the kind's, Review Focus 4): seats at least, */
+  seats?: number
+  /** a mattress width in cm, */
+  mattress?: number
+  /** or a wardrobe's width band. */
+  wardrobe?: WidthBand
+  /** The product whose view is open (a side sheet). */
+  product?: string
 }
 
 const price = z
@@ -61,18 +76,42 @@ export const catalogSearchSchema = z
     palette: idsOf(PALETTE_IDS),
     material: idsOf(MATERIAL_IDS),
     inStock: z.boolean().optional().catch(undefined),
+    seats: z.int().optional().catch(undefined),
+    mattress: z.int().optional().catch(undefined),
+    wardrobe: z.enum(WIDTH_BAND_IDS).optional().catch(undefined),
+    product: z.string().max(200).regex(PRODUCT_ID).optional().catch(undefined),
   })
   .catch({})
-  .transform((search): CatalogSearch => ({
-    kind: search.kind === DEFAULT_KIND ? undefined : search.kind,
-    sort: search.sort,
-    minPrice: search.minPrice,
-    maxPrice: search.maxPrice,
-    // The list is in the order of the ids, so one choice is one address.
-    palette: search.palette,
-    material: search.material,
-    inStock: search.inStock === false ? false : undefined,
-  }))
+  .transform((search): CatalogSearch => {
+    const kind = search.kind ?? DEFAULT_KIND
+    // Only the kind's own filter, and only one of its values.
+    const own = kindChoiceFor(
+      {
+        minSeats: search.seats,
+        mattressWidth:
+          search.mattress === undefined
+            ? undefined
+            : ((search.mattress * 10) as MattressWidth),
+        widthBand: search.wardrobe,
+      },
+      kind,
+    )
+    return {
+      kind: kind === DEFAULT_KIND ? undefined : kind,
+      sort: search.sort,
+      minPrice: search.minPrice,
+      maxPrice: search.maxPrice,
+      // The list is in the order of the ids, so one choice is one address.
+      palette: search.palette,
+      material: search.material,
+      inStock: search.inStock === false ? false : undefined,
+      seats: own.minSeats,
+      mattress:
+        own.mattressWidth === undefined ? undefined : own.mattressWidth / 10,
+      wardrobe: own.widthBand,
+      product: search.product,
+    }
+  })
 
 export const kindOf = (search: CatalogSearch): CatalogueKind =>
   search.kind ?? DEFAULT_KIND
@@ -99,6 +138,12 @@ export function choiceOf(search: CatalogSearch): FinderChoice {
     palettes: search.palette ?? [],
     materials: search.material ?? [],
     inStock: search.inStock ?? true,
+    minSeats: search.seats,
+    mattressWidth:
+      search.mattress === undefined
+        ? undefined
+        : ((search.mattress * 10) as MattressWidth),
+    widthBand: search.wardrobe,
   }
 }
 
@@ -115,5 +160,19 @@ export function searchOf(
     palette: choice.palettes,
     material: choice.materials,
     inStock: choice.inStock,
+    seats: choice.minSeats,
+    mattress:
+      choice.mattressWidth === undefined
+        ? undefined
+        : choice.mattressWidth / 10,
+    wardrobe: choice.widthBand,
   })
+}
+
+/** The address with the product view open on `id`, or closed (undefined). */
+export function withProduct(
+  search: CatalogSearch,
+  id: string | undefined,
+): CatalogSearch {
+  return { ...search, product: id }
 }
