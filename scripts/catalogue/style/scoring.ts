@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { RawImage, env } from '@huggingface/transformers'
 import { hostLanes } from '#/server/catalogue/hostLanes'
 import { PAGE_AGENT } from '#/server/catalogue/pageSizes'
+import { readPictureBody } from '#/server/catalogue/pictureBody'
 import { STYLE_LIBRARY_VERSION } from '#/server/catalogue/styleModel'
 import { VARIANTS, loadVariant } from './models'
 import type { StyleScoring } from '#/server/catalogue/styleScores'
@@ -46,10 +47,13 @@ export async function realScoring(): Promise<RealScoring> {
             headers: { 'user-agent': PAGE_AGENT },
             signal: AbortSignal.timeout(30_000),
           })
-          if (!response.ok) return null
-          const bytes = Buffer.from(await response.arrayBuffer())
-          if (bytes.length === 0 || bytes.length > MAX_PICTURE_BYTES)
+          if (!response.ok) {
+            await response.body?.cancel().catch(() => undefined)
             return null
+          }
+          // Refused by its stated length first, and never read past the cap.
+          const bytes = await readPictureBody(response, MAX_PICTURE_BYTES)
+          if (bytes === null) return null
           // A name of its own per download: one picture can be in a batch twice (two kinds).
           const path = join(
             dir,
