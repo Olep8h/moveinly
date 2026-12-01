@@ -85,6 +85,22 @@ test.describe('a guest', () => {
     ).toHaveCount(0)
     expect(await logo(page).getAttribute('href')).toBe('/')
   })
+
+  test('downloads no browser database', async ({ page }) => {
+    // Dexie and the projects kept in this browser: the built chunk, or the dev server's modules.
+    const projectsCode =
+      /\/assets\/browserStorage-[\w-]+\.js|\/browserStorage\.ts|\/dexie\.js/
+    const fetched: string[] = []
+    page.on('request', (request) => {
+      if (projectsCode.test(request.url())) fetched.push(request.url())
+    })
+    await page.goto('/')
+    await expect(
+      actions(page).getByRole('link', { name: 'Start with your style' }),
+    ).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(fetched).toEqual([])
+  })
 })
 
 test.describe('a signed-in person', () => {

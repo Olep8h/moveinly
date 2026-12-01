@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { gettingStartedCounts } from '#/features/projects/gettingStarted'
-import { ownedBrowserRepository } from '#/features/projects/browserStorage'
 import { useGettingStartedFlags } from '#/features/projects/useGettingStartedFlags'
 import { useTasteProfile } from '#/features/taste/useTasteProfile'
 import { homeContinueStep, needsProjectCounts } from './visitor'
@@ -19,8 +18,12 @@ export function useHomeContinue(user: SessionUser) {
   const knownFlags = flags.isPending ? undefined : flags.flags
   const counts = useQuery({
     queryKey: ['home-getting-started-counts', user.id],
-    queryFn: async () =>
-      gettingStartedCounts(await ownedBrowserRepository(user.id).list()),
+    queryFn: async () => {
+      // Fetched only here: the home page is every guest's, and this is Dexie and the plan's domain.
+      const { ownedBrowserRepository } =
+        await import('#/features/projects/browserStorage')
+      return gettingStartedCounts(await ownedBrowserRepository(user.id).list())
+    },
     enabled: needsProjectCounts(hasStyle, knownFlags),
     // Once per visit: every plan is read to count it, so not again on focus.
     staleTime: Infinity,
