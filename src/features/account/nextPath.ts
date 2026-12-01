@@ -1,5 +1,9 @@
-/** A path within the app is at most this long; anything longer is not one we made. */
-const MAX_NEXT_LENGTH = 200
+/**
+ * A path within the app is at most this long; anything longer is not one we made. A filtered
+ * catalogue's address runs to several hundred characters. The length only bounds the work: the
+ * pattern is what keeps the way to other sites closed.
+ */
+const MAX_NEXT_LENGTH = 1000
 /** One leading slash (never two, never a backslash after it), then no spaces and no backslashes. */
 const APP_PATH = /^\/(?![/\\])[^\s\\]*$/
 

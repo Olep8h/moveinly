@@ -12,6 +12,7 @@ import { defaultSort } from './catalogueQuery'
 import type { CatalogueMarket } from './catalogueQuery'
 import { activeFilters, changedFilterCount, filtersOf } from './finderChoice'
 import { marketCurrency } from './marketLine'
+import { returnAddress } from './returnAddress'
 import { useCatalogueMarket } from './useCatalogueMarket'
 import { useFinderChoice } from './useFinderChoice'
 import { useFinderPicking } from './useFinderPicking'
@@ -62,7 +63,10 @@ export function useCatalogueFinder(
     // The default sort depends on the profile: no search before it is known.
     enabled: ownerId !== null && !taste.isPending,
   })
-  const here = useRouterState({ select: (state) => state.location.href })
+  // The way back here (sign-in, the country): the list, without the product view.
+  const here = returnAddress(
+    useRouterState({ select: (state) => state.location.href }),
+  )
   const [isFilterMenuOpen, setFilterMenuOpen] = useState(false)
   // Opened by a key or a button: the focus moves into the panel.
   const panelRef = useRef<HTMLElement>(null)

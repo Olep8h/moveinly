@@ -8,6 +8,20 @@ describe('safeNextPath', () => {
     expect(safeNextPath('/projects/abc#top')).toBe('/projects/abc#top')
   })
 
+  // A filtered catalogue's address is long; the way back to it must survive.
+  it('accepts a long path of this app', () => {
+    const catalog =
+      '/catalog?kind=sofa&sort=price-asc&priceMin=5000&priceMax=40000' +
+      '&palette=%5B%22light%22%2C%22warm%22%2C%22neutral%22%5D' +
+      '&material=%5B%22wood%22%2C%22fabric%22%2C%22metal%22%2C%22leather%22%5D' +
+      '&width=%5B%22120-160%22%2C%22160-200%22%5D&inStock=true&seats=3' +
+      '&q=%22corner%20sofa%20with%20a%20chaise%22'.repeat(4)
+    expect(catalog.length).toBeGreaterThan(200)
+    expect(catalog.length).toBeLessThanOrEqual(1000)
+    expect(safeNextPath(catalog)).toBe(catalog)
+    expect(safeNextPath(`/${'a'.repeat(999)}`)).toBe(`/${'a'.repeat(999)}`)
+  })
+
   it('refuses anything that could leave the app', () => {
     for (const value of [
       '//evil.com',
@@ -22,7 +36,7 @@ describe('safeNextPath', () => {
       undefined,
       null,
       42,
-      `/${'a'.repeat(300)}`,
+      `/${'a'.repeat(1000)}`,
     ])
       expect(safeNextPath(value)).toBeNull()
   })
