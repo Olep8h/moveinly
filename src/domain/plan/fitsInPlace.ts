@@ -6,7 +6,7 @@ import { footprintParts } from '../geometry/items'
 import { boundingBox, clipConvex } from '../geometry/polygon'
 import { dot, sub } from '../geometry/vec'
 import { candidateOf, itemFrame, limitsAround } from './freeSpaceLimits'
-import { measurePlace } from './freeSpace'
+import { contactsOf } from './freeSpace'
 import type { ItemFrame, Limit } from './freeSpaceLimits'
 import type { Point } from '../geometry/vec'
 import type { Item, PlanDocument } from './schema'
@@ -130,7 +130,7 @@ export function fitsInPlace(
     return { fits: false, reason: 'too-tall' }
 
   const limits = limitsAround(plan, item)
-  const { contact } = measurePlace(item, height, limits)
+  const contact = contactsOf(item, height, limits)
   const frame = itemFrame(item)
   const shape = candidateOf(item, { ...size, height })
   const { width, depth } = size

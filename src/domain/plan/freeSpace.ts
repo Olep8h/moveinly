@@ -62,57 +62,91 @@ function grown(base: Item, side: FreeSide, by: number): Item {
 }
 
 /**
- * True when the candidate, on its way from the item's size out to `by`, has met one of the pieces.
- * Each part is taken as the hull of where it started and where it ends: its corners move in a
- * straight line as the side moves out, so every size in between lies inside. The arm of a U or
- * the edge of an ellipse can pass a thing and leave it behind; this still counts the meeting.
+ * What a side sweeps as it moves out, worked out once for all the limits it is tested against
+ * (it does not depend on them): for a growth `by`, each part of the candidate as the hull of where
+ * it started and where it ends, and the candidate as its whole box (whether a limit stops it, by
+ * height and kind, wherever they meet). Its corners move in a straight line as the side moves out,
+ * so every size in between lies inside the hull. The arm of a U or the edge of an ellipse can pass
+ * a thing and leave it behind; this still counts the meeting.
  */
-function sweptMeets(
-  base: Item,
-  side: FreeSide,
-  by: number,
-  pieces: Point[][],
-): boolean {
-  const start = footprintParts(base)
-  return footprintParts(grown(base, side, by)).some((part, index) => {
-    const swept = convexHull([...(start[index] ?? []), ...part])
-    return pieces.some((piece) => convexPolygonsOverlap(swept, piece))
-  })
+interface Sweep {
+  hulls: (by: number) => Point[][]
+  box: (by: number) => Item
 }
 
-/** The candidate as its whole box: whether a limit stops it, by height and kind, wherever they meet. */
-const asBox = (candidate: Item): Item => ({
-  ...candidate,
-  shape: { kind: 'rect' },
-})
+/** The sweep of one side of `base`: each growth is worked out once, when first asked for. */
+function sweepOf(base: Item, side: FreeSide): Sweep {
+  const start = footprintParts(base)
+  const hulls = new Map<number, Point[][]>()
+  const boxes = new Map<number, Item>()
+  return {
+    hulls: (by) => {
+      let known = hulls.get(by)
+      if (!known) {
+        known = footprintParts(grown(base, side, by)).map((part, index) =>
+          convexHull([...(start[index] ?? []), ...part]),
+        )
+        hulls.set(by, known)
+      }
+      return known
+    },
+    box: (by) => {
+      let known = boxes.get(by)
+      if (!known) {
+        known = { ...grown(base, side, by), shape: { kind: 'rect' } }
+        boxes.set(by, known)
+      }
+      return known
+    },
+  }
+}
 
-/** The smallest whole number in [from, to] for which `test` holds, given it holds at `to` and, once it holds, holds after. */
-function firstTrue(from: number, to: number, test: (n: number) => boolean) {
+/** True when the candidate, on its way from the item's size out to `by`, has met one of the pieces. */
+const sweptMeets = (sweep: Sweep, by: number, pieces: Point[][]): boolean =>
+  sweep
+    .hulls(by)
+    .some((swept) =>
+      pieces.some((piece) => convexPolygonsOverlap(swept, piece)),
+    )
+
+/**
+ * The smallest whole number in [from, to] for which `test` holds, given it holds at `to` and, once it
+ * holds, holds after. Null as soon as the answer is known to be above `cap`: the steps are the
+ * ones without a cap, stopped early (the lower end only rises, and the answer is where it ends).
+ */
+function firstTrue(
+  from: number,
+  to: number,
+  test: (n: number) => boolean,
+  cap = to,
+): number | null {
   let low = from
   let high = to
   while (low < high) {
+    if (low > cap) return null
     const middle = Math.floor((low + high) / 2)
     if (test(middle)) high = middle
     else low = middle + 1
   }
-  return low
+  return low > cap ? null : low
 }
 
 /**
- * The first growth (whole mm, 1 to MAX_REACH) at which the limit stops the side, or null.
- * What the side sweeps only grows as it moves out; whether an item is in the way also depends
- * on their sizes (`fitsUnder`), which may switch once after they meet. A limit that stops the
- * side only for a stretch in between (both items with room under them) is not found.
+ * The first growth (whole mm, 1 to MAX_REACH) at which the limit stops the side, or null; with a
+ * `cap`, null also when that growth is above it. What the side sweeps only grows as it moves
+ * out; whether an item is in the way also depends on their sizes (`fitsUnder`), which may switch
+ * once after they meet. A limit that stops the side only for a stretch in between (both items
+ * with room under them) is not found. A cap changes no step of the search, it only ends it early.
  */
-function firstHit(base: Item, side: FreeSide, limit: Limit): number | null {
-  const meets = (by: number) => sweptMeets(base, side, by, limit.pieces)
-  const stops = (by: number) =>
-    meets(by) && limit.blocks(asBox(grown(base, side, by)))
+function firstHit(sweep: Sweep, limit: Limit, cap: number): number | null {
+  const meets = (by: number) => sweptMeets(sweep, by, limit.pieces)
+  const stops = (by: number) => meets(by) && limit.blocks(sweep.box(by))
   if (!meets(MAX_REACH)) return null
-  const first = firstTrue(1, MAX_REACH, meets)
+  const first = firstTrue(1, MAX_REACH, meets, cap)
+  if (first === null) return null
   if (stops(first)) return first
   if (!stops(MAX_REACH)) return null
-  return firstTrue(first, MAX_REACH, stops)
+  return firstTrue(first, MAX_REACH, stops, cap)
 }
 
 /** The sides a building piece the item already overlaps is on, and the face it meets on each. */
@@ -147,11 +181,41 @@ function sideLine(base: Item, side: FreeSide, by: number): number {
   return (OUTWARD[side].x + OUTWARD[side].y) * (half / 2 + by)
 }
 
-/** How much room the item's place has at a height, against the given limits (from `limitsAround`). */
+/**
+ * How much room the item's place has at a height, against the given limits (from `limitsAround`),
+ * and where each side that is against something meets it.
+ */
 export function measurePlace(
   item: Item,
   height: number,
   limits: Limit[],
+): PlaceMeasure {
+  return measure(item, height, limits, MAX_REACH)
+}
+
+/**
+ * Only where each side that is against something meets it, in the item's frame: the same as
+ * `measurePlace(...).contact`, found faster (what `fitsInPlace` needs). A side is against what
+ * it meets within ANCHOR_GAP + 1 mm of growth, so the search stops there: every step it takes is
+ * a step of the full search, and the full search's answer is the same whenever it is that near.
+ */
+export function contactsOf(
+  item: Item,
+  height: number,
+  limits: Limit[],
+): Record<FreeSide, number | null> {
+  return measure(item, height, limits, ANCHOR_GAP + 1).contact
+}
+
+/**
+ * The measure, with the search for what stops each side ended at `cap` mm of growth: a reach is
+ * exact up to `cap - 1` and null beyond it (MAX_REACH: the whole measure).
+ */
+function measure(
+  item: Item,
+  height: number,
+  limits: Limit[],
+  cap: number,
 ): PlaceMeasure {
   const base = candidateOf(item, {
     width: item.width,
@@ -202,9 +266,11 @@ export function measurePlace(
       reach[side] = 0
       continue
     }
+    const sweep = sweepOf(base, side)
     let hit: number | null = null
     for (const limit of counted[side]) {
-      const at = firstHit(base, side, limit)
+      // Only a nearer hit than the nearest so far changes the answer.
+      const at = firstHit(sweep, limit, hit === null ? cap : hit - 1)
       if (at !== null && (hit === null || at < hit)) hit = at
     }
     reach[side] = hit === null ? null : hit - 1
