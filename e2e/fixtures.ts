@@ -47,6 +47,13 @@ export const test = base.extend<{
             })
           : route.fulfill({ status: 401, json: { status: 'signed-out' } }),
       )
+      // Nor to the catalogue's country: none chosen, the visitor is in Czechia. Only a signed-in
+      // page asks (the account page of a test with its own sign-in too), so it always answers.
+      await context.route('**/api/catalogue/market', (route) =>
+        route.fulfill({
+          json: { status: 'ok', market: null, visitorMarket: 'cz' },
+        }),
+      )
       // Nor to Cloudflare's check that a person is at the form: the forms must work without it.
       await context.route('https://challenges.cloudflare.com/**', (route) =>
         route.abort(),

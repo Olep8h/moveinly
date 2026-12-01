@@ -12,6 +12,8 @@ import {
 } from './catalogSearch'
 import { INITIAL_CHOICE, changedFilterCount, filtersOf } from './finderChoice'
 import { useCatalogPageResults } from './useCatalogPageResults'
+import { marketCurrency } from './marketLine'
+import { returnAddress } from './returnAddress'
 import { useCatalogueMarket } from './useCatalogueMarket'
 import { FILTER_WAIT_MS } from './useFinderChoice'
 import { useKindGroups } from './useKindGroups'
@@ -71,12 +73,16 @@ export function useCatalogPage(search: CatalogSearch) {
     // The default sort depends on the profile: no search before it is known.
     enabled: ownerId !== null && !taste.isPending,
   })
-  const here = useRouterState({ select: (state) => state.location.href })
+  // The way back here (sign-in, the country): the list, without the product view.
+  const here = returnAddress(
+    useRouterState({ select: (state) => state.location.href }),
+  )
   const [isFiltersSheetOpen, setFiltersSheetOpen] = useState(false)
   const [placing, setPlacing] = useState<HandedOffCard | null>(null)
 
-  const shownMarket = market.market ?? results.market
-  const currency = shownMarket === 'sk' ? 'EUR' : 'CZK'
+  // The account's choice, else the market the server searched, else the visitor's.
+  const shownMarket = market.market ?? results.market ?? market.visitorMarket
+  const currency = marketCurrency(shownMarket ?? 'cz')
   const view: CatalogView =
     session.isPending || (ownerId !== null && taste.isPending)
       ? 'loading'
@@ -117,7 +123,6 @@ export function useCatalogPage(search: CatalogSearch) {
     setFiltersSheetOpen,
     currency,
     market: shownMarket,
-    chooseMarket: market.choose,
     results,
     headingRef,
     /** The product whose sheet is open (`?product=`). */

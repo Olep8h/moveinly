@@ -144,6 +144,12 @@ test('lists products by how they fit the place', async ({ page }) => {
   await expect(finder.getByRole('status')).toContainText(
     'Products: 5. Fit: 3, snug: 1',
   )
+  // The country is not switched here: the header says whose prices, and leads to the account page.
+  await expect(finder.getByRole('group', { name: 'Country' })).toHaveCount(0)
+  await expect(finder.getByText('Prices for Czechia')).toBeVisible()
+  await expect(
+    finder.getByRole('link', { name: 'Change the country for prices' }),
+  ).toHaveAttribute('href', /^\/account\?next=%2F.+&focus=country$/)
 
   // What does not fit waits behind the switch.
   await expect(finder.getByText('Giant corner sofa')).toBeHidden()
