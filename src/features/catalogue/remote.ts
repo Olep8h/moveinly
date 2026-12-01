@@ -2,6 +2,7 @@
 // the account it is for (`x-owner-id`): when someone else has signed in meanwhile, the server
 // does nothing and the call rejects with `other-user`.
 import { z } from 'zod'
+import { MATERIAL_IDS, PALETTE_IDS } from '#/domain'
 import type { CatalogueCard } from '#/server/catalogue/search'
 import type { CatalogueMarket, CatalogueSearchBody } from './catalogueQuery'
 
@@ -46,6 +47,10 @@ export const cardSchema = z.object({
   seats: z.number().int().positive().nullable().default(null),
   seatsSource: z.enum(['feed', 'size']).nullable().default(null),
   mattressWidth: side.default(null),
+  // What the product looks like, for the 3D view. A tag this page does not know costs the tag,
+  // not the card.
+  palette: z.enum(PALETTE_IDS).nullable().catch(null),
+  materials: z.array(z.enum(MATERIAL_IDS)).max(MATERIAL_IDS.length).catch([]),
   affiliateUrl: z.string(),
   matchesStyle: z.boolean(),
 }) satisfies z.ZodType<CatalogueCardView>

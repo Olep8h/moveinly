@@ -39,6 +39,19 @@ describe('cardSchema', () => {
     })
   })
 
+  it("takes the product's palette and materials; without them, or with a tag it does not know, it keeps the card", () => {
+    expect(cardSchema.parse(CARD)).toMatchObject({
+      palette: null,
+      materials: [],
+    })
+    expect(
+      cardSchema.parse({ ...CARD, palette: 'warm', materials: ['wood'] }),
+    ).toMatchObject({ palette: 'warm', materials: ['wood'] })
+    expect(
+      cardSchema.parse({ ...CARD, palette: 'pink', materials: ['velvet'] }),
+    ).toMatchObject({ id: CARD.id, palette: null, materials: [] })
+  })
+
   it('takes seats and the mattress width when given', () => {
     expect(
       cardSchema.parse({
@@ -67,7 +80,14 @@ describe('searchCatalogue', () => {
     expect(page).toEqual({
       market: 'cz',
       results: [
-        { ...CARD, seats: null, seatsSource: null, mattressWidth: null },
+        {
+          ...CARD,
+          seats: null,
+          seatsSource: null,
+          mattressWidth: null,
+          palette: null,
+          materials: [],
+        },
       ],
       nextCursor: null,
     })
@@ -146,6 +166,8 @@ describe('searchCatalogue', () => {
       seats: null,
       seatsSource: null,
       mattressWidth: null,
+      palette: null,
+      materials: [],
     })
   })
 })

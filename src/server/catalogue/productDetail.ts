@@ -78,6 +78,7 @@ function variantOf(
 ): Scored<CatalogueVariant> {
   // The import writes only known shops and currencies (`shops.ts`).
   const shop = row.shop as ShopId
+  const tags = tagsOf(row)
   const oldPrice =
     !hidesOldPrice(shop) && row.oldPrice !== null && row.oldPrice > row.price
       ? row.oldPrice
@@ -105,8 +106,10 @@ function variantOf(
         ? row.seatsSource
         : null,
     mattressWidth: row.mattressWidth,
+    palette: tags.palette,
+    materials: tags.materials,
     colour: row.colour,
-    score: profile === null ? null : tasteMatch(profile, tagsOf(row)),
+    score: profile === null ? null : tasteMatch(profile, tags),
   }
 }
 

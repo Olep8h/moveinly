@@ -301,8 +301,12 @@ describe('searchProducts', () => {
         someone,
       )
       expect(results).toHaveLength(4)
-      for (const result of results)
+      for (const result of results) {
         expect(result.score).toBeCloseTo(tasteMatch(someone, result.tags), 6)
+        // The card carries the palette and materials, for the plan's 3D view.
+        expect(result.palette).toBe(result.tags.palette)
+        expect(result.materials).toEqual(result.tags.materials)
+      }
     }
   })
 

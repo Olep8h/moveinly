@@ -28,6 +28,8 @@ const card: CatalogueCardView = {
   seats: null,
   seatsSource: null,
   mattressWidth: null,
+  palette: null,
+  materials: [],
 }
 
 /** A `sessionStorage` of its own for each test. */
@@ -65,9 +67,37 @@ describe('handing a product to the editor', () => {
       width: 2180,
       depth: null,
       height: 840,
+      palette: null,
+      materials: [],
     })
     expect(takeHandedOffProduct('p1', { storage, now: T0 + MINUTE })).toBeNull()
     expect(storage.getItem(HAND_OFF_KEY)).toBeNull()
+  })
+
+  it("carries the product's palette and materials, and takes a product left without them", () => {
+    const storage = memoryStorage()
+    handOffProduct(
+      { ...card, palette: 'warm', materials: ['fabric', 'light-wood'] },
+      'p1',
+      { storage, now: T0 },
+    )
+    expect(takeHandedOffProduct('p1', { storage, now: T0 })).toMatchObject({
+      palette: 'warm',
+      materials: ['fabric', 'light-wood'],
+    })
+    // Left by a page from before the tags.
+    handOffProduct(card, 'p1', { storage, now: T0 })
+    const older = JSON.parse(storage.getItem(HAND_OFF_KEY) ?? '{}') as {
+      card: Record<string, unknown>
+    }
+    delete older.card.palette
+    delete older.card.materials
+    storage.setItem(HAND_OFF_KEY, JSON.stringify(older))
+    expect(takeHandedOffProduct('p1', { storage, now: T0 })).toMatchObject({
+      name: 'Arlo 3-seat sofa',
+      palette: null,
+      materials: [],
+    })
   })
 
   it('is ignored after ten minutes', () => {

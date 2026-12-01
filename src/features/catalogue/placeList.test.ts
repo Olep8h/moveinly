@@ -25,6 +25,8 @@ const card = (id: string): CatalogueCardView => ({
   seats: null,
   seatsSource: null,
   mattressWidth: null,
+  palette: null,
+  materials: [],
 })
 
 // What the browser says of each card, by its id's first letter.

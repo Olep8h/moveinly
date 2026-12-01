@@ -24,6 +24,8 @@ const card: CatalogueCardView = {
   seats: null,
   seatsSource: null,
   mattressWidth: null,
+  palette: null,
+  materials: [],
 }
 
 describe('productInputOf', () => {
@@ -52,6 +54,24 @@ describe('productInputOf', () => {
     expect(input).not.toHaveProperty('depth')
     expect(input).not.toHaveProperty('imageUrl')
     expect(input.height).toBe(840)
+  })
+})
+
+describe('productInputOf: how the product looks', () => {
+  it('keeps the palette and materials for the 3D view, a material once', () => {
+    expect(
+      productInputOf({
+        ...card,
+        palette: 'dark',
+        materials: ['leather', 'metal', 'leather'],
+      }),
+    ).toMatchObject({ palette: 'dark', materials: ['leather', 'metal'] })
+  })
+
+  it('leaves them out when the catalogue does not know them', () => {
+    const input = productInputOf(card)
+    expect(input).not.toHaveProperty('palette')
+    expect(input).not.toHaveProperty('materials')
   })
 })
 

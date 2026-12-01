@@ -29,6 +29,8 @@ const CARD = {
   mattressWidth: null,
   affiliateUrl: 'https://ehub.cz/c?url=x',
   matchesStyle: true,
+  palette: 'light',
+  materials: ['fabric'],
   colour: 'šedá',
 }
 const PRODUCT = {

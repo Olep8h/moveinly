@@ -24,6 +24,8 @@ const card: CatalogueCardView = {
   seats: null,
   seatsSource: null,
   mattressWidth: null,
+  palette: null,
+  materials: [],
 }
 
 describe('sizeText', () => {

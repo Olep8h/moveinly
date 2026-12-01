@@ -53,6 +53,8 @@ const card = (
   seats: null,
   seatsSource: null,
   mattressWidth: null,
+  palette: null,
+  materials: [],
 })
 
 const status = (overrides: Partial<CardStatus>): CardStatus => ({

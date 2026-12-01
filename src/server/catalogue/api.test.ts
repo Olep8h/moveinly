@@ -212,8 +212,13 @@ describe('answerCatalogueRequest', () => {
   it('cards carry what a card shows, and not the taste details', async () => {
     const { json } = await send(request())
     const [first] = json.results as Array<Record<string, unknown>>
+    // The palette and materials go along for the plan's 3D view; the score and styles do not.
+    expect(first).not.toHaveProperty('tags')
+    expect(first).not.toHaveProperty('score')
     expect(Object.keys(first).sort()).toEqual(
       [
+        'palette',
+        'materials',
         'affiliateUrl',
         'available',
         'currency',

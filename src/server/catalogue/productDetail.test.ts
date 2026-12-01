@@ -153,5 +153,10 @@ describe('getProductDetail', () => {
     expect(found?.product.tags).toEqual(tags)
     expect(found?.product.score).toBeCloseTo(tasteMatch(profile, tags))
     expect(found?.variants[0].score).toBeCloseTo(tasteMatch(profile, tags))
+    // The card's own palette and materials, for the plan's 3D view.
+    expect(found?.variants[0]).toMatchObject({
+      palette: 'light',
+      materials: ['light-wood'],
+    })
   })
 })
