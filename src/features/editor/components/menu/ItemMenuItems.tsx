@@ -2,15 +2,16 @@ import { useId } from 'react'
 import {
   ArrowDownToLine,
   ArrowUpToLine,
+  BellOff,
   Check,
   Copy,
   Palette,
   RotateCw,
   Ruler,
   Search,
-  ShoppingCart,
 } from 'lucide-react'
 import {
+  ContextMenuCheckboxItem,
   ContextMenuItem,
   ContextMenuRadioGroup,
   ContextMenuRadioItem,
@@ -25,6 +26,7 @@ import { m } from '#/paraglide/messages'
 import { ITEM_COLORS } from '../../items/palette'
 import { useEditor } from '../../state/EditorStoreProvider'
 import { ItemAlignMenu } from './ItemAlignMenu'
+import { ItemProductMenu } from './ItemProductMenu'
 
 /** What the context menu offers for a piece of furniture. */
 export function ItemMenuItems({ id }: { id: string }) {
@@ -33,11 +35,11 @@ export function ItemMenuItems({ id }: { id: string }) {
   )
   const duplicateItem = useEditor((state) => state.duplicateItem)
   const rotateItem = useEditor((state) => state.rotateItem)
-  const openProductEditor = useEditor((state) => state.openProductEditor)
   const openCatalogueFinder = useEditor((state) => state.openCatalogueFinder)
   const setItemColor = useEditor((state) => state.setItemColor)
   const standItemOn = useEditor((state) => state.standItemOn)
   const setItemSize = useEditor((state) => state.setItemSize)
+  const setItemStacking = useEditor((state) => state.setItemStacking)
   const productId = item?.productId
   const setItemSizeFromProduct = useEditor(
     (state) => state.setItemSizeFromProduct,
@@ -67,17 +69,7 @@ export function ItemMenuItems({ id }: { id: string }) {
         {m.editor_item_rotate_90()}
         <ContextMenuShortcut>Shift+E</ContextMenuShortcut>
       </ContextMenuItem>
-      <ContextMenuItem
-        onSelect={() =>
-          openProductEditor(
-            productId === undefined ? { itemId: id } : { productId },
-          )
-        }
-      >
-        <ShoppingCart />
-        {m.editor_item_product()}
-        <ContextMenuShortcut>B</ContextMenuShortcut>
-      </ContextMenuItem>
+      <ItemProductMenu id={id} />
       <ContextMenuItem
         disabled={!hasCatalogueKind}
         aria-describedby={hasCatalogueKind ? undefined : noKindId}
@@ -143,6 +135,15 @@ export function ItemMenuItems({ id }: { id: string }) {
           {m.editor_item_to_floor()}
         </ContextMenuItem>
       )}
+      <ContextMenuCheckboxItem
+        checked={item?.ignoreOverlap === true}
+        onCheckedChange={(checked) =>
+          setItemStacking(id, { ignoreOverlap: checked })
+        }
+      >
+        <BellOff />
+        {m.editor_item_ignore_overlap()}
+      </ContextMenuCheckboxItem>
       <ContextMenuSeparator />
     </>
   )

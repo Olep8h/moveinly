@@ -1,6 +1,4 @@
-import { Copy } from 'lucide-react'
 import { formatLength, DEFAULT_WINDOW, isFloorLength } from '#/domain'
-import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor } from '../../state/EditorStoreProvider'
@@ -17,7 +15,6 @@ import { Choice } from './Choice'
 export function OpeningProperties({ opening }: { opening: Opening }) {
   const setOpeningSize = useEditor((state) => state.setOpeningSize)
   const setOpeningOffset = useEditor((state) => state.setOpeningOffset)
-  const duplicateOpening = useEditor((state) => state.duplicateOpening)
   const setDoorKind = useEditor((state) => state.setDoorKind)
   const isLeafBlocked = useEditor((state) =>
     state.isDoorLeafBlocked(opening.id),
@@ -113,15 +110,6 @@ export function OpeningProperties({ opening }: { opening: Opening }) {
           {m.editor_door_leaf_blocked()}
         </p>
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="justify-start"
-        onClick={() => duplicateOpening(opening.id)}
-      >
-        <Copy />
-        {m.editor_item_duplicate()}
-      </Button>
     </PanelFrame>
   )
 }

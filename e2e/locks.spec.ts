@@ -45,7 +45,9 @@ test('a locked piece of furniture stays where it is until it is unlocked', async
 
   await editor.canvas.focus()
   await page.keyboard.press('l')
-  await expect(panel.getByTestId('selection-lock')).toHaveText('Unlock')
+  await expect(panel.getByTestId('selection-lock')).toHaveAccessibleName(
+    'Unlock',
+  )
   await expect(page.getByTestId('lock-badge')).toBeVisible()
   // Nothing to drag it by, and a mark in the list.
   await expect(page.getByTestId('item-resize-handle')).toHaveCount(0)
