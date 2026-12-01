@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DATABASE_WARN_AT_MB,
   QUIET_MIN_SEEN,
   acceptedShrinks,
+  databaseSizeUnreadWarning,
+  databaseSizeWarning,
   healthSummary,
   importAlerts,
   importJobHealth,
   overdueAlerts,
   sharpDrop,
+  warningAnnotation,
 } from './importHealth'
 import type { LoggedRun } from './importHealth'
 
@@ -261,6 +265,83 @@ describe('importJobHealth', () => {
       'no shop was imported: no feed address is set',
     )
     expect(importJobHealth([]).failed).toBe(true)
+  })
+})
+
+describe('databaseSizeWarning', () => {
+  it('warns only over the threshold', () => {
+    expect(DATABASE_WARN_AT_MB).toBe(300)
+    expect(databaseSizeWarning(299)).toBeNull()
+    expect(databaseSizeWarning(300)).toBeNull()
+    expect(databaseSizeWarning(301)).toEqual({
+      rule: 'database-size',
+      message:
+        'the database holds 301 MB, over 300 MB (the free plan ends at 512 MB)',
+    })
+  })
+
+  it('takes another threshold', () => {
+    expect(databaseSizeWarning(101, { warnAtMb: 100 })?.rule).toBe(
+      'database-size',
+    )
+    expect(databaseSizeWarning(301, { warnAtMb: 400 })).toBeNull()
+  })
+
+  it('is a GitHub Actions annotation line', () => {
+    expect(warningAnnotation({ rule: 'database-size', message: 'big' })).toBe(
+      '::warning title=database-size::big',
+    )
+    expect(warningAnnotation({ rule: 'r', message: '50%\nmore' })).toBe(
+      '::warning title=r::50%25%0Amore',
+    )
+  })
+
+  it('escapes the title property', () => {
+    expect(warningAnnotation({ rule: 'a:b,c', message: 'x' })).toBe(
+      '::warning title=a%3Ab%2Cc::x',
+    )
+  })
+
+  it('says when the size could not be read', () => {
+    expect(databaseSizeUnreadWarning('timeout')).toEqual({
+      rule: 'database-size-unread',
+      message: 'the database size was not read: timeout',
+    })
+    const health = importJobHealth(
+      [{ shop: 'bonami-cz', alerts: [] }],
+      [databaseSizeUnreadWarning('timeout')],
+    )
+    expect(health.failed).toBe(false)
+    expect(health.summary).toContain(
+      'WARNING database-size-unread: the database size was not read: timeout',
+    )
+  })
+})
+
+describe('importJobHealth with warnings', () => {
+  const warning = {
+    rule: 'database-size',
+    message: 'the database holds 301 MB',
+  }
+
+  it('prints a warning and does not fail the job for it', () => {
+    const health = importJobHealth(
+      [{ shop: 'bonami-cz', alerts: [] }],
+      [warning],
+    )
+    expect(health.failed).toBe(false)
+    expect(health.summary).toBe(
+      'bonami-cz: ok\nWARNING database-size: the database holds 301 MB',
+    )
+  })
+
+  it('still fails on an alert', () => {
+    const health = importJobHealth(
+      [{ shop: 'bonami-cz', alerts: [{ rule: 'drop', message: 'fewer' }] }],
+      [warning],
+    )
+    expect(health.failed).toBe(true)
+    expect(health.alerted).toEqual(['bonami-cz'])
   })
 })
 

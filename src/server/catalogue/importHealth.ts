@@ -12,6 +12,56 @@ export interface Alert {
   message: string
 }
 
+/**
+ * Something the owner should know early that is not wrong yet: printed in the summary and as a
+ * GitHub Actions annotation, never a reason to fail the job.
+ */
+export type Warning = Alert
+
+/** The whole database over this size raises `database-size` (Neon's free plan holds 512 MB). */
+export const DATABASE_WARN_AT_MB = 300
+
+/**
+ * `database-size`: the whole database is over `warnAtMb`, so there is time to act before 512 MB.
+ * `mb` is `databaseSizeMb`'s answer, rounded to 0.1 MB, so "over 300" means 300.1 MB or more.
+ */
+export function databaseSizeWarning(
+  mb: number,
+  { warnAtMb = DATABASE_WARN_AT_MB }: { warnAtMb?: number } = {},
+): Warning | null {
+  if (mb <= warnAtMb) return null
+  return {
+    rule: 'database-size',
+    message: `the database holds ${mb} MB, over ${warnAtMb} MB (the free plan ends at 512 MB)`,
+  }
+}
+
+/** `database-size-unread`: the size was not read, so this run did not check it. */
+export function databaseSizeUnreadWarning(reason: string): Warning {
+  return {
+    rule: 'database-size-unread',
+    message: `the database size was not read: ${reason}`,
+  }
+}
+
+/** A workflow command's data, escaped as GitHub Actions reads it. */
+function escapeData(value: string): string {
+  return value
+    .replaceAll('%', '%25')
+    .replaceAll('\r', '%0D')
+    .replaceAll('\n', '%0A')
+}
+
+/** A workflow command's property value (`title=`): the data escapes, and `:` and `,`. */
+function escapeProperty(value: string): string {
+  return escapeData(value).replaceAll(':', '%3A').replaceAll(',', '%2C')
+}
+
+/** The line that makes GitHub Actions show a warning on the run's page. */
+export function warningAnnotation(warning: Warning): string {
+  return `::warning title=${escapeProperty(warning.rule)}::${escapeData(warning.message)}`
+}
+
 /** A run as `catalogue_imports` logs it: only what the rules read. */
 export interface LoggedRun {
   startedAt: Date
@@ -163,11 +213,14 @@ export type ShopOutcome =
   | { shop: string; skipped: string }
 
 /**
- * The job's summary: a line per shop, skipped ones too. The job fails when a shop has an alert,
- * or when no shop was imported at all (no feed address is set: a run that did nothing is not a
- * green run).
+ * The job's summary: a line per shop, skipped ones too, then a line per warning. The job fails
+ * when a shop has an alert, or when no shop was imported at all (no feed address is set: a run
+ * that did nothing is not a green run); warnings never fail it.
  */
-export function importJobHealth(outcomes: ShopOutcome[]): {
+export function importJobHealth(
+  outcomes: ShopOutcome[],
+  warnings: Warning[] = [],
+): {
   summary: string
   alerted: string[]
   failed: boolean
@@ -185,6 +238,8 @@ export function importJobHealth(outcomes: ShopOutcome[]): {
     if (outcome.alerts.length > 0) alerted.push(outcome.shop)
   }
   if (imported === 0) lines.push('no shop was imported: no feed address is set')
+  for (const warning of warnings)
+    lines.push(`WARNING ${warning.rule}: ${warning.message}`)
   return {
     summary: lines.join('\n'),
     alerted,
