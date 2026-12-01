@@ -134,7 +134,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   `roomCaptionPoint` puts a room's name in a free place. A selected door or window has a handle on each end (`OpeningOverlay`, `resizeOpening`).
 - The catalogue (`items/catalogue.ts`) is data: an entry may carry `elevation` (things that hang: wall units, a mirror, a radiator), `clearanceUnder`, `seatHeight` and a shape.
   Kitchen units are ordinary items in standard widths that snap to each other and to walls; a kitchen run as one object is not built.
-- Every action on the selection is in the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10) and on a key (rule of 2026-12-01, it replaced "three ways"; `docs/PLAN.md` lists the actions still waiting for a key).
+- Every action on the selection is in the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10) and on a key (the target; the actions without a key yet are listed in `docs/PLAN.md`. Rule of 2026-12-01, it replaced "three ways").
   In the panel an action may be an icon or sit under "More": Duplicate, Rotate 90°, Lock and Delete are icons on the card's title line (`SelectionActions`, `panelActions.ts`: a test presses the key each tooltip names);
   the item card is name and sizes, its product (rarer product actions under ⋯, `ProductMenu`), turn and colour, "Position", then "More" (`ItemMore`: shape, height above the floor, room under it, line up with, warnings; open or folded for the visit, `visitFlags.ts`).
   Below 1024 px the right panel waits behind "Show panel" (`RightPanel`, remembered for the visit).
