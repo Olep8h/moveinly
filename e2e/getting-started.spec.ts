@@ -225,6 +225,33 @@ test('in the editor, the next step closes the list and stays in the same project
   expect(page.url()).toBe(url)
 })
 
+test('in the editor, a step picked while the plan is still loading sends the focus to it once it is there', async ({
+  page,
+}) => {
+  await flags(page)
+  await hasTaste(page)
+  // The plan's canvas is a chunk of its own: held back until the step has been picked.
+  let release = () => {}
+  const released = new Promise<void>((resolve) => (release = resolve))
+  await page.route(
+    (url) => /\/EditorCanvas[^/]*$/.test(url.pathname),
+    async (route) => {
+      await released
+      await route.continue()
+    },
+  )
+  await page.goto('/editor')
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+  await headerButton(page).click()
+  await list(page)
+    .getByRole('button', { name: /Place a piece of furniture/ })
+    .click()
+  await expect(list(page)).toHaveCount(0)
+  await expect(page.locator('#editor-canvas')).toHaveCount(0)
+  release()
+  await expect(page.locator('#editor-canvas')).toBeFocused()
+})
+
 test('in the editor, the count on the button follows the plan without opening the list', async ({
   page,
 }) => {
