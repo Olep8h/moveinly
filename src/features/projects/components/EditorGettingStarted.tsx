@@ -51,7 +51,7 @@ export function EditorGettingStarted(props: {
       <PopoverContent
         align="end"
         aria-label={m.getting_started_title()}
-        className="w-80 border-0 bg-transparent p-0 shadow-lg"
+        className="w-80 rounded-xl border-0 bg-transparent p-0 shadow-lg"
         onClick={start.onContentClick}
         onOpenAutoFocus={start.onOpenAutoFocus}
         onCloseAutoFocus={start.onCloseAutoFocus}
