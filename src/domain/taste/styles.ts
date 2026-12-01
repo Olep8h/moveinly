@@ -12,6 +12,10 @@ export const STYLE_IDS = [
 ] as const
 export type StyleId = (typeof STYLE_IDS)[number]
 
+// PALETTE_IDS and MATERIAL_IDS are part of the plan schema (a product's `palette` and `materials`,
+// schema version 7). Change either only together with a plan migration: change the plan schema
+// version and add a migration (src/domain/plan/migrations.ts), then add the new lists for the new
+// version to src/domain/plan/tagLists.fixture.ts. `tagLists.test.ts` fails otherwise.
 export const PALETTE_IDS = [
   'light',
   'neutral',
