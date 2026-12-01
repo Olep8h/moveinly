@@ -83,7 +83,12 @@ export function MarketSetting(props: {
             m.account_market_saved({ country: marketName(setting.value) })}
         </p>
         {setting.status === 'failed' && (
-          <p role="alert" className="text-destructive text-sm text-pretty">
+          // Keyed by the attempt: a repeated failure is a new alert, so it is said again.
+          <p
+            key={setting.attempt}
+            role="alert"
+            className="text-destructive text-sm text-pretty"
+          >
             {m.account_market_failed()}
           </p>
         )}

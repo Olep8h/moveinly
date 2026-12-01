@@ -563,6 +563,17 @@ test('a country that could not be saved is said, and the choice goes back', asyn
     'The country could not be saved. Check the connection and try again.',
   )
   await expect(setting.getByRole('radio', { name: /Czechia/ })).toBeChecked()
+
+  // A second failure is said again: the alert is a new one, not the old one left in place.
+  await page
+    .getByRole('alert')
+    .evaluate((alert) => alert.setAttribute('data-seen', ''))
+  await setting.getByRole('radio', { name: /Slovakia/ }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'The country could not be saved. Check the connection and try again.',
+  )
+  await expect(page.getByRole('alert')).not.toHaveAttribute('data-seen')
+  await expect(setting.getByRole('radio', { name: /Czechia/ })).toBeChecked()
 })
 
 test('a guest is invited to sign in and come back', async ({ page }) => {
