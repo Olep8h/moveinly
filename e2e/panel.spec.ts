@@ -147,6 +147,18 @@ test('the item card shows the product right after the sizes, and its actions as 
   await expect(canvas).toBeFocused()
 })
 
+test('"More" is in view on a 1280 x 800 screen, also with a product', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const { panel } = await roomWithSofa(page)
+  await addProduct(page, 'KIVIK sofa')
+  await expect(panel.getByTestId('align-distance-left')).toBeVisible()
+  await expect(
+    panel.getByRole('button', { name: 'More', exact: true }),
+  ).toBeInViewport({ ratio: 1 })
+})
+
 test('"More" folds the rare fields away, says what is unusual, and stays as it was left', async ({
   page,
 }) => {

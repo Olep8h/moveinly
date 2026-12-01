@@ -19,7 +19,6 @@ const DISTANCE_LABEL: Record<Side, () => string> = {
   top: m.editor_align_distance_top,
   bottom: m.editor_align_distance_bottom,
 }
-const SIDES: ReadonlyArray<Side> = ['left', 'right', 'top', 'bottom']
 const FLUSH: ReadonlyArray<readonly [Side, LucideIcon, () => string]> = [
   ['left', ArrowLeftToLine, m.editor_align_flush_left],
   ['right', ArrowRightToLine, m.editor_align_flush_right],
@@ -45,61 +44,70 @@ export function ItemAlign({
       aria-label={m.editor_align_title()}
       className="flex flex-col gap-1.5 border-t pt-2"
     >
-      <h3 className="text-muted-foreground text-xs font-medium">
-        {m.editor_align_title()}
-      </h3>
-      <div className="-mx-1 flex flex-wrap gap-0.5">
-        {(
-          [
-            ['x', AlignCenterHorizontal, m.editor_align_centre_x, 'X'],
-            ['y', AlignCenterVertical, m.editor_align_centre_y, 'Y'],
-          ] as const
-        ).map(([axis, Icon, label, key]) => (
-          <Button
-            key={axis}
-            variant="ghost"
-            size="icon-sm"
-            data-testid={`align-centre-${axis}`}
-            aria-label={label()}
-            aria-keyshortcuts={key}
-            title={`${label()} (${key})`}
-            disabled={disabled}
-            onClick={() => align.centre(axis)}
-          >
-            <Icon />
-          </Button>
-        ))}
-        {FLUSH.map(([side, Icon, label]) => (
-          <Button
-            key={side}
-            variant="ghost"
-            size="icon-sm"
-            data-testid={`align-flush-${side}`}
-            aria-label={label()}
-            title={label()}
-            disabled={disabled}
-            onClick={() => align.flush(side)}
-          >
-            <Icon />
-          </Button>
-        ))}
+      {/* The heading shares its line with the two centring buttons, and each wall's button
+          stands by the distance to that wall: the card stays short enough for "More". */}
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-muted-foreground text-xs font-medium">
+          {m.editor_align_title()}
+        </h3>
+        <div className="-my-1 -mr-1 flex gap-0.5">
+          {(
+            [
+              ['x', AlignCenterHorizontal, m.editor_align_centre_x, 'X'],
+              ['y', AlignCenterVertical, m.editor_align_centre_y, 'Y'],
+            ] as const
+          ).map(([axis, Icon, label, key]) => (
+            <Button
+              key={axis}
+              variant="ghost"
+              size="icon-sm"
+              data-testid={`align-centre-${axis}`}
+              aria-label={label()}
+              aria-keyshortcuts={key}
+              title={`${label()} (${key})`}
+              disabled={disabled}
+              onClick={() => align.centre(axis)}
+            >
+              <Icon />
+            </Button>
+          ))}
+        </div>
       </div>
-      {SIDES.map((side) => {
-        const clearance = align.around[side]
-        // No wall on that side: nothing to measure to.
-        return clearance ? (
-          <LengthField
-            key={side}
-            label={DISTANCE_LABEL[side]()}
-            testId={`align-distance-${side}`}
-            valueMm={clearance.distance}
-            minMm={0}
-            disabled={disabled}
-            invalidText={m.editor_align_distance_invalid()}
-            onCommit={(distance) => align.setDistance(side, distance)}
-          />
-        ) : null
-      })}
+      <div className="-ml-1 grid grid-cols-2 gap-x-2 gap-y-1.5">
+        {FLUSH.map(([side, Icon, label]) => {
+          const flush = (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0"
+              data-testid={`align-flush-${side}`}
+              aria-label={label()}
+              title={label()}
+              disabled={disabled}
+              onClick={() => align.flush(side)}
+            >
+              <Icon />
+            </Button>
+          )
+          const clearance = align.around[side]
+          // No wall on that side: nothing to measure to, the button is there on its own.
+          return clearance ? (
+            <LengthField
+              key={side}
+              leading={flush}
+              label={DISTANCE_LABEL[side]()}
+              testId={`align-distance-${side}`}
+              valueMm={clearance.distance}
+              minMm={0}
+              disabled={disabled}
+              invalidText={m.editor_align_distance_invalid()}
+              onCommit={(distance) => align.setDistance(side, distance)}
+            />
+          ) : (
+            <div key={side}>{flush}</div>
+          )
+        })}
+      </div>
     </section>
   )
 }
