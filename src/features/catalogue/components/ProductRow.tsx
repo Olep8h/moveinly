@@ -24,9 +24,8 @@ export interface ProductRowProps {
   /** The pointer is over the row, or the focus in it (the card), or it left (null). */
   onHover: (card: CatalogueCardView | null) => void
   onChoose: (card: CatalogueCardView) => void
-  /** A tap or click on the row itself (not on its buttons): marks it, never chooses. */
-  onMark: (card: CatalogueCardView) => void
-  isMarked: boolean
+  /** A click, tap or Enter on the row itself (not on its buttons): the product view, never choosing. */
+  onOpen: (card: CatalogueCardView) => void
   /** The row's place in the whole list, from 0. */
   index: number
   /** True only while a new result is first shown: rows mounted later (scrolling) do not move. */
@@ -44,8 +43,7 @@ export function ProductRow(props: ProductRowProps) {
   const isPartner = isPartnerLink(card)
   const onClick = (event: MouseEvent<HTMLElement>) => {
     if ((event.target as Element).closest('a, button')) return
-    props.onMark(card)
-    onHover(card)
+    props.onOpen(card)
   }
   const onBlur = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) onHover(null)
@@ -53,7 +51,7 @@ export function ProductRow(props: ProductRowProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Enter' || event.target !== event.currentTarget) return
     event.preventDefault()
-    onChoose(card)
+    props.onOpen(card)
   }
   return (
     <animated.div
@@ -62,10 +60,9 @@ export function ProductRow(props: ProductRowProps) {
       data-roving-id={card.id}
       tabIndex={props.tabIndex}
       aria-labelledby={nameId}
-      // Said after the name: the row is chosen with Enter (review of 2026-11-30).
+      // Said after the name: Enter opens the details; only "Choose" chooses (owner, 2026-11-30).
       aria-describedby={hintId}
       aria-keyshortcuts="Enter"
-      aria-current={props.isMarked || undefined}
       initial={props.animateIn ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -84,10 +81,7 @@ export function ProductRow(props: ProductRowProps) {
       onBlur={onBlur}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      className={cn(
-        'hover:bg-accent focus-visible:ring-ring flex gap-3 rounded-xl p-2 transition-colors outline-none focus-visible:ring-2',
-        props.isMarked && 'bg-accent',
-      )}
+      className="hover:bg-accent focus-visible:ring-ring flex cursor-pointer gap-3 rounded-xl p-2 transition-colors outline-none focus-visible:ring-2"
     >
       <span id={hintId} className="sr-only">
         {m.catalogue_row_hint()}

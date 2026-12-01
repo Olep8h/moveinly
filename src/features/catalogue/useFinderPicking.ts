@@ -69,11 +69,14 @@ export function useFinderPicking(
     const state = store.getState()
     const item = state.plan.items.find((entry) => entry.id === itemId)
     const place = planScreenPlace()
-    const photo = panelRef.current
-      ?.querySelector(
+    // From the product view when it is open (it may show a variant no row has), else the row.
+    const panel = panelRef.current
+    const photo = (
+      panel?.querySelector(`[data-product-view] [${PHOTO_ATTRIBUTE}]`) ??
+      panel?.querySelector(
         `[data-roving-id="${CSS.escape(card.id)}"] [${PHOTO_ATTRIBUTE}]`,
       )
-      ?.getBoundingClientRect()
+    )?.getBoundingClientRect()
     if (!item || !place || !photo) return null
     return flightPlanOf({
       imageUrl: card.imageUrl,
