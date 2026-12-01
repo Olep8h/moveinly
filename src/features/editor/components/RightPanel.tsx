@@ -29,8 +29,9 @@ export function RightPanel({ children }: { children: ReactNode }) {
         id="editor-right-panel"
         aria-label={m.editor_panel_label()}
         data-wheel-scroll
-        className={`absolute top-4 right-4 max-h-[calc(100%-6rem)] w-64 flex-col gap-2 overflow-y-auto lg:flex ${panel.isOpen ? 'flex' : 'hidden'}`}
+        className={`absolute top-4 right-4 max-h-[calc(100%-6rem)] w-64 flex-col gap-2 lg:flex ${panel.isOpen ? 'flex' : 'hidden'}`}
       >
+        {/* Above the scrolling cards, so it never scrolls away. */}
         <Button
           ref={panel.hideRef}
           variant="outline"
@@ -44,7 +45,12 @@ export function RightPanel({ children }: { children: ReactNode }) {
           <PanelRightClose />
           {m.editor_panel_hide()}
         </Button>
-        {children}
+        <div
+          data-testid="panel-scroll"
+          className="flex min-h-0 flex-col gap-2 overflow-y-auto"
+        >
+          {children}
+        </div>
       </aside>
     </>
   )

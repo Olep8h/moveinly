@@ -307,6 +307,17 @@ test('below 1024 px the panel waits behind "Show panel", and stays as it was lef
   await expect(hide).toBeFocused()
   await expect(show).toBeHidden()
 
+  // Scrolled to the end, "Hide panel" is still in reach.
+  await page.setViewportSize({ width: 900, height: 500 })
+  const scroller = page.getByTestId('panel-scroll')
+  const scrolled = await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight
+    return element.scrollTop
+  })
+  expect(scrolled).toBeGreaterThan(0)
+  await expect(hide).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 900, height: 800 })
+
   // Remembered for the visit.
   await page.reload()
   await expect(page.getByRole('button', { name: 'Hide panel' })).toBeVisible()
