@@ -91,5 +91,10 @@ export function productFromHeureka(
     colour,
     materials,
     fields,
+    // Kondela puts all of them in one element, split by ";"; Tvojregal repeats the element.
+    images: (entry.fields.IMGURL_ALTERNATIVE ?? []).flatMap((text) =>
+      words(text, /;/),
+    ),
+    params: entry.params,
   }
 }

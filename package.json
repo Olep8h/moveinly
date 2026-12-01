@@ -21,6 +21,7 @@
     "db:generate": "drizzle-kit generate",
     "catalogue:import": "tsx scripts/catalogue/import.ts",
     "catalogue:page-sizes": "tsx scripts/catalogue/page-sizes.ts",
+    "catalogue:size-estimate": "tsx scripts/catalogue/size-estimate.ts",
     "db:migrate": "drizzle-kit migrate",
     "catalogue:style-smoke": "tsx scripts/catalogue/style/smoke.ts",
     "catalogue:style-sample": "tsx --env-file=.env scripts/catalogue/style/sample.ts",

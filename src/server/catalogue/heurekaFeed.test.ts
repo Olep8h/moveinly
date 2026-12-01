@@ -6,14 +6,11 @@ import type { FeedEntry } from './types'
 
 const NOW = new Date('2026-11-27T10:00:00Z')
 
-function entries(): FeedEntry[] {
+function entries(file = 'nejlevnejsinabytek-cz.xml'): FeedEntry[] {
   const list: FeedEntry[] = []
   const reader = feedEntryReader('SHOPITEM', (entry) => list.push(entry))
   reader.write(
-    readFileSync(
-      new URL('./fixtures/nejlevnejsinabytek-cz.xml', import.meta.url),
-      'utf8',
-    ),
+    readFileSync(new URL(`./fixtures/${file}`, import.meta.url), 'utf8'),
   )
   reader.close()
   return list
@@ -57,7 +54,38 @@ describe('productFromHeureka', () => {
       colour: 'bílá',
       materials: ['lamino'],
       fields: { width: 2800, depth: 560, height: 2050 },
+      images: [],
+      params: expect.arrayContaining([{ name: 'Barva', value: 'bílá' }]),
     })
+  })
+
+  it("JURIEN's parameters, seats among them, as the feed gives them", () => {
+    expect(byId('252635')?.params).toContainEqual({
+      name: 'Počet osob',
+      value: 'pro 6 osob',
+    })
+  })
+
+  it("Kondela's extra images: one element, addresses split on ';'", () => {
+    const [entry] = entries('kondela-cz.xml')
+    const product = productFromHeureka(entry, 'CZK', NOW)
+    const raw = entry.fields.IMGURL_ALTERNATIVE ?? []
+    expect(raw).toHaveLength(1)
+    expect(product?.images).toEqual(raw[0].split(';'))
+    expect(product?.images.length).toBeGreaterThan(8)
+    expect(product?.images.every((url) => /^https:\/\/\S+$/.test(url))).toBe(
+      true,
+    )
+  })
+
+  it("Tvojregal's extra images: repeated elements", () => {
+    const entry = entries('tvojregal-sk.xml').find(
+      (candidate) => candidate.fields.ITEM_ID?.[0] === '52',
+    )
+    if (!entry) throw new Error('no 52')
+    const product = productFromHeureka(entry, 'EUR', NOW, { bareUnit: 'cm' })
+    expect(product?.images).toHaveLength(7)
+    expect(product?.images).toEqual(entry.fields.IMGURL_ALTERNATIVE)
   })
 
   it('takes every material parameter and splits lists', () => {

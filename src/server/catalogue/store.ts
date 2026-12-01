@@ -105,6 +105,12 @@ const DATA_COLUMNS = [
   'palette',
   'tag_materials',
   'tag_source',
+  'images',
+  'description',
+  'params',
+  'seats',
+  'seats_source',
+  'mattress_width',
 ] as const
 const ours = sql.raw(
   DATA_COLUMNS.map((name) => `"catalogue_products"."${name}"`).join(', '),
