@@ -1,10 +1,10 @@
-import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
 import { useAccountSession } from '../useAccountSession'
 import { useReturnAfterSignIn } from '../useReturnAfterSignIn'
 import { SignInForm } from './SignInForm'
 import { SignedIn } from './SignedIn'
+import { LogoLink } from './LogoLink'
 import type { SignInMode } from '../useSignInForm'
 
 /**
@@ -23,12 +23,7 @@ export function AccountScreen(props: {
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <Link
-          to="/"
-          className="focus-visible:ring-ring rounded-sm text-lg font-semibold tracking-tight outline-none focus-visible:ring-2"
-        >
-          {m.app_name()}
-        </Link>
+        <LogoLink className="text-lg" />
         <LocaleSwitcher />
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 pt-10 pb-16">
