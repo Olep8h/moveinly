@@ -30,6 +30,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Every shop is imported; the step fails at the end when a run raised an alert
+      # (src/server/catalogue/importHealth.ts), and GitHub e-mails the owner about a failed run.
       - run: pnpm catalogue:import
         env:
           # The connection string of the catalogue_writer role (scripts/catalogue/role.sql).

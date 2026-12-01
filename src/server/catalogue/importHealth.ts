@@ -1,0 +1,119 @@
+// When a nightly catalogue run must fail the GitHub job, so that GitHub e-mails the owner
+// (task 9, 2026-12-01). Pure rules over a shop's run as the log `catalogue_imports` holds it and
+// the shop's previous complete run (`lastRuns` in importRuns.ts reads both).
+//
+// The generic parts (`Alert`, `sharpDrop`, `healthSummary`) are meant for the other nightly jobs
+// too (the style scores job lives on another branch): a job works out its own alerts, prints
+// `healthSummary` per unit and sets `process.exitCode = 1` when any unit has one.
+
+export interface Alert {
+  /** A short name, stable for a reader of the log. */
+  rule: string
+  message: string
+}
+
+/** A run as `catalogue_imports` logs it: only what the rules read. */
+export interface LoggedRun {
+  /** The feed was read to its end without an error. */
+  complete: boolean
+  seen: number
+  created: number
+  changed: number
+  /** The store saw under half of the shop's products and removed nothing. */
+  suspicious: boolean
+  error: string | null
+}
+
+/** A complete run that saw fewer than this share of the previous complete run's products. */
+export const MAX_DROP = 0.3
+/**
+ * A shop this large always has some price, stock or name that moves overnight; a smaller one may
+ * honestly be quiet.
+ */
+export const QUIET_MIN_SEEN = 500
+
+/** `now` is below `before` by more than `share` of it. */
+export function sharpDrop(now: number, before: number, share: number): boolean {
+  return before > 0 && now < before * (1 - share)
+}
+
+/**
+ * A complete run of a large shop in which no product was new and none changed. `changed` counts a
+ * product whose price, old price, stock, name or any other stored column moved, so a quiet run
+ * also means no new price. (The run does not count price changes alone.)
+ */
+function isQuiet(run: LoggedRun): boolean {
+  return (
+    run.complete &&
+    run.seen >= QUIET_MIN_SEEN &&
+    run.created + run.changed === 0
+  )
+}
+
+/**
+ * The alerts of one shop's run:
+ * - `failed`: the run threw (the feed did not answer, broke off, the database failed);
+ * - `not-logged`: it did not throw, yet the log has no row for it;
+ * - `error` / `incomplete`: the logged run has an error, or did not read the feed to its end;
+ * - `suspicious`: the store's own rule (under half of the shop's products, nothing removed);
+ * - `drop`: a complete run saw over 30% fewer products than the previous complete run;
+ * - `stale`: this and the previous complete run were both quiet (`isQuiet`). Two runs, not one:
+ *   a second run on the same day (a manual start) sees the same feed and is quiet by right, and
+ *   a shop's feed may skip a night; two quiet runs in a row mean the feed stopped moving.
+ */
+export function importAlerts(input: {
+  /** The message of what the run threw, if it did. */
+  threw?: string
+  /** This run as logged, null when the log has no row for it. */
+  run: LoggedRun | null
+  /** The shop's latest complete run before this one. */
+  previous: LoggedRun | null
+}): Alert[] {
+  const { threw, run, previous } = input
+  if (threw !== undefined)
+    return [{ rule: 'failed', message: `the run threw: ${threw}` }]
+  if (!run)
+    return [
+      {
+        rule: 'not-logged',
+        message: 'the run has no row in catalogue_imports',
+      },
+    ]
+  const alerts: Alert[] = []
+  if (run.error !== null)
+    alerts.push({ rule: 'error', message: `the run logged: ${run.error}` })
+  else if (!run.complete)
+    alerts.push({
+      rule: 'incomplete',
+      message: 'the feed was not read to its end',
+    })
+  if (run.suspicious)
+    alerts.push({
+      rule: 'suspicious',
+      message: `saw ${run.seen}, under half of the shop's products; nothing was removed`,
+    })
+  if (
+    run.complete &&
+    previous?.complete &&
+    sharpDrop(run.seen, previous.seen, MAX_DROP)
+  )
+    alerts.push({
+      rule: 'drop',
+      message: `saw ${run.seen}, the previous complete run ${previous.seen} (more than ${MAX_DROP * 100}% fewer)`,
+    })
+  if (isQuiet(run) && previous && isQuiet(previous))
+    alerts.push({
+      rule: 'stale',
+      message: `nothing new or changed among ${run.seen} products, two complete runs in a row: is the feed stuck?`,
+    })
+  return alerts
+}
+
+/** One unit's lines for the job's log: `<unit>: ok`, or `ALERT` and a line per alert. */
+export function healthSummary(unit: string, alerts: Alert[]): string {
+  if (alerts.length === 0) return `${unit}: ok`
+  return [
+    `${unit}: ALERT`,
+    ...alerts.map((alert) => `  - ${alert.rule}: ${alert.message}`),
+  ].join('\n')
+}
