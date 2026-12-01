@@ -8,7 +8,7 @@ const PAGES = [
 ] as const
 
 for (const { path, lang, title } of PAGES) {
-  test(`${path} opens in its language, with the operator's placeholders`, async ({
+  test(`${path} opens in its language, with the operator's name, IČO and e-mail`, async ({
     page,
   }) => {
     await page.goto(path)
@@ -16,7 +16,11 @@ for (const { path, lang, title } of PAGES) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
     await expect(page).toHaveTitle(`${title} · moveinly`)
     const article = page.getByRole('article')
-    for (const placeholder of ['[OPERATOR]', '[IČO]', '[E-MAIL]'])
+    for (const placeholder of [
+      'Oleh Panov',
+      '19435134',
+      'oleg.p.rambler1@gmail.com',
+    ])
       await expect(article).toContainText(placeholder)
   })
 }
