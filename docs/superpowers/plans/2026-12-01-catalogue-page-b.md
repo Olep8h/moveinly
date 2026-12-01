@@ -298,11 +298,13 @@ The mockup is artifact https://claude.ai/artifact/Q74kgJeVmocUf7yHmBgFwA, file `
 - [ ] **Step 7: Run all catalogue tests.** Run `pnpm exec vitest run src/server/catalogue src/db`. Expected: PASS. The PGlite tests apply `0005` too.
 - [ ] **Step 8: Commit.** Message: `feat(catalogue): store pictures, description, parameters and kind facts`.
 
-**After merge, for the owner** (not done by the implementer):
-1. Make a Neon snapshot branch.
-2. Run `pnpm catalogue:size-estimate` with the real `FEED_*` and a read-only `DATABASE_URL`.
-3. With "under 250 MB" and the owner's "yes", migrate; the next nightly import fills the columns.
-4. Report the real counts with:
+**After merge, for the owner** (not done by the implementer). The rollout goes in this order, because the nightly import runs from `main` and writes the new columns, and the search selects them, so the database must have them before `main` does.
+1. Run the size estimate from this branch: `pnpm catalogue:size-estimate` with the real `FEED_*` and a read-only `DATABASE_URL`. Go on only with "under 250 MB" and the owner's "yes".
+2. Make a Neon snapshot branch.
+3. Run `pnpm db:migrate` (applies `0005`).
+4. Merge into `main` and deploy (`pnpm run deploy`).
+5. Start the catalogue import by hand (the workflow's `workflow_dispatch`), so the columns fill now and not at the next night. Until then every row has `images = '{}'`, and the product view shows the main picture alone.
+6. Report the real counts with:
 
    ```sql
    select kind, seats_source, count(*) from catalogue_products
