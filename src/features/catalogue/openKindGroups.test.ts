@@ -1,37 +1,62 @@
 import { describe, expect, it } from 'vitest'
 import {
   OPEN_GROUPS_KEY,
-  initialOpenGroups,
+  groupToggled,
+  initialKindGroups,
+  kindShown,
   readOpenGroups,
-  toggledGroup,
-  withGroupOpen,
 } from './openKindGroups'
 
 describe('the room groups open on /catalog', () => {
-  it("opens only the current kind's group on a first visit", () => {
-    expect(initialOpenGroups('sofa', null)).toEqual(['living'])
-    expect(initialOpenGroups('table_lamp', null)).toEqual(['lighting'])
-    expect(initialOpenGroups('desk', [])).toEqual(['study'])
+  it("opens only the current kind's group on a first visit, and remembers none", () => {
+    expect(initialKindGroups('sofa', null)).toEqual({
+      open: ['living'],
+      remembered: [],
+    })
+    expect(initialKindGroups('table_lamp', null).open).toEqual(['lighting'])
+    expect(initialKindGroups('desk', []).open).toEqual(['study'])
   })
 
   it("keeps the groups remembered for the visit, and always the current kind's, in room order", () => {
-    expect(initialOpenGroups('bed', ['lighting', 'living'])).toEqual([
-      'living',
-      'bedroom',
-      'lighting',
-    ])
-    expect(initialOpenGroups('bed', ['bedroom'])).toEqual(['bedroom'])
+    expect(initialKindGroups('bed', ['lighting', 'living'])).toEqual({
+      open: ['living', 'bedroom', 'lighting'],
+      remembered: ['living', 'lighting'],
+    })
+    expect(initialKindGroups('bed', ['bedroom']).open).toEqual(['bedroom'])
   })
 
-  it('opens and closes one group, keeping the room order and no duplicates', () => {
-    expect(toggledGroup(['living'], 'lighting')).toEqual(['living', 'lighting'])
-    expect(toggledGroup(['living', 'lighting'], 'living')).toEqual(['lighting'])
-    expect(withGroupOpen(['lighting'], 'dining')).toEqual([
-      'dining',
-      'lighting',
-    ])
-    const open = ['living'] as const
-    expect(withGroupOpen(open, 'living')).toBe(open)
+  it('opens and closes one group as the person says, open and remembered, in room order', () => {
+    const start = initialKindGroups('sofa', null)
+    const opened = groupToggled(start, 'lighting')
+    expect(opened).toEqual({
+      open: ['living', 'lighting'],
+      remembered: ['lighting'],
+    })
+    expect(groupToggled(opened, 'lighting')).toEqual({
+      open: ['living'],
+      remembered: [],
+    })
+    // The current kind's group, opened by itself, is closed and still not remembered.
+    expect(groupToggled(opened, 'living')).toEqual({
+      open: ['lighting'],
+      remembered: ['lighting'],
+    })
+  })
+
+  it('opens the group of a kind shown later (a link, Back, the product sheet) without remembering it', () => {
+    const start = groupToggled(initialKindGroups('table_lamp', null), 'study')
+    const later = kindShown(start, 'table')
+    expect(later).toEqual({
+      open: ['dining', 'study', 'lighting'],
+      remembered: ['study'],
+    })
+    expect(later.remembered).toBe(start.remembered)
+    expect(kindShown(later, 'chair')).toBe(later)
+    // Opened by the person afterwards, it is remembered from then on.
+    expect(groupToggled(groupToggled(later, 'dining'), 'dining')).toEqual({
+      open: ['dining', 'study', 'lighting'],
+      remembered: ['dining', 'study'],
+    })
   })
 
   it('reads back only a list of known groups', () => {

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { groupOfKind } from './kindGroups'
 import {
   OPEN_GROUPS_KEY,
-  initialOpenGroups,
+  groupToggled,
+  initialKindGroups,
+  kindShown,
   readOpenGroups,
-  toggledGroup,
-  withGroupOpen,
 } from './openKindGroups'
 import type { CatalogueKind } from '#/domain'
 import type { KindGroupId } from './kindGroups'
@@ -19,9 +18,9 @@ function remembered(): KindGroupId[] | null {
   }
 }
 
-function remember(open: readonly KindGroupId[]) {
+function remember(groups: readonly KindGroupId[]) {
   try {
-    window.sessionStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(open))
+    window.sessionStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(groups))
   } catch {
     // Not remembered for the visit; the list still works.
   }
@@ -30,21 +29,23 @@ function remember(open: readonly KindGroupId[]) {
 /**
  * The open room groups of the kinds list, one state for the sidebar and the narrow screen's
  * sheet: the current kind's group opens on arrival and whenever the kind changes (also by Back);
- * what a person opens and closes is remembered for the visit. Browser only (`/catalog` is).
+ * only what a person opens and closes is remembered for the visit. Browser only (`/catalog` is).
  */
 export function useKindGroups(kind: CatalogueKind) {
-  const [open, setOpen] = useState(() => initialOpenGroups(kind, remembered()))
+  const [groups, setGroups] = useState(() =>
+    initialKindGroups(kind, remembered()),
+  )
   const [shownKind, setShownKind] = useState(kind)
   if (shownKind !== kind) {
     setShownKind(kind)
-    setOpen((now) => withGroupOpen(now, groupOfKind(kind)))
+    setGroups((now) => kindShown(now, kind))
   }
 
-  useEffect(() => remember(open), [open])
+  useEffect(() => remember(groups.remembered), [groups.remembered])
 
   const toggle = useCallback(
-    (id: KindGroupId) => setOpen((now) => toggledGroup(now, id)),
+    (id: KindGroupId) => setGroups((now) => groupToggled(now, id)),
     [],
   )
-  return { openGroups: open, toggleGroup: toggle }
+  return { openGroups: groups.open, toggleGroup: toggle }
 }

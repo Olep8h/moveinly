@@ -1,6 +1,7 @@
 // Which room groups of the kinds list on `/catalog` are open (owner, 2026-12-01): on a first
 // visit only the current kind's; the ones a person opened are remembered for the visit
-// (`sessionStorage`, this tab only), and the current kind's group is always open on arrival.
+// (`sessionStorage`, this tab only), not the ones opened by themselves because their kind was
+// shown; the current kind's group is always open on arrival.
 import { z } from 'zod'
 import { KIND_GROUPS, groupOfKind } from './kindGroups'
 import type { CatalogueKind } from '#/domain'
@@ -33,23 +34,46 @@ export function readOpenGroups(raw: string | null): KindGroupId[] | null {
   return result.success ? inRoomOrder(result.data) : null
 }
 
-/** The groups open on arrival: the remembered ones and the current kind's. */
-export const initialOpenGroups = (
+/**
+ * The groups shown open, and the ones the person opened (`remembered`, kept for the visit): a
+ * group opened by itself, because its kind is shown, is open but not remembered.
+ */
+export interface KindGroupsState {
+  open: KindGroupId[]
+  remembered: KindGroupId[]
+}
+
+/** On arrival: the remembered groups and the current kind's are open. */
+export const initialKindGroups = (
   kind: CatalogueKind,
   remembered: readonly KindGroupId[] | null,
-): KindGroupId[] => inRoomOrder([...(remembered ?? []), groupOfKind(kind)])
+): KindGroupsState => ({
+  open: inRoomOrder([...(remembered ?? []), groupOfKind(kind)]),
+  remembered: inRoomOrder(remembered ?? []),
+})
 
-/** The same list when the group is open already. */
-export const withGroupOpen = <T extends readonly KindGroupId[]>(
-  open: T,
-  id: KindGroupId,
-): T | KindGroupId[] => (open.includes(id) ? open : inRoomOrder([...open, id]))
+/** Another kind is shown (a link, Back, the product sheet): its group opens, not remembered. */
+export const kindShown = (
+  state: KindGroupsState,
+  kind: CatalogueKind,
+): KindGroupsState => {
+  const id = groupOfKind(kind)
+  return state.open.includes(id)
+    ? state
+    : { ...state, open: inRoomOrder([...state.open, id]) }
+}
 
-/** The group opened, or closed when it was open. */
-export const toggledGroup = (
-  open: readonly KindGroupId[],
+/** The person opened the group, or closed it when it was open: shown and remembered so. */
+export const groupToggled = (
+  state: KindGroupsState,
   id: KindGroupId,
-): KindGroupId[] =>
-  open.includes(id)
-    ? open.filter((other) => other !== id)
-    : inRoomOrder([...open, id])
+): KindGroupsState => {
+  const without = (ids: readonly KindGroupId[]) =>
+    ids.filter((other) => other !== id)
+  return state.open.includes(id)
+    ? { open: without(state.open), remembered: without(state.remembered) }
+    : {
+        open: inRoomOrder([...state.open, id]),
+        remembered: inRoomOrder([...state.remembered, id]),
+      }
+}
