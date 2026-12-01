@@ -142,16 +142,21 @@ for (const width of [768, 900, 1024, 1280, 1536]) {
       await expect(page.getByTestId('save-status')).toHaveText(words.saving)
       await expectApart(page, headerParts(page.getByTestId('save-status')))
 
-      // The furniture is folded under 1024 px and open from there on: under the toolbar either way.
-      const furniture =
-        width < 1024
-          ? page.getByRole('button', { name: words.showFurniture })
-          : page.getByRole('region', { name: words.furniture, exact: true })
-      await expect(furniture).toBeVisible()
-      await expectApart(page, {
-        tools: page.getByRole('group', { name: words.tools, exact: true }),
-        furniture,
+      // The furniture is folded under 1024 px and open from there on: under the toolbar either way,
+      // and once opened as well.
+      const tools = page.getByRole('group', { name: words.tools, exact: true })
+      const furniture = page.getByRole('region', {
+        name: words.furniture,
+        exact: true,
       })
+      if (width < 1024) {
+        const show = page.getByRole('button', { name: words.showFurniture })
+        await expect(show).toBeVisible()
+        await expectApart(page, { tools, furniture: show })
+        await show.click()
+      }
+      await expect(furniture).toBeVisible()
+      await expectApart(page, { tools, furniture })
     })
   }
 }
