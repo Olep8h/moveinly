@@ -3,7 +3,12 @@ import { focusEditorCanvas } from '../../canvas/focus'
 import { useSelectionLock } from '../../hooks/useSelectionLock'
 import { useEditor, useEditorStore } from '../../state/EditorStoreProvider'
 import { deletableKind } from '../selectionKind'
-import { ACTION_KEYS, PANEL_ACTIONS } from './panelActions'
+import {
+  ACTION_KEYS,
+  PANEL_ACTIONS,
+  platformOf,
+  shownKey,
+} from './panelActions'
 import type { SelectionAction } from './panelActions'
 
 export interface PanelAction {
@@ -27,6 +32,10 @@ export function useSelectionActions(): ReadonlyArray<PanelAction> {
   const kind = useEditor(deletableKind)
   const lock = useSelectionLock()
   if (kind === null) return []
+  // The editor renders in the browser only (`ClientOnly`).
+  const platform = platformOf(
+    typeof navigator === 'undefined' ? undefined : navigator,
+  )
 
   const runners: Record<SelectionAction, () => void> = {
     duplicate: () => void store.getState().duplicateSelection(),
@@ -47,7 +56,7 @@ export function useSelectionActions(): ReadonlyArray<PanelAction> {
   return PANEL_ACTIONS[kind].map((id) => ({
     id,
     label: labels[id],
-    keys: ACTION_KEYS[id],
+    keys: { shown: shownKey(id, platform), aria: ACTION_KEYS[id].aria },
     // Locked: it cannot be copied (a copy is not locked, so that is allowed), turned or deleted.
     isDisabled: lock.isLocked && (id === 'rotate' || id === 'delete'),
     isUnlock: id === 'lock' && lock.isOwnLocked,

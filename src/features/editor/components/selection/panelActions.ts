@@ -35,7 +35,7 @@ type KeyPress = Pick<
 >
 
 /**
- * The key of each action: as the tooltip writes it, as `aria-keyshortcuts` names it, and the
+ * The key of each action: as the tooltip writes it (`shownKey` names it for a Mac), as `aria-keyshortcuts` names it, and the
  * press itself (Ctrl stands for Cmd too on a Mac).
  */
 export const ACTION_KEYS: Readonly<
@@ -53,6 +53,34 @@ export const ACTION_KEYS: Readonly<
   },
   lock: { shown: 'L', aria: 'L', press: key('l') },
   delete: { shown: 'Del', aria: 'Delete Backspace', press: key('Delete') },
+}
+
+/** Where the page runs, as far as the names of keys go. */
+export type KeyPlatform = 'mac' | 'other'
+
+/** The keys a Mac's keyboard names otherwise: its Delete is the key Windows calls Backspace. */
+const ON_MAC: Partial<Record<SelectionAction, string>> = { delete: '⌫' }
+
+/** The key of an action as its tooltip writes it on this platform. */
+export function shownKey(
+  action: SelectionAction,
+  platform: KeyPlatform,
+): string {
+  return (
+    (platform === 'mac' ? ON_MAC[action] : undefined) ??
+    ACTION_KEYS[action].shown
+  )
+}
+
+interface NavigatorLike {
+  platform?: string
+  userAgentData?: { platform: string }
+}
+
+/** A Mac (or an iPad, whose keyboard has the same keys) by what the browser says it runs on. */
+export function platformOf(navigator: NavigatorLike | undefined): KeyPlatform {
+  const name = navigator?.userAgentData?.platform || navigator?.platform || ''
+  return /mac|iphone|ipad|ipod/i.test(name) ? 'mac' : 'other'
 }
 
 function key(name: string, modifiers: Partial<KeyPress> = {}): KeyPress {

@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEditorStore } from '../../state/editorStore'
 import { runShortcut } from '../../keyboard/shortcuts'
-import { ACTION_KEYS, PANEL_ACTIONS } from './panelActions'
+import {
+  ACTION_KEYS,
+  PANEL_ACTIONS,
+  platformOf,
+  shownKey,
+} from './panelActions'
 import type { EditorState } from '../../state/types'
 import type { ActionKind, SelectionAction } from './panelActions'
 
@@ -97,4 +102,28 @@ describe('the actions of the selection card', () => {
       })
     }
   }
+})
+
+describe('the key as the tooltip writes it', () => {
+  it('is Del on Windows and Linux, ⌫ on a Mac; the others are the same everywhere', () => {
+    expect(shownKey('delete', 'other')).toBe('Del')
+    expect(shownKey('delete', 'mac')).toBe('⌫')
+    for (const platform of ['mac', 'other'] as const) {
+      expect(shownKey('duplicate', platform)).toBe('Ctrl+D')
+      expect(shownKey('rotate', platform)).toBe('Shift+E')
+      expect(shownKey('lock', platform)).toBe('L')
+    }
+  })
+
+  it('tells a Mac, an iPad and the rest apart', () => {
+    expect(platformOf({ platform: 'MacIntel' })).toBe('mac')
+    expect(platformOf({ platform: 'iPad' })).toBe('mac')
+    expect(platformOf({ userAgentData: { platform: 'macOS' } })).toBe('mac')
+    expect(platformOf({ platform: 'Win32' })).toBe('other')
+    expect(platformOf({ platform: 'Linux x86_64' })).toBe('other')
+    expect(
+      platformOf({ userAgentData: { platform: 'Windows' }, platform: '' }),
+    ).toBe('other')
+    expect(platformOf(undefined)).toBe('other')
+  })
 })
