@@ -114,7 +114,10 @@ test('creates, renames, duplicates and deletes projects from the list', async ({
   await expect(cards).toHaveCount(1)
   await page.getByRole('button', { name: 'Actions for My apartment' }).click()
   await page.getByRole('menuitem', { name: 'Rename' }).click()
-  await page.getByRole('textbox', { name: 'Project name' }).fill('Studio')
+  // The field takes the focus (the closing menu must not take it back to its button).
+  const nameField = page.getByRole('textbox', { name: 'Project name' })
+  await expect(nameField).toBeFocused()
+  await nameField.fill('Studio')
   await page.keyboard.press('Enter')
   await expect(cards.first()).toContainText('Studio')
 
