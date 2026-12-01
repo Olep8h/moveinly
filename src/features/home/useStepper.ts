@@ -59,8 +59,6 @@ export function useStepper(count: number, intervalMs = 4000) {
     isAdvancing,
     /** Whether it would move on by itself: Pause when true, Play when false. */
     isRunning: state.isRunning,
-    /** Under reduced motion nothing moves, and there is nothing to pause. */
-    canPause: !prefersLessMotion,
     pick: (step: number) => setState((before) => pickStep(before, step, count)),
     /** The focus reached the steps: it stays where it is. */
     stop: () => setState(stopStepper),

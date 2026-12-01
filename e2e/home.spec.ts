@@ -176,9 +176,22 @@ test('the steps wait while the pointer is over the stage', async ({ page }) => {
   await expect(pauseButton(page)).toBeVisible()
 })
 
-test('under reduced motion there is no Pause button', async ({ page }) => {
+test('under reduced motion the Pause button is in the page, but not shown', async ({
+  page,
+}) => {
+  // The browser tests run with reduced motion (playwright.config.ts).
   await page.goto('/')
-  await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
-  await expect(stage(page).getByRole('img')).toBeVisible()
+  // A pick that takes: the page has started up in the browser.
+  const fourth = steps(page).nth(3)
+  await expect(async () => {
+    await fourth.click()
+    await expect(fourth).toHaveAttribute('aria-current', 'step', {
+      timeout: 1000,
+    })
+  }).toPass()
+  // Rendered as it was on the server (the same first render), only hidden by CSS: no flash.
+  const toggle = stage(page).locator('button', { hasText: /^(Pause|Play)$/ })
+  await expect(toggle).toHaveCount(1)
+  await expect(toggle).toBeHidden()
   await expect(stage(page).getByRole('button')).toHaveCount(0)
 })

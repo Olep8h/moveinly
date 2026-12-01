@@ -122,12 +122,10 @@ export function HomeStepper() {
               }}
             />
           </div>
-          {stepper.canPause && (
-            <StepperToggle
-              isRunning={stepper.isRunning}
-              onToggle={stepper.toggle}
-            />
-          )}
+          <StepperToggle
+            isRunning={stepper.isRunning}
+            onToggle={stepper.toggle}
+          />
         </div>
         <div
           className="flex flex-1 items-center justify-center sm:min-h-[420px]"
