@@ -29,9 +29,12 @@ export function SaveIndicator(props: {
     )
   }
   const isSaved = status === 'saved'
+  const label = isSaved ? m.save_status_saved() : m.save_status_saving()
   return (
     <span
       data-testid="save-status"
+      // Under 1024 px only the mark is in sight: the title says what it means.
+      title={label}
       className="text-muted-foreground flex items-center gap-1.5 text-sm"
     >
       {isSaved ? (
@@ -43,9 +46,7 @@ export function SaveIndicator(props: {
         />
       )}
       {/* Under 1024 px only the mark: the header has no room for the words. */}
-      <span className="sr-only lg:not-sr-only">
-        {isSaved ? m.save_status_saved() : m.save_status_saving()}
-      </span>
+      <span className="sr-only lg:not-sr-only">{label}</span>
     </span>
   )
 }

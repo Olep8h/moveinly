@@ -173,6 +173,10 @@ test('under 1024 px, what is shown as a mark alone keeps its words in its name a
     'title',
     'Getting started, 1 of 5 done',
   )
+  await expect(page.getByTestId('save-status')).toHaveAttribute(
+    'title',
+    'Saved',
+  )
   await expect(
     header.getByRole('button', { name: 'Export to file' }),
   ).toHaveAttribute(
