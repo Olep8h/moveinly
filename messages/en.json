@@ -810,5 +810,15 @@
   "getting_started_all_done": "All done: the five steps are behind you.",
   "getting_started_button": "Getting started, {done} of {count} done",
   "account_unsent_changed": "Changed {when}, not sent",
-  "projects_move_changed": "Changed {when}"
+  "projects_move_changed": "Changed {when}",
+  "legal_privacy": "Privacy policy",
+  "legal_terms": "Terms of use",
+  "legal_nav_label": "Legal",
+  "legal_contents": "On this page",
+  "legal_new_tab": "(opens in a new tab)",
+  "account_legal_before": "By creating an account or continuing with Google, you agree to the",
+  "account_legal_terms": "Terms of use",
+  "account_legal_between": "and confirm you have read the",
+  "account_legal_privacy": "Privacy policy",
+  "account_legal_after": "."
 }

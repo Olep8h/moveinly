@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { LegalLinks } from '#/components/layout/LegalLinks'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { HomeStepper } from '#/features/home/HomeStepper'
 import { m } from '#/paraglide/messages'
@@ -17,6 +18,7 @@ function Home() {
         <LocaleSwitcher />
       </header>
       <HomeStepper />
+      <LegalLinks />
     </div>
   )
 }

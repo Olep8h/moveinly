@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { LegalLinks } from '#/components/layout/LegalLinks'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
 import { useAccountSession } from '../useAccountSession'
@@ -48,6 +49,7 @@ export function AccountScreen(props: {
           />
         )}
       </main>
+      <LegalLinks />
     </div>
   )
 }

@@ -1,0 +1,104 @@
+import { expect, test } from './fixtures'
+
+const PAGES = [
+  { path: '/privacy', lang: 'en', title: 'Privacy policy' },
+  { path: '/cs/privacy', lang: 'cs', title: 'Zásady ochrany osobních údajů' },
+  { path: '/terms', lang: 'en', title: 'Terms of use' },
+  { path: '/cs/terms', lang: 'cs', title: 'Podmínky užívání' },
+] as const
+
+for (const { path, lang, title } of PAGES) {
+  test(`${path} opens in its language, with the operator's placeholders`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    await expect(page.locator('html')).toHaveAttribute('lang', lang)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+    await expect(page).toHaveTitle(`${title} · moveinly`)
+    const article = page.getByRole('article')
+    for (const placeholder of ['[OPERATOR]', '[IČO]', '[E-MAIL]'])
+      await expect(article).toContainText(placeholder)
+  })
+}
+
+test('the privacy policy covers partner links, the taste profile and cookies', async ({
+  page,
+}) => {
+  await page.goto('/privacy')
+  for (const heading of [
+    'Your taste profile',
+    'Signing out',
+    'Deleting projects and your account',
+    'Cookies and storage in your browser',
+    'Partner links and shops',
+    'Who helps us run moveinly',
+  ])
+    await expect(
+      page.getByRole('heading', { level: 2, name: heading }),
+    ).toBeVisible()
+  // The list of sections leads to each one.
+  await page
+    .getByRole('navigation', { name: 'On this page' })
+    .getByRole('link', { name: 'Partner links and shops' })
+    .click()
+  await expect(page).toHaveURL(/\/privacy#partner-links$/)
+})
+
+test('the home page links to both texts, in each language', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const legal = page.getByRole('navigation', { name: 'Legal' })
+  await expect(
+    legal.getByRole('link', { name: 'Privacy policy' }),
+  ).toHaveAttribute('href', '/privacy')
+  await legal.getByRole('link', { name: 'Terms of use' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Terms of use',
+  )
+
+  await page.goto('/cs')
+  const legalCs = page.getByRole('navigation', { name: 'Právní informace' })
+  await expect(
+    legalCs.getByRole('link', { name: 'Zásady ochrany osobních údajů' }),
+  ).toHaveAttribute('href', '/cs/privacy')
+  await expect(
+    legalCs.getByRole('link', { name: 'Podmínky užívání' }),
+  ).toHaveAttribute('href', '/cs/terms')
+})
+
+test('the sign-up form links to the terms and the privacy policy', async ({
+  page,
+}) => {
+  await page.goto('/account?mode=sign-up')
+  const form = page.locator('form')
+  await expect(form).toContainText(
+    'By creating an account or continuing with Google, you agree to the Terms of use',
+  )
+  const terms = form.getByRole('link', { name: /^Terms of use/ })
+  await expect(terms).toHaveAttribute('href', '/terms')
+  await expect(terms).toHaveAttribute('target', '_blank')
+  await expect(
+    form.getByRole('link', { name: /^Privacy policy/ }),
+  ).toHaveAttribute('href', '/privacy')
+
+  // A new tab with the text; the form keeps what was typed.
+  const [tab] = await Promise.all([
+    page.context().waitForEvent('page'),
+    terms.click(),
+  ])
+  await expect(tab.getByRole('heading', { level: 1 })).toHaveText(
+    'Terms of use',
+  )
+})
+
+test('the sign-up form links to the texts in Czech', async ({ page }) => {
+  await page.goto('/cs/account?mode=sign-up')
+  const form = page.locator('form')
+  await expect(
+    form.getByRole('link', { name: /^podmínkami užívání/ }),
+  ).toHaveAttribute('href', '/cs/terms')
+  await expect(
+    form.getByRole('link', { name: /^zásadami ochrany osobních údajů/ }),
+  ).toHaveAttribute('href', '/cs/privacy')
+})

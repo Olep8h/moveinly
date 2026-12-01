@@ -1,0 +1,75 @@
+// The legal texts (privacy policy, terms of use) as data: one document per page and language,
+// rendered by `LegalArticle`. Long copy does not fit the message catalogs (one key per sentence
+// would scatter a text a reader has to follow as a whole), so each language is its own module
+// under `content/`, and a test keeps the two languages in step (same sections, same placeholders).
+
+/** A page of this app a legal text may link to. */
+export type LegalLinkTarget = '/privacy' | '/terms' | '/account' | '/style'
+
+/** A piece of running text: plain, or a link to a page of the app. */
+export type Inline = string | { text: string; to: LegalLinkTarget }
+
+/** A paragraph or a list item: one string, or text with links in it. */
+export type LegalText = string | ReadonlyArray<Inline>
+
+/** A paragraph, or a bulleted list. */
+export type LegalBlock = LegalText | { list: ReadonlyArray<LegalText> }
+
+export interface LegalSection {
+  /** The anchor of the section (`#cookies`); the same in every language. */
+  id: string
+  heading: string
+  blocks: ReadonlyArray<LegalBlock>
+}
+
+export interface LegalDocument {
+  title: string
+  /** "Last updated: 1 December 2026", as the language writes it. */
+  updated: string
+  intro: ReadonlyArray<LegalBlock>
+  sections: ReadonlyArray<LegalSection>
+}
+
+/** Every inline piece of a text, for tests and for walking a document. */
+export function inlinesOf(text: LegalText): ReadonlyArray<Inline> {
+  return typeof text === 'string' ? [text] : text
+}
+
+/** The whole document as plain text: what a reader sees, links by their words. */
+export function plainTextOf(document: LegalDocument): string {
+  const ofText = (text: LegalText) =>
+    inlinesOf(text)
+      .map((inline) => (typeof inline === 'string' ? inline : inline.text))
+      .join('')
+  const ofBlock = (block: LegalBlock) =>
+    typeof block === 'object' && 'list' in block
+      ? block.list.map(ofText).join('\n')
+      : ofText(block)
+  return [
+    document.title,
+    document.updated,
+    ...document.intro.map(ofBlock),
+    ...document.sections.flatMap((section) => [
+      section.heading,
+      ...section.blocks.map(ofBlock),
+    ]),
+  ].join('\n')
+}
+
+/** The pages of the app a document links to. */
+export function linkTargetsOf(
+  document: LegalDocument,
+): ReadonlyArray<LegalLinkTarget> {
+  const ofText = (text: LegalText) =>
+    inlinesOf(text).flatMap((inline) =>
+      typeof inline === 'string' ? [] : [inline.to],
+    )
+  const ofBlock = (block: LegalBlock) =>
+    typeof block === 'object' && 'list' in block
+      ? block.list.flatMap(ofText)
+      : ofText(block)
+  return [
+    ...document.intro.flatMap(ofBlock),
+    ...document.sections.flatMap((section) => section.blocks.flatMap(ofBlock)),
+  ]
+}

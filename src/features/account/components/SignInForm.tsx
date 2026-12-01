@@ -9,6 +9,7 @@ import { ConfirmEmail } from './ConfirmEmail'
 import { FormError } from './FormError'
 import { ModeSwitch } from './ModeSwitch'
 import { ResetPassword } from './ResetPassword'
+import { SignUpTerms } from './SignUpTerms'
 import { Turnstile } from './Turnstile'
 import type { SignInMode } from '../useSignInForm'
 
@@ -146,6 +147,7 @@ export function SignInForm(props: {
       >
         {m.account_google()}
       </Button>
+      <SignUpTerms />
     </form>
   )
 }

@@ -810,5 +810,15 @@
   "getting_started_all_done": "Hotovo: všech pět kroků máte za sebou.",
   "getting_started_button": "Začínáme, hotovo {done} z {count}",
   "account_unsent_changed": "Změněno {when}, neodesláno",
-  "projects_move_changed": "Změněno {when}"
+  "projects_move_changed": "Změněno {when}",
+  "legal_privacy": "Zásady ochrany osobních údajů",
+  "legal_terms": "Podmínky užívání",
+  "legal_nav_label": "Právní informace",
+  "legal_contents": "Na této stránce",
+  "legal_new_tab": "(otevře se v nové záložce)",
+  "account_legal_before": "Vytvořením účtu nebo pokračováním přes Google souhlasíte s",
+  "account_legal_terms": "podmínkami užívání",
+  "account_legal_between": "a potvrzujete, že jste se seznámili se",
+  "account_legal_privacy": "zásadami ochrany osobních údajů",
+  "account_legal_after": "."
 }
