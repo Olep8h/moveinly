@@ -747,6 +747,7 @@
   "catalog_group_study": "Pracovna",
   "catalog_group_hall_bath": "Předsíň a koupelna",
   "catalog_group_lighting": "Osvětlení",
+  "catalog_group_kinds": "Druhů: {count}",
   "catalog_filters_heading": "Filtry",
   "catalog_product_label": "Produkt",
   "catalog_more_kinds": "Další druhy",

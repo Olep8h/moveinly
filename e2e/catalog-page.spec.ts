@@ -149,6 +149,7 @@ test('the kind list switches the list; sort and filters live in the address', as
 
   await page.getByRole('button', { name: 'Price ↓' }).click()
   await expect(page).toHaveURL(/sort=price-desc/)
+  await kinds.getByRole('button', { name: 'Bedroom' }).click()
   await kinds.getByRole('link', { name: 'Double bed' }).click()
   await expect(page).toHaveURL(/kind=bed/)
   await expect(page).toHaveURL(/sort=price-desc/)
@@ -181,6 +182,96 @@ test('the kind list switches the list; sort and filters live in the address', as
   })
 })
 
+/** The rooms of the kinds list, by name. */
+const room = (page: Page, name: string) =>
+  page
+    .getByRole('navigation', { name: 'Kind' })
+    .getByRole('button', { name, exact: true })
+
+test("the kinds by room: only the current kind's room is open, and opened rooms stay open for the visit", async ({
+  page,
+  browserName,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  await page.goto('/catalog?kind=bed')
+  const kinds = page.getByRole('navigation', { name: 'Kind' })
+  await expect(kinds.getByRole('link', { name: 'Double bed' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  // Only one current kind (the default kind's link, Sofa, is not current here).
+  await expect(kinds.locator('[aria-current="page"]')).toHaveCount(1)
+  await expect(room(page, 'Bedroom')).toHaveAttribute('aria-expanded', 'true')
+  await expect(room(page, 'Bedroom')).toHaveAccessibleDescription('Kinds: 5')
+  for (const name of ['Living room', 'Dining', 'Study', 'Lighting'])
+    await expect(room(page, name)).toHaveAttribute('aria-expanded', 'false')
+  await expect(
+    kinds.getByRole('link', { name: 'Sofa', exact: true }),
+  ).toBeHidden()
+
+  await room(page, 'Lighting').click()
+  await expect(room(page, 'Lighting')).toHaveAttribute('aria-expanded', 'true')
+  await expect(kinds.getByRole('link', { name: 'Floor lamp' })).toBeVisible()
+
+  // Remembered in this tab: a reload keeps the rooms as they were.
+  await page.reload()
+  await expect(room(page, 'Lighting')).toHaveAttribute('aria-expanded', 'true')
+  await expect(room(page, 'Bedroom')).toHaveAttribute('aria-expanded', 'true')
+  await expect(room(page, 'Living room')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+
+  // The keyboard: Enter and Space open and close a room; Tab passes a closed room's links.
+  await room(page, 'Living room').focus()
+  await page.keyboard.press('Enter')
+  await expect(room(page, 'Living room')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  await expect(
+    kinds.getByRole('link', { name: 'Sofa', exact: true }),
+  ).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(room(page, 'Living room')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  // WebKit reaches buttons with Tab only with Alt held (the macOS default it copies).
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  await page.keyboard.press(tab)
+  await expect(room(page, 'Bedroom')).toBeFocused()
+  await room(page, 'Study').focus()
+  await page.keyboard.press(tab)
+  await expect(room(page, 'Hall and bath')).toBeFocused()
+})
+
+test('the current kind is in view in the sidebar, without moving the page', async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  await page.goto('/catalog?kind=sofa')
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'moveinly:catalog-open-groups',
+      JSON.stringify(['living', 'bedroom', 'dining', 'study', 'hall-bath']),
+    ),
+  )
+  await page.goto('/catalog?kind=table_lamp')
+  const current = page
+    .getByRole('navigation', { name: 'Kind' })
+    .getByRole('link', { name: 'Table lamp' })
+  await expect(current).toHaveAttribute('aria-current', 'page')
+  await expect(room(page, 'Living room')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  await expect(current).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
 test("the kind's own filter: seats at a table, dropped for another kind", async ({
   page,
 }) => {
@@ -199,10 +290,9 @@ test("the kind's own filter: seats at a table, dropped for another kind", async 
   )
 
   // A sofa has its own seats (2+, 3+, 4+): a table's 6+ is not carried over.
-  await page
-    .getByRole('navigation', { name: 'Kind' })
-    .getByRole('link', { name: 'Sofa', exact: true })
-    .click()
+  const kinds = page.getByRole('navigation', { name: 'Kind' })
+  await kinds.getByRole('button', { name: 'Living room' }).click()
+  await kinds.getByRole('link', { name: 'Sofa', exact: true }).click()
   await expect(cards(page)).toHaveCount(2)
   await expect(page).not.toHaveURL(/seats=/)
   expect(bodies.at(-1)).not.toHaveProperty('minSeats')
@@ -511,6 +601,17 @@ test.describe('on a narrow screen', () => {
     await expect(
       sheet.getByRole('button', { name: 'Light', exact: true }),
     ).toBeVisible()
+    // The rooms fold there too: only the current kind's is open.
+    await expect(room(page, 'Living room')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    await expect(room(page, 'Bedroom')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    await room(page, 'Bedroom').click()
+    await expect(sheet.getByRole('link', { name: 'Double bed' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
     await expect(button).toBeFocused()
