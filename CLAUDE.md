@@ -195,8 +195,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   a kind without a model is its footprint raised. A new catalogue kind that should look like something gets a line in `MODELS` there.
   An item whose product came from the catalogue is shown in its product's look (`itemLook`, `src/domain/scene/productLook.ts`): a colour per palette (`PALETTE_COLORS`) and a finish (`SurfaceFinish`) from the material one sees;
   the domain only names the finish, the viewer turns it into roughness and metalness (`viewer3d/surfaces.ts`). Without those tags the item keeps its own colour; the plan never changes. No shop's own 3D files are used.
-- Schema version 7 (decision of 2026-12-01, "My call"): a product may carry `palette` and `materials`, the B6 tags of the catalogue product it was chosen from (cards carry them; `productInputOf` copies them).
+- Schema version 7 (accepted by the owner 2026-12-01): a product may carry `palette` and `materials`, the B6 tags of the catalogue product it was chosen from (cards carry them; `productInputOf` copies them).
   Only the 3D view reads them. `updateProduct` drops them when the product's address changes. The sync protocol is 5.
+  `PALETTE_IDS` and `MATERIAL_IDS` (`src/domain/taste/styles.ts`) are now part of the plan schema: they change only with a new schema version and a migration (`tagLists.test.ts` checks them against `plan/tagLists.fixture.ts`).
+  Deploy: version 7 goes out on its own, 1-2 days after the version before it. Once it is out, no `wrangler rollback` past it: fix forward only, because an older build shows version 7 projects as "newer version".
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`):
   the browser database for a project, memory in tests. Image size in pixels comes from the stored image, not from the document.
 - Projects (`src/features/projects`): the editor store knows nothing about storage. `ProjectEditor` creates the store from a stored plan, subscribes to it and saves through `createAutosave`.
