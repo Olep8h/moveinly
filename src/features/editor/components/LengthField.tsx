@@ -26,11 +26,14 @@ export function LengthField(props: {
   testId?: string
   /** The value is shown but cannot be changed (the thing is locked). */
   disabled?: boolean
+  /** Why the value is as it is, or cannot be changed: read with the field and shown as its tooltip. */
+  hint?: string
   /** Applies the value; false when it is out of range or does not fit. */
   onCommit: (valueMm: number) => boolean
 }) {
   const inputId = useId()
   const errorId = useId()
+  const hintId = useId()
   const isAngle = props.kind === 'angle'
   const currentText = isAngle
     ? String(Math.round(props.valueMm * 10) / 10)
@@ -83,7 +86,12 @@ export function LengthField(props: {
           value={text}
           readOnly={props.disabled}
           aria-invalid={isInvalid}
-          aria-describedby={isInvalid ? errorId : undefined}
+          aria-describedby={
+            [isInvalid ? errorId : null, props.hint ? hintId : null]
+              .filter((id) => id !== null)
+              .join(' ') || undefined
+          }
+          title={props.hint}
           className="border-input focus-visible:ring-ring aria-invalid:border-destructive read-only:text-muted-foreground read-only:bg-muted h-7 w-16 rounded-md border px-1.5 text-right text-xs tabular-nums outline-none focus-visible:ring-2"
           onChange={(event) => {
             setText(event.currentTarget.value)
@@ -95,6 +103,11 @@ export function LengthField(props: {
           }}
         />
       </div>
+      {props.hint && (
+        <span id={hintId} className="sr-only">
+          {props.hint}
+        </span>
+      )}
       {isInvalid && (
         <p id={errorId} role="alert" className="text-destructive text-xs">
           {props.invalidText}

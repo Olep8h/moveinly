@@ -87,8 +87,10 @@ function runKey(event: Key, state: EditorState): boolean {
       state.alignItem(selection.id, { kind: 'centre', axis: key })
       return true
     case 'l':
-      // L locks what is selected, or unlocks it.
-      return state.toggleSelectionLock()
+      // L locks what is selected, or unlocks it; Shift+L the rooms, walls, doors and windows.
+      return event.shiftKey
+        ? state.toggleStructureLock()
+        : state.toggleSelectionLock()
     case 'h':
     case 'f':
       // H moves the hinges of the selected door to its other side, F makes it open the other way.

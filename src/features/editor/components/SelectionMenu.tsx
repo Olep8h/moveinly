@@ -11,6 +11,7 @@ import { useEditor } from '../state/EditorStoreProvider'
 import { ItemMenuItems } from './menu/ItemMenuItems'
 import { OpeningMenuItems } from './menu/OpeningMenuItems'
 import { RoomMenuItems } from './menu/RoomMenuItems'
+import { StructureLockMenuItem } from './menu/StructureLockMenuItem'
 import { StructureMenuItems } from './menu/StructureMenuItems'
 import { WallMenuItems } from './menu/WallMenuItems'
 import { DELETE_LABEL, deletableKind } from './selectionKind'
@@ -52,6 +53,7 @@ export function SelectionMenu() {
         {lock.isOwnLocked ? m.editor_unlock() : m.editor_lock()}
         <ContextMenuShortcut>L</ContextMenuShortcut>
       </ContextMenuItem>
+      {kind !== 'item' && <StructureLockMenuItem />}
       <ContextMenuItem
         variant="destructive"
         disabled={lock.isLocked}

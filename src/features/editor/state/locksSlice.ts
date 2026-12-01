@@ -1,4 +1,9 @@
-import { isLocked, withLock, withStructureLocked } from '#/domain'
+import {
+  isLocked,
+  isStructureLocked,
+  withLock,
+  withStructureLocked,
+} from '#/domain'
 import { withProductSizes } from './planEdits'
 import type { LockTarget, PlanDocument } from '#/domain'
 import type { GetState, LocksSlice, SetState } from './types'
@@ -34,6 +39,18 @@ export function createLocksSlice(set: SetState, get: GetState): LocksSlice {
 
     setStructureLocked: (locked) =>
       set((state) => ({ plan: withStructureLocked(state.plan, locked) })),
+
+    toggleStructureLock: () => {
+      const { plan } = get()
+      // Doors and windows need a wall: with no room, wall or column there is nothing to lock.
+      if (plan.rooms.length + plan.walls.length + plan.structures.length === 0)
+        return false
+      set({
+        plan: withStructureLocked(plan, !isStructureLocked(plan)),
+        notice: null,
+      })
+      return true
+    },
   }
 }
 

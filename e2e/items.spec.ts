@@ -358,6 +358,9 @@ test('adds a corner sofa and changes the shape of an item', async ({
     .getByRole('button', { name: 'Add: Corner sofa', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
+  // The choice of shape is under "More"; the cut's sizes stand by the item's sizes.
+  await expect(panel.getByLabel('Cut width, cm')).toBeVisible()
+  await panel.getByRole('button', { name: 'More', exact: true }).click()
   const shape = panel.getByRole('group', { name: 'Shape' })
   await expect(shape.getByRole('button', { name: 'Corner' })).toHaveAttribute(
     'aria-pressed',
@@ -443,8 +446,10 @@ test('a table lamp dragged over a table stands on it and moves with it', async (
     .getByRole('button', { name: 'Add: Table lamp', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
-  // The lamp landed beside the table, on the floor.
+  // The lamp landed beside the table, on the floor. Its height is under "More".
   await expect(panel.getByLabel('Name')).toHaveValue('Table lamp')
+  await panel.getByRole('button', { name: 'More', exact: true }).click()
+  await expect(panel.getByLabel('Above floor, cm')).toBeVisible()
   await expect(panel.getByTestId('item-stands-on')).toHaveCount(0)
 
   // Dragged onto the table (the table is in the middle of the view).
