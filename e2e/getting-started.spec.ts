@@ -8,13 +8,25 @@ const list = (page: Page) =>
   page.getByRole('complementary', { name: 'Getting started' })
 
 /** Answers the account's flags from memory; `fail` makes every write fail (offline). */
-async function flags(page: Page, options: { fail?: boolean } = {}) {
+async function flags(
+  page: Page,
+  options: {
+    fail?: boolean
+    dismissed?: boolean
+    reads?: { count: number }
+  } = {},
+) {
   const sent: unknown[] = []
-  let stored = { dismissed: false, choseFromCatalogue: false }
+  let stored = {
+    dismissed: options.dismissed ?? false,
+    choseFromCatalogue: false,
+  }
   await page.route('**/api/account/getting-started', (route) => {
     const request = route.request()
-    if (request.method() === 'GET')
+    if (request.method() === 'GET') {
+      if (options.reads) options.reads.count += 1
       return route.fulfill({ json: { status: 'ok', ...stored } })
+    }
     sent.push(request.postDataJSON())
     if (options.fail) return route.abort('internetdisconnected')
     stored = { ...stored, ...(request.postDataJSON() as object) }
@@ -129,4 +141,53 @@ test('offline, a list hidden before stays hidden', async ({ page }) => {
     page.getByRole('button', { name: 'Create your first project' }),
   ).toBeVisible()
   await expect(list(page)).toHaveCount(0)
+})
+
+const headerButton = (page: Page) =>
+  page.getByRole('banner').getByRole('button', { name: /^Getting started/ })
+
+test('in the editor, a button in the header opens the list, and Escape closes it', async ({
+  page,
+}) => {
+  await flags(page)
+  await page.goto('/editor')
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+  // The editor made the first project: one of five.
+  const button = page.getByRole('button', {
+    name: 'Getting started, 1 of 5 done',
+  })
+  await expect(button).toContainText('Getting started1/5')
+  await button.click()
+  await expect(list(page)).toBeVisible()
+  await expect(list(page).getByRole('progressbar')).toHaveAttribute(
+    'aria-valuenow',
+    '1',
+  )
+  await expect(list(page).getByRole('link')).toContainText('Find your style')
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toHaveCount(0)
+  await expect(button).toBeFocused()
+})
+
+test('hiding the list in the editor takes the button away', async ({
+  page,
+}) => {
+  const sent = await flags(page)
+  await page.goto('/editor')
+  await headerButton(page).click()
+  await list(page).getByRole('button', { name: 'Hide getting started' }).click()
+  await expect(list(page)).toHaveCount(0)
+  await expect(headerButton(page)).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'All projects' })).toBeFocused()
+  expect(sent).toEqual([{ dismissed: true }])
+})
+
+test('a hidden list has no button in the editor', async ({ page }) => {
+  const reads = { count: 0 }
+  await flags(page, { dismissed: true, reads })
+  await page.goto('/editor')
+  await expect(page.getByTestId('save-status')).toHaveText('Saved')
+  await expect.poll(() => reads.count).toBeGreaterThan(0)
+  await page.waitForTimeout(500)
+  await expect(headerButton(page)).toHaveCount(0)
 })

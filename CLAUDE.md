@@ -203,6 +203,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Signed in with no project, the page shows `FirstProject`; "Getting started" (`GettingStarted`, `useGettingStarted`, pure `gettingStarted.ts`) ticks five steps from what exists (the taste profile; the projects, items and products in the list the page already read)
   and from the account's flags (`GET`/`PUT /api/account/getting-started`, `src/server/account/gettingStarted.ts`: `dismissed`, `choseFromCatalogue`, only ever turned on, in `account_settings`);
   the panel's "Choose" and `/catalog`'s "Put on a plan" set `choseFromCatalogue` (`useMarkChoseFromCatalogue`, fire-and-forget). The list goes when hidden or all five are done; a failed write keeps the page's answer.
+  In the editor's header the same list opens from "Getting started 2/5" (`EditorGettingStarted`, `useEditorGettingStarted`, in a `Popover` from `src/components/ui/popover.tsx`): the account's projects are read when the editor opens and again on every open of the list, never on an edit;
+  Escape closes it and the focus goes back to the button; hiding the list takes the button away (the focus goes to "All projects"); no button once the list is hidden or all five are done.
   Stored plans always pass through `parsePlan` on the way out; undo history and the selection are not stored.
   Saving rules: `repository.save` is one write and refuses a plan that fails `parsePlan`; `createAutosave` retries a failed save; on leaving the page the unsaved state
   also goes to `localStorage` (`pendingSave.ts`) because an IndexedDB write may not finish; image files are never deleted on the spot (`sweepImages` removes unreferenced ones later).
