@@ -158,9 +158,10 @@ test('in the editor, a button in the header opens the list, and Escape closes it
   await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
   // The editor made the first project: one of five.
   const button = page.getByRole('button', {
-    name: 'Getting started, 1 of 5 done',
+    name: 'Getting started 1/5',
   })
   await expect(button).toContainText('Getting started1/5')
+  await expect(button).toHaveAttribute('title', 'Getting started, 1 of 5 done')
   await button.click()
   await expect(list(page)).toBeVisible()
   await expect(list(page).getByRole('progressbar')).toHaveAttribute(
@@ -258,14 +259,14 @@ test('in the editor, the count on the button follows the plan without opening th
   await flags(page)
   await page.goto('/editor')
   await expect(
-    page.getByRole('button', { name: 'Getting started, 1 of 5 done' }),
+    page.getByRole('button', { name: 'Getting started 1/5' }),
   ).toBeVisible()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Add: Sofa', exact: true })
     .click()
   const button = page.getByRole('button', {
-    name: 'Getting started, 2 of 5 done',
+    name: 'Getting started 2/5',
   })
   await expect(button).toBeVisible()
   await expect(button).toContainText('Getting started2/5')

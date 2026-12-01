@@ -163,6 +163,16 @@ test('under 1024 px, what is shown as a mark alone keeps its words in its name a
   await page.goto('/editor')
   await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
   const header = page.getByRole('banner')
+  // Only the count is in sight: the name says it too, the title says what it counts.
+  const gettingStarted = header.getByRole('button', {
+    name: 'Getting started 1/5',
+    exact: true,
+  })
+  await expect(gettingStarted).toHaveText('1/5', { useInnerText: true })
+  await expect(gettingStarted).toHaveAttribute(
+    'title',
+    'Getting started, 1 of 5 done',
+  )
   await expect(
     header.getByRole('button', { name: 'Export to file' }),
   ).toHaveAttribute(

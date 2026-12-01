@@ -39,7 +39,9 @@ export function EditorGettingStarted(props: {
         <Button
           variant="ghost"
           size="sm"
-          aria-label={m.getting_started_button({ done, count })}
+          // The name holds what is in sight ("1/5" alone under 1280 px); the title says what it counts.
+          aria-label={`${m.getting_started_title()} ${done}/${count}`}
+          title={m.getting_started_button({ done, count })}
         >
           <ListChecks aria-hidden="true" />
           {/* Under 1280 px only the count: the header has no room for the words. */}
