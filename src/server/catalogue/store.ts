@@ -226,6 +226,8 @@ export async function pageSizesOf(
 /**
  * Ends an import run of a shop: logs it and, when the feed was read whole and the run saw at
  * least half of the shop's products, marks the ones it did not see as removed.
+ * `acceptShrink` (the owner's one-off `CATALOGUE_ACCEPT_SHRINK`, for a shop that really shrank)
+ * removes what was not seen even when the run saw under half; the run is then not suspicious.
  */
 export async function finishRun(
   db: ProjectsDb,
@@ -236,6 +238,7 @@ export async function finishRun(
     complete: boolean
     counts: ImportCounts
     error?: string
+    acceptShrink?: boolean
   },
 ): Promise<{ removed: number; suspicious: boolean }> {
   const [{ before }] = await db
@@ -248,7 +251,8 @@ export async function finishRun(
         lt(catalogueProducts.firstSeenAt, run.startedAt),
       ),
     )
-  const suspicious = run.complete && run.counts.seen * 2 < before
+  const suspicious =
+    run.complete && !run.acceptShrink && run.counts.seen * 2 < before
   let removed = 0
   if (run.complete && !suspicious) {
     const gone = await db

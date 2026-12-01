@@ -136,6 +136,40 @@ describe('catalogue store', () => {
     expect(await active()).toHaveLength(3)
   })
 
+  it('a shrink the owner accepted removes what was not seen and is not suspicious', async () => {
+    await upsertProducts(db, [row('1'), row('2'), row('3')], T0)
+    await run(T0, 3)
+    await upsertProducts(db, [row('1')], T1)
+    const accepted = await finishRun(db, {
+      shop: 'bonami-cz',
+      startedAt: T1,
+      finishedAt: new Date(T1.getTime() + 60_000),
+      complete: true,
+      counts: counts(1),
+      acceptShrink: true,
+    })
+    expect(accepted).toEqual({ removed: 2, suspicious: false })
+    expect(await active()).toEqual(['bonami-cz:1'])
+    const [log] = (await db.select().from(catalogueImports)).slice(-1)
+    expect(log).toMatchObject({ seen: 1, removed: 2, suspicious: false })
+  })
+
+  it('an accepted shrink still removes nothing from an incomplete run', async () => {
+    await upsertProducts(db, [row('1'), row('2'), row('3')], T0)
+    await run(T0, 3)
+    await upsertProducts(db, [row('1')], T1)
+    const result = await finishRun(db, {
+      shop: 'bonami-cz',
+      startedAt: T1,
+      finishedAt: new Date(T1.getTime() + 60_000),
+      complete: false,
+      counts: counts(1),
+      acceptShrink: true,
+    })
+    expect(result).toEqual({ removed: 0, suspicious: false })
+    expect(await active()).toHaveLength(3)
+  })
+
   it('an incomplete run removes nothing', async () => {
     await upsertProducts(db, [row('1'), row('2')], T0)
     await run(T0, 2)
