@@ -66,7 +66,7 @@ describe('saving a kept result at a sign-in', () => {
       kind: 'saved',
       taste: stored,
     })
-    expect(save).toHaveBeenCalledWith(ANSWERS)
+    expect(save.mock.calls[0]?.[0]).toEqual(ANSWERS)
     expect(await savePendingTaste(storage, 'ann', true, save)).toEqual({
       kind: 'none',
     })
@@ -170,7 +170,7 @@ describe('a kept result whose save failed', () => {
       kind: 'saved',
       taste: stored,
     })
-    expect(save).toHaveBeenCalledWith(ANSWERS)
+    expect(save.mock.calls[0]?.[0]).toEqual(ANSWERS)
     expect(isPendingTasteWaiting(storage, 'ann')).toBe(false)
     expect(storage.length).toBe(0)
   })
@@ -217,6 +217,55 @@ describe('a kept result whose save failed', () => {
       await vi.advanceTimersByTimeAsync(PENDING_TASTE_SAVE_TIMEOUT_MS)
       expect(await retry).toEqual({ kind: 'failed' })
       expect(isPendingTasteWaiting(storage, 'ann')).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // Review of 2026-12-01: another account signed in on the page meanwhile.
+  it('is left as it was when the save is called off', async () => {
+    const storage = memoryStorage()
+    keepPendingTaste(storage, ANSWERS)
+    const before = storage.getItem('moveinly:pending-taste')
+    let seen: AbortSignal | undefined
+    const silent = vi.fn((_answers: TasteAnswers, signal?: AbortSignal) => {
+      seen = signal
+      return new Promise<StoredTaste>(() => {})
+    })
+    const controller = new AbortController()
+    const outcome = savePendingTaste(
+      storage,
+      'ann',
+      true,
+      silent,
+      controller.signal,
+    )
+    controller.abort()
+    expect(await outcome).toEqual({ kind: 'aborted' })
+    expect(seen?.aborted).toBe(true)
+    // Not written back as Ann's.
+    expect(storage.getItem('moveinly:pending-taste')).toBe(before)
+    expect(isPendingTasteWaiting(storage, 'ann')).toBe(false)
+  })
+
+  it('calls the request off when it does not answer in time', async () => {
+    vi.useFakeTimers()
+    try {
+      const storage = memoryStorage()
+      keepPendingTaste(storage, ANSWERS)
+      let seen: AbortSignal | undefined
+      const outcome = savePendingTaste(
+        storage,
+        'ann',
+        true,
+        (_answers, signal) => {
+          seen = signal
+          return new Promise<StoredTaste>(() => {})
+        },
+      )
+      await vi.advanceTimersByTimeAsync(PENDING_TASTE_SAVE_TIMEOUT_MS)
+      expect(await outcome).toEqual({ kind: 'failed' })
+      expect(seen?.aborted).toBe(true)
     } finally {
       vi.useRealTimers()
     }

@@ -24,11 +24,16 @@ interface Answer {
  * in meanwhile, the server does nothing and the call rejects with `other-user`.
  */
 export function tasteOf(ownerId: string) {
-  const ask = async (method: 'GET' | 'PUT' | 'DELETE', body?: unknown) => {
+  const ask = async (
+    method: 'GET' | 'PUT' | 'DELETE',
+    body?: unknown,
+    signal?: AbortSignal,
+  ) => {
     let response: Response
     try {
       response = await fetch('/api/taste', {
         method,
+        signal,
         credentials: 'same-origin',
         headers: {
           'x-owner-id': ownerId,
@@ -52,8 +57,12 @@ export function tasteOf(ownerId: string) {
     async get(): Promise<StoredTaste | null> {
       return (await ask('GET')).taste ?? null
     },
-    async save(answers: TasteAnswers): Promise<StoredTaste> {
-      const { taste } = await ask('PUT', { answers })
+    /** `signal` calls the request off. */
+    async save(
+      answers: TasteAnswers,
+      signal?: AbortSignal,
+    ): Promise<StoredTaste> {
+      const { taste } = await ask('PUT', { answers }, signal)
       if (!taste) throw new TasteUnavailableError('unavailable')
       return taste
     },

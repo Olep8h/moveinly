@@ -25,7 +25,7 @@ export function useAccountSession(keepTaste: boolean) {
   const queryClient = useQueryClient()
 
   /** Saves a claimed quiz result to the account, before anything goes on to `next`. */
-  const savePendingTasteOf = async (userId: string) => {
+  const savePendingTasteOf = async (userId: string, signal: AbortSignal) => {
     const storage = sessionStorageOrNull()
     if (!storage) return
     // A failed save, or one with no answer within 8 s (`savePendingTaste`), keeps the result for
@@ -34,7 +34,8 @@ export function useAccountSession(keepTaste: boolean) {
       storage,
       userId,
       keepTaste,
-      (answers) => tasteOf(userId).save(answers),
+      (answers, stop) => tasteOf(userId).save(answers, stop),
+      signal,
     )
     if (outcome.kind === 'saved')
       queryClient.setQueryData(TASTE_QUERY_KEY(userId), outcome.taste)
@@ -56,8 +57,10 @@ export function useAccountSession(keepTaste: boolean) {
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
-    queryFn: async () => {
-      if (signedIn) await savePendingTasteOf(signedIn.id)
+    // The signal is aborted when nobody waits any more (another account signed in on the page):
+    // that save is called off and leaves the kept result as it was.
+    queryFn: async ({ signal }) => {
+      if (signedIn) await savePendingTasteOf(signedIn.id, signal)
       return true
     },
   })
