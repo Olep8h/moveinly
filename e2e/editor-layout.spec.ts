@@ -115,7 +115,14 @@ for (const width of [768, 900, 1024, 1280, 1536]) {
       })
       await expect(gettingStarted).toBeVisible()
       await expect(page.getByTestId('save-status')).toBeVisible()
+      // The logo: the small wordmark from 1024 px up, the symbol below.
+      await expect(
+        header
+          .getByRole('link', { name: 'moveinly', exact: true })
+          .locator('svg:visible'),
+      ).toHaveCount(1)
       const headerParts = (saveStatus: Locator) => ({
+        logo: header.getByRole('link', { name: 'moveinly', exact: true }),
         back: header.getByRole('link', { name: words.back }),
         name: page.getByTestId('project-name'),
         view: header.getByRole('group', { name: words.view }),

@@ -31,7 +31,7 @@ export function EditorScreen(props: {
         <header className="bg-card grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-4">
           {props.header ?? (
             <>
-              <LogoLink className="justify-self-start text-sm" />
+              <LogoLink variant="compact" className="justify-self-start" />
               <div className="justify-self-end">
                 <LocaleSwitcher />
               </div>

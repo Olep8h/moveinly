@@ -349,6 +349,8 @@ Update this section in the same commit that adds or changes a script.
 - **21st.dev**: source of shadcn-style React + Tailwind components. Take a component prompt from there and adapt it to the project theme. Prefer it over writing generic UI from scratch.
 - **`docs/DESIGN.md`**: the chosen visual system (Notion style from Refero Styles, https://styles.refero.design). All UI must follow it; its "How moveinly applies it" section wins over the reference part.
   Font: Inter, self-hosted via `@fontsource-variable/inter`; the Latin face is preloaded (`__root.tsx`; Latin Extended too on Czech pages) and `Inter Fallback` in `src/styles.css` (Arial or a metric twin, scaled to Inter) stands in until it comes, so nothing shifts at the swap (`e2e/font-swap.spec.ts` holds it, with the system font made a wide one).
+- **`docs/brand/`**: the logo (decision of 2026-12-01) and its rules in `GUIDELINES.md` (colour, clear space, the small cut under 120 px, what not to do). In the app the wordmark is
+  `Wordmark` (`src/components/brand/`, paths in `currentColor`, view boxes cropped to the drawing) inside `LogoLink` (in the editor's bar below 1024 px the symbol, `BrandSymbol`); the icons and `site.webmanifest` in `public/` are copies of `docs/brand/symbol/` (except the manifest: `background_color` `#ffffff`, `start_url` `/projects` and `id` `/`, by the owner's request 2026-12-01), named in the root route's head.
 - **deck.gallery**: reference for presentation and storytelling quality (pitch deck, landing page narrative), not for app UI.
 - Use the `frontend-design` skill for new screens. Avoid default-looking templates.
 

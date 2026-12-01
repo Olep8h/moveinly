@@ -17,7 +17,7 @@ function Home() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1180px] flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <LogoLink className="text-lg" />
+        <LogoLink />
         <LocaleSwitcher />
       </header>
       <HomeStepper />

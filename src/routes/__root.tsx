@@ -45,6 +45,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       {
         title: 'moveinly',
       },
+      // The icons and the manifest are in `public/`, from `docs/brand/symbol/` (`head-snippet.html`).
+      { name: 'theme-color', content: '#0075de' },
     ],
     links: [
       {
@@ -64,6 +66,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         type: 'font/woff2',
         crossOrigin: 'anonymous' as const,
       })),
+      { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      { rel: 'manifest', href: '/site.webmanifest' },
     ],
   }),
   shellComponent: RootDocument,
