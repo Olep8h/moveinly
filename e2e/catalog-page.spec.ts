@@ -247,18 +247,21 @@ test("the kinds by room: only the current kind's room is open, and opened rooms 
   await expect(room(page, 'Hall and bath')).toBeFocused()
 })
 
-test('the current kind is in view in the sidebar, without moving the page', async ({
-  page,
-}) => {
-  await signIn(page)
-  await answerCatalogue(page)
-  await page.goto('/catalog?kind=sofa')
-  await page.evaluate(() =>
+/** Every room of the kinds list was opened earlier in the visit (so the list is long). */
+const rememberRoomsOpen = (page: Page) =>
+  page.addInitScript(() =>
     sessionStorage.setItem(
       'moveinly:catalog-open-groups',
       JSON.stringify(['living', 'bedroom', 'dining', 'study', 'hall-bath']),
     ),
   )
+
+test('the current kind is in view in the sidebar, without moving the page', async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  await rememberRoomsOpen(page)
   await page.goto('/catalog?kind=table_lamp')
   const current = page
     .getByRole('navigation', { name: 'Kind' })
@@ -615,5 +618,26 @@ test.describe('on a narrow screen', () => {
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
     await expect(button).toBeFocused()
+  })
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 400, height: 800 } })
+
+  test("the sheet shows the current kind's link without scrolling", async ({
+    page,
+  }) => {
+    await signIn(page)
+    await answerCatalogue(page)
+    await rememberRoomsOpen(page)
+    await page.goto('/catalog?kind=table_lamp')
+    await expect(cards(page)).toHaveCount(2)
+    await page.getByRole('button', { name: 'Kinds and filters' }).click()
+    const current = page
+      .getByRole('dialog', { name: 'Kinds and filters' })
+      .getByRole('navigation', { name: 'Kind' })
+      .getByRole('link', { name: 'Table lamp' })
+    await expect(current).toHaveAttribute('aria-current', 'page')
+    await expect(current).toBeInViewport({ ratio: 1 })
   })
 })
