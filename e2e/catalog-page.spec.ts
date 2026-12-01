@@ -388,6 +388,12 @@ test('a row opens the product sheet in the address; Back and Escape close it, ba
   await sheet.getByRole('button', { name: 'Put on a plan' }).click()
   const picker = page.getByRole('dialog', { name: 'Put on a plan' })
   await expect(picker).toBeVisible()
+  // The picker shows a few milliseconds before it is the top layer (Radix registers it in an
+  // effect); until then Escape still closes the sheet. Once it is on top, the sheet under it
+  // takes no pointer (and is hidden from the accessibility tree, hence `includeHidden`).
+  await expect(
+    page.getByRole('dialog', { name: 'Product', includeHidden: true }),
+  ).toHaveCSS('pointer-events', 'none')
   await page.keyboard.press('Escape')
   await expect(picker).toBeHidden()
   await expect(sheet).toBeVisible()
