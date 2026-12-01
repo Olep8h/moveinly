@@ -26,17 +26,25 @@ async function hasTaste(page: Page) {
   )
 }
 
-/** The session answers only once `release` is called: the page is seen before it knows. */
+/**
+ * The session answers only once `release` is called: the page is seen before it knows. `asked`
+ * settles when the page has asked (the app runs in the browser).
+ */
 async function heldSession(page: Page) {
   let release = () => {}
   const released = new Promise<void>((resolve) => {
     release = resolve
   })
+  let onAsked = () => {}
+  const asked = new Promise<void>((resolve) => {
+    onAsked = resolve
+  })
   await page.route('**/api/auth/get-session', async (route) => {
+    onAsked()
     await released
     await route.fulfill({ json: { user: ANN, session: {} } })
   })
-  return release
+  return { release, asked }
 }
 
 /**
@@ -131,6 +139,26 @@ test.describe('a guest', () => {
     await page.waitForLoadState('networkidle')
     expect(fetched).toEqual([])
   })
+
+  test("asks nothing of an account: no taste, no 'Getting started'", async ({
+    page,
+  }) => {
+    const asked: string[] = []
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url())
+      if (
+        pathname === '/api/taste' ||
+        pathname === '/api/account/getting-started'
+      )
+        asked.push(pathname)
+    })
+    await page.goto('/')
+    await expect(
+      actions(page).getByRole('link', { name: 'Start with your style' }),
+    ).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(asked).toEqual([])
+  })
 })
 
 test.describe('without JavaScript', () => {
@@ -218,9 +246,13 @@ test.describe('a signed-in person', () => {
         json: { status: 'ok', dismissed: true, choseFromCatalogue: false },
       }),
     )
-    const flags = page.waitForResponse('**/api/account/getting-started')
+    // No Continue is shown until both answers are in either way: wait for them, or the check proves nothing.
+    const answers = Promise.all([
+      page.waitForResponse('**/api/taste'),
+      page.waitForResponse('**/api/account/getting-started'),
+    ])
     await page.goto('/')
-    await flags
+    await answers
     await expect(
       actions(page).getByRole('link', { name: 'Open my projects' }),
     ).toBeVisible()
@@ -244,12 +276,12 @@ test.describe('a signed-in person', () => {
       await page.setViewportSize(viewport)
       await remembersAnn(page)
       const shifts = await watchLayoutShifts(page)
-      const release = await heldSession(page)
+      const { release, asked } = await heldSession(page)
       await page.goto('/')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      // Started up in the browser, still asking who is there: nothing is offered yet, and the
-      // guest's buttons are not shown to someone this browser saw signed in.
-      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      // The app runs in the browser and is still asking who is there: nothing is offered yet, and
+      // the guest's buttons are not shown to someone this browser saw signed in.
+      await asked
       await page.waitForLoadState('load')
       const before = await actions(page).boundingBox()
       const stage = page.getByRole('region', {
