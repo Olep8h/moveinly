@@ -155,3 +155,18 @@ for (const width of [768, 900, 1024, 1280, 1536]) {
     })
   }
 }
+
+test('under 1024 px, what is shown as a mark alone keeps its words in its name and its title', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 800 })
+  await page.goto('/editor')
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+  const header = page.getByRole('banner')
+  await expect(
+    header.getByRole('button', { name: 'Export to file' }),
+  ).toHaveAttribute(
+    'title',
+    'Export to file. The plan image is included in the file, unless it is larger than 5 MB.',
+  )
+})

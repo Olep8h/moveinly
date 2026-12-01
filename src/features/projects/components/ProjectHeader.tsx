@@ -64,7 +64,8 @@ export function ProjectHeader(props: {
         <Button
           variant="ghost"
           size="sm"
-          title={m.projects_export_note()}
+          // Its name first: under 1536 px the button is only an icon.
+          title={`${m.projects_export()}. ${m.projects_export_note()}`}
           onClick={props.onExport}
         >
           <Download />
