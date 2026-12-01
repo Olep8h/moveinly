@@ -40,5 +40,6 @@ export const canvasTheme = {
   /** Behind a room caption that lies over furniture. */
   captionBacking: 'rgba(255, 255, 255, 0.85)',
   label: 'rgba(0, 0, 0, 0.6)',
-  fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif",
+  fontFamily:
+    "'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif",
 } as const

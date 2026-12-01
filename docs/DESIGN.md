@@ -18,7 +18,7 @@ not its brand. The rules in "How moveinly applies it" win over the reference whe
 - 1px hairline borders at `rgba(0, 0, 0, 0.08)` instead of shadows. Shadows only on floating UI (popovers, menus, floating toolbars).
 - Radius: 8px buttons and inputs, 12px cards and panels, 4px small elements, full pills for tags.
 - Motion: 200ms ease for hovers and transitions.
-- Typeface: Inter (self-hosted variable font, with Latin Extended for Czech). UI sizes 12 / 14 / 16px; weight 400 body, 500 controls, 600 headings.
+- Typeface: Inter (self-hosted variable font, with Latin Extended for Czech). Its Latin face is preloaded (Latin Extended too on Czech pages), and until it arrives `Inter Fallback` (Arial, or Liberation Sans / Arimo, scaled to Inter's widths in `src/styles.css`) sets the text, so the swap does not move lines. UI sizes 12 / 14 / 16px; weight 400 body, 500 controls, 600 headings.
 
 ### What we do not take
 

@@ -4,14 +4,20 @@ import { m } from '#/paraglide/messages'
 import { StyleSummary } from '#/features/taste/components/StyleSummary'
 import { useSignOut } from '../useSignOut'
 import { AccountManage } from './AccountManage'
+import { MarketSetting } from './MarketSetting'
 import { SignOutDialog } from './SignOutDialog'
 import type { SessionUser } from '../session'
 
-/** What a signed-in user sees on the account page: who they are, the way to the projects, signing out, their data. */
+/**
+ * What a signed-in user sees on the account page: who they are, the way to the projects, signing
+ * out, the country for the catalogue's prices, their data.
+ */
 export function SignedIn(props: {
   user: SessionUser
   /** Runs once the user is signed out. */
   onSignedOut: () => Promise<unknown>
+  /** Sent to change the country for prices: the setting takes the focus; `back` leads back. */
+  country: { back: string | null } | null
 }) {
   const signOut = useSignOut(props.user, props.onSignedOut)
   return (
@@ -40,6 +46,11 @@ export function SignedIn(props: {
           {m.account_sign_out_failed()}
         </p>
       ) : null}
+      <MarketSetting
+        userId={props.user.id}
+        hasFocus={props.country !== null}
+        back={props.country?.back ?? null}
+      />
       <AccountManage user={props.user} />
       <SignOutDialog
         unsent={signOut.unsent}

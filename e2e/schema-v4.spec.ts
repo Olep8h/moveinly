@@ -99,6 +99,10 @@ test('a window can reach the floor, and tall furniture in front of a window is p
     page.getByText('This item covers most of a window.'),
   ).toBeVisible()
 
+  await page
+    .getByRole('region', { name: 'Item', exact: true })
+    .getByRole('button', { name: 'More', exact: true })
+    .click()
   await page.getByTestId('item-ignore-overlap').check()
   await expect(placed.getByRole('button')).not.toContainText('covers a window')
 })
@@ -117,7 +121,8 @@ test('a chair goes under a table, a lamp onto it, and a sofa can be a U', async 
     .click()
   const tableX = await item.getByLabel('Width, cm').inputValue()
   expect(tableX).not.toBe('')
-  // The table has room under it: the panel shows how much.
+  // The table has room under it: the panel shows how much, under "More".
+  await item.getByRole('button', { name: 'More', exact: true }).click()
   await expect(item.getByLabel('Free under it, cm')).not.toHaveValue('0')
 
   // A new item lands beside the table, not on it: there is nothing under it to stand on.

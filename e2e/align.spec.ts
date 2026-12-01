@@ -85,6 +85,8 @@ test('an armchair is lined up with the sofa by choosing it', async ({
     .getByRole('region', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Add: Armchair', exact: true })
     .click()
+  // Lining up with another piece is under "More".
+  await panel.getByRole('button', { name: 'More', exact: true }).click()
   await expect(panel.getByTestId('align-with-item')).toBeVisible()
   await panel.getByTestId('align-with-item').selectOption({ label: 'Sofa' })
   await panel

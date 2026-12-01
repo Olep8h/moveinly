@@ -16,10 +16,12 @@ export function SaveIndicator(props: {
     return (
       <span
         role="alert"
+        title={m.save_status_error()}
         className="text-destructive flex items-center gap-1.5 text-sm"
       >
         <CircleAlert className="size-4" aria-hidden="true" />
-        {m.save_status_error()}
+        {/* Under 1024 px the mark and "Try again" only, as for the other states. */}
+        <span className="sr-only lg:not-sr-only">{m.save_status_error()}</span>
         <Button variant="outline" size="xs" onClick={props.onRetry}>
           {m.save_retry()}
         </Button>
@@ -27,9 +29,12 @@ export function SaveIndicator(props: {
     )
   }
   const isSaved = status === 'saved'
+  const label = isSaved ? m.save_status_saved() : m.save_status_saving()
   return (
     <span
       data-testid="save-status"
+      // Under 1024 px only the mark is in sight: the title says what it means.
+      title={label}
       className="text-muted-foreground flex items-center gap-1.5 text-sm"
     >
       {isSaved ? (
@@ -40,7 +45,8 @@ export function SaveIndicator(props: {
           aria-hidden="true"
         />
       )}
-      {isSaved ? m.save_status_saved() : m.save_status_saving()}
+      {/* Under 1024 px only the mark: the header has no room for the words. */}
+      <span className="sr-only lg:not-sr-only">{label}</span>
     </span>
   )
 }

@@ -186,6 +186,21 @@ describe('editor shortcuts', () => {
     expect(get().selection).toEqual({ kind: 'item', id })
   })
 
+  it('locks and unlocks the rooms, walls, doors and windows with Shift+L', () => {
+    const { press, get } = setup()
+    // Nothing built yet: nothing to lock, and the key is left alone.
+    expect(press('L', { shift: true })).toBe(false)
+    get().addRectRoom({ x: 0, y: 0 }, { x: 4000, y: 3000 }, 'Room 1')
+    const sofa = get().addItem(SOFA, { x: 2000, y: 1500 })
+    // With an item selected too: Shift+L is about the building, not about the selection.
+    expect(press('L', { shift: true })).toBe(true)
+    expect(get().plan.rooms[0].locked).toBe(true)
+    expect(get().plan.items[0]).not.toHaveProperty('locked')
+    expect(get().selection).toEqual({ kind: 'item', id: sofa })
+    expect(press('l', { shift: true })).toBe(true)
+    expect(get().plan.rooms[0]).not.toHaveProperty('locked')
+  })
+
   it('centres the selected item between the walls with X and Y', () => {
     const { press, get } = setup()
     expect(press('x')).toBe(false)

@@ -62,8 +62,8 @@ export function CatalogueFinder(props: {
           <FinderHeader
             titleId={titleId}
             item={finder.item}
-            market={finder.market}
-            onChooseMarket={finder.isSignedIn ? finder.chooseMarket : null}
+            market={finder.isSignedIn ? finder.market : null}
+            here={finder.here}
             onClose={props.onClose}
           />
           <PlaceSummary limits={finder.results.limits} />

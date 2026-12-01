@@ -11,9 +11,11 @@ import { useEditor } from '../state/EditorStoreProvider'
 import { ItemMenuItems } from './menu/ItemMenuItems'
 import { OpeningMenuItems } from './menu/OpeningMenuItems'
 import { RoomMenuItems } from './menu/RoomMenuItems'
+import { StructureLockMenuItem } from './menu/StructureLockMenuItem'
 import { StructureMenuItems } from './menu/StructureMenuItems'
 import { WallMenuItems } from './menu/WallMenuItems'
 import { DELETE_LABEL, deletableKind } from './selectionKind'
+import { currentPlatform, shownKey } from './selection/panelActions'
 
 /**
  * What the context menu of the canvas offers for the selection: the same actions as the
@@ -52,6 +54,7 @@ export function SelectionMenu() {
         {lock.isOwnLocked ? m.editor_unlock() : m.editor_lock()}
         <ContextMenuShortcut>L</ContextMenuShortcut>
       </ContextMenuItem>
+      {kind !== 'item' && <StructureLockMenuItem />}
       <ContextMenuItem
         variant="destructive"
         disabled={lock.isLocked}
@@ -59,7 +62,9 @@ export function SelectionMenu() {
       >
         <Trash2 />
         {DELETE_LABEL[kind]()}
-        <ContextMenuShortcut>Del</ContextMenuShortcut>
+        <ContextMenuShortcut>
+          {shownKey('delete', currentPlatform())}
+        </ContextMenuShortcut>
       </ContextMenuItem>
     </ContextMenuContent>
   )

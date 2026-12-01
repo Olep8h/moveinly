@@ -18,7 +18,7 @@ export function StyleScreen(props: { next: string | null }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <LogoLink className="text-lg" />
+        <LogoLink />
         <div className="flex items-center gap-3">
           <AccountLink />
           <LocaleSwitcher />

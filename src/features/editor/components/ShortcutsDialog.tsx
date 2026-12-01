@@ -44,6 +44,7 @@ const GROUPS: ReadonlyArray<{
       { keys: ['H', 'F'], label: m.shortcuts_door },
       { keys: ['X', 'Y'], label: m.shortcuts_centre },
       { keys: ['L'], label: m.shortcuts_lock },
+      { keys: ['Shift+L'], label: m.shortcuts_lock_structure },
       { keys: ['B'], label: m.shortcuts_product },
       { keys: ['Shift+B'], label: m.shortcuts_shopping },
       { keys: ['K'], label: m.shortcuts_catalogue },
