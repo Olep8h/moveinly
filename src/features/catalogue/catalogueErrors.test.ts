@@ -8,6 +8,7 @@ const REASONS: CatalogueUnavailableReason[] = [
   'too-many',
   'invalid',
   'unavailable',
+  'not-found',
 ]
 
 describe('catalogue errors', () => {
@@ -17,6 +18,9 @@ describe('catalogue errors', () => {
     expect(new Set(sentences).size).toBe(REASONS.length)
     expect(errorMessageOf('too-many')).toBe(
       'Too many searches in a minute. Try again in a moment.',
+    )
+    expect(errorMessageOf('not-found')).toBe(
+      'This product is no longer in the catalogue.',
     )
   })
 

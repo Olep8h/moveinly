@@ -706,6 +706,7 @@
   "catalogue_error_too_many": "Příliš mnoho hledání za minutu. Zkuste to za chvíli znovu.",
   "catalogue_error_invalid": "Takto hledat nejde. Změňte filtry.",
   "catalogue_error_unavailable": "Katalog teď není dostupný.",
+  "catalogue_error_not_found": "Tento produkt už v katalogu není.",
   "catalogue_toast_chosen": "{name} je v plánu",
   "catalogue_toast_moved_door": "Posunuto o {cm} cm od dveří",
   "catalogue_toast_moved_window": "Posunuto o {cm} cm od okna",

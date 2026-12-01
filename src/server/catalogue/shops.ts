@@ -93,3 +93,8 @@ export const SHOPS: readonly Shop[] = [
     bareUnit: 'cm',
   },
 ]
+
+/** Whether the shop's price before a sale is hidden (`oldPrice: 'hide'`). */
+export function hidesOldPrice(shop: ShopId): boolean {
+  return SHOPS.some((known) => known.id === shop && known.oldPrice === 'hide')
+}

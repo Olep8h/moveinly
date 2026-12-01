@@ -29,7 +29,7 @@ import type {
   TasteProfile,
 } from '#/domain'
 import type { ProjectsDb } from '#/server/projects/store'
-import { SHOPS } from './shops'
+import { SHOPS, hidesOldPrice } from './shops'
 import type { Side } from './productSizes'
 import type { Currency, Market, ShopId } from './types'
 
@@ -285,10 +285,28 @@ const oneOf = <T extends string>(ids: readonly T[], value: string | null) =>
     ? (value as T)
     : null
 
+/** A product's stored tags as the taste code knows them; anything else is dropped. */
+export function productTagsOf(stored: {
+  style: string | null
+  secondStyle: string | null
+  palette: string | null
+  materials: readonly string[]
+}): ProductTags {
+  return {
+    style: oneOf<StyleId>(STYLE_IDS, stored.style),
+    secondStyle: oneOf<StyleId>(STYLE_IDS, stored.secondStyle),
+    palette: oneOf<PaletteId>(PALETTE_IDS, stored.palette),
+    materials: stored.materials.flatMap((material) => {
+      const known = oneOf<MaterialId>(MATERIAL_IDS, material)
+      return known ? [known] : []
+    }),
+  }
+}
+
 /** The shops whose price before a sale is not shown (`oldPrice: 'hide'` in `shops.ts`). */
-const HIDING_OLD_PRICE: readonly ShopId[] = SHOPS.filter(
-  (shop) => shop.oldPrice === 'hide',
-).map((shop) => shop.id)
+const HIDING_OLD_PRICE: readonly ShopId[] = SHOPS.map((shop) => shop.id).filter(
+  hidesOldPrice,
+)
 
 /**
  * One page of products for the query, sorted by `query.sort` (each sort's keys are k1-k3, all
@@ -453,15 +471,12 @@ export async function searchProducts(
           ? row.seats_source
           : null,
       mattressWidth: row.mattress_width,
-      tags: {
-        style: oneOf<StyleId>(STYLE_IDS, row.style),
-        secondStyle: oneOf<StyleId>(STYLE_IDS, row.second_style),
-        palette: oneOf<PaletteId>(PALETTE_IDS, row.palette),
-        materials: row.tag_materials.flatMap((material) => {
-          const known_ = oneOf<MaterialId>(MATERIAL_IDS, material)
-          return known_ ? [known_] : []
-        }),
-      },
+      tags: productTagsOf({
+        style: row.style,
+        secondStyle: row.second_style,
+        palette: row.palette,
+        materials: row.tag_materials,
+      }),
       score: row.score,
     })),
     nextCursor:

@@ -59,7 +59,13 @@ export interface CataloguePage {
 }
 
 export type CatalogueUnavailableReason =
-  'signed-out' | 'other-user' | 'too-many' | 'invalid' | 'unavailable'
+  | 'signed-out'
+  | 'other-user'
+  | 'too-many'
+  | 'invalid'
+  | 'unavailable'
+  /** The product asked for is no longer in the catalogue (the product view). */
+  | 'not-found'
 
 /** The server answered, but not with results (or did not answer at all). */
 export class CatalogueUnavailable extends Error {
@@ -71,7 +77,7 @@ export class CatalogueUnavailable extends Error {
   }
 }
 
-const REASONS: Record<number, CatalogueUnavailableReason> = {
+export const REASONS: Record<number, CatalogueUnavailableReason> = {
   400: 'invalid',
   401: 'signed-out',
   409: 'other-user',
