@@ -4,6 +4,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { tasteMatch } from '#/domain'
 import { catalogueProducts } from '#/db/schema'
+import { galleryOf } from './productDetails'
 import { productTagsOf } from './search'
 import { hidesOldPrice } from './shops'
 import type { ProductTags, TasteProfile } from '#/domain'
@@ -162,7 +163,8 @@ export async function getProductDetail(
   return {
     product: {
       ...variantOf(row, rows.length, profile),
-      images: row.images,
+      // Rows written before the import filled `images` (migration 0005) have none.
+      images: row.images.length > 0 ? row.images : galleryOf(row.imageUrl, []),
       description: row.description,
       params: row.params,
       tags: tagsOf(row),

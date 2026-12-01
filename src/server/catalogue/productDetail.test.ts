@@ -106,6 +106,31 @@ describe('getProductDetail', () => {
     })
   })
 
+  it('before the import fills the pictures, the gallery is the main picture when it is https', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('a', {
+          groupId: null,
+          imageUrl: 'https://img.example/a.jpg',
+          images: [],
+        }),
+        product('b', {
+          groupId: null,
+          imageUrl: 'http://img.example/b.jpg',
+          images: [],
+        }),
+        product('c', { groupId: null, imageUrl: null, images: [] }),
+      ],
+      T0,
+    )
+    const images = async (id: string) =>
+      (await getProductDetail(db, `bonami-cz:${id}`, null))?.product.images
+    expect(await images('a')).toEqual(['https://img.example/a.jpg'])
+    expect(await images('b')).toEqual([])
+    expect(await images('c')).toEqual([])
+  })
+
   it('the score is tasteMatch of the stored tags; unknown tags are dropped', async () => {
     await upsertProducts(
       db,
