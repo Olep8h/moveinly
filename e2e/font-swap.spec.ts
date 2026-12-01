@@ -53,3 +53,34 @@ for (const path of ['/', '/cs'])
       const { total, entries } = await shifts.read(0, fontsReady)
       expect(total, JSON.stringify(entries, null, 2)).toBeLessThan(0.01)
     })
+
+// The faces the title needs are fetched with the page, with the stylesheet's own request mode, so
+// each is downloaded once: Latin everywhere, Latin Extended (ě, ř, č) for Czech only.
+for (const { path, faces } of [
+  { path: '/', faces: ['latin'] },
+  { path: '/cs', faces: ['latin', 'latin-ext'] },
+])
+  test(`${path}: preloads the faces its title needs, each fetched once`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    const preloads = await page
+      .locator('link[rel="preload"][as="font"]')
+      .evaluateAll((links) =>
+        links.map((link) => (link as HTMLLinkElement).href),
+      )
+    expect(
+      preloads.map(
+        (href) => /inter-(.+)-wght-normal-[^/]+\.woff2$/.exec(href)?.[1],
+      ),
+    ).toEqual(faces)
+    await page.evaluate(() => document.fonts.ready)
+    for (const href of preloads)
+      expect(
+        await page.evaluate(
+          (url) => performance.getEntriesByName(url).length,
+          href,
+        ),
+        href,
+      ).toBe(1)
+  })
