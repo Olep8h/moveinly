@@ -4,6 +4,7 @@ import { runShortcut } from '../../keyboard/shortcuts'
 import {
   ACTION_KEYS,
   PANEL_ACTIONS,
+  isActionDisabled,
   platformOf,
   shownKey,
 } from './panelActions'
@@ -125,5 +126,30 @@ describe('the key as the tooltip writes it', () => {
       platformOf({ userAgentData: { platform: 'Windows' }, platform: '' }),
     ).toBe('other')
     expect(platformOf(undefined)).toBe('other')
+  })
+})
+
+describe('which actions a lock disables', () => {
+  const free = { isLocked: false, isInHeldWall: false }
+  const locked = { isLocked: true, isInHeldWall: false }
+  const inHeldWall = { isLocked: true, isInHeldWall: true }
+
+  it('disables nothing on a free thing', () => {
+    for (const action of ['duplicate', 'rotate', 'lock', 'delete'] as const)
+      expect(isActionDisabled(action, free)).toBe(false)
+  })
+
+  it('locked: Rotate and Delete; a copy is not locked, so Duplicate stays', () => {
+    expect(isActionDisabled('rotate', locked)).toBe(true)
+    expect(isActionDisabled('delete', locked)).toBe(true)
+    expect(isActionDisabled('duplicate', locked)).toBe(false)
+    expect(isActionDisabled('lock', locked)).toBe(false)
+  })
+
+  it('a door in a held wall: no copy either, it would go into that wall', () => {
+    expect(isActionDisabled('duplicate', inHeldWall)).toBe(true)
+    expect(isActionDisabled('rotate', inHeldWall)).toBe(true)
+    expect(isActionDisabled('delete', inHeldWall)).toBe(true)
+    expect(isActionDisabled('lock', inHeldWall)).toBe(false)
   })
 })

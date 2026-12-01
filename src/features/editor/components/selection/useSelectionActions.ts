@@ -6,6 +6,7 @@ import { deletableKind } from '../selectionKind'
 import {
   ACTION_KEYS,
   PANEL_ACTIONS,
+  isActionDisabled,
   platformOf,
   shownKey,
 } from './panelActions'
@@ -57,8 +58,7 @@ export function useSelectionActions(): ReadonlyArray<PanelAction> {
     id,
     label: labels[id],
     keys: { shown: shownKey(id, platform), aria: ACTION_KEYS[id].aria },
-    // Locked: it cannot be copied (a copy is not locked, so that is allowed), turned or deleted.
-    isDisabled: lock.isLocked && (id === 'rotate' || id === 'delete'),
+    isDisabled: isActionDisabled(id, lock),
     isUnlock: id === 'lock' && lock.isOwnLocked,
     run: runners[id],
   }))

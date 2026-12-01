@@ -55,6 +55,20 @@ export const ACTION_KEYS: Readonly<
   delete: { shown: 'Del', aria: 'Delete Backspace', press: key('Delete') },
 }
 
+/**
+ * True when the action would do nothing for a lock (the button stays focusable, the hint says
+ * why). Locked: no turn, no delete; a copy is not locked, so it can be made. A door or window
+ * in a held wall cannot be copied either: the copy would go into that wall.
+ */
+export function isActionDisabled(
+  action: SelectionAction,
+  lock: { isLocked: boolean; isInHeldWall: boolean },
+): boolean {
+  if (action === 'rotate' || action === 'delete') return lock.isLocked
+  if (action === 'duplicate') return lock.isInHeldWall
+  return false
+}
+
 /** Where the page runs, as far as the names of keys go. */
 export type KeyPlatform = 'mac' | 'other'
 

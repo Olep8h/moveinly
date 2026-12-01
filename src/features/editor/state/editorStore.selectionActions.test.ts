@@ -47,6 +47,19 @@ describe('duplicateSelection', () => {
     ])
   })
 
+  it('refuses to copy a door into a locked wall, but copies a locked door in a free one', () => {
+    const { get, room, door } = setup()
+    get().select({ kind: 'opening', id: door })
+    get().toggleSelectionLock()
+    expect(get().duplicateSelection()).not.toBeNull()
+    get().setLocked({ kind: 'room', id: room }, true)
+    const plan = get().plan
+    get().select({ kind: 'opening', id: door })
+    expect(get().duplicateSelection()).toBeNull()
+    expect(get().plan).toBe(plan)
+    expect(get().notice).toBe('locked')
+  })
+
   it('does nothing for a room or with nothing selected', () => {
     const { get, room } = setup()
     const plan = get().plan
