@@ -10,14 +10,14 @@ const FILTER_OF: Readonly<Record<string, KindFilterId>> = {
   table_round: 'table-seats',
   sofa: 'sofa-seats',
   sofa_bed: 'sofa-seats',
-  sofa_corner: 'sofa-seats',
-  sofa_u: 'sofa-seats',
+  // No seats filter for corner and U sofas: their seats come only from the feed (`seatsOf` does
+  // not work them out from the size), which rarely states them, so the filter would find nothing.
   bed: 'mattress',
   bed_single: 'mattress',
   wardrobe: 'wardrobe-width',
 }
 
-/** The kind's own filter; null for a kind that has none (desks, coffee tables, benches...). */
+/** The kind's own filter; null for a kind that has none (desks, coffee tables, benches, corner sofas...). */
 export function kindFilterFor(kind: string): KindFilterId | null {
   return Object.hasOwn(FILTER_OF, kind) ? FILTER_OF[kind] : null
 }

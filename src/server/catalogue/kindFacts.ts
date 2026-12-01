@@ -2,7 +2,7 @@
 // a table or on a sofa, and a bed's mattress width. A feed parameter wins; otherwise the number
 // comes from the size (marked `size`, shown with "≈"). Sizes in mm. See
 // docs/superpowers/specs/2026-11-30-catalogue-page-b-design.md.
-import { MATTRESS_WIDTHS, kindFilterFor } from '#/domain'
+import { MATTRESS_WIDTHS } from '#/domain'
 import type { MattressWidth } from '#/domain'
 
 export type FeedParam = { name: string; value: string }
@@ -71,14 +71,26 @@ function seatsFromSize(
   }
 }
 
+/**
+ * Kinds whose seats are stored. Corner and U sofas keep the feed's word for the card, though
+ * they have no seats filter (`kindFilterFor`): too few of them would pass it.
+ */
+const SEAT_KINDS: ReadonlySet<string> = new Set([
+  'table',
+  'table_round',
+  'sofa',
+  'sofa_bed',
+  'sofa_corner',
+  'sofa_u',
+])
+
 /** Seats of a table or a sofa: the feed's parameter, else worked out from the size; null otherwise. */
 export function seatsOf(
   kind: string,
   params: readonly FeedParam[],
   sizes: { width: number | null; depth: number | null },
 ): { seats: number; source: 'feed' | 'size' } | null {
-  const filter = kindFilterFor(kind)
-  if (filter !== 'table-seats' && filter !== 'sofa-seats') return null
+  if (!SEAT_KINDS.has(kind)) return null
   const fromFeed = feedSeats(params)
   if (fromFeed !== null) return { seats: fromFeed, source: 'feed' }
   const fromSize = seatsFromSize(kind, sizes)

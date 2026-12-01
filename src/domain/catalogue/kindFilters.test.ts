@@ -16,8 +16,6 @@ describe('kindFilterFor', () => {
     table_round: 'table-seats',
     sofa: 'sofa-seats',
     sofa_bed: 'sofa-seats',
-    sofa_corner: 'sofa-seats',
-    sofa_u: 'sofa-seats',
     bed: 'mattress',
     bed_single: 'mattress',
     wardrobe: 'wardrobe-width',
@@ -26,6 +24,11 @@ describe('kindFilterFor', () => {
   it('maps every catalogue kind as listed, the rest to null', () => {
     for (const kind of CATALOGUE_KINDS)
       expect(kindFilterFor(kind)).toBe(expected[kind] ?? null)
+  })
+
+  it('corner and U sofas have no seats filter: their seats come only from the feed, which rarely has them', () => {
+    expect(kindFilterFor('sofa_corner')).toBeNull()
+    expect(kindFilterFor('sofa_u')).toBeNull()
   })
 
   it('desks, coffee tables and benches have no seats filter', () => {
