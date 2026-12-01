@@ -26,6 +26,8 @@ async function signedIn(
   options: {
     stored?: unknown
     put?: (route: Route, count: number) => Promise<void>
+    /** Holds the answer to a read of the profile, read as it is when the request arrives. */
+    holdGet?: () => Promise<void> | undefined
   } = {},
 ) {
   await page.route('**/api/auth/**', (route) =>
@@ -38,8 +40,11 @@ async function signedIn(
   await page.route('**/api/taste', async (route) => {
     const request = route.request()
     expect(request.headers()['x-owner-id']).toBe(USER.id)
-    if (request.method() === 'GET')
-      return route.fulfill({ json: { status: 'ok', taste: stored } })
+    if (request.method() === 'GET') {
+      const taste = stored
+      await options.holdGet?.()
+      return route.fulfill({ json: { status: 'ok', taste } })
+    }
     if (request.method() === 'PUT') {
       const body = request.postDataJSON() as (typeof sent)[number]
       sent.push(body)
@@ -159,17 +164,26 @@ test('a kept result whose save fails is kept, said so, and saved by a later chec
   ).toBeVisible()
 
   let isDown = true
+  let savedAnswered = () => {}
+  const isSavedAnswered = new Promise<void>((resolve) => {
+    savedAnswered = resolve
+  })
   const { sent } = await signedIn(page, {
     put: async (route) => {
       if (isDown)
         return route.fulfill({ status: 503, json: { status: 'unavailable' } })
-      return route.fulfill({
+      await route.fulfill({
         json: {
           status: 'ok',
           taste: { answers: sent[0].answers, profile: PROFILE, updatedAt: 1 },
         },
       })
+      savedAnswered()
     },
+    // CI of 2026-12-02: after the reload the page reads the profile while the retry saves it. A
+    // read that reached the server before the save says "none yet", and here it answers after the
+    // save, which used to put the saved style out of the page.
+    holdGet: () => (isDown ? undefined : isSavedAnswered),
   })
   await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/style$/)
