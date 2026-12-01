@@ -11,8 +11,9 @@ const NAV_LINK =
 export function CatalogHeader() {
   return (
     <header className="bg-card border-b">
-      <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-2">
-        <LogoLink />
+      <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
+        {/* Clear space around the logo: about the height of its "m". */}
+        <LogoLink className="ring-offset-card" />
         <nav aria-label={m.catalog_nav_label()} className="flex gap-4">
           <Link
             to="/projects"

@@ -1,6 +1,8 @@
 {
   "name": "moveinly",
   "short_name": "moveinly",
+  "id": "/",
+  "start_url": "/projects",
   "icons": [
     {
       "src": "/icon-192.png",

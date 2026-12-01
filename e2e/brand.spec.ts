@@ -134,6 +134,10 @@ test('the icons and the manifest are served with their types', async ({
   expect(await manifest.json()).toMatchObject({
     name: 'moveinly',
     short_name: 'moveinly',
+    // One app wherever it is installed from, opening on the projects (not on the page it was
+    // installed from).
+    id: '/',
+    start_url: '/projects',
     theme_color: '#0075de',
     background_color: '#ffffff',
   })

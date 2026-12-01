@@ -28,8 +28,13 @@ export function LogoLink({
       to={user ? '/projects' : '/'}
       aria-label={m.app_name()}
       className={cn(
-        'focus-visible:ring-ring text-primary inline-flex shrink-0 items-center rounded-sm outline-none hover:opacity-80 focus-visible:ring-2',
-        variant === 'page' ? 'h-7' : 'h-6',
+        // No hover effect (the brand allows none); the focus ring stands off the glyphs, on the
+        // header's own ground (a page's, or a card's for the editor's bar: pass `ring-offset-card`
+        // on a card). `outline-hidden` keeps an outline in forced colours.
+        'focus-visible:ring-ring text-primary inline-flex shrink-0 items-center rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
+        variant === 'page'
+          ? 'ring-offset-background h-7'
+          : 'ring-offset-card h-6',
         className,
       )}
     >
