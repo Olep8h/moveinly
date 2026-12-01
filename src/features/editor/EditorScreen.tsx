@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
-import { m } from '#/paraglide/messages'
+import { LogoLink } from '#/features/account/components/LogoLink'
 import { ModelWorkspace } from './components/ModelWorkspace'
 import { PlanWorkspace } from './components/PlanWorkspace'
 import { ViewSwitch } from './components/ViewSwitch'
@@ -27,12 +26,7 @@ export function EditorScreen(props: {
         <header className="bg-card relative flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
           {props.header ?? (
             <>
-              <Link
-                to="/"
-                className="focus-visible:ring-ring rounded-sm text-sm font-semibold tracking-tight outline-none focus-visible:ring-2"
-              >
-                {m.app_name()}
-              </Link>
+              <LogoLink className="text-sm" />
               <LocaleSwitcher />
             </>
           )}
