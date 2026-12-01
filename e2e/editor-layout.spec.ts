@@ -6,11 +6,15 @@ test.use({ account: 'signed-in' })
 
 type Box = { x: number; y: number; width: number; height: number }
 
-const overlap = (a: Box, b: Box) =>
-  a.x < b.x + b.width &&
-  b.x < a.x + a.width &&
-  a.y < b.y + b.height &&
-  b.y < a.y + a.height
+/** The least room between two things side by side (a hair less for rounding). */
+const GAP = 8
+const SLACK = 0.5
+
+const apart = (a: Box, b: Box) =>
+  a.x + a.width + GAP - SLACK <= b.x ||
+  b.x + b.width + GAP - SLACK <= a.x ||
+  a.y + a.height + GAP - SLACK <= b.y ||
+  b.y + b.height + GAP - SLACK <= a.y
 
 async function boxOf(locator: Locator): Promise<Box> {
   const box = await locator.boundingBox()
@@ -18,7 +22,10 @@ async function boxOf(locator: Locator): Promise<Box> {
   return box
 }
 
-/** Fails when two of the named things share a pixel, or one sticks out of the window. */
+/**
+ * Fails when two of the named things are closer than `GAP` (or share a pixel), or one sticks
+ * out of the window.
+ */
 async function expectApart(page: Page, things: Record<string, Locator>) {
   const width = page.viewportSize()?.width ?? 0
   const boxes = await Promise.all(
@@ -32,8 +39,36 @@ async function expectApart(page: Page, things: Record<string, Locator>) {
       width,
     )
     for (const [other, otherBox] of boxes.slice(i + 1))
-      expect(overlap(box, otherBox), `${name} overlaps ${other}`).toBe(false)
+      expect(
+        apart(box, otherBox),
+        `${name} is at least ${GAP} px from ${other}`,
+      ).toBe(true)
   }
+}
+
+/**
+ * Lets a test hold or refuse the project's writes to the browser database: `hold` leaves a save
+ * waiting for good ("Saving…"), `fail` makes it fail ("Not saved" and "Try again").
+ */
+async function controlSaves(page: Page) {
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['put']>
+    ) {
+      const mode = (window as { __saves?: string }).__saves
+      if (this.name === 'projects' && mode === 'fail')
+        throw new DOMException('Refused by the test', 'UnknownError')
+      // A request that never answers: the save goes on waiting.
+      if (this.name === 'projects' && mode === 'hold') return {} as IDBRequest
+      return put.apply(this, args)
+    }
+  })
+  return (mode: 'hold' | 'fail') =>
+    page.evaluate((value) => {
+      ;(window as { __saves?: string }).__saves = value
+    }, mode)
 }
 
 const LOCALES = [
@@ -47,6 +82,8 @@ const LOCALES = [
     tools: 'Tools',
     showFurniture: 'Show furniture',
     furniture: 'Furniture',
+    saving: 'Saving…',
+    retry: 'Try again',
   },
   {
     prefix: '/cs',
@@ -58,6 +95,8 @@ const LOCALES = [
     tools: 'Nástroje',
     showFurniture: 'Zobrazit nábytek',
     furniture: 'Nábytek',
+    saving: 'Ukládání…',
+    retry: 'Zkusit znovu',
   },
 ]
 
@@ -66,6 +105,7 @@ for (const width of [768, 900, 1024, 1280, 1536]) {
     test(`at ${width} px (${words.prefix || '/'}), nothing in the header or over the plan covers anything else`, async ({
       page,
     }) => {
+      const setSaves = await controlSaves(page)
       await page.setViewportSize({ width, height: 800 })
       await page.goto(`${words.prefix}/editor`)
       await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
@@ -75,15 +115,32 @@ for (const width of [768, 900, 1024, 1280, 1536]) {
       })
       await expect(gettingStarted).toBeVisible()
       await expect(page.getByTestId('save-status')).toBeVisible()
-      await expectApart(page, {
+      const headerParts = (saveStatus: Locator) => ({
         back: header.getByRole('link', { name: words.back }),
         name: page.getByTestId('project-name'),
         view: header.getByRole('group', { name: words.view }),
         gettingStarted,
-        saved: page.getByTestId('save-status'),
+        saveStatus,
         export: header.getByRole('button', { name: words.exportFile }),
         language: header.getByRole('navigation', { name: words.language }),
       })
+      await expectApart(page, headerParts(page.getByTestId('save-status')))
+
+      // The save fails: "Not saved" and its "Try again" take more room.
+      await setSaves('fail')
+      await page.getByTestId('project-name').fill('Flat')
+      await page.getByTestId('project-name').press('Enter')
+      const failed = header.getByRole('alert')
+      await expect(
+        failed.getByRole('button', { name: words.retry }),
+      ).toBeVisible()
+      await expectApart(page, headerParts(failed))
+
+      // Tried again, and the save is still under way.
+      await setSaves('hold')
+      await failed.getByRole('button', { name: words.retry }).click()
+      await expect(page.getByTestId('save-status')).toHaveText(words.saving)
+      await expectApart(page, headerParts(page.getByTestId('save-status')))
 
       // The furniture is folded under 1024 px and open from there on: under the toolbar either way.
       const furniture =

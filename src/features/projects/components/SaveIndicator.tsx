@@ -16,10 +16,12 @@ export function SaveIndicator(props: {
     return (
       <span
         role="alert"
+        title={m.save_status_error()}
         className="text-destructive flex items-center gap-1.5 text-sm"
       >
         <CircleAlert className="size-4" aria-hidden="true" />
-        {m.save_status_error()}
+        {/* Under 1024 px the mark and "Try again" only, as for the other states. */}
+        <span className="sr-only lg:not-sr-only">{m.save_status_error()}</span>
         <Button variant="outline" size="xs" onClick={props.onRetry}>
           {m.save_retry()}
         </Button>

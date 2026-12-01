@@ -24,9 +24,10 @@ export function EditorScreen(props: {
   return (
     <EditorStoreProvider store={props.store}>
       <div className="flex h-dvh flex-col">
-        {/* Three columns: the switch keeps the middle, and each side gets what is left of its
-            half (the header's content is two children: its start and its end). */}
-        <header className="bg-card grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b px-4">
+        {/* Three columns (the header's content is two children: its start and its end). The switch
+            sits in the middle while both halves have room; the end never gives way (a failed save
+            and its "Try again" must stay whole), so the start does: the project's name shrinks. */}
+        <header className="bg-card grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-4">
           {props.header ?? (
             <>
               <Link

@@ -31,9 +31,10 @@ export function ProjectHeader(props: {
     <>
       <div className="flex min-w-0 items-center gap-1">
         <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
-          <Link ref={backRef} to="/projects">
+          <Link ref={backRef} to="/projects" title={m.projects_back()}>
             <ChevronLeft />
-            {m.projects_back()}
+            {/* Under 1024 px only the arrow: the project's name needs the room. */}
+            <span className="sr-only lg:not-sr-only">{m.projects_back()}</span>
           </Link>
         </Button>
         <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
