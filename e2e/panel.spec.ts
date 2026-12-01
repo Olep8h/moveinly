@@ -159,6 +159,32 @@ test('"More" is in view on a 1280 x 800 screen, also with a product', async ({
   ).toBeInViewport({ ratio: 1 })
 })
 
+test("Tab walks the position block: the centring buttons, then each wall's button and its distance", async ({
+  page,
+  browserName,
+}) => {
+  const { panel } = await roomWithSofa(page)
+  // Safari moves to buttons with Option+Tab: Tab alone skips them (a setting of macOS).
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const order = [
+    'align-centre-x',
+    'align-centre-y',
+    'align-flush-left',
+    'align-distance-left',
+    'align-flush-right',
+    'align-distance-right',
+    'align-flush-top',
+    'align-distance-top',
+    'align-flush-bottom',
+    'align-distance-bottom',
+  ]
+  await panel.getByTestId(order[0]).focus()
+  for (const [index, testId] of order.entries()) {
+    if (index > 0) await page.keyboard.press(tab)
+    await expect(panel.getByTestId(testId)).toBeFocused()
+  }
+})
+
 test('"More" folds the rare fields away, says what is unusual, and stays as it was left', async ({
   page,
 }) => {
