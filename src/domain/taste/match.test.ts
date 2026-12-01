@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { STYLE_IDS } from './styles'
 import {
   MATCH_MARGIN,
+  NEUTRAL_STYLE,
+  TASTE_WEIGHTS,
   matchesStyle,
+  productStyleVector,
+  profileStyleUnit,
   styleMatchParts,
+  stylePart,
   tasteMatch,
 } from './match'
 import type { ProductTags } from './match'
@@ -30,15 +36,32 @@ const MATERIALS_MEAN = (0.9 + 0.6 + 0.1) / 3
 const tags = (
   palette: PaletteId | null,
   materials: MaterialId[],
-): ProductTags => ({ style: null, secondStyle: null, palette, materials })
+): ProductTags => ({
+  style: null,
+  secondStyle: null,
+  palette,
+  materials,
+  styleVector: null,
+})
+/** Today's weights (B6, step 3): the style part 0.15, palette and materials 0.425 each. */
+const S = 0.15 * 0.5
+const W = 0.425
 
 describe('tasteMatch', () => {
-  it('palette and materials, half each; the style part is neutral with weight 0', () => {
+  it('the measured weights: style 0.15, palette and materials 0.425 each', () => {
+    expect(TASTE_WEIGHTS).toEqual({
+      style: 0.15,
+      palette: 0.425,
+      materials: 0.425,
+    })
+  })
+
+  it('without style scores: the neutral style part, palette and materials', () => {
     expect(
       tasteMatch(profile, tags('light', ['light-wood', 'fabric'])),
-    ).toBeCloseTo(0.5 * 0.8 + 0.5 * 0.9)
+    ).toBeCloseTo(S + W * 0.8 + W * 0.9)
     expect(tasteMatch(profile, tags('dark', ['metal']))).toBeCloseTo(
-      0.5 * 0 + 0.5 * 0.1,
+      S + W * 0 + W * 0.1,
     )
   })
 
@@ -50,35 +73,35 @@ describe('tasteMatch', () => {
 
   it("no palette gives the mean of the profile's palettes", () => {
     expect(tasteMatch(profile, tags(null, ['fabric']))).toBeCloseTo(
-      0.5 * PALETTE_MEAN + 0.5 * 0.6,
+      S + W * PALETTE_MEAN + W * 0.6,
     )
   })
 
   it('no materials, or only ones the profile never saw, give the mean of its materials', () => {
     expect(tasteMatch(profile, tags('neutral', []))).toBeCloseTo(
-      0.5 * 0.5 + 0.5 * MATERIALS_MEAN,
+      S + W * 0.5 + W * MATERIALS_MEAN,
     )
     expect(tasteMatch(profile, tags('neutral', ['rattan']))).toBeCloseTo(
-      0.5 * 0.5 + 0.5 * MATERIALS_MEAN,
+      S + W * 0.5 + W * MATERIALS_MEAN,
     )
   })
 
   it('a profile without material numbers gives 0 for that part', () => {
     expect(
       tasteMatch({ ...profile, materials: {} }, tags('light', ['fabric'])),
-    ).toBeCloseTo(0.5 * 0.8)
+    ).toBeCloseTo(S + W * 0.8)
   })
 
   it('an untagged product has a score', () => {
     expect(tasteMatch(profile, tags(null, []))).toBeCloseTo(
-      0.5 * PALETTE_MEAN + 0.5 * MATERIALS_MEAN,
+      S + W * PALETTE_MEAN + W * MATERIALS_MEAN,
     )
   })
 })
 
 describe('matchesStyle (review of 2026-11-30, 2.2)', () => {
   // Neutral: the score of a product with no tags, the profile's means.
-  const NEUTRAL = 0.5 * PALETTE_MEAN + 0.5 * MATERIALS_MEAN
+  const NEUTRAL = S + W * PALETTE_MEAN + W * MATERIALS_MEAN
 
   it('marks a product the profile lifts clearly over an untagged one', () => {
     const lifted = tasteMatch(profile, tags('light', ['light-wood']))
@@ -96,6 +119,96 @@ describe('matchesStyle (review of 2026-11-30, 2.2)', () => {
 
   it('nothing without a score (no profile)', () => {
     expect(matchesStyle(profile, null)).toBe(false)
+  })
+})
+
+describe('the style part (B6, step 3)', () => {
+  const japandi = STYLE_IDS.map((style) => (style === 'japandi' ? 1 : 0))
+  const flat = Object.fromEntries(
+    STYLE_IDS.map((style) => [style, 0.4]),
+  ) as TasteProfile['styles']
+
+  it("the profile's unit: its styles minus their mean, length 1", () => {
+    const unit = profileStyleUnit(profile)
+    expect(unit).not.toBeNull()
+    expect(Math.hypot(...(unit ?? []))).toBeCloseTo(1, 10)
+    expect((unit ?? []).reduce((a, b) => a + b, 0)).toBeCloseTo(0, 10)
+    expect(unit?.[STYLE_IDS.indexOf('japandi')]).toBeGreaterThan(0)
+  })
+
+  it('a profile with no leaning (all 8 styles equal) has no unit and gives the neutral part, not NaN (Review Focus 3)', () => {
+    const level = { ...profile, styles: flat }
+    expect(profileStyleUnit(level)).toBeNull()
+    const vector = productStyleVector(japandi, {
+      mean: [0, 0, 0, 0, 0, 0, 0, 0],
+      sd: [1, 1, 1, 1, 1, 1, 1, 1],
+    })
+    const score = tasteMatch(
+      level,
+      { ...tags('light', []), styleVector: vector },
+      2,
+    )
+    expect(Number.isNaN(score)).toBe(false)
+    expect(score).toBeCloseTo(tasteMatch(level, tags('light', []), 2))
+    expect(score).toBeCloseTo(S + W * 0.8 + W * MATERIALS_MEAN)
+  })
+
+  it('the product vector: per style (x − mean) / sd, then minus its own mean', () => {
+    const vector = productStyleVector([1, 0, 0, 0, 0, 0, 0, -1], {
+      mean: [0.5, 0, 0, 0, 0, 0, 0, 0],
+      sd: [0.25, 1, 1, 1, 1, 1, 1, 0.5],
+    })
+    // (1 − 0.5) / 0.25 = 2, … , −1 / 0.5 = −2; their mean 0.
+    expect(vector).toEqual([2, 0, 0, 0, 0, 0, 0, -2])
+    const shifted = productStyleVector([1, 1, 1, 1, 1, 1, 1, 1], {
+      mean: [0, 0, 0, 0, 0, 0, 0, 0],
+      sd: [1, 1, 1, 1, 1, 1, 1, 1],
+    })
+    expect(shifted).toEqual([0, 0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('is neutral without a product vector, without a unit, or with a zero vector', () => {
+    const unit = profileStyleUnit(profile)
+    expect(stylePart(unit, null, 1)).toBe(NEUTRAL_STYLE)
+    expect(stylePart(null, japandi, 1)).toBe(NEUTRAL_STYLE)
+    expect(stylePart(unit, [0, 0, 0, 0, 0, 0, 0, 0], 1)).toBe(NEUTRAL_STYLE)
+    expect(stylePart(unit, japandi, 0)).toBe(NEUTRAL_STYLE)
+  })
+
+  it('0.5 + 0.5 · clamp(k · dot, −1, 1)', () => {
+    const unit = [1, -1, 0, 0, 0, 0, 0, 0].map((x) => x / Math.SQRT2)
+    const vector = [0.2, -0.2, 0, 0, 0, 0, 0, 0]
+    // dot = 0.4 / √2
+    expect(stylePart(unit, vector, 1)).toBeCloseTo(
+      0.5 + 0.5 * (0.4 / Math.SQRT2),
+    )
+    expect(stylePart(unit, vector, 100)).toBe(1)
+    expect(
+      stylePart(
+        unit,
+        vector.map((x) => -x),
+        100,
+      ),
+    ).toBe(0)
+  })
+
+  it('a product whose style the profile leans to scores over an equal one without scores', () => {
+    const vector = productStyleVector(
+      STYLE_IDS.map((style) => (style === 'japandi' ? 0.7 : -0.1)),
+      { mean: [0, 0, 0, 0, 0, 0, 0, 0], sd: [1, 1, 1, 1, 1, 1, 1, 1] },
+    )
+    const scored = tasteMatch(
+      profile,
+      { ...tags('light', []), styleVector: vector },
+      1,
+    )
+    const plain = tasteMatch(profile, tags('light', []), 1)
+    expect(scored).toBeGreaterThan(plain)
+    expect(scored - plain).toBeLessThanOrEqual(0.15 * 0.5 + 1e-12)
+    // Without k (no statistics yet) the style part is neutral.
+    expect(
+      tasteMatch(profile, { ...tags('light', []), styleVector: vector }),
+    ).toBe(plain)
   })
 })
 

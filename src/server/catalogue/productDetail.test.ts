@@ -3,8 +3,12 @@ import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { tasteMatch } from '#/domain'
+import { catalogueStyleStats } from '#/db/schema'
 import { MAX_VARIANTS, getProductDetail } from './productDetail'
+import { searchProducts, searchQuerySchema } from './search'
 import { upsertProducts } from './store'
+import { STYLE_MODEL } from './styleModel'
+import { recordStyle } from './styleStore'
 import type { TasteProfile } from '#/domain'
 import type { CatalogueRow } from './store'
 import type { ProjectsDb } from '#/server/projects/store'
@@ -149,9 +153,55 @@ describe('getProductDetail', () => {
       secondStyle: null,
       palette: 'light' as const,
       materials: ['light-wood' as const],
+      styleVector: null,
     }
     expect(found?.product.tags).toEqual(tags)
     expect(found?.product.score).toBeCloseTo(tasteMatch(profile, tags))
     expect(found?.variants[0].score).toBeCloseTo(tasteMatch(profile, tags))
+  })
+
+  it("the score has the picture's style part, the same number as the search's (B6, step 3)", async () => {
+    await upsertProducts(
+      db,
+      [
+        product('a', {
+          groupId: null,
+          imageUrl: 'https://1.bonami.cz/images/a.jpeg',
+          pictureKey: '/images/a.jpeg',
+          palette: 'light',
+        }),
+      ],
+      T0,
+    )
+    await recordStyle(db, {
+      pictureKey: '/images/a.jpeg',
+      kind: 'chair',
+      model: STYLE_MODEL,
+      status: 'scored',
+      raw: [-0.01, 0.07, 0, -0.01, -0.02, -0.01, -0.01, -0.01],
+      now: T0,
+    })
+    await db.insert(catalogueStyleStats).values({
+      model: STYLE_MODEL,
+      mean: [0, 0, 0, 0, 0, 0, 0, 0],
+      sd: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02],
+      k: 0.5,
+      pictures: 1,
+    })
+    const found = await getProductDetail(db, 'bonami-cz:a', profile)
+    expect(found?.product.tags.styleVector).not.toBeNull()
+    const { results } = await searchProducts(
+      db,
+      {
+        ...searchQuerySchema.parse({ kinds: ['chair'], sort: 'taste' }),
+        market: 'cz',
+      },
+      profile,
+    )
+    expect(results[0].score).not.toBeCloseTo(
+      tasteMatch(profile, { ...results[0].tags, styleVector: null }),
+    )
+    expect(found?.product.score).toBeCloseTo(results[0].score ?? NaN, 6)
+    expect(found?.variants[0].score).toBeCloseTo(results[0].score ?? NaN, 6)
   })
 })

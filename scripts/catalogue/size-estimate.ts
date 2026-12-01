@@ -1,5 +1,6 @@
 // How big the database gets once the import stores the product view's details (gallery,
-// description, parameters, seats, mattress width). Run before migrating production:
+// description, parameters, seats, mattress width; migration 0005) and the picture key (0006).
+// Run before migrating production:
 //   pnpm catalogue:size-estimate [--fixtures] [--current-mb=<n>] [--products=<n>]
 // With `--fixtures` it reads src/server/catalogue/fixtures/*.xml, else every shop's FEED_* address.
 // With DATABASE_URL set it only reads the database (sizes and counts, in a read-only transaction);

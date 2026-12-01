@@ -3,7 +3,7 @@
 // the shop's previous complete run (`lastRuns` in importRuns.ts reads both).
 //
 // The generic parts (`Alert`, `sharpDrop`, `healthSummary`) are meant for the other nightly jobs
-// too (the style scores job lives on another branch): a job works out its own alerts, prints
+// too (the style scores job: styleHealth.ts): a job works out its own alerts, prints
 // `healthSummary` per unit and sets `process.exitCode = 1` when any unit has one.
 
 export interface Alert {
