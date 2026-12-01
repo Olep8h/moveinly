@@ -1,20 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { catalogueKindsFor } from '#/domain'
 import { useSignedInState } from '#/features/account/useSignedInUser'
 import { useTasteProfile } from '#/features/taste/useTasteProfile'
-import { getLocale } from '#/paraglide/runtime'
-import { choiceOf, kindOf, pageSortOf, searchOf } from './catalogSearch'
 import {
-  INITIAL_CHOICE,
-  activeFilters,
-  changedFilterCount,
-  filtersOf,
-  withoutFilter,
-} from './finderChoice'
+  choiceOf,
+  kindOf,
+  pageSortOf,
+  searchOf,
+  withProduct,
+} from './catalogSearch'
+import { INITIAL_CHOICE, changedFilterCount, filtersOf } from './finderChoice'
 import { useCatalogPageResults } from './useCatalogPageResults'
 import { useCatalogueMarket } from './useCatalogueMarket'
 import { FILTER_WAIT_MS } from './useFinderChoice'
+import { useProductSheet } from './useProductSheet'
 import type { CatalogSearch, CatalogueKind } from './catalogSearch'
 import type { FinderChoice } from './finderChoice'
 import type { HandedOffCard } from './placeOnPlan'
@@ -23,9 +23,10 @@ import type { SearchSort } from '#/server/catalogue/search'
 export type CatalogView = 'signed-out' | 'loading' | 'error' | 'results'
 
 /**
- * Everything the page `/catalog` shows: who asks, the kind, sort and filters (kept in the
- * address), the cards, and the product being put on a plan. A filter reaches the address (and
- * the search) a moment after the last change; a kind or a sort at once, as a new history entry.
+ * Everything the page `/catalog` shows (layout B): who asks, the kind, sort and filters (kept in
+ * the address), the rows, the product sheet and the product being put on a plan. A filter
+ * reaches the address (and the search) a moment after the last change; a kind or a sort at
+ * once, as a new history entry.
  */
 export function useCatalogPage(search: CatalogSearch) {
   const navigate = useNavigate()
@@ -40,16 +41,17 @@ export function useCatalogPage(search: CatalogSearch) {
   const [draft, setDraft] = useState<FinderChoice | null>(null)
   const choice = draft ?? asked
   const sort = pageSortOf(search.sort, hasProfile)
-
-  const go = (next: CatalogSearch, replace: boolean) =>
-    navigate({ to: '/catalog', search: next, replace })
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const sheet = useProductSheet(search, headingRef)
 
   useEffect(() => {
     if (draft === null) return
     const timer = setTimeout(() => {
       void navigate({
         to: '/catalog',
-        search: searchOf(kind, draft),
+        // The product sheet, if one is open, stays.
+        search: (before: CatalogSearch) =>
+          withProduct(searchOf(kind, draft), before.product),
         replace: true,
       }).then(() => setDraft((now) => (now === draft ? null : now)))
     }, FILTER_WAIT_MS)
@@ -58,8 +60,8 @@ export function useCatalogPage(search: CatalogSearch) {
 
   const kinds = useMemo(() => catalogueKindsFor(kind), [kind])
   const filters = useMemo(
-    () => filtersOf(asked, kinds, sort),
-    [asked, kinds, sort],
+    () => filtersOf(asked, kinds, sort, kind),
+    [asked, kinds, sort, kind],
   )
   const results = useCatalogPageResults({
     ownerId,
@@ -68,8 +70,7 @@ export function useCatalogPage(search: CatalogSearch) {
     enabled: ownerId !== null && !taste.isPending,
   })
   const here = useRouterState({ select: (state) => state.location.href })
-  const [isFilterMenuOpen, setFilterMenuOpen] = useState(false)
-  const [showAllKinds, setShowAllKinds] = useState(false)
+  const [isFiltersSheetOpen, setFiltersSheetOpen] = useState(false)
   const [placing, setPlacing] = useState<HandedOffCard | null>(null)
 
   const shownMarket = market.market ?? results.market
@@ -88,33 +89,37 @@ export function useCatalogPage(search: CatalogSearch) {
   return {
     view,
     here,
+    ownerId,
     isSignedIn: ownerId !== null,
     hasProfile,
     kind,
-    chooseKind: (next: CatalogueKind) => {
-      setDraft(null)
-      void go(searchOf(next, choice), false)
-    },
-    showAllKinds,
-    toggleAllKinds: () => setShowAllKinds((isShown) => !isShown),
+    /** The address of another kind, with the same sort and filters (`KindList`'s links). */
+    searchFor: (next: CatalogueKind): CatalogSearch => searchOf(next, choice),
     sort,
     setSort: (next: SearchSort) => {
       setDraft(null)
-      void go(searchOf(kind, { ...choice, sort: next }), false)
+      void navigate({
+        to: '/catalog',
+        search: searchOf(kind, { ...choice, sort: next }),
+      })
     },
     choice,
     changeChoice: (patch: Partial<FinderChoice>) =>
       setDraft({ ...choice, ...patch }),
-    chips: activeFilters(choice, currency, getLocale()),
-    changedFilters: changedFilterCount(choice),
-    removeFilter: (chipId: string) => setDraft(withoutFilter(choice, chipId)),
+    changedFilters: changedFilterCount(choice, kind),
     clearFilters: () => setDraft({ ...INITIAL_CHOICE, sort: choice.sort }),
-    isFilterMenuOpen,
-    toggleFilterMenu: () => setFilterMenuOpen((isOpen) => !isOpen),
+    isFiltersSheetOpen,
+    setFiltersSheetOpen,
     currency,
     market: shownMarket,
     chooseMarket: market.choose,
     results,
+    headingRef,
+    /** The product whose sheet is open (`?product=`). */
+    productId: sheet.productId,
+    openProduct: sheet.openProduct,
+    closeProduct: sheet.closeProduct,
+    showVariant: sheet.showVariant,
     /** The product the "Put on a plan" dialog is open for; null when it is closed. */
     placing,
     putOnPlan: (card: HandedOffCard) => setPlacing(card),

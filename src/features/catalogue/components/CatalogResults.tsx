@@ -3,48 +3,42 @@ import { m } from '#/paraglide/messages'
 import { MOTION } from '../motion'
 import { shouldAnimateRows } from '../rowAnimation'
 import { usePlayedKey } from '../usePlayedKey'
-import { CatalogGrid } from './CatalogGrid'
+import { CatalogRow } from './CatalogRow'
+import { CatalogRows } from './CatalogRows'
 import { CatalogueError } from './CatalogueError'
 import { DeliveryNote } from './DeliveryNote'
 import { NothingFound } from './NothingFound'
-import { ProductCard } from './ProductCard'
-import { SkeletonCards } from './SkeletonCards'
+import { SkeletonRows } from './SkeletonRows'
 import type { CatalogueCardView } from '../remote'
 import type { CatalogPageState } from '../useCatalogPage'
 
-/** Cards after this many come in together, not one by one. */
-const STAGGERED = 12
-
-/** The page's results: loading cards, a quiet error, nothing found, or the grid. */
+/** The page's results: loading rows, a quiet error, nothing found, or the products as rows. */
 export function CatalogResults({ page }: { page: CatalogPageState }) {
   const { results, view } = page
   const playedKey = usePlayedKey(results.shownKey, view === 'results')
-  const renderCard = (card: CatalogueCardView, index: number) => {
-    const animateIn = shouldAnimateRows({
-      resultKey: results.shownKey,
-      playedKey,
-      pageIndex: results.pageOf(card),
-    })
-    return (
-      <animated.div
-        className="h-full"
-        initial={animateIn ? { opacity: 0, y: 8 } : false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          duration: MOTION.fast,
-          ease: MOTION.enter,
-          delay: animateIn ? Math.min(index, STAGGERED) * 0.03 : 0,
-        }}
-      >
-        <ProductCard card={card} index={index} onPutOnPlan={page.putOnPlan} />
-      </animated.div>
-    )
-  }
+  const renderRow = (
+    card: CatalogueCardView,
+    index: number,
+    tabIndex: number,
+  ) => (
+    <CatalogRow
+      card={card}
+      index={index}
+      tabIndex={tabIndex}
+      animateIn={shouldAnimateRows({
+        resultKey: results.shownKey,
+        playedKey,
+        pageIndex: results.pageOf(card),
+      })}
+      onOpen={(opened) => page.openProduct(opened.id)}
+      onPutOnPlan={page.putOnPlan}
+    />
+  )
   const error = results.error !== null && (
     <CatalogueError reason={results.error} onRetry={results.retry} />
   )
 
-  if (view === 'loading') return <SkeletonCards />
+  if (view === 'loading') return <SkeletonRows />
   if (view === 'error') return error
   if (view !== 'results') return null
   return (
@@ -66,11 +60,11 @@ export function CatalogResults({ page }: { page: CatalogPageState }) {
         animate={{ opacity: results.isRefreshing ? 0.5 : 1 }}
         transition={{ duration: MOTION.base, ease: MOTION.move }}
       >
-        <CatalogGrid
+        <CatalogRows
           cards={results.cards}
           hasMore={results.hasMore}
           onMore={results.loadMore}
-          renderCard={renderCard}
+          renderRow={renderRow}
         />
       </animated.div>
       <DeliveryNote />

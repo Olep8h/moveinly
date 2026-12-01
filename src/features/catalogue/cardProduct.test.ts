@@ -21,6 +21,9 @@ const card: CatalogueCardView = {
   tier: 1,
   variantCount: 1,
   matchesStyle: false,
+  seats: null,
+  seatsSource: null,
+  mattressWidth: null,
 }
 
 describe('productInputOf', () => {

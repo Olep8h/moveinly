@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { MATCH_MARGIN, matchesStyle, tasteMatch } from './match'
+import {
+  MATCH_MARGIN,
+  matchesStyle,
+  styleMatchParts,
+  tasteMatch,
+} from './match'
 import type { ProductTags } from './match'
 import type { MaterialId, PaletteId } from './styles'
 import type { TasteProfile } from './score'
@@ -91,5 +96,29 @@ describe('matchesStyle (review of 2026-11-30, 2.2)', () => {
 
   it('nothing without a score (no profile)', () => {
     expect(matchesStyle(profile, null)).toBe(false)
+  })
+})
+
+describe('styleMatchParts', () => {
+  it('names the palette over the profile’s mean', () => {
+    expect(styleMatchParts(profile, tags('light', [])).palette).toBe('light')
+    expect(styleMatchParts(profile, tags('neutral', [])).palette).toBe(
+      'neutral',
+    )
+    // 0.2 is under the mean of 0.3.
+    expect(styleMatchParts(profile, tags('warm', [])).palette).toBeNull()
+    expect(styleMatchParts(profile, tags(null, [])).palette).toBeNull()
+  })
+
+  it('names each material over the mean of the profile’s materials, in the product’s order', () => {
+    expect(
+      styleMatchParts(profile, tags(null, ['metal', 'fabric', 'light-wood']))
+        .materials,
+    ).toEqual(['fabric', 'light-wood'])
+    // A material the profile does not know is not a match.
+    expect(styleMatchParts(profile, tags(null, ['stone'])).materials).toEqual(
+      [],
+    )
+    expect(MATERIALS_MEAN).toBeCloseTo(0.5333, 3)
   })
 })

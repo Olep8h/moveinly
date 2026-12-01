@@ -6,6 +6,15 @@ on:
   schedule:
     - cron: '0 2 * * *'
   workflow_dispatch:
+    inputs:
+      # A one-off for a shop that really shrank (under half of its products, `suspicious`):
+      # this run removes what the feed no longer lists. An input, not a repository variable,
+      # so it cannot stay on by accident; the nightly run never has it.
+      accept_shrink:
+        description: 'Shops whose shrink is accepted for this run (shop ids, comma-separated)'
+        required: false
+        default: ''
+        type: string
 
 # Two imports at once would write the same rows.
 concurrency:
@@ -30,10 +39,14 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Every shop is imported; the step fails at the end when a run raised an alert
+      # (src/server/catalogue/importHealth.ts), and GitHub e-mails the owner about a failed run.
       - run: pnpm catalogue:import
         env:
           # The connection string of the catalogue_writer role (scripts/catalogue/role.sql).
           DATABASE_URL: ${{ secrets.CATALOGUE_DATABASE_URL }}
+          # Empty on the nightly run (schedule has no inputs).
+          CATALOGUE_ACCEPT_SHRINK: ${{ inputs.accept_shrink }}
           FEED_BONAMI_CZ: ${{ vars.FEED_BONAMI_CZ }}
           FEED_BONAMI_SK: ${{ vars.FEED_BONAMI_SK }}
           FEED_NEJLEVNEJSINABYTEK_CZ: ${{ vars.FEED_NEJLEVNEJSINABYTEK_CZ }}

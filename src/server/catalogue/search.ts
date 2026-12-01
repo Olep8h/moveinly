@@ -10,10 +10,13 @@ import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   MATERIAL_IDS,
+  MATTRESS_WIDTHS,
   NEUTRAL_STYLE,
   PALETTE_IDS,
   STYLE_IDS,
   TASTE_WEIGHTS,
+  WIDTH_BANDS,
+  WIDTH_BAND_IDS,
   materialsMean,
   paletteMean,
 } from '#/domain'
@@ -26,7 +29,7 @@ import type {
   TasteProfile,
 } from '#/domain'
 import type { ProjectsDb } from '#/server/projects/store'
-import { SHOPS } from './shops'
+import { SHOPS, hidesOldPrice } from './shops'
 import type { Side } from './productSizes'
 import type { Currency, Market, ShopId } from './types'
 
@@ -66,6 +69,10 @@ export const searchQuerySchema = z
       .max(MATERIAL_IDS.length)
       .default([]),
     inStock: z.boolean().default(true),
+    /** The kind's own filters (review 2026-11-30, 1.3): a product without the value does not pass. */
+    minSeats: z.int().min(1).max(20).optional(),
+    mattressWidth: z.literal(MATTRESS_WIDTHS).optional(),
+    widthBand: z.enum(WIDTH_BAND_IDS).optional(),
     text: z.string().trim().min(1).max(100).optional(),
     limit: z.int().min(1).max(48).default(24),
     cursor: z.string().max(500).optional(),
@@ -106,6 +113,11 @@ export interface CatalogueCard {
   /** With a place: 1 all limited sides known, 2 some unknown. Null without a place and in the "does not fit" list. */
   tier: 1 | 2 | null
   variantCount: number
+  /** How many sit at the table or on the sofa; `seatsSource` says whether the shop said so or it was worked out. */
+  seats: number | null
+  seatsSource: 'feed' | 'size' | null
+  /** A bed's mattress width, mm. */
+  mattressWidth: number | null
 }
 
 /** A search result: the card, plus what the server sorted by (not sent to the browser). */
@@ -128,6 +140,9 @@ interface Row {
   width: number | null
   depth: number | null
   height: number | null
+  seats: number | null
+  seats_source: string | null
+  mattress_width: number | null
   style: string | null
   second_style: string | null
   palette: string | null
@@ -232,6 +247,9 @@ export function filtersKey(query: SearchQuery & { market: Market }): string {
     sorted(query.materials),
     query.inStock,
     query.text ?? null,
+    query.minSeats ?? null,
+    query.mattressWidth ?? null,
+    query.widthBand ?? null,
   ])
   // FNV-1a, 32 bits: a check against mistakes, not a secret.
   let hash = 0x811c9dc5
@@ -267,10 +285,28 @@ const oneOf = <T extends string>(ids: readonly T[], value: string | null) =>
     ? (value as T)
     : null
 
+/** A product's stored tags as the taste code knows them; anything else is dropped. */
+export function productTagsOf(stored: {
+  style: string | null
+  secondStyle: string | null
+  palette: string | null
+  materials: readonly string[]
+}): ProductTags {
+  return {
+    style: oneOf<StyleId>(STYLE_IDS, stored.style),
+    secondStyle: oneOf<StyleId>(STYLE_IDS, stored.secondStyle),
+    palette: oneOf<PaletteId>(PALETTE_IDS, stored.palette),
+    materials: stored.materials.flatMap((material) => {
+      const known = oneOf<MaterialId>(MATERIAL_IDS, material)
+      return known ? [known] : []
+    }),
+  }
+}
+
 /** The shops whose price before a sale is not shown (`oldPrice: 'hide'` in `shops.ts`). */
-const HIDING_OLD_PRICE: readonly ShopId[] = SHOPS.filter(
-  (shop) => shop.oldPrice === 'hide',
-).map((shop) => shop.id)
+const HIDING_OLD_PRICE: readonly ShopId[] = SHOPS.map((shop) => shop.id).filter(
+  hidesOldPrice,
+)
 
 /**
  * One page of products for the query, sorted by `query.sort` (each sort's keys are k1-k3, all
@@ -304,6 +340,14 @@ export async function searchProducts(
   if (query.text !== undefined) {
     const pattern = `%${query.text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
     where.push(sql`name ilike ${pattern}`)
+  }
+  if (query.minSeats !== undefined) where.push(sql`seats >= ${query.minSeats}`)
+  if (query.mattressWidth !== undefined)
+    where.push(sql`mattress_width = ${query.mattressWidth}`)
+  if (query.widthBand !== undefined) {
+    const { above, upTo } = WIDTH_BANDS[query.widthBand]
+    if (above !== null) where.push(sql`width > ${above}`)
+    if (upTo !== null) where.push(sql`width <= ${upTo}`)
   }
   if (query.palettes.length > 0)
     where.push(
@@ -391,7 +435,8 @@ export async function searchProducts(
     )
     select id, name, shop, url, image_url, price,
       case when shown_old_price > price then shown_old_price end as old_price,
-      currency, available, kind, width, depth, height, style, second_style,
+      currency, available, kind, width, depth, height,
+      seats, seats_source, mattress_width, style, second_style,
       palette, tag_materials, score, tier as k0, k1, k2, k3,
       variant_count::int as variant_count
     from ranked
@@ -420,15 +465,18 @@ export async function searchProducts(
       unknownSides: sides.filter((side) => row[side] === null),
       tier: row.k0 === 1 || row.k0 === 2 ? row.k0 : null,
       variantCount: row.variant_count,
-      tags: {
-        style: oneOf<StyleId>(STYLE_IDS, row.style),
-        secondStyle: oneOf<StyleId>(STYLE_IDS, row.second_style),
-        palette: oneOf<PaletteId>(PALETTE_IDS, row.palette),
-        materials: row.tag_materials.flatMap((material) => {
-          const known_ = oneOf<MaterialId>(MATERIAL_IDS, material)
-          return known_ ? [known_] : []
-        }),
-      },
+      seats: row.seats,
+      seatsSource:
+        row.seats_source === 'feed' || row.seats_source === 'size'
+          ? row.seats_source
+          : null,
+      mattressWidth: row.mattress_width,
+      tags: productTagsOf({
+        style: row.style,
+        secondStyle: row.second_style,
+        palette: row.palette,
+        materials: row.tag_materials,
+      }),
       score: row.score,
     })),
     nextCursor:

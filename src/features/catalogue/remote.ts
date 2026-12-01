@@ -18,7 +18,7 @@ const side = z.number().int().nonnegative().nullable()
  * A card as the browser accepts it (review of 2026-11-30: every external input is checked at
  * the boundary). What it does not know is dropped; a card that does not parse is left out.
  */
-const cardSchema = z.object({
+export const cardSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
   shop: z.enum([
@@ -42,6 +42,10 @@ const cardSchema = z.object({
   unknownSides: z.array(z.enum(['width', 'depth', 'height'])),
   tier: z.union([z.literal(1), z.literal(2)]).nullable(),
   variantCount: z.number().int().positive(),
+  // Answers from before these fields (and older mocks) still parse.
+  seats: z.number().int().positive().nullable().default(null),
+  seatsSource: z.enum(['feed', 'size']).nullable().default(null),
+  mattressWidth: side.default(null),
   affiliateUrl: z.string(),
   matchesStyle: z.boolean(),
 }) satisfies z.ZodType<CatalogueCardView>
@@ -55,7 +59,13 @@ export interface CataloguePage {
 }
 
 export type CatalogueUnavailableReason =
-  'signed-out' | 'other-user' | 'too-many' | 'invalid' | 'unavailable'
+  | 'signed-out'
+  | 'other-user'
+  | 'too-many'
+  | 'invalid'
+  | 'unavailable'
+  /** The product asked for is no longer in the catalogue (the product view). */
+  | 'not-found'
 
 /** The server answered, but not with results (or did not answer at all). */
 export class CatalogueUnavailable extends Error {
@@ -67,7 +77,7 @@ export class CatalogueUnavailable extends Error {
   }
 }
 
-const REASONS: Record<number, CatalogueUnavailableReason> = {
+export const REASONS: Record<number, CatalogueUnavailableReason> = {
   400: 'invalid',
   401: 'signed-out',
   409: 'other-user',

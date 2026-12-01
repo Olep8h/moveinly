@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CatalogueUnavailable, searchCatalogue } from './remote'
+import { CatalogueUnavailable, cardSchema, searchCatalogue } from './remote'
 
 const body = { kinds: ['sofa'], sort: 'fit' as const, inStock: true }
 
@@ -30,6 +30,30 @@ const CARD = {
   matchesStyle: false,
 }
 
+describe('cardSchema', () => {
+  it('a card without seats or a mattress width (an older answer) parses with nulls', () => {
+    expect(cardSchema.parse(CARD)).toMatchObject({
+      seats: null,
+      seatsSource: null,
+      mattressWidth: null,
+    })
+  })
+
+  it('takes seats and the mattress width when given', () => {
+    expect(
+      cardSchema.parse({
+        ...CARD,
+        seats: 6,
+        seatsSource: 'size',
+        mattressWidth: 1600,
+      }),
+    ).toMatchObject({ seats: 6, seatsSource: 'size', mattressWidth: 1600 })
+    expect(
+      cardSchema.safeParse({ ...CARD, seatsSource: 'guess' }).success,
+    ).toBe(false)
+  })
+})
+
 describe('searchCatalogue', () => {
   it('names the account and returns the page', async () => {
     const fetchMock = answer(200, {
@@ -42,7 +66,9 @@ describe('searchCatalogue', () => {
     const page = await searchCatalogue('user-1', body)
     expect(page).toEqual({
       market: 'cz',
-      results: [CARD],
+      results: [
+        { ...CARD, seats: null, seatsSource: null, mattressWidth: null },
+      ],
       nextCursor: null,
     })
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
@@ -115,6 +141,11 @@ describe('searchCatalogue', () => {
       }),
     )
     const [card] = (await searchCatalogue('user-1', body)).results
-    expect(card).toEqual(CARD)
+    expect(card).toEqual({
+      ...CARD,
+      seats: null,
+      seatsSource: null,
+      mattressWidth: null,
+    })
   })
 })

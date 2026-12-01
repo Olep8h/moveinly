@@ -82,5 +82,7 @@ export function productFromGoogle(
     colour: first(entry, 'g:color'),
     materials: words(first(entry, 'g:material'), /\//),
     fields,
+    images: entry.fields['g:additional_image_link'] ?? [],
+    params: [],
   }
 }

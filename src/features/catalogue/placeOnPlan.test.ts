@@ -25,6 +25,9 @@ const card: CatalogueCardView = {
   tier: null,
   variantCount: 1,
   matchesStyle: false,
+  seats: null,
+  seatsSource: null,
+  mattressWidth: null,
 }
 
 /** A `sessionStorage` of its own for each test. */

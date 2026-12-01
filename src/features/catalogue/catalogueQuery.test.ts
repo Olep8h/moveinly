@@ -76,6 +76,30 @@ describe('searchBody', () => {
   })
 })
 
+describe('kind filters in the body', () => {
+  it('sends seats, the mattress width and the width band only when set', () => {
+    expect(searchBody(filters, null, false)).not.toHaveProperty('minSeats')
+    expect(
+      searchBody({ ...filters, kinds: ['table'], minSeats: 6 }, null, false),
+    ).toEqual({ kinds: ['table'], sort: 'fit', minSeats: 6, inStock: true })
+    expect(
+      searchBody(
+        { ...filters, mattressWidth: 1600, widthBand: '80-120' },
+        null,
+        false,
+      ),
+    ).toMatchObject({ mattressWidth: 1600, widthBand: '80-120' })
+  })
+
+  it('a kind filter is part of the query key', () => {
+    expect(
+      catalogueQueryKey('u', { ...filters, minSeats: 4 }, null, false),
+    ).not.toEqual(
+      catalogueQueryKey('u', { ...filters, minSeats: 6 }, null, false),
+    )
+  })
+})
+
 describe('defaultSort', () => {
   it('is taste with a profile, else fit in the panel and the price on the page', () => {
     expect(defaultSort('panel', true)).toBe('taste')

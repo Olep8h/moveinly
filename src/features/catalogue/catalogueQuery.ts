@@ -2,7 +2,13 @@
 // place's limits and which list (fitting or "does not fit"), as the request's body and as the
 // query's key. Lists are sorted, so filters that differ only in order are one query, and the
 // key never holds the cursor (pages of one query share it).
-import type { MaterialId, PaletteId, PlaceLimits } from '#/domain'
+import type {
+  MaterialId,
+  MattressWidth,
+  PaletteId,
+  PlaceLimits,
+  WidthBand,
+} from '#/domain'
 import type { SearchSort } from '#/server/catalogue/search'
 
 export type CatalogueMarket = 'cz' | 'sk'
@@ -16,6 +22,10 @@ export interface CatalogueFilters {
   palettes: PaletteId[]
   materials: MaterialId[]
   inStock: boolean
+  /** The kind's own filter (at most one is set): seats, a mattress width (mm), a width band. */
+  minSeats?: number
+  mattressWidth?: MattressWidth
+  widthBand?: WidthBand
   /** Missing: the account's choice, else the visitor's country. */
   market?: CatalogueMarket
 }
@@ -31,6 +41,9 @@ export interface CatalogueSearchBody {
   palettes?: PaletteId[]
   materials?: MaterialId[]
   inStock: boolean
+  minSeats?: number
+  mattressWidth?: MattressWidth
+  widthBand?: WidthBand
   market?: CatalogueMarket
   cursor?: string
 }
@@ -55,7 +68,8 @@ export function searchBody(
   outside: boolean,
   cursor?: string,
 ): CatalogueSearchBody {
-  const { minPrice, maxPrice, market } = filters
+  const { minPrice, maxPrice, market, minSeats, mattressWidth, widthBand } =
+    filters
   return {
     kinds: sorted(filters.kinds),
     sort: filters.sort,
@@ -70,6 +84,9 @@ export function searchBody(
       ? {}
       : { materials: sorted(filters.materials) }),
     inStock: filters.inStock,
+    ...(minSeats === undefined ? {} : { minSeats }),
+    ...(mattressWidth === undefined ? {} : { mattressWidth }),
+    ...(widthBand === undefined ? {} : { widthBand }),
     ...(market === undefined ? {} : { market }),
     ...(cursor === undefined ? {} : { cursor }),
   }

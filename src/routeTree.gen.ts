@@ -21,6 +21,7 @@ import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projec
 import { Route as ApiAccountGettingStartedRouteImport } from './routes/api/account_.getting-started'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCatalogueMarketRouteImport } from './routes/api/catalogue_.market'
+import { Route as ApiCatalogueProductRouteImport } from './routes/api/catalogue_.product'
 import { Route as ApiImagesImageIdRouteImport } from './routes/api/images/$imageId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -84,6 +85,11 @@ const ApiCatalogueMarketRoute = ApiCatalogueMarketRouteImport.update({
   path: '/api/catalogue/market',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCatalogueProductRoute = ApiCatalogueProductRouteImport.update({
+  id: '/api/catalogue_/product',
+  path: '/api/catalogue/product',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiImagesImageIdRoute = ApiImagesImageIdRouteImport.update({
   id: '/api/images/$imageId',
   path: '/api/images/$imageId',
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
+  '/api/catalogue/product': typeof ApiCatalogueProductRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRoutesByTo {
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
+  '/api/catalogue/product': typeof ApiCatalogueProductRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRoutesById {
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/api/account_/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue_/market': typeof ApiCatalogueMarketRoute
+  '/api/catalogue_/product': typeof ApiCatalogueProductRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRouteTypes {
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/api/account/getting-started'
     | '/api/auth/$'
     | '/api/catalogue/market'
+    | '/api/catalogue/product'
     | '/api/images/$imageId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/api/account/getting-started'
     | '/api/auth/$'
     | '/api/catalogue/market'
+    | '/api/catalogue/product'
     | '/api/images/$imageId'
   id:
     | '__root__'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/api/account_/getting-started'
     | '/api/auth/$'
     | '/api/catalogue_/market'
+    | '/api/catalogue_/product'
     | '/api/images/$imageId'
   fileRoutesById: FileRoutesById
 }
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   ApiAccountGettingStartedRoute: typeof ApiAccountGettingStartedRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCatalogueMarketRoute: typeof ApiCatalogueMarketRoute
+  ApiCatalogueProductRoute: typeof ApiCatalogueProductRoute
   ApiImagesImageIdRoute: typeof ApiImagesImageIdRoute
 }
 
@@ -286,6 +299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCatalogueMarketRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/catalogue_/product': {
+      id: '/api/catalogue_/product'
+      path: '/api/catalogue/product'
+      fullPath: '/api/catalogue/product'
+      preLoaderRoute: typeof ApiCatalogueProductRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/images/$imageId': {
       id: '/api/images/$imageId'
       path: '/api/images/$imageId'
@@ -309,6 +329,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAccountGettingStartedRoute: ApiAccountGettingStartedRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCatalogueMarketRoute: ApiCatalogueMarketRoute,
+  ApiCatalogueProductRoute: ApiCatalogueProductRoute,
   ApiImagesImageIdRoute: ApiImagesImageIdRoute,
 }
 export const routeTree = rootRouteImport

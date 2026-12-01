@@ -10,6 +10,7 @@ import { useCatalogueFinder } from '../useCatalogueFinder'
 import { ActiveFilterChips } from './ActiveFilterChips'
 import { FilterMenu } from './FilterMenu'
 import { FinderHeader } from './FinderHeader'
+import { FinderProductStep } from './FinderProductStep'
 import { FinderResults } from './FinderResults'
 import { PlaceSummary } from './PlaceSummary'
 import { QuizNote } from './QuizNote'
@@ -35,8 +36,13 @@ export function CatalogueFinder(props: {
   if (!finder.item) return null
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return
+    // Handled here: the editor's own Escape (which clears the selection) must not run too. React
+    // listens on the document, as the editor does, so stopping the event is not enough.
+    event.preventDefault()
     event.stopPropagation()
-    props.onClose()
+    // The product step first: back to the list, the panel stays.
+    if (finder.openedId !== null) finder.closeView()
+    else props.onClose()
   }
   return (
     <CatalogueMotion>
@@ -91,6 +97,7 @@ export function CatalogueFinder(props: {
                 <FilterMenu
                   id={filtersId}
                   choice={finder.choice}
+                  kind={finder.filterKind}
                   currency={finder.currency}
                   onChange={finder.changeChoice}
                 />
@@ -103,7 +110,16 @@ export function CatalogueFinder(props: {
             </>
           )}
         </div>
-        <FinderResults finder={finder} />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <FinderResults finder={finder} isInert={finder.openedId !== null} />
+          {finder.openedId !== null && finder.ownerId !== null && (
+            <FinderProductStep
+              finder={finder}
+              ownerId={finder.ownerId}
+              productId={finder.openedId}
+            />
+          )}
+        </div>
       </animated.section>
     </CatalogueMotion>
   )

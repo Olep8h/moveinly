@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -128,6 +129,23 @@ export const catalogueProducts = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     tagSource: text('tag_source'),
+    /** The gallery: the main image first, at most 8 https addresses (`galleryOf`). */
+    images: text('images')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Plain text, at most 2000 characters, cut at a word (`plainDescription`). */
+    description: text('description'),
+    /** The feed's parameters as ordered `[name, value]` pairs: at most 40, each side at most 200 characters. */
+    params: jsonb('params')
+      .$type<Array<[string, string]>>()
+      .notNull()
+      .default([]),
+    /** How many sit at a table or on a sofa (`seatsOf`); `seats_source` is `feed` or `size` (worked out). */
+    seats: smallint('seats'),
+    seatsSource: text('seats_source'),
+    /** A bed's mattress width in mm (`mattressWidthOf`). */
+    mattressWidth: smallint('mattress_width'),
     firstSeenAt: timestamp('first_seen_at', {
       withTimezone: true,
       mode: 'date',
