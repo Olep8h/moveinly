@@ -4,7 +4,11 @@ import type { LegalDocument } from '../legalDocument'
 // Czech version of `privacy.en.ts`: the same sections in the same order (a test checks it).
 export const privacyCs: LegalDocument = {
   title: 'Zásady ochrany osobních údajů',
-  updated: 'Poslední změna: 1. prosince 2026',
+  updated: {
+    label: 'Poslední změna:',
+    date: '1. prosince 2026',
+    iso: '2026-12-01',
+  },
   intro: [
     'Tyto zásady vysvětlují, jaké osobní údaje moveinly uchovává, proč, kde a jak dlouho a co s tím můžete dělat. moveinly je webová aplikace pro plánování zařízení nového bytu.',
   ],
@@ -51,6 +55,7 @@ export const privacyCs: LegalDocument = {
             'Stránky obchodů, na které odkážete: když vložíte odkaz na zboží, náš server tu stránku načte, aby doplnil název, cenu a rozměry. Obchod vidí požadavek našeho serveru, ne váš; nic o vás se s ním neposílá.',
           ],
         },
+        'K vytvoření účtu musíte uvést e-mailovou adresu; bez ní můžete jen projít kvíz stylu. Nic dalšího povinné není.',
       ],
     },
     {
@@ -59,8 +64,9 @@ export const privacyCs: LegalDocument = {
       blocks: [
         'Kvíz stylu ukazuje osm kol fotografií pokojů a vy vybíráte ty, které se vám líbí. Z vašeho výběru náš server sestaví profil vkusu: jak moc vás oslovuje který styl, barevná paleta a materiál.',
         'Bez účtu běží kvíz jen ve vašem prohlížeči. Odpovědi zůstávají v té záložce (session storage) a nikam se neposílají. Do účtu se dostanou, jen když se přihlásíte nebo si účet vytvoříte tlačítky u výsledku kvízu; jinak zmizí, jakmile záložku zavřete.',
-        'Ve vašem účtu uchováváme vaše odpovědi a profil z nich sestavený. Používáme je jen k tomu, abychom vám ukázali váš styl a seřadili pro vás katalog, aby zboží s barvami a materiály, které vám sedí, bylo první. Nepoužíváme je k reklamě, s nikým je nesdílíme a nerozhodujeme podle nich o vás.',
-        `Nový průchod kvízem vaše odpovědi nahradí. Profil se smaže spolu s účtem, nebo dříve, když o to požádáte na ${CONTACT_EMAIL}.`,
+        'Ve vašem účtu uchováváme vaše odpovědi a profil z nich sestavený. Používáme je jen k tomu, abychom vám ukázali váš styl a seřadili pro vás katalog, aby zboží s barvami a materiály, které vám sedí, bylo první. Nepoužíváme je k reklamě a s nikým je nesdílíme.',
+        'Sestavení vašeho profilu vkusu a řazení katalogu podle něj je profilování podle GDPR. Nemá žádné právní ani podobně významné účinky: kdykoli můžete zvolit jiné řazení nebo profil smazat.',
+        `Když kvíz projdete znovu, odpovědi se nahradí. Profil se smaže spolu s účtem. Pokud chcete smazat jen profil, napište nám na ${CONTACT_EMAIL}.`,
       ],
     },
     {
@@ -76,8 +82,8 @@ export const privacyCs: LegalDocument = {
       id: 'signing-out',
       heading: 'Odhlášení',
       blocks: [
-        'Když se odhlásíte, kopie projektů vašeho účtu se z tohoto prohlížeče odstraní.',
-        'Pokud má projekt změny, které váš účet ještě nemá (například jste pracovali offline), řekneme vám to před odhlášením. Když se přesto odhlásíte, tyto změny zůstanou v prohlížeči skryté a objeví se, až se tu znovu přihlásí stejný účet. Nikdo jiný, kdo prohlížeč používá, je neuvidí.',
+        'Když se odhlásíte, kopie projektů vašeho účtu se z tohoto prohlížeče odstraní. Jejich obrázky plánů se odstraní o něco později, při úklidu, který aplikace provádí sama.',
+        'Pokud má projekt změny, které váš účet ještě nemá (například jste pracovali offline), řekneme vám to před odhlášením. Když se přesto odhlásíte, tyto změny zůstanou v prohlížeči skryté a objeví se, až se tu znovu přihlásí stejný účet. moveinly je nikomu jinému neukáže.',
         'Totéž se stane, když vaše relace skončí jinak, například když se odhlásíte na jiném zařízení: při příští kontrole prohlížeč kopie odstraní.',
       ],
     },
@@ -85,7 +91,7 @@ export const privacyCs: LegalDocument = {
       id: 'deleting',
       heading: 'Smazání projektů a účtu',
       blocks: [
-        'Projekt, který smažete, zmizí hned na všech zařízeních. Z naší databáze se trvale odstraní později, nejpozději se smazáním vašeho účtu.',
+        'Projekt, který smažete, zmizí na každém zařízení při jeho příští synchronizaci. V naší databázi zůstane skrytý, dokud nesmažete svůj účet.',
         [
           'Účet můžete smazat na ',
           { text: 'stránce účtu', to: '/account' },
@@ -102,7 +108,7 @@ export const privacyCs: LegalDocument = {
         [
           'Na ',
           { text: 'stránce účtu', to: '/account' },
-          ' vám „Stáhnout všechny moje projekty“ dá jeden soubor (JSON) s e-mailem a jménem vašeho účtu, všemi projekty, profilem vkusu a nastavením účtu. Obrázky plánů v tom souboru nejsou: každý projekt lze na stránce projektů exportovat zvlášť i s obrázkem plánu (do 5 MB).',
+          ' vám „Stáhnout všechny moje projekty“ dá jeden soubor (JSON) s e-mailem a jménem vašeho účtu, všemi projekty, profilem vkusu a nastavením účtu. Nejsou v něm projekty, které jste smazali a které jsou ještě uložené, ani obrázky plánů: každý projekt lze na stránce projektů exportovat zvlášť i s obrázkem plánu; obrázek větší než 5 MB ani v tom souboru nebude.',
         ],
       ],
     },
@@ -110,7 +116,7 @@ export const privacyCs: LegalDocument = {
       id: 'cookies',
       heading: 'Cookies a úložiště ve vašem prohlížeči',
       blocks: [
-        'Používáme jen nezbytně nutné cookies: cookies relace naší přihlašovací služby (jejich názvy začínají na „neon-auth“). Patří k vlastní adrese moveinly, neposílají se s požadavky, které spustí jiné weby, a drží vás přihlášené. Protože jsou nutné pro službu, o kterou žádáte, souhlas k nim nevyžadujeme.',
+        'Používáme jen nezbytně nutné cookies: cookies relace naší přihlašovací služby (jejich názvy začínají na „neon-auth“). Jsou vázané na doménu moveinly, neposílají se s požadavky, které spustí jiné weby, a drží vás přihlášené. Protože jsou nutné pro službu, o kterou žádáte, souhlas k nim nevyžadujeme.',
         'Nepoužíváme žádné analytické, sledovací ani reklamní cookies ani sledovací pixely.',
         'Aplikace také ukládá údaje do vlastního úložiště vašeho prohlížeče. Zůstávají ve vašem zařízení, kromě toho, co se posílá do vašeho účtu, jak je popsáno výše:',
         {
@@ -170,7 +176,7 @@ export const privacyCs: LegalDocument = {
         {
           list: [
             'Účet, projekty, profil vkusu a nastavení: po dobu trvání účtu. Smažou se, když účet smažete.',
-            'Smazané projekty: skryté hned, trvale odstraněné nejpozději se smazáním účtu.',
+            'Smazané projekty: skryté, uložené v naší databázi, dokud účet nesmažete.',
             'Kvíz bez účtu: jen v záložce prohlížeče, dokud ji nezavřete.',
             'Záznamy o požadavcích u Cloudflare: několik dní.',
             'Kopie ve vašem prohlížeči: dokud se neodhlásíte nebo účet nesmažete, případně dokud data prohlížeče nevymažete.',

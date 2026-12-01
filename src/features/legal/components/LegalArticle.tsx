@@ -10,7 +10,10 @@ export function LegalArticle({ document }: { document: LegalDocument }) {
         <h1 className="text-3xl font-semibold tracking-tight text-balance">
           {document.title}
         </h1>
-        <p className="text-muted-foreground text-sm">{document.updated}</p>
+        <p className="text-muted-foreground text-sm">
+          {document.updated.label}{' '}
+          <time dateTime={document.updated.iso}>{document.updated.date}</time>
+        </p>
       </header>
       <div className="flex flex-col gap-3">
         {document.intro.map((block, index) => (
@@ -18,10 +21,12 @@ export function LegalArticle({ document }: { document: LegalDocument }) {
         ))}
       </div>
       <nav
-        aria-label={m.legal_contents()}
+        aria-labelledby="legal-contents-heading"
         className="bg-card rounded-xl border px-5 py-4"
       >
-        <h2 className="mb-2 text-sm font-semibold">{m.legal_contents()}</h2>
+        <h2 id="legal-contents-heading" className="mb-2 text-sm font-semibold">
+          {m.legal_contents()}
+        </h2>
         <ol className="text-muted-foreground flex list-decimal flex-col gap-1 pl-5 text-sm">
           {document.sections.map((section) => (
             <li key={section.id}>

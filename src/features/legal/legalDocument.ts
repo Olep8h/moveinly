@@ -24,8 +24,8 @@ export interface LegalSection {
 
 export interface LegalDocument {
   title: string
-  /** "Last updated: 1 December 2026", as the language writes it. */
-  updated: string
+  /** When the text last changed: the words before the date, the date as the language writes it, and as `YYYY-MM-DD`. */
+  updated: { label: string; date: string; iso: string }
   intro: ReadonlyArray<LegalBlock>
   sections: ReadonlyArray<LegalSection>
 }
@@ -47,7 +47,7 @@ export function plainTextOf(document: LegalDocument): string {
       : ofText(block)
   return [
     document.title,
-    document.updated,
+    `${document.updated.label} ${document.updated.date}`,
     ...document.intro.map(ofBlock),
     ...document.sections.flatMap((section) => [
       section.heading,

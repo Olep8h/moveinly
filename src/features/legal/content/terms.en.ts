@@ -4,7 +4,11 @@ import type { LegalDocument } from '../legalDocument'
 // The terms of use (B9, 2026-12-01). Changes go into `terms.cs.ts` in the same commit.
 export const termsEn: LegalDocument = {
   title: 'Terms of use',
-  updated: 'Last updated: 1 December 2026',
+  updated: {
+    label: 'Last updated:',
+    date: '1 December 2026',
+    iso: '2026-12-01',
+  },
   intro: [
     'These terms are the agreement between you and us when you use moveinly. Please read them before you create an account. If you do not agree, do not use moveinly.',
   ],
@@ -74,7 +78,8 @@ export const termsEn: LegalDocument = {
         'We do not sell anything. When you buy a product, you buy it from the shop, under the shop’s terms; the shop is responsible for the product, its price, delivery, returns and warranty.',
         'Prices, old prices (“the shop’s price before the sale”), stock, photos, descriptions and sizes in the catalogue come from the shops’ product feeds and pages. They may be out of date or wrong: what the shop says on its own website when you order is what counts.',
         'Some links to shops are partner links, marked “Partner link”. They lead through the affiliate network eHUB to the shop. If you buy through such a link, the shop pays us a commission. It costs you nothing extra: the price is the same as without the link.',
-        'How the catalogue is ordered: by the sort you choose. “By taste” puts first the products whose colours and materials match your taste profile, then the cheaper ones; the other sorts go by price or by how closely a product fills the place. Commissions do not affect the order, and no shop pays to be shown higher.',
+        'The catalogue lists products of shops we have a partner program with.',
+        'How the catalogue is ordered: by the sort you choose. If you have a taste profile, it opens sorted “By taste”: first the products whose colours and materials match your profile, then the cheaper ones. Without a profile, the catalogue page opens with the cheapest first, and the panel by an item on your plan with the products that fill the place most closely. The other sorts go by price or by how closely a product fills the place. In the panel by an item, products are first grouped by how they fit the place (fits, snug, size not stated, does not fit), and the chosen sort applies within each group. Commissions do not affect the order, and no shop pays to be shown higher.',
         'A product you add by its link: our server reads the shop’s page once, to fill in the name, price and sizes for you. Check them: a page can be read wrongly.',
       ],
     },

@@ -4,7 +4,11 @@ import type { LegalDocument } from '../legalDocument'
 // Czech version of `terms.en.ts`: the same sections in the same order (a test checks it).
 export const termsCs: LegalDocument = {
   title: 'Podmínky užívání',
-  updated: 'Poslední změna: 1. prosince 2026',
+  updated: {
+    label: 'Poslední změna:',
+    date: '1. prosince 2026',
+    iso: '2026-12-01',
+  },
   intro: [
     'Tyto podmínky jsou dohodou mezi vámi a námi, když používáte moveinly. Přečtěte si je prosím dříve, než si vytvoříte účet. Pokud s nimi nesouhlasíte, moveinly nepoužívejte.',
   ],
@@ -73,7 +77,8 @@ export const termsCs: LegalDocument = {
         'Nic neprodáváme. Když si zboží koupíte, kupujete ho od obchodu a za jeho podmínek; za zboží, jeho cenu, doručení, vrácení a záruku odpovídá obchod.',
         'Ceny, původní ceny („cena obchodu před slevou“), dostupnost, fotografie, popisy a rozměry v katalogu pocházejí z produktových feedů a stránek obchodů. Mohou být zastaralé nebo chybné: platí to, co obchod uvádí na svém webu, když objednáváte.',
         'Některé odkazy do obchodů jsou partnerské, označené „Partnerský odkaz“. Vedou přes affiliate síť eHUB do obchodu. Když přes takový odkaz nakoupíte, obchod nám zaplatí provizi. Nic vás to nestojí navíc: cena je stejná jako bez odkazu.',
-        'Jak je katalog seřazen: podle řazení, které zvolíte. „Podle vkusu“ dává na první místa zboží, jehož barvy a materiály odpovídají vašemu profilu vkusu, a potom levnější; ostatní řazení jsou podle ceny nebo podle toho, jak těsně zboží vyplní místo. Provize pořadí neovlivňují a žádný obchod neplatí za vyšší umístění.',
+        'Katalog obsahuje zboží obchodů, se kterými máme partnerský program.',
+        'Jak je katalog seřazen: podle řazení, které zvolíte. Pokud máte profil vkusu, otevře se seřazený „Podle vkusu“: na prvních místech je zboží, jehož barvy a materiály odpovídají vašemu profilu, potom levnější. Bez profilu se stránka katalogu otevře od nejlevnějšího a panel u kusu nábytku na plánu od zboží, které místo vyplní nejtěsněji. Ostatní řazení jsou podle ceny nebo podle toho, jak těsně zboží vyplní místo. V panelu u kusu nábytku je zboží nejdřív rozdělené podle toho, jak se do místa vejde (vejde se, těsně, rozměr neuveden, nevejde se), a zvolené řazení platí uvnitř každé skupiny. Provize pořadí neovlivňují a žádný obchod neplatí za vyšší umístění.',
         'Zboží přidané odkazem: náš server jednou načte stránku obchodu, aby za vás doplnil název, cenu a rozměry. Zkontrolujte je: stránka se může načíst chybně.',
       ],
     },

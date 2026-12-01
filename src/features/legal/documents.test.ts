@@ -25,7 +25,7 @@ describe('legal documents', () => {
     })
 
     for (const [locale, document] of Object.entries({ en, cs })) {
-      it(`${kind} (${locale}): names the operator, the IČO and the address`, () => {
+      it(`${kind} (${locale}): names the operator, the IČO and the contact e-mail`, () => {
         const text = plainTextOf(document)
         for (const placeholder of PLACEHOLDERS)
           expect(text).toContain(placeholder)

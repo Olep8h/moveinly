@@ -5,7 +5,11 @@ import type { LegalDocument } from '../legalDocument'
 // changes what it stores or sends, this text and `privacy.cs.ts` change in the same commit.
 export const privacyEn: LegalDocument = {
   title: 'Privacy policy',
-  updated: 'Last updated: 1 December 2026',
+  updated: {
+    label: 'Last updated:',
+    date: '1 December 2026',
+    iso: '2026-12-01',
+  },
   intro: [
     'This policy explains what personal data moveinly keeps, why, where and for how long, and what you can do about it. moveinly is a web app for planning how a new home will be furnished.',
   ],
@@ -52,6 +56,7 @@ export const privacyEn: LegalDocument = {
             'Shop pages you link to: when you paste a link to a product, our server reads that page to fill in the name, price and sizes. The shop sees a request from our server, not from you; nothing about you is sent with it.',
           ],
         },
+        'To create an account you must give an e-mail address; without one you can only take the style quiz. Nothing else is required.',
       ],
     },
     {
@@ -60,8 +65,9 @@ export const privacyEn: LegalDocument = {
       blocks: [
         'The style quiz shows eight rounds of room photos, and you pick the ones you like. From your picks our server works out a taste profile: how much each style, colour palette and material appeals to you.',
         'Without an account the quiz runs only in your browser. The answers are kept in that browser tab (session storage) and sent nowhere. They reach an account only if you sign in or create one from the buttons of the quiz result; otherwise they are gone when you close the tab.',
-        'In your account we keep your answers and the profile worked out from them. We use them only to show you your style and to order the catalogue for you, so that products whose colours and materials suit you come first. We do not use them for advertising, do not share them, and make no decision about you with them.',
-        `Taking the quiz again replaces your answers. The profile is deleted with your account, or sooner if you ask at ${CONTACT_EMAIL}.`,
+        'In your account we keep your answers and the profile worked out from them. We use them only to show you your style and to order the catalogue for you, so that products whose colours and materials suit you come first. We do not use them for advertising and do not share them.',
+        'Working out your taste profile and ordering the catalogue by it is profiling under the GDPR. It has no legal or similarly significant effect: you can pick another sort at any time or delete the profile.',
+        `Taking the quiz again replaces your answers. The profile is deleted with your account. To delete only the profile, ask at ${CONTACT_EMAIL}.`,
       ],
     },
     {
@@ -77,8 +83,8 @@ export const privacyEn: LegalDocument = {
       id: 'signing-out',
       heading: 'Signing out',
       blocks: [
-        'When you sign out, the copies of your account’s projects are removed from this browser.',
-        'If a project has changes your account does not have yet (say you worked offline), we tell you before you sign out. If you sign out anyway, those changes stay in this browser, hidden, and come back only when the same account signs in here again. Nobody else using this browser sees them.',
+        'When you sign out, the copies of your account’s projects are removed from this browser. Their plan images are removed a little later, by a clean-up the app runs on its own.',
+        'If a project has changes your account does not have yet (say you worked offline), we tell you before you sign out. If you sign out anyway, those changes stay in this browser, hidden, and come back only when the same account signs in here again. moveinly does not show them to anyone else.',
         'The same happens when your session ends some other way, for example when you sign out on another device: the next time this browser checks, it removes the copies.',
       ],
     },
@@ -86,7 +92,7 @@ export const privacyEn: LegalDocument = {
       id: 'deleting',
       heading: 'Deleting projects and your account',
       blocks: [
-        'A project you delete disappears at once on every device. It is removed from our database for good later, at the latest when you delete your account.',
+        'A project you delete disappears on each device at its next sync. It stays in our database, hidden, until you delete your account.',
         [
           'You can delete your account on the ',
           { text: 'account page', to: '/account' },
@@ -103,7 +109,7 @@ export const privacyEn: LegalDocument = {
         [
           'On the ',
           { text: 'account page', to: '/account' },
-          ', “Download all my projects” gives you one file (JSON) with your account’s e-mail and name, all your projects, your taste profile and your account settings. Plan images are not in that file: each project can be exported on its own, with its plan image (up to 5 MB), from the projects page.',
+          ', “Download all my projects” gives you one file (JSON) with your account’s e-mail and name, all your projects, your taste profile and your account settings. It leaves out projects you deleted that are still stored, and plan images: each project can be exported on its own, with its plan image, from the projects page; an image larger than 5 MB is left out of that file too.',
         ],
       ],
     },
@@ -111,7 +117,7 @@ export const privacyEn: LegalDocument = {
       id: 'cookies',
       heading: 'Cookies and storage in your browser',
       blocks: [
-        'We use only cookies that are strictly necessary: the session cookies of our sign-in service (their names start with “neon-auth”). They belong to moveinly’s own address, are not sent with requests that other websites start, and keep you signed in. Because they are necessary for a service you ask for, we do not ask for consent to them.',
+        'We use only cookies that are strictly necessary: the session cookies of our sign-in service (their names start with “neon-auth”). They are bound to moveinly’s domain, are not sent with requests that other websites start, and keep you signed in. Because they are necessary for a service you ask for, we do not ask for consent to them.',
         'We use no analytics, tracking or advertising cookies, and no tracking pixels.',
         'The app also keeps data in your browser’s own storage. It stays on your device, apart from what is sent to your account as described above:',
         {
@@ -171,7 +177,7 @@ export const privacyEn: LegalDocument = {
         {
           list: [
             'Account, projects, taste profile and settings: while you have the account. They are deleted when you delete it.',
-            'Deleted projects: hidden at once, removed for good at the latest when you delete the account.',
+            'Deleted projects: hidden, kept in our database until you delete the account.',
             'A quiz taken without an account: only in your browser tab, until it closes.',
             'Request logs at Cloudflare: a few days.',
             'Copies in your browser: until you sign out or delete the account, or clear your browser’s data.',
