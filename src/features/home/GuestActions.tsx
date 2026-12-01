@@ -7,10 +7,18 @@ import { HOME_ACTION, HOME_ACTION_ROW } from './homeActionLabels'
 /**
  * The guest's two buttons: the quiz, and signing in. They are in the prerendered page, but seen
  * only once the browser knows nobody is signed in (`isShown`); until then they keep their place.
+ * Before React runs, the head's script and `styles.css` show them to a browser that remembers no
+ * account (`guestMark.ts`); without JavaScript, the `<noscript>` rule does.
  */
 export function GuestActions({ isShown }: { isShown: boolean }) {
   return (
-    <div className={cn(HOME_ACTION_ROW, !isShown && 'invisible')}>
+    <div
+      className={cn(HOME_ACTION_ROW, !isShown && 'invisible')}
+      data-home-guest=""
+    >
+      <noscript>
+        <style>{'[data-home-guest]{visibility:visible}'}</style>
+      </noscript>
       <Button asChild size="lg" className={HOME_ACTION}>
         <Link to="/style">{m.home_start_style()}</Link>
       </Button>

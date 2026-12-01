@@ -39,6 +39,17 @@ async function heldSession(page: Page) {
   return release
 }
 
+/**
+ * The app's scripts (built chunks, or the dev server's modules) are held back: the page is seen as
+ * it is painted before React runs. Inline scripts in the page itself still run.
+ */
+async function heldScripts(page: Page) {
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() !== 'script') return route.fallback()
+    await new Promise<never>(() => {})
+  })
+}
+
 /** This browser saw Ann signed in before (as after any earlier visit). */
 async function remembersAnn(page: Page) {
   await page.addInitScript((account) => {
@@ -86,6 +97,25 @@ test.describe('a guest', () => {
     expect(await logo(page).getAttribute('href')).toBe('/')
   })
 
+  test('sees the two buttons before the app runs', async ({ page }) => {
+    await heldScripts(page)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(
+      actions(page).getByRole('link', { name: 'Start with your style' }),
+    ).toBeVisible()
+    await expect(
+      actions(page).getByRole('link', { name: 'I have an account' }),
+    ).toBeVisible()
+  })
+
+  test('while the session is asked, sees the two buttons', async ({ page }) => {
+    await page.route('**/api/auth/get-session', () => {})
+    await page.goto('/')
+    await expect(
+      actions(page).getByRole('link', { name: 'Start with your style' }),
+    ).toBeVisible()
+  })
+
   test('downloads no browser database', async ({ page }) => {
     // Dexie and the projects kept in this browser: the built chunk, or the dev server's modules.
     const projectsCode =
@@ -100,6 +130,32 @@ test.describe('a guest', () => {
     ).toBeVisible()
     await page.waitForLoadState('networkidle')
     expect(fetched).toEqual([])
+  })
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('a guest sees the two buttons', async ({ page }) => {
+    await page.goto('/')
+    await expect(
+      actions(page).getByRole('link', { name: 'Start with your style' }),
+    ).toBeVisible()
+    await expect(
+      actions(page).getByRole('link', { name: 'I have an account' }),
+    ).toBeVisible()
+  })
+})
+
+test.describe('a browser that saw someone signed in', () => {
+  test('is offered no guest buttons before the app runs', async ({ page }) => {
+    await remembersAnn(page)
+    await heldScripts(page)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Start with your style' }),
+    ).toHaveCount(0)
   })
 })
 
