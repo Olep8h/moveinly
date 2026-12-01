@@ -336,6 +336,25 @@ test('a room closed by the person is not scrolled to when the filters arrive', a
   expect(await scrollTop()).toBe(scrolled)
 })
 
+test('a window widened past 1024 px shows the current kind in the sidebar', async ({
+  page,
+}) => {
+  // A tablet turned from portrait to landscape: the sidebar was there, but not shown.
+  await page.setViewportSize({ width: 900, height: 720 })
+  await signIn(page)
+  await answerCatalogue(page)
+  await rememberRoomsOpen(page)
+  await page.goto('/catalog?kind=table_lamp')
+  await expect(cards(page)).toHaveCount(2)
+  await expect(page.getByRole('navigation', { name: 'Kind' })).toBeHidden()
+
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const current = page
+    .getByRole('navigation', { name: 'Kind' })
+    .getByRole('link', { name: 'Table lamp' })
+  await expect(current).toBeInViewport({ ratio: 1 })
+})
+
 test("the kind's own filter: seats at a table, dropped for another kind", async ({
   page,
 }) => {
