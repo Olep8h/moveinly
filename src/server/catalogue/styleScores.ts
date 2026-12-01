@@ -17,6 +17,12 @@ import {
 import type { ProjectsDb } from '#/server/projects/store'
 import type { StylePending, StyleRecord } from './styleStore'
 
+/**
+ * A night's time for scoring: 90 minutes, so with the setup, the model's download and the
+ * statistics the run ends well inside the job's 110-minute timeout.
+ */
+export const STYLE_BUDGET_MS = 90 * 60 * 1000
+
 /** Pictures embedded at once. */
 export const STYLE_BATCH = 16
 /** Pairs taken from the queue at once. */

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
@@ -7,7 +8,7 @@ import { catalogueStyleScores, catalogueStyleStats } from '#/db/schema'
 import { pictureKey } from './pictureKey'
 import { upsertProducts } from './store'
 import { STYLE_NAMES } from './style/stylePrompts'
-import { isStainSwatch, runStyleScores } from './styleScores'
+import { STYLE_BUDGET_MS, isStainSwatch, runStyleScores } from './styleScores'
 import { takeStylePending } from './styleStore'
 import type { StyleId } from '#/domain'
 import type { CatalogueRow } from './store'
@@ -287,6 +288,20 @@ describe('runStyleScores', () => {
       5,
     )
     expect(stats.k).toBeGreaterThan(0)
+  })
+})
+
+describe('STYLE_BUDGET_MS (M4)', () => {
+  it('is 90 minutes, which leaves the job 20 minutes for setup, the model and the statistics', () => {
+    expect(STYLE_BUDGET_MS).toBe(90 * 60 * 1000)
+    const workflow = readFileSync(
+      '.github/workflows/catalogue-style-scores.yml',
+      'utf8',
+    )
+    const timeout = Number(/timeout-minutes:\s*(\d+)/.exec(workflow)?.[1])
+    expect(timeout * 60 * 1000 - STYLE_BUDGET_MS).toBeGreaterThanOrEqual(
+      20 * 60 * 1000,
+    )
   })
 })
 

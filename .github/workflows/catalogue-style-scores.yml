@@ -1,7 +1,7 @@
 name: Catalogue style scores
 
 # Scores the catalogue's pictures by style with CLIP (B6, step 3): pictures not scored yet by the
-# current model, for at most 100 minutes a run, then the per-style statistics. The model is kept
+# current model, for at most 90 minutes a run, then the per-style statistics. The model is kept
 # in the Actions cache between runs.
 #
 # OFF until the owner turns it on (2026-12-01). It runs only when the repository variable
