@@ -22,6 +22,9 @@ export function CatalogSidebar(props: {
       <KindList
         kind={page.kind}
         searchFor={page.searchFor}
+        openGroups={page.openKindGroups}
+        onToggleGroup={page.toggleKindGroup}
+        hasFilters={page.isSignedIn}
         onChoose={props.onChooseKind}
       />
       {page.isSignedIn && (
