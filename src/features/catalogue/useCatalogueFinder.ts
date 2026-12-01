@@ -11,6 +11,7 @@ import { getLocale } from '#/paraglide/runtime'
 import { defaultSort } from './catalogueQuery'
 import type { CatalogueMarket } from './catalogueQuery'
 import { activeFilters, changedFilterCount, filtersOf } from './finderChoice'
+import { marketCurrency } from './marketLine'
 import { useCatalogueMarket } from './useCatalogueMarket'
 import { useFinderChoice } from './useFinderChoice'
 import { useFinderPicking } from './useFinderPicking'
@@ -69,8 +70,10 @@ export function useCatalogueFinder(
   const picking = useFinderPicking(itemId, panelRef, onChosen)
   const step = useFinderProductStep(panelRef, picking.hover)
 
-  const shownMarket: CatalogueMarket | null = market.market ?? results.market
-  const currency = shownMarket === 'sk' ? 'EUR' : 'CZK'
+  // The account's choice, else the market the server searched, else the visitor's.
+  const shownMarket: CatalogueMarket | null =
+    market.market ?? results.market ?? market.visitorMarket
+  const currency = marketCurrency(shownMarket ?? 'cz')
   const view: FinderView =
     session.isPending || (ownerId !== null && taste.isPending)
       ? 'loading'
@@ -100,7 +103,6 @@ export function useCatalogueFinder(
     clearFilters: choice.clear,
     currency,
     market: shownMarket,
-    chooseMarket: market.choose,
     results,
     panelRef,
     isFilterMenuOpen,

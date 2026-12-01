@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { catalogueQueryOptions } from './catalogueQuery'
 import { catalogueMarketOf } from './marketRemote'
 import type { CatalogueMarket } from './catalogueQuery'
+import type { MarketAnswer } from './marketRemote'
 
 export const CATALOGUE_MARKET_QUERY_KEY = (ownerId: string) => [
   'catalogue-market',
@@ -9,8 +10,9 @@ export const CATALOGUE_MARKET_QUERY_KEY = (ownerId: string) => [
 ]
 
 /**
- * The market the account chose (null: none yet, the server goes by the visitor's country), and
- * choosing one. A choice drops every catalogue result, since they were of the other market.
+ * The market the account chose (null: none yet, the server goes by the visitor's country), the
+ * visitor's market, and choosing one (the account page). A stored choice drops every catalogue
+ * result, since they were of the other market: the catalogue asks again when it is opened.
  */
 export function useCatalogueMarket(ownerId: string | null) {
   const queryClient = useQueryClient()
@@ -18,28 +20,39 @@ export function useCatalogueMarket(ownerId: string | null) {
     queryKey: CATALOGUE_MARKET_QUERY_KEY(ownerId ?? ''),
     queryFn: () => {
       if (ownerId === null) return null
-      return catalogueMarketOf(ownerId).get()
+      return catalogueMarketOf(ownerId).read()
     },
     enabled: ownerId !== null,
     ...catalogueQueryOptions,
   })
 
-  const choose = (market: CatalogueMarket): void => {
+  /** Stores the choice; rejects (and shows the market the account still has) when it was not stored. */
+  const choose = async (market: CatalogueMarket): Promise<void> => {
     if (ownerId === null) return
     const key = CATALOGUE_MARKET_QUERY_KEY(ownerId)
-    const before = queryClient.getQueryData<CatalogueMarket | null>(key)
-    queryClient.setQueryData(key, market)
-    catalogueMarketOf(ownerId)
-      .set(market)
-      .then(
-        (stored) => queryClient.setQueryData(key, stored),
-        // Not stored: show the market the account still has.
-        () => queryClient.setQueryData(key, before ?? null),
-      )
-      .finally(() => {
-        void queryClient.invalidateQueries({ queryKey: ['catalogue'] })
+    const before = queryClient.getQueryData<MarketAnswer | null>(key) ?? null
+    const visitorMarket = before?.visitorMarket ?? 'cz'
+    queryClient.setQueryData<MarketAnswer>(key, { market, visitorMarket })
+    try {
+      const stored = await catalogueMarketOf(ownerId).set(market)
+      queryClient.setQueryData<MarketAnswer>(key, {
+        market: stored,
+        visitorMarket,
       })
+    } catch (error) {
+      queryClient.setQueryData(key, before)
+      throw error
+    }
+    queryClient.removeQueries({ queryKey: ['catalogue'] })
   }
 
-  return { market: query.data ?? null, choose }
+  return {
+    /** The account's choice; null when it chose none, or while it is not known. */
+    market: query.data?.market ?? null,
+    /** The market of the visitor's country; null while it is not known. */
+    visitorMarket: query.data?.visitorMarket ?? null,
+    isPending: query.isPending,
+    isError: query.isError,
+    choose,
+  }
 }
