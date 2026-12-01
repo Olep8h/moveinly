@@ -270,3 +270,14 @@ test('the shopping list is large, and only its list scrolls: the title and Close
     await expect(page.getByTestId('shopping-open')).toBeFocused()
   }
 })
+
+test.describe('the editor page', () => {
+  test('no code comment shows as text in the editor (2026-12-01)', async ({
+    page,
+  }) => {
+    await page.goto('/editor')
+    await expect(page.locator('canvas').first()).toBeVisible()
+    await expect(page.getByText('only the list scrolls')).toHaveCount(0)
+    await expect(page.getByText('Close stay put')).toHaveCount(0)
+  })
+})

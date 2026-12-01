@@ -17,10 +17,9 @@ export function ShoppingListDialog() {
   const returnFocus = useReturnFocus()
   return (
     // The product form opens over the list, which stays where it is: when the form closes, the
-    // focus goes back to the button it was opened with.
+    // focus goes back to the button it was opened with. Large, and only the list scrolls
+    // (review of 2026-11-30): the title and Close stay put.
     <Dialog open={isOpen} onOpenChange={setOpen}>
-      // Large, and only the list scrolls (review of 2026-11-30): the title and
-      Close stay put.
       <DialogContent
         closeLabel={m.shopping_close()}
         aria-describedby={undefined}
