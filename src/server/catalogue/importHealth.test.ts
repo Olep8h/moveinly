@@ -3,6 +3,7 @@ import {
   DATABASE_WARN_AT_MB,
   QUIET_MIN_SEEN,
   acceptedShrinks,
+  databaseSizeUnreadWarning,
   databaseSizeWarning,
   healthSummary,
   importAlerts,
@@ -292,6 +293,27 @@ describe('databaseSizeWarning', () => {
     )
     expect(warningAnnotation({ rule: 'r', message: '50%\nmore' })).toBe(
       '::warning title=r::50%25%0Amore',
+    )
+  })
+
+  it('escapes the title property', () => {
+    expect(warningAnnotation({ rule: 'a:b,c', message: 'x' })).toBe(
+      '::warning title=a%3Ab%2Cc::x',
+    )
+  })
+
+  it('says when the size could not be read', () => {
+    expect(databaseSizeUnreadWarning('timeout')).toEqual({
+      rule: 'database-size-unread',
+      message: 'the database size was not read: timeout',
+    })
+    const health = importJobHealth(
+      [{ shop: 'bonami-cz', alerts: [] }],
+      [databaseSizeUnreadWarning('timeout')],
+    )
+    expect(health.failed).toBe(false)
+    expect(health.summary).toContain(
+      'WARNING database-size-unread: the database size was not read: timeout',
     )
   })
 })

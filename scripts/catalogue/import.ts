@@ -6,6 +6,7 @@ import { drizzle } from 'drizzle-orm/neon-http'
 import { decodeFeed, withIdleTimeout } from '#/server/catalogue/feedStream'
 import {
   acceptedShrinks,
+  databaseSizeUnreadWarning,
   databaseSizeWarning,
   importAlerts,
   importJobHealth,
@@ -105,6 +106,12 @@ async function main() {
     if (warning) warnings.push(warning)
   } catch (error) {
     console.error('database size: not read:', error)
+    // An unchecked size is shown too, still without failing the job.
+    warnings.push(
+      databaseSizeUnreadWarning(
+        error instanceof Error ? error.message : String(error),
+      ),
+    )
   }
   // Every shop is imported; the summary comes at the end, where the log is read first.
   const health = importJobHealth(outcomes, warnings)

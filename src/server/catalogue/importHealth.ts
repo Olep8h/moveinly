@@ -21,7 +21,10 @@ export type Warning = Alert
 /** The whole database over this size raises `database-size` (Neon's free plan holds 512 MB). */
 export const DATABASE_WARN_AT_MB = 300
 
-/** `database-size`: the whole database is over `warnAtMb`, so there is time to act before 512 MB. */
+/**
+ * `database-size`: the whole database is over `warnAtMb`, so there is time to act before 512 MB.
+ * `mb` is `databaseSizeMb`'s answer, rounded to 0.1 MB, so "over 300" means 300.1 MB or more.
+ */
 export function databaseSizeWarning(
   mb: number,
   { warnAtMb = DATABASE_WARN_AT_MB }: { warnAtMb?: number } = {},
@@ -33,13 +36,30 @@ export function databaseSizeWarning(
   }
 }
 
-/** The line that makes GitHub Actions show a warning on the run's page (its message escaped). */
-export function warningAnnotation(warning: Warning): string {
-  const message = warning.message
+/** `database-size-unread`: the size was not read, so this run did not check it. */
+export function databaseSizeUnreadWarning(reason: string): Warning {
+  return {
+    rule: 'database-size-unread',
+    message: `the database size was not read: ${reason}`,
+  }
+}
+
+/** A workflow command's data, escaped as GitHub Actions reads it. */
+function escapeData(value: string): string {
+  return value
     .replaceAll('%', '%25')
     .replaceAll('\r', '%0D')
     .replaceAll('\n', '%0A')
-  return `::warning title=${warning.rule}::${message}`
+}
+
+/** A workflow command's property value (`title=`): the data escapes, and `:` and `,`. */
+function escapeProperty(value: string): string {
+  return escapeData(value).replaceAll(':', '%3A').replaceAll(',', '%2C')
+}
+
+/** The line that makes GitHub Actions show a warning on the run's page. */
+export function warningAnnotation(warning: Warning): string {
+  return `::warning title=${escapeProperty(warning.rule)}::${escapeData(warning.message)}`
 }
 
 /** A run as `catalogue_imports` logs it: only what the rules read. */
