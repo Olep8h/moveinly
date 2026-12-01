@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { STYLE_IDS, TASTE_WEIGHTS, tasteMatch } from '#/domain'
-import { catalogueStyleStats } from '#/db/schema'
+import { catalogueStyleScores, catalogueStyleStats } from '#/db/schema'
 import { searchProducts, searchQuerySchema } from './search'
 import { upsertProducts } from './store'
 import { STYLE_MODEL } from './styleModel'
@@ -190,6 +190,42 @@ describe('the search with style scores (B6, step 3)', () => {
       expect(result.tags.styleVector).toBeNull()
       expect(result.score).toBeCloseTo(neutral, 6)
     }
+    expectEqualToTs(results, profile, STATS.k)
+  })
+
+  it('a scored row with a NaN, an infinity or not 8 numbers is neutral, SQL equals TS (I2)', async () => {
+    const bad = {
+      nan: [NaN, 0.01, 0, 0, 0, 0, 0, 0],
+      inf: [Infinity, 0.01, 0, 0, 0, 0, 0, 0],
+      minf: [0.01, -Infinity, 0, 0, 0, 0, 0, 0],
+      short: [0.3, -0.3, 0, 0, 0, 0, 0],
+      long: [0.3, -0.3, 0, 0, 0, 0, 0, 0, 0],
+    }
+    await upsertProducts(
+      db,
+      [...Object.keys(bad), 'good'].map((id) => product(id)),
+      T0,
+    )
+    // Written past the store, which refuses them now: rows from before, or by hand.
+    await db.insert(catalogueStyleScores).values(
+      Object.entries(bad).map(([id, raw]) => ({
+        pictureKey: `/images/${id}.jpeg`,
+        kind: 'sofa',
+        model: STYLE_MODEL,
+        status: 'scored',
+        raw,
+        scoredAt: T0,
+      })),
+    )
+    await score('good', leaningTo('japandi'))
+    await writeStats()
+    const { results } = await searchProducts(db, query(), profile)
+    const found = byId(results)
+    for (const id of Object.keys(bad)) {
+      expect(found.get(id)?.tags.styleVector).toBeNull()
+      expect(found.get(id)?.score).toBeCloseTo(neutralScore(0.8, 0.6), 6)
+    }
+    expect(found.get('good')?.tags.styleVector).not.toBeNull()
     expectEqualToTs(results, profile, STATS.k)
   })
 

@@ -34,7 +34,7 @@ const rowsOf = <T>(result: unknown): T[] =>
 const isVector = (value: unknown): value is number[] =>
   Array.isArray(value) &&
   value.length === STYLE_IDS.length &&
-  value.every((each) => Number.isFinite(Number(each)))
+  value.every((each) => each !== null && Number.isFinite(Number(each)))
 
 /** Postgres's "undefined_table", directly or as the cause of a driver's wrapped error. */
 function isUndefinedTable(error: unknown): boolean {
@@ -133,8 +133,12 @@ function stylePartOf(
     (weight, index) => sql`${weight}::float8 * ${raw}[${index + 1}]`,
   )
   const dot = sql`(${offset}::float8 + ${sql.join(terms, sql` + `)})`
-  // `least` and `greatest` skip nulls: a row without scores is neutral by its own case.
-  return sql`(case when ${raw} is null then ${NEUTRAL_STYLE}::float8
+  // `least` and `greatest` skip nulls: a row without scores is neutral by its own case. So is a
+  // row `styleVectorOf` refuses (not 8 numbers, a null, NaN or an infinity), so SQL equals TS.
+  return sql`(case when ${raw} is null or array_length(${raw}, 1) is distinct from ${STYLE_IDS.length}
+      or array_position(${raw}, null) is not null
+      or 'NaN'::float8 = any(${raw}) or 'Infinity'::float8 = any(${raw}) or '-Infinity'::float8 = any(${raw})
+    then ${NEUTRAL_STYLE}::float8
     else ${NEUTRAL_STYLE}::float8 + 0.5::float8 * greatest(-1::float8, least(1::float8, ${scale.k}::float8 * ${dot})) end)`
 }
 

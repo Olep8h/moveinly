@@ -87,6 +87,18 @@ export interface StyleRecord {
 }
 
 const DAY = 24 * 60 * 60 * 1000
+
+/** A usable raw row: 8 finite numbers (NaN or an infinity would poison the statistics and the sum in SQL). */
+export function isUsableRaw(
+  raw: readonly unknown[] | null | undefined,
+): raw is number[] {
+  return (
+    raw != null &&
+    raw.length === STYLE_IDS.length &&
+    raw.every((value) => typeof value === 'number' && Number.isFinite(value))
+  )
+}
+
 const KEY = [
   catalogueStyleScores.pictureKey,
   catalogueStyleScores.kind,
@@ -96,7 +108,8 @@ const KEY = [
 /**
  * What scoring pairs gave, written at once (one batch of the nightly job is one or two
  * statements). `scored` (with its 8 raw numbers) and `skipped` are final for the model; `failed`
- * counts an attempt and is due again after 1, 2, then 4 days. Each pair at most once.
+ * counts an attempt and is due again after 1, 2, then 4 days. Each pair at most once. A `scored`
+ * result whose numbers are not 8 finite ones (`isUsableRaw`) is recorded `failed`.
  */
 export async function recordStyles(
   db: ProjectsDb,
@@ -106,13 +119,12 @@ export async function recordStyles(
     ...new Map(
       entries.map((entry) => [
         `${entry.pictureKey}|${entry.kind}|${entry.model}`,
-        entry,
+        entry.status === 'scored' && !isUsableRaw(entry.raw)
+          ? { ...entry, status: 'failed' as const, raw: undefined }
+          : entry,
       ]),
     ).values(),
   ]
-  for (const entry of unique)
-    if (entry.status === 'scored' && entry.raw?.length !== STYLE_IDS.length)
-      throw new Error(`a scored picture needs ${STYLE_IDS.length} numbers`)
   const key = (entry: StyleRecord) => ({
     pictureKey: entry.pictureKey,
     kind: entry.kind,
@@ -189,9 +201,11 @@ export async function recomputeStyleStats(
         eq(catalogueStyleScores.status, 'scored'),
       ),
     )
-  const rows = scored.flatMap(({ raw }) =>
-    raw !== null && raw.length === STYLE_IDS.length ? [raw.map(Number)] : [],
-  )
+  // Rows written before the store refused them (NaN, an infinity, not 8 numbers) are left out.
+  const rows = scored.flatMap(({ raw }) => {
+    const numbers = raw?.map(Number)
+    return isUsableRaw(numbers) ? [numbers] : []
+  })
   if (rows.length === 0) return null
   const stats = styleStats(rows)
   const meanSquare =

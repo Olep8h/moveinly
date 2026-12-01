@@ -263,6 +263,48 @@ describe('recordStyles', () => {
     })
     await recordStyles(db, [])
   })
+
+  it('a scored result with a NaN, an infinity or not 8 numbers is recorded failed (I2)', async () => {
+    const base = {
+      kind: 'sofa',
+      model: MODEL,
+      now: T0,
+      status: 'scored' as const,
+    }
+    await recordStyles(db, [
+      {
+        ...base,
+        pictureKey: '/images/nan.jpeg',
+        raw: [NaN, 0, 0, 0, 0, 0, 0, 0],
+      },
+      {
+        ...base,
+        pictureKey: '/images/inf.jpeg',
+        raw: [Infinity, 0, 0, 0, 0, 0, 0, 0],
+      },
+      { ...base, pictureKey: '/images/short.jpeg', raw: [0, 0, 0, 0, 0, 0, 0] },
+      { ...base, pictureKey: '/images/none.jpeg' },
+      {
+        ...base,
+        pictureKey: '/images/good.jpeg',
+        raw: [1, -1, 0, 0, 0, 0, 0, 0],
+      },
+    ])
+    const rows = new Map(
+      (await db.select().from(catalogueStyleScores)).map((row) => [
+        row.pictureKey,
+        row,
+      ]),
+    )
+    for (const name of ['nan', 'inf', 'short', 'none'])
+      expect(rows.get(`/images/${name}.jpeg`)).toMatchObject({
+        status: 'failed',
+        raw: null,
+        attempts: 1,
+        nextAttemptAt: later(1),
+      })
+    expect(rows.get('/images/good.jpeg')).toMatchObject({ status: 'scored' })
+  })
 })
 
 describe('recomputeStyleStats', () => {
@@ -312,6 +354,21 @@ describe('recomputeStyleStats', () => {
       status: 'failed',
       now: T0,
     })
+    // Not counted either: scored rows written before the store refused them (I2).
+    await db.insert(catalogueStyleScores).values(
+      [
+        [NaN, 0, 0, 0, 0, 0, 0, 0],
+        [Infinity, 0, 0, 0, 0, 0, 0, 0],
+        [1, -1, 0, 0, 0, 0, 0],
+      ].map((raw, index) => ({
+        pictureKey: `/images/bad-${index}.jpeg`,
+        kind: 'sofa',
+        model: MODEL,
+        status: 'scored',
+        raw,
+        scoredAt: T0,
+      })),
+    )
     const stats = await recomputeStyleStats(db, MODEL)
     const expected = {
       mean: [0, 0, 2 / 3, -2 / 3, 0, 0, 0, 0],

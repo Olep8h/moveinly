@@ -9,6 +9,7 @@ import { photoKindOf } from './style/photoKind'
 import { centre } from './style/styleMath'
 import { promptsFor } from './style/stylePrompts'
 import {
+  isUsableRaw,
   recomputeStyleStats,
   recordStyles,
   takeStylePending,
@@ -130,16 +131,18 @@ export async function runStyleScores(
   const results: StyleRecord[] = []
   const record = (
     pair: StylePending,
-    status: 'scored' | 'skipped' | 'failed',
+    given: 'scored' | 'skipped' | 'failed',
     raw?: number[],
   ) => {
+    // Numbers the model gave as NaN (or not 8 of them) fail the picture, as the store records it.
+    const status = given === 'scored' && !isUsableRaw(raw) ? 'failed' : given
     run[status]++
     results.push({
       pictureKey: pair.pictureKey,
       kind: pair.kind,
       model: deps.model,
       status,
-      raw,
+      raw: status === 'scored' ? raw : undefined,
       now: deps.now(),
     })
   }

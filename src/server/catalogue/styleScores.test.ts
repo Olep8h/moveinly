@@ -227,6 +227,29 @@ describe('runStyleScores', () => {
     })
   })
 
+  it('a picture whose numbers come out NaN is counted and recorded failed (I2)', async () => {
+    await upsertProducts(
+      db,
+      [product('a', 'japandi-1'), product('b', 'boho-nan')],
+      T0,
+    )
+    const deps = standIn()
+    const embed = deps.embedImages
+    deps.embedImages = async (paths) =>
+      (await embed(paths)).map((vector, index) =>
+        paths[index].includes('nan') ? vector.map(() => NaN) : vector,
+      )
+    expect(await runStyleScores(db, deps)).toEqual({
+      scored: 1,
+      skipped: 0,
+      failed: 1,
+    })
+    expect((await rows()).get('/images/boho-nan.jpeg|sofa')).toMatchObject({
+      status: 'failed',
+      raw: null,
+    })
+  })
+
   it('stops when the time budget is spent and leaves the rest pending', async () => {
     await upsertProducts(
       db,
