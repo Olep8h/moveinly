@@ -87,7 +87,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   `src/router.tsx` (rewrite) and `src/server.ts` (middleware) handle localization. Every new message key must exist in both files (a unit test checks it).
 - The app is built for the Workers runtime with `@cloudflare/vite-plugin` (`wrangler.jsonc`; the entry is `src/server.ts`). `pnpm dev` and `pnpm start` run it in the same runtime locally (workerd),
   so server code must not rely on Node-only APIs beyond what `nodejs_compat` gives.
-- The home page (`/` and `/cs`) is prerendered at build time (`prerender` and `pages` in `vite.config.ts`) and served as a file, without running the Worker.
+- The home page (`/` and `/cs`) and the legal texts (`/privacy`, `/terms`, each also under `/cs`) are prerendered at build time (`prerender` and `pages` in `vite.config.ts`) and served as a file, without running the Worker.
   It is one stage with six steps (`src/features/home`: `HomeStepper`, the pure `stepper.ts`, `useStepper`, one picture per step in `pictures/`): the steps move on every 4 s until a step is picked or focused, never under reduced motion; they wait while the pointer is over the stage's picture or the list, or the focus is inside them, and `StepperToggle` by the bar pauses and plays them (WCAG 2.2.2; not shown under reduced motion; it sits outside the part that holds them, so Play pressed with the mouse plays at once); nothing on it reads the session.
   A page goes on that list only if it shows the same thing to everyone (nothing from the session or the browser database in its first HTML); each language is its own entry.
 - The build's commit and time are compiled in (`define` in `vite.config.ts`, read through `src/lib/build.ts`) and shown at the bottom of the shortcuts dialog (`BuildLabel`).
@@ -268,6 +268,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   "Put on a plan" hands the product to the chosen project's editor through `sessionStorage` (`placeOnPlan.ts`: ten minutes, that project only), where `placeCatalogueProduct` adds an item for it.
   Motion: only `transform` and `opacity`, 150-250 ms (`motion.ts`); rows come in only on the first load of a result; a new sort or filter cross-fades; under reduced motion nothing moves (Playwright runs so).
   Photos sit in a fixed square on a ground colour; the first 6 load at once, the rest lazily. The Performance API marks `catalogue:open` and `catalogue:first-cards` (`timing.ts`) time the panel (measured 2026-11-30 in the roadmap: about 50 ms with an instant answer; CLS under 0.01).
+- Legal texts (B9, 2026-12-01; waiting for the owner's review): `/privacy` and `/terms` (`src/features/legal`). Long copy is data, not messages: one `LegalDocument` per page and language in `content/`
+  (`privacy.en.ts`, `privacy.cs.ts`...), rendered by `LegalPage`; the operator is named only through `placeholders.ts` (`[OPERATOR]`, `[IČO]`, `[E-MAIL]`, filled in by the owner).
+  Every statement in the privacy policy is meant to hold for the code: a change to what the app stores or sends (cookies, browser storage, a new processor) changes `privacy.en.ts` and `privacy.cs.ts` in the same commit;
+  `documents.test.ts` keeps the languages in step and fails when a `moveinly:` storage key in the code is not named in the policy. Links: `LegalLinks` (footer of the home and account pages), `SignUpTerms` under the sign-in form.
 - Plan building has two modes: rooms (rectangle, polygon by points) and free walls and partitions (centre line plus thickness, `src/domain/geometry/freeWall.ts`).
 - The editor is desktop and tablet first. No mobile editor in Phase 1.
 - Glossary: `Project` (one apartment), `Plan` (2D layout of a project), `Room`, `Wall`, `Opening` (door or window),
