@@ -1,6 +1,8 @@
+import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { catalogueQueryOptions } from './catalogueQuery'
 import { catalogueMarketOf } from './marketRemote'
+import { createSaveQueue } from './saveQueue'
 import type { CatalogueMarket } from './catalogueQuery'
 import type { MarketAnswer } from './marketRemote'
 
@@ -26,23 +28,25 @@ export function useCatalogueMarket(ownerId: string | null) {
     ...catalogueQueryOptions,
   })
 
+  // One queue per account: saves go one after another, and only the latest one is shown.
+  const saves = useMemo(() => {
+    const key = CATALOGUE_MARKET_QUERY_KEY(ownerId ?? '')
+    return createSaveQueue<MarketAnswer | null>(
+      () => queryClient.getQueryData<MarketAnswer | null>(key) ?? null,
+      (value) => queryClient.setQueryData(key, value),
+    )
+  }, [ownerId, queryClient])
+
   /** Stores the choice; rejects (and shows the market the account still has) when it was not stored. */
   const choose = async (market: CatalogueMarket): Promise<void> => {
     if (ownerId === null) return
     const key = CATALOGUE_MARKET_QUERY_KEY(ownerId)
-    const before = queryClient.getQueryData<MarketAnswer | null>(key) ?? null
-    const visitorMarket = before?.visitorMarket ?? 'cz'
-    queryClient.setQueryData<MarketAnswer>(key, { market, visitorMarket })
-    try {
-      const stored = await catalogueMarketOf(ownerId).set(market)
-      queryClient.setQueryData<MarketAnswer>(key, {
-        market: stored,
-        visitorMarket,
-      })
-    } catch (error) {
-      queryClient.setQueryData(key, before)
-      throw error
-    }
+    const visitorMarket =
+      queryClient.getQueryData<MarketAnswer | null>(key)?.visitorMarket ?? 'cz'
+    await saves.save({ market, visitorMarket }, async () => ({
+      market: await catalogueMarketOf(ownerId).set(market),
+      visitorMarket,
+    }))
     queryClient.removeQueries({ queryKey: ['catalogue'] })
   }
 
