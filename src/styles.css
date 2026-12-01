@@ -92,6 +92,13 @@
   }
 }
 
+/* The home page's guest buttons before React runs: the head's script marks `<html data-guest>` when
+   this browser remembers no account (`src/features/home/guestMark.ts`). Outside the layers, so it
+   wins over `invisible`; React clears the mark once it knows who is there. */
+:root[data-guest] [data-home-guest] {
+  visibility: visible;
+}
+
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --animate-stage-in: stage-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
