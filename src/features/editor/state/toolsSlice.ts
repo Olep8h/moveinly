@@ -95,5 +95,28 @@ export function createToolsSlice(set: SetState, get: GetState): ToolsSlice {
       else if (selection?.kind === 'structure')
         get().deleteStructure(selection.id)
     },
+
+    duplicateSelection: () => {
+      const { selection } = get()
+      if (selection?.kind === 'item') return get().duplicateItem(selection.id)
+      if (selection?.kind === 'structure')
+        return get().duplicateStructure(selection.id)
+      if (selection?.kind === 'opening')
+        return get().duplicateOpening(selection.id)
+      return null
+    },
+
+    rotateSelection: (deltaDegrees) => {
+      const { selection, plan } = get()
+      if (selection?.kind === 'item') {
+        get().rotateItem(selection.id, deltaDegrees)
+        return true
+      }
+      if (selection?.kind !== 'structure') return false
+      const column = plan.structures.find((entry) => entry.id === selection.id)
+      if (!column) return false
+      get().setStructureRotation(column.id, column.rotation + deltaDegrees)
+      return true
+    },
   }
 }
