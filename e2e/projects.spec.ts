@@ -51,11 +51,9 @@ test('keeps the plan across a reload, and comes back to it from the home page', 
   await page.goto('/')
   // A click that lands while the page is still starting up can be lost: try until it takes.
   await expect(async () => {
-    await page.getByRole('link', { name: 'I have an account' }).click()
-    await expect(page).toHaveURL(/\/(account|projects)/, { timeout: 2000 })
+    await page.getByRole('link', { name: 'Open my projects' }).click()
+    await expect(page).toHaveURL(/\/projects$/, { timeout: 2000 })
   }).toPass()
-  // Signed in already: the account page goes straight on to the projects.
-  await expect(page).toHaveURL(/\/projects$/)
   await page.getByRole('article').getByRole('link').first().click()
   await expect(page).toHaveURL(url)
   await expect(rooms(page)).toContainText('12.00 m²')

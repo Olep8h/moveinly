@@ -4,11 +4,7 @@ import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
 import { savePendingTaste } from '#/features/taste/pendingTaste'
 import { tasteOf } from '#/features/taste/remote'
 import { TASTE_QUERY_KEY } from '#/features/taste/useTasteProfile'
-import {
-  SESSION_QUERY_KEY,
-  completeRedirectSignIn,
-  fetchSession,
-} from './session'
+import { SESSION_QUERY_KEY, fetchSession } from './session'
 
 /** `sessionStorage`, or null where it is blocked. */
 function sessionStorageOrNull(): Storage | null {
@@ -43,16 +39,28 @@ export function useAccountSession(keepTaste: boolean) {
       queryClient.setQueryData(TASTE_QUERY_KEY(userId), outcome.taste)
   }
 
+  // The same query as on every page (the logo's link shares it); `fetchSession` also finishes
+  // a sign-in through Google.
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
-    // Back from Google: the one-time token in the address becomes the session first.
+    queryFn: fetchSession,
+  })
+  const signedIn = session.data ?? null
+
+  // A kept quiz result, once for each account signed in on this page (the query goes when nobody
+  // watches it: `gcTime` 0), before the page shows the account or goes on to `next`.
+  const claim = useQuery({
+    queryKey: ['account-sign-in', signedIn?.id ?? null, keepTaste],
+    enabled: signedIn !== null,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
     queryFn: async () => {
-      await completeRedirectSignIn()
-      const user = await fetchSession()
-      if (user) await savePendingTasteOf(user.id)
-      return user
+      if (signedIn) await savePendingTasteOf(signedIn.id)
+      return true
     },
   })
+  const isClaiming = signedIn !== null && claim.isPending
 
   /** Asks again who is signed in: after signing in or out. */
   const refresh = () => {
@@ -63,8 +71,8 @@ export function useAccountSession(keepTaste: boolean) {
   }
 
   return {
-    isPending: session.isPending,
-    user: session.data ?? null,
+    isPending: session.isPending || isClaiming,
+    user: isClaiming ? null : signedIn,
     refresh,
   }
 }

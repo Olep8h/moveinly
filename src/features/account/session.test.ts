@@ -50,7 +50,10 @@ describe('fetchSession', () => {
     data.clear()
     fetchMock.mockReset()
     ended.mockClear()
-    vi.stubGlobal('window', { localStorage: storage })
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      location: { href: 'https://moveinly.test/projects' },
+    })
     vi.stubGlobal('fetch', fetchMock)
     setSessionEndedHandler(ended)
   })
@@ -88,6 +91,34 @@ describe('fetchSession', () => {
     answer(401, null)
     expect(await fetchSession()).toBeNull()
     expect(ended).toHaveBeenCalledTimes(1)
+  })
+
+  it('first turns the token of a sign-in through Google into the session, once', async () => {
+    const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
+    const location = {
+      href: 'https://moveinly.test/account?next=%2Fprojects&neon_auth_session_verifier=t1',
+    }
+    const replaceState = vi.fn((_state: unknown, _unused: string, url: URL) => {
+      location.href = url.href
+    })
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      location,
+      history: { state: null, replaceState },
+    })
+    answer(200, null)
+    answer(200, { user, session: {} })
+    expect(await fetchSession()).toEqual(user)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/auth/get-session?neon_auth_session_verifier=t1',
+      '/api/auth/get-session',
+    ])
+    expect(location.href).toBe('https://moveinly.test/account?next=%2Fprojects')
+
+    answer(200, { user, session: {} })
+    await fetchSession()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/auth/get-session')
   })
 
   it('still says nobody when the ended-session handler fails', async () => {

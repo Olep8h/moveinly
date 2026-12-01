@@ -149,8 +149,12 @@ function browserStorage(): Storage | null {
 /**
  * The signed-in user, or null for nobody. When the service cannot be asked, the account this
  * browser last saw (or null when there is none): an offline person keeps their plans.
+ * Back from Google, the one-time token in the address becomes the session first. This is the
+ * one function behind `SESSION_QUERY_KEY`: a query runs the function of whichever of its
+ * observers asks first (the logo's link, say), so every one of them must do the same.
  */
 export async function fetchSession(): Promise<SessionUser | null> {
+  await completeRedirectSignIn()
   const storage = browserStorage()
   const answer = await readSession()
   if (answer.kind === 'user') {
@@ -254,18 +258,20 @@ export async function signInWithGoogle(returnTo: string): Promise<AuthFailure> {
  * there was such a token (whether or not the exchange worked); the token is taken out of the address.
  */
 export async function completeRedirectSignIn(): Promise<boolean> {
+  if (typeof window === 'undefined') return false
   const url = new URL(window.location.href)
   const verifier = url.searchParams.get(VERIFIER_PARAM)
   if (verifier === null) return false
+  // Out of the address first: a second question asked meanwhile does not spend the token again.
+  url.searchParams.delete(VERIFIER_PARAM)
+  window.history.replaceState(window.history.state, '', url)
   try {
     await fetch(
       `/api/auth/get-session?${VERIFIER_PARAM}=${encodeURIComponent(verifier)}`,
     )
   } catch {
-    // The session query that follows shows whether anyone is signed in.
+    // The question that follows shows whether anyone is signed in.
   }
-  url.searchParams.delete(VERIFIER_PARAM)
-  window.history.replaceState(window.history.state, '', url)
   return true
 }
 
