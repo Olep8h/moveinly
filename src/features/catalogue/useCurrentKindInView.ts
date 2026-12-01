@@ -15,7 +15,8 @@ function scrollParentOf(element: HTMLElement): HTMLElement | null {
  * the returned ref) is scrolled into the visible part of its sidebar; the page itself does not
  * move (`scrollIntoView` would move every scrolling ancestor, the window too). Again when the
  * filters arrive under the list (`hasFilters`, once the session is known): before them the
- * sidebar may be too short to scroll a link at its end fully into view.
+ * sidebar may be too short to scroll a link at its end fully into view. A link that is not shown
+ * (its room closed by the person) is left alone.
  */
 export function useCurrentKindInView<T extends HTMLElement>(
   kind: string,
@@ -27,6 +28,9 @@ export function useCurrentKindInView<T extends HTMLElement>(
       '[aria-current="page"]',
     )
     if (link === null || link === undefined) return
+    // A link in a closed room (or in a sidebar not shown) has no place to scroll to: the
+    // sidebar stays where the person left it.
+    if (link.offsetParent === null) return
     const box = scrollParentOf(link)
     if (box === null) return
     const shown = box.getBoundingClientRect()

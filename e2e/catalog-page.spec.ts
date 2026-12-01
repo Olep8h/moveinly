@@ -275,6 +275,67 @@ test('the current kind is in view in the sidebar, without moving the page', asyn
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
+/** The sidebar's scrolling box (wide screens). */
+const sidebarBox = (page: Page) =>
+  page
+    .getByRole('complementary', { name: 'Kinds and filters' })
+    .locator('> div')
+
+/** Two frames: the effects of the last render have run. */
+const twoFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  )
+
+test('a room closed by the person is not scrolled to when the filters arrive', async ({
+  page,
+}) => {
+  // The session is answered only when the test says so: the filters come in later.
+  let answerSession = () => {}
+  const sessionAnswered = new Promise<void>((resolve) => {
+    answerSession = resolve
+  })
+  await page.route('**/api/auth/**', async (route) => {
+    if (!route.request().url().endsWith('/get-session'))
+      return route.fulfill({ status: 404, json: {} })
+    await sessionAnswered
+    return route.fulfill({ json: { user: USER, session: {} } })
+  })
+  await page.route('**/api/taste', (route) =>
+    route.fulfill({ json: { status: 'ok', taste: null } }),
+  )
+  await answerCatalogue(page)
+  await rememberRoomsOpen(page)
+  await page.goto('/catalog?kind=table_lamp')
+  const current = page
+    .getByRole('navigation', { name: 'Kind' })
+    .getByRole('link', { name: 'Table lamp' })
+  // Without the filters the list is too short to show the link, but it is scrolled to its end.
+  const scrollTop = () => sidebarBox(page).evaluate((box) => box.scrollTop)
+  await expect.poll(scrollTop).toBeGreaterThan(0)
+
+  // Chromium's scroll anchoring may move the list back when the filters come in: off, so only
+  // the page's own scrolling counts.
+  await sidebarBox(page).evaluate((box) => {
+    box.style.overflowAnchor = 'none'
+  })
+  await room(page, 'Lighting').click()
+  await expect(current).toBeHidden()
+  await twoFrames(page)
+  const scrolled = await scrollTop()
+  expect(scrolled).toBeGreaterThan(0)
+
+  answerSession()
+  await expect(
+    page.getByRole('heading', { name: 'Filters', exact: true }),
+  ).toBeVisible()
+  await twoFrames(page)
+  expect(await scrollTop()).toBe(scrolled)
+})
+
 test("the kind's own filter: seats at a table, dropped for another kind", async ({
   page,
 }) => {
