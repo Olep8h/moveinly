@@ -206,6 +206,13 @@ test("the kinds by room: only the current kind's room is open, and opened rooms 
   await expect(room(page, 'Bedroom')).toHaveAccessibleDescription('Kinds: 5')
   for (const name of ['Living room', 'Dining', 'Study', 'Lighting'])
     await expect(room(page, name)).toHaveAttribute('aria-expanded', 'false')
+  // A line between rooms, none above the first.
+  const divider = (name: string) =>
+    room(page, name)
+      .locator('xpath=../..')
+      .evaluate((group) => getComputedStyle(group).borderTopWidth)
+  expect(await divider('Living room')).toBe('0px')
+  expect(await divider('Bedroom')).toBe('1px')
   await expect(
     kinds.getByRole('link', { name: 'Sofa', exact: true }),
   ).toBeHidden()

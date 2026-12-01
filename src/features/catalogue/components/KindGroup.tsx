@@ -17,6 +17,8 @@ export function KindGroup(props: {
   group: KindGroupId
   kinds: readonly CatalogueKind[]
   kind: CatalogueKind
+  /** The list's first room: no divider above it. */
+  isFirst: boolean
   isOpen: boolean
   onToggle: () => void
   searchFor: (kind: CatalogueKind) => CatalogSearch
@@ -26,7 +28,12 @@ export function KindGroup(props: {
   const listId = `${props.id}-list`
   const countId = `${props.id}-count`
   return (
-    <div className="border-border flex flex-col gap-0.5 border-t pt-2 first-of-type:border-t-0 first-of-type:pt-0">
+    <div
+      className={cn(
+        'flex flex-col gap-0.5',
+        !props.isFirst && 'border-border border-t pt-2',
+      )}
+    >
       <h3>
         <button
           type="button"

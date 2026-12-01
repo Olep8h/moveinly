@@ -28,13 +28,14 @@ export function KindList(props: {
       <h2 id={headingId} className="text-sm font-semibold">
         {m.catalog_kind_nav()}
       </h2>
-      {KIND_GROUPS.map((group) => (
+      {KIND_GROUPS.map((group, index) => (
         <KindGroup
           key={group.id}
           id={`${headingId}-${group.id}`}
           group={group.id}
           kinds={group.kinds}
           kind={props.kind}
+          isFirst={index === 0}
           isOpen={props.openGroups.includes(group.id)}
           onToggle={() => props.onToggleGroup(group.id)}
           searchFor={props.searchFor}
