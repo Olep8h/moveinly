@@ -1,14 +1,24 @@
+import { useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, Download } from 'lucide-react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
+import { EditorGettingStarted } from './EditorGettingStarted'
 import { SaveIndicator } from './SaveIndicator'
 import type { SaveStatus } from '../autosave'
+import type { SessionUser } from '#/features/account/session'
+import type { ProjectRepository } from '../repository'
 
-/** The top bar of an open project: the way back, its name, whether it is saved, export. */
+/**
+ * The top bar of an open project: the way back, its name, "Getting started", whether it is saved,
+ * export.
+ */
 export function ProjectHeader(props: {
+  user: SessionUser
+  repository: ProjectRepository
+  projectId: string
   name: string
   onTypeName: (text: string) => void
   onCommitName: (text: string) => void
@@ -16,11 +26,12 @@ export function ProjectHeader(props: {
   onRetrySave: () => void
   onExport: () => void
 }) {
+  const backRef = useRef<HTMLAnchorElement>(null)
   return (
     <>
       <div className="flex min-w-0 items-center gap-1">
         <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
-          <Link to="/projects">
+          <Link ref={backRef} to="/projects">
             <ChevronLeft />
             {m.projects_back()}
           </Link>
@@ -41,6 +52,13 @@ export function ProjectHeader(props: {
         />
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        <EditorGettingStarted
+          user={props.user}
+          repository={props.repository}
+          projectId={props.projectId}
+          // The button is gone (the list hidden, or all done): the focus goes to the way back.
+          afterHide={() => backRef.current?.focus()}
+        />
         <SaveIndicator status={props.saveStatus} onRetry={props.onRetrySave} />
         <Button
           variant="ghost"

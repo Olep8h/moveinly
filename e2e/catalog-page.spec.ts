@@ -81,6 +81,23 @@ async function answerCatalogue(page: Page) {
   return bodies
 }
 
+/** Records what is written to the account's getting-started flags. */
+async function flagWrites(page: Page) {
+  const sent: unknown[] = []
+  await page.route('**/api/account/getting-started', (route) => {
+    const request = route.request()
+    if (request.method() === 'PUT') sent.push(request.postDataJSON())
+    return route.fulfill({
+      json: {
+        status: 'ok',
+        dismissed: false,
+        choseFromCatalogue: request.method() === 'PUT',
+      },
+    })
+  })
+  return sent
+}
+
 const cards = (page: Page) => page.getByTestId('catalog-card')
 
 test('kind tiles switch the list; sort and filters live in the address', async ({
@@ -167,6 +184,7 @@ test('put on a plan: choose a project, and the editor shows the item with its pr
 }) => {
   await signIn(page)
   await answerCatalogue(page)
+  const sent = await flagWrites(page)
   // A project in this browser.
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
@@ -184,6 +202,8 @@ test('put on a plan: choose a project, and the editor shows the item with its pr
   await expect(item.getByTestId('item-product-name')).toHaveText(
     'Arlo 3-seat sofa',
   )
+  // "Choose one from the catalogue" is ticked for the account.
+  await expect.poll(() => sent).toEqual([{ choseFromCatalogue: true }])
   // One step: undo takes the item away with its product.
   await page.getByRole('application', { name: 'Floor plan canvas' }).focus()
   await page.keyboard.press('ControlOrMeta+z')

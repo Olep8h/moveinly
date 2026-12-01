@@ -18,6 +18,7 @@ describe('accountExportOf', () => {
         ],
         null,
         null,
+        null,
         new Date(Date.UTC(2026, 10, 21)),
       ),
     ).toEqual({
@@ -35,6 +36,7 @@ describe('accountExportOf', () => {
       ],
       tasteProfile: null,
       catalogueMarket: null,
+      gettingStarted: null,
     })
   })
 
@@ -54,6 +56,7 @@ describe('accountExportOf', () => {
       [],
       taste,
       null,
+      null,
       new Date(Date.UTC(2026, 10, 25)),
     )
     expect(exported.tasteProfile).toEqual({
@@ -70,8 +73,22 @@ describe('accountExportOf', () => {
         [],
         null,
         'sk',
+        null,
         new Date(Date.UTC(2026, 10, 30)),
       ).catalogueMarket,
     ).toBe('sk')
+  })
+
+  it('carries the getting-started flags', () => {
+    expect(
+      accountExportOf(
+        { email: 'ann@example.com', name: 'Ann' },
+        [],
+        null,
+        null,
+        { dismissed: true, choseFromCatalogue: false },
+        new Date(Date.UTC(2026, 10, 30)),
+      ).gettingStarted,
+    ).toEqual({ dismissed: true, choseFromCatalogue: false })
   })
 })

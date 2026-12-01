@@ -3,6 +3,9 @@ import { expect, test } from './fixtures'
 import { makePlanPng } from './support/png'
 import type { Page } from '@playwright/test'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 /** Opens the editor (a first project is created) and draws a 4 x 3 m room around the plan origin. */
 async function startProjectWithRoom(page: Page) {
   await page.goto('/editor')
@@ -48,9 +51,13 @@ test('keeps the plan across a reload, and comes back to it from the home page', 
   await page.goto('/')
   // A click that lands while the page is still starting up can be lost: try until it takes.
   await expect(async () => {
-    await page.getByRole('link', { name: 'Start planning' }).click()
-    await expect(page).toHaveURL(url, { timeout: 2000 })
+    await page.getByRole('link', { name: 'I have an account' }).click()
+    await expect(page).toHaveURL(/\/(account|projects)/, { timeout: 2000 })
   }).toPass()
+  // Signed in already: the account page goes straight on to the projects.
+  await expect(page).toHaveURL(/\/projects$/)
+  await page.getByRole('article').getByRole('link').first().click()
+  await expect(page).toHaveURL(url)
   await expect(rooms(page)).toContainText('12.00 m²')
 })
 
@@ -97,7 +104,9 @@ test('creates, renames, duplicates and deletes projects from the list', async ({
   page,
 }) => {
   await page.goto('/projects')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
 
   await page.getByRole('button', { name: 'New project' }).first().click()
   await expect(page.locator('canvas').first()).toBeVisible()
@@ -269,7 +278,18 @@ test('goes to a project that can be opened when the latest one is damaged', asyn
         const open = indexedDB.open('moveinly')
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
-          const transaction = open.result.transaction('projects', 'readwrite')
+          const transaction = open.result.transaction(
+            ['projects', 'sync'],
+            'readwrite',
+          )
+          // Ann's, as everything made while she is signed in.
+          transaction.objectStore('sync').put({
+            id: 'broken',
+            ownerId: 'user-1',
+            revision: null,
+            syncedUpdatedAt: null,
+            syncedName: null,
+          })
           transaction.objectStore('projects').put({
             id: 'broken',
             name: 'Broken',
@@ -301,7 +321,9 @@ test('says what was removed from a plan that held something impossible, and save
   page,
 }) => {
   await page.goto('/projects')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Create your first project' }),
+  ).toBeVisible()
   // A project as another program might have written it: a door wider than the wall it is in.
   await page.evaluate(
     () =>
@@ -309,7 +331,18 @@ test('says what was removed from a plan that held something impossible, and save
         const open = indexedDB.open('moveinly')
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
-          const transaction = open.result.transaction('projects', 'readwrite')
+          const transaction = open.result.transaction(
+            ['projects', 'sync'],
+            'readwrite',
+          )
+          // Ann's, as everything made while she is signed in.
+          transaction.objectStore('sync').put({
+            id: 'odd',
+            ownerId: 'user-1',
+            revision: null,
+            syncedUpdatedAt: null,
+            syncedName: null,
+          })
           transaction.objectStore('projects').put({
             id: 'odd',
             name: 'Odd plan',

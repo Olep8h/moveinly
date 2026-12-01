@@ -1,6 +1,9 @@
 import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 async function openEditor(page: Page) {
   await page.goto('/editor')
   const canvas = page.getByRole('application', { name: 'Floor plan canvas' })

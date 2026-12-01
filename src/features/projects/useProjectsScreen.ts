@@ -3,7 +3,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { m } from '#/paraglide/messages'
 import { browserStorage, requestPersistentStorage } from './browserStorage'
-import { removeProjectSignedOut } from './cloud/accountSync'
 import { useAccountSync } from './cloud/useAccountSync'
 import { downloadProject, downloadRawProject } from './download'
 import { importProjectFile } from './importProjectFile'
@@ -11,6 +10,7 @@ import { setImportNotice } from './importNotice'
 import { createPendingSaves } from './pendingSave'
 import { MAX_PROJECT_NAME_LENGTH } from './repository'
 import type { SyncStatus } from './cloud/sync'
+import type { ReadyStorage } from './ownedStorage'
 import type { ProjectFileRejection } from './projectFile'
 import type { StoredProject } from './repository'
 
@@ -32,11 +32,11 @@ export interface ResolvingConflict {
 }
 
 /**
- * Everything the projects page does: the list, the account it is kept in step with, and the
- * actions on a project. Browser only (it reads IndexedDB).
+ * Everything the projects page does: the signed-in account's projects in this browser, keeping
+ * them in step with the account, and the actions on a project. Browser only (it reads IndexedDB).
  */
-export function useProjectsScreen() {
-  const { repository, images } = browserStorage()
+export function useProjectsScreen({ user, repository }: ReadyStorage) {
+  const { images } = browserStorage()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +65,8 @@ export function useProjectsScreen() {
   }
 
   const projects = useQuery({
-    queryKey: PROJECTS_QUERY_KEY,
+    // Per account: another one signed in meanwhile has a list of its own.
+    queryKey: [...PROJECTS_QUERY_KEY, user.id],
     queryFn: () => repository.list(),
     // The editor changes projects behind the query's back: always read again.
     staleTime: 0,
@@ -84,8 +85,6 @@ export function useProjectsScreen() {
   const open = (id: string) =>
     navigate({ to: '/projects/$projectId', params: { projectId: id } })
 
-  const isOtherAccount = account.view?.outcome === 'other-account'
-
   return {
     projects,
     isBusy,
@@ -95,14 +94,10 @@ export function useProjectsScreen() {
     deleting,
     resolving,
 
-    /** Signed in, while the projects in this browser belong to another account: the e-mail of who is signed in. */
-    otherAccountEmail: isOtherAccount ? (account.user?.email ?? '') : null,
     isOffline: account.user !== null && account.view?.outcome === 'offline',
-    /** Where a project stands with the account; null when signed out or not known yet. */
+    /** Where a project stands with the account; null when not known yet. */
     syncStatusOf: (id: string): SyncStatus | null =>
-      account.user && !isOtherAccount
-        ? (account.view?.statuses[id] ?? null)
-        : null,
+      account.view?.statuses[id] ?? null,
 
     create: () =>
       run(async () => {
@@ -127,13 +122,6 @@ export function useProjectsScreen() {
         requestPersistentStorage()
         setImportNotice(result.project.id, result.removed)
         await open(result.project.id)
-      }),
-
-    /** The projects here become projects of the account that is signed in now. */
-    keepForThisAccount: () =>
-      run(async () => {
-        await account.sync?.detach()
-        await account.syncNow()
       }),
 
     startRename: (id: string) => setRenamingId(id),
@@ -173,9 +161,9 @@ export function useProjectsScreen() {
       if (!deleting) return
       const { id } = deleting
       void run(async () => {
-        // With an account the deletion is told to the server too.
-        if (account.sync) await account.sync.remove(id)
-        else await removeProjectSignedOut(id)
+        // The deletion is told to the server too; without the sync it would come back from there.
+        if (!account.sync) throw new Error('not signed in')
+        await account.sync.remove(id)
         // Unsaved work put aside for the project goes with it.
         createPendingSaves(window.localStorage).clear(id)
         await refresh()

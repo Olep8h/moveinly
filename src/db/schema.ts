@@ -62,10 +62,18 @@ export const tasteProfiles = pgTable('taste_profiles', {
     .default(sql`now()`),
 })
 
-/** Settings of one account: the catalogue's market the person chose (`cz` or `sk`). */
+/**
+ * Settings of one account: the catalogue's market the person chose (`cz` or `sk`; null: none),
+ * and the two flags of the "Getting started" list that cannot be read from the plans: the list
+ * was hidden, and something was chosen from the catalogue.
+ */
 export const accountSettings = pgTable('account_settings', {
   ownerId: text('owner_id').primaryKey(),
-  catalogueMarket: text('catalogue_market').notNull(),
+  catalogueMarket: text('catalogue_market'),
+  gettingStartedDismissed: boolean('getting_started_dismissed')
+    .notNull()
+    .default(false),
+  choseFromCatalogue: boolean('chose_from_catalogue').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
     .notNull()
     .default(sql`now()`),

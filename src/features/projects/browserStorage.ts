@@ -1,6 +1,8 @@
+import { createDexieSyncStateStore } from './cloud/dexieSyncStateStore'
 import { createProjectDatabase } from './database'
 import { createDexieImageStore } from './dexieImageStore'
 import { createDexieRepository } from './dexieRepository'
+import { ownedRepository } from './ownedRepository'
 import { pendingImageIds } from './pendingSave'
 import type { UnderlayImageStore } from '#/features/editor/underlay/imageStore'
 import type { ProjectDatabase } from './database'
@@ -40,6 +42,27 @@ export function browserStorage(): ProjectStorage {
       .catch(() => {})
   }
   return storage
+}
+
+const owned = new Map<string, ProjectRepository>()
+
+/**
+ * The projects of one account in this browser (see `ownedRepository`): what every screen that
+ * lists, opens or creates projects reads and writes. The same object for the same account, so
+ * that it can be a dependency of effects. Browser only.
+ */
+export function ownedBrowserRepository(ownerId: string): ProjectRepository {
+  let repository = owned.get(ownerId)
+  if (!repository) {
+    const { repository: base, database } = browserStorage()
+    repository = ownedRepository(
+      base,
+      createDexieSyncStateStore(database),
+      ownerId,
+    )
+    owned.set(ownerId, repository)
+  }
+  return repository
 }
 
 /**

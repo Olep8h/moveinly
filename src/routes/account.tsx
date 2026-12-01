@@ -1,4 +1,5 @@
 import { ClientOnly, createFileRoute } from '@tanstack/react-router'
+import { accountModeOf } from '#/features/account/accountMode'
 import { AccountScreen } from '#/features/account/components/AccountScreen'
 import { safeNextPath } from '#/features/account/nextPath'
 import { PageLoading } from '#/features/projects/components/PageLoading'
@@ -7,8 +8,14 @@ import { m } from '#/paraglide/messages'
 export const Route = createFileRoute('/account')({
   // `next`: where to go once signed in (a path of this app; anything else is ignored). Always set,
   // even to undefined: the root route passes the raw search on, and an unchecked `next` would win.
-  validateSearch: (search: Record<string, unknown>): { next?: string } => ({
+  // `keep=taste`: the sign-in was started from a kept quiz result's buttons, and saves it.
+  // `mode=sign-up`: open on "Create account" (anything else opens on "Sign in").
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { next?: string; keep?: 'taste'; mode?: 'sign-up' } => ({
     next: safeNextPath(search.next) ?? undefined,
+    keep: search.keep === 'taste' ? 'taste' : undefined,
+    mode: accountModeOf(search.mode) === 'sign-up' ? 'sign-up' : undefined,
   }),
   head: () => ({
     meta: [{ title: `${m.account_title()} · ${m.app_name()}` }],
@@ -18,10 +25,14 @@ export const Route = createFileRoute('/account')({
 })
 
 function AccountPage() {
-  const { next } = Route.useSearch()
+  const { next, keep, mode } = Route.useSearch()
   return (
     <ClientOnly fallback={<PageLoading />}>
-      <AccountScreen next={safeNextPath(next)} />
+      <AccountScreen
+        next={safeNextPath(next)}
+        keepTaste={keep === 'taste'}
+        mode={accountModeOf(mode)}
+      />
     </ClientOnly>
   )
 }

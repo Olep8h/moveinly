@@ -1,4 +1,5 @@
 import type { SessionUser } from './session'
+import type { GettingStartedFlags } from '#/features/projects/gettingStartedRemote'
 import type { StoredTaste } from '#/server/taste/store'
 
 /** A project as the export file needs it. */
@@ -16,6 +17,7 @@ export function accountExportOf(
   projects: ReadonlyArray<ExportedProject>,
   taste: StoredTaste | null,
   catalogueMarket: 'cz' | 'sk' | null,
+  gettingStarted: GettingStartedFlags | null,
   now: Date,
 ) {
   return {
@@ -37,5 +39,6 @@ export function accountExportOf(
         }
       : null,
     catalogueMarket,
+    gettingStarted,
   }
 }

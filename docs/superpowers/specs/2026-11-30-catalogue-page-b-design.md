@@ -57,9 +57,7 @@ Review items: `docs/reviews/2026-11-30-catalogue-review.md`, 1.1–1.3.
 - **Where:**
   - on `/catalog`, a side sheet with its own address (`?product=<id>`): Back closes it, a link opens it;
   - in the editor's panel, the same component as a step: the panel shows the product with "Back to the list".
-- **Opening:**
-  - on `/catalog`: a click on a row, or Enter on a row. Escape closes, and the focus goes back to the row.
-  - in the panel: Enter on a row keeps choosing it, as built and as the screen reader now says. The view opens from a "Details" button on each row. (My call; see "Open for the owner".)
+- **Opening** (owner, 2026-11-30): a click or Enter on a row opens the view, in the panel and on `/catalog` alike. Choosing is only the "Choose" button: Choose changes the item's size, and a stray Enter must not move furniture. The screen reader hears "Enter: details". Escape closes the view, and the focus goes back to the row.
 - **Content:**
   - all pictures (up to 8), with a fixed frame and no layout shift;
   - full name, shop;
@@ -86,7 +84,7 @@ Review items: `docs/reviews/2026-11-30-catalogue-review.md`, 1.1–1.3.
     - a round table: its circumference / 60 cm, rounded down.
 
   The filter offers "2+, 4+, 6+, 8+". Worked out numbers are shown with "≈".
-- Seats on a sofa (`sofa` and `sofa_bed`): from the feed parameter (`počet míst k sezení`), else from the width (under 150 cm: 2, under 210 cm: 3, else 4); corner and U sofas from the parameter only.
+- Seats on a sofa (`sofa` and `sofa_bed`): from the feed parameter (`počet míst k sezení`), else from the width with "≈" (owner, 2026-11-30): up to 175 cm 2, up to 230 cm 3, beyond 4. Corner and U sofas from the parameter only.
 - A bed's mattress width: 90, 120, 140, 160, 180, 200. From the name (`160x200`), else from the bed's width less the frame (the nearest standard size within 15 cm).
 - A wardrobe's width: up to 80, 80–120, 120–160, over 160 cm.
 - Pure functions with tests on real titles and parameters.
@@ -105,9 +103,7 @@ Review items: `docs/reviews/2026-11-30-catalogue-review.md`, 1.1–1.3.
   - `description text` (plain text, at most 2000 characters, cut at a word);
   - `params jsonb` (name → value, at most 40 pairs, each at most 200 characters);
   - `seats smallint`, `seats_source text`, `mattress_width smallint`.
-- On `account_settings`: `getting_started_dismissed boolean`, `chose_from_catalogue boolean` (group 0.2), both `not null default false`.
-  - `catalogue_market` becomes nullable: a row may now exist for an account that never chose a country. `getCatalogueMarket` already reads a missing or unknown value as "not chosen".
-  - Only the columns come with this plan. Writing and reading the flags is group 0.2's work. (My call.)
+- `account_settings` (`getting_started_dismissed`, `chose_from_catalogue`, `catalogue_market` nullable) moved to group 0.2 part 2, which needs them first (`docs/superpowers/plans/2026-11-30-projects-under-account-part2.md`).
 - **Size:** the database is 78 MB today (65 MB the products, 72 000 rows). Descriptions and pictures add about 100–120 MB, within the free plan's 512 MB, but it is the biggest growth so far. Cutting the description to 2000 characters is what keeps it there.
 - Applied to production only with the owner's "yes", then the next nightly import fills it (no backfill script: the import rewrites every product it sees).
 
@@ -124,7 +120,12 @@ Review items: `docs/reviews/2026-11-30-catalogue-review.md`, 1.1–1.3.
 - The gallery's controls; the sheet's width.
 - Test names and file splits.
 
-## Open for the owner
+## Sizes in bounds (owner, 2026-11-30)
 
-- In the panel, Enter on a row chooses (as built), and "Details" opens the view. On `/catalog`, Enter opens the view. Keep this split?
-- The seat rules for a sofa from its width (2 / 3 / 4 at 150 and 210 cm): fine as a start?
+- Each kind gets sane bounds for its sides at import (a sofa 60–450 cm wide, a bed 70–260 cm, and so on, as data with a test on real examples: Kondela's corner sofas written 20–34 cm wide).
+- A side out of its bounds is stored as not stated ("Size not stated" when none is left), and the import's report counts such products.
+- The nightly import's report also carries the database's size in MB.
+
+## Approved
+
+By the owner on 2026-11-30, with the two changes above (Enter opens the view everywhere; sofa seats at 175 and 230 cm).

@@ -1,6 +1,6 @@
 # Projects under an account, and a first visit that shows the way (review 2026-11-30, group 0.2)
 
-Status: draft for the owner's review. Decision: `docs/PLAN.md`, 2026-11-30 ("Проекты только с аккаунтом").
+Status: approved by the owner on 2026-11-30 (home B; the calls marked "my call" accepted). Built in two parts: first without a look (session, ownership, sign-out, no silent moving, the pending quiz), then the screens. Decision: `docs/PLAN.md`, 2026-11-30 ("Проекты только с аккаунтом").
 
 ## Why
 
@@ -60,7 +60,7 @@ Status: draft for the owner's review. Decision: `docs/PLAN.md`, 2026-11-30 ("П�
 ### Signing out
 
 1. The page sends everything that has something to send (`pushAll`).
-2. If all of U's projects are in the account: they are removed from this browser (plans, pending saves and sync states; image files go with the next `sweepImages`), the remembered account is forgotten, then the sign-out request goes. The person lands on the welcome screen.
+2. If all of U's projects are in the account: the sign-out request goes first, while the account is still remembered; once it went through, they are removed from this browser (plans, pending saves and sync states; image files go with the next `sweepImages`) and the remembered account is forgotten. A failed request removes nothing. If the page stops before the removal, the ended-session check does it at the next load. The person lands on the welcome screen.
 3. If some could not be sent (offline, conflict, refused): a dialog names them, and offers:
    - "Try again";
    - "Sign out and keep them here": they stay in this browser, hidden, until U signs in here again and they are sent. Everything else of U's is removed as in step 2;

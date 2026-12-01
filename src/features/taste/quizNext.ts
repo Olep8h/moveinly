@@ -4,3 +4,10 @@ import { safeNextPath } from '#/features/account/nextPath'
 export function quizNext(search: { next?: unknown }): string {
   return safeNextPath(search.next) ?? '/projects'
 }
+
+/** The quiz's own address with its `next` (a path already checked): where signing in from the result comes back to. */
+export function quizReturn(next: string | null): string {
+  return next === null
+    ? '/style'
+    : `/style?${new URLSearchParams({ next }).toString()}`
+}

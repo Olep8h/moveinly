@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useEditorStore } from '#/features/editor/state/EditorStoreProvider'
 import { planScreenPlace } from '#/features/editor/canvas/stageScreen'
+import { useMarkChoseFromCatalogue } from '#/features/projects/useMarkChoseFromCatalogue'
 import { ghostSizeOf, productInputOf } from './cardProduct'
 import { PHOTO_ATTRIBUTE, flightPlanOf } from './choiceFlight'
 import { flightTarget } from './flightTarget'
@@ -26,6 +27,7 @@ export function useFinderPicking(
 ) {
   const store = useEditorStore()
   const timer = useRef<number | undefined>(undefined)
+  const markChosen = useMarkChoseFromCatalogue()
 
   // The ghost goes with the panel.
   useEffect(
@@ -90,6 +92,8 @@ export function useFinderPicking(
     if (!before) return
     if (state.chooseCatalogueProduct(itemId, productInputOf(card)) === null)
       return
+    // "Choose one from the catalogue" in the getting-started list.
+    markChosen()
     onChosen(prefersLessMotion() ? null : flightOf(card, before))
   }
 

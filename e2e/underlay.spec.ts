@@ -2,6 +2,9 @@ import { expect, test } from './fixtures'
 import { makePlanPng } from './support/png'
 import type { Page } from '@playwright/test'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 interface Origin {
   x: number
   y: number

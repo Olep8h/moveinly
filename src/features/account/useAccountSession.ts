@@ -1,25 +1,56 @@
-import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { resetAccountSync } from '#/features/projects/cloud/accountSync'
 import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
+import { savePendingTaste } from '#/features/taste/pendingTaste'
+import { tasteOf } from '#/features/taste/remote'
+import { TASTE_QUERY_KEY } from '#/features/taste/useTasteProfile'
 import {
   SESSION_QUERY_KEY,
   completeRedirectSignIn,
   fetchSession,
-  signOut,
 } from './session'
 
-/** Who is signed in on the account page, and the two ways that changes: someone signs in, or out. */
-export function useAccountSession() {
+/** `sessionStorage`, or null where it is blocked. */
+function sessionStorageOrNull(): Storage | null {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Who is signed in on the account page, and asking again once that changes (see `useSignOut`).
+ * Every sign-in ends here, so here a quiz result taken signed out reaches the account, when the
+ * result's own buttons led to it (`keepTaste`: `keep=taste` in the address; `pendingTaste`).
+ * Any other sign-in forgets it.
+ */
+export function useAccountSession(keepTaste: boolean) {
   const queryClient = useQueryClient()
-  /** The last sign-out did not reach the service: the user is still signed in, and is told so. */
-  const [signOutFailed, setSignOutFailed] = useState(false)
+
+  /** Saves a claimed quiz result to the account, before anything goes on to `next`. */
+  const savePendingTasteOf = async (userId: string) => {
+    const storage = sessionStorageOrNull()
+    if (!storage) return
+    // A failed save keeps the result for this account: the style page tries again and says so.
+    const outcome = await savePendingTaste(
+      storage,
+      userId,
+      keepTaste,
+      (answers) => tasteOf(userId).save(answers),
+    )
+    if (outcome.kind === 'saved')
+      queryClient.setQueryData(TASTE_QUERY_KEY(userId), outcome.taste)
+  }
+
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
     // Back from Google: the one-time token in the address becomes the session first.
     queryFn: async () => {
       await completeRedirectSignIn()
-      return fetchSession()
+      const user = await fetchSession()
+      if (user) await savePendingTasteOf(user.id)
+      return user
     },
   })
 
@@ -35,11 +66,5 @@ export function useAccountSession() {
     isPending: session.isPending,
     user: session.data ?? null,
     refresh,
-    signOutFailed,
-    signOut: async () => {
-      const failure = await signOut()
-      setSignOutFailed(failure !== null)
-      if (failure === null) await refresh()
-    },
   }
 }

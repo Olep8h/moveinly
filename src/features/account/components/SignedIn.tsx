@@ -2,16 +2,18 @@ import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { StyleSummary } from '#/features/taste/components/StyleSummary'
+import { useSignOut } from '../useSignOut'
 import { AccountManage } from './AccountManage'
+import { SignOutDialog } from './SignOutDialog'
 import type { SessionUser } from '../session'
 
 /** What a signed-in user sees on the account page: who they are, the way to the projects, signing out, their data. */
 export function SignedIn(props: {
   user: SessionUser
-  onSignOut: () => Promise<void>
-  /** The last sign-out did not go through. */
-  signOutFailed: boolean
+  /** Runs once the user is signed out. */
+  onSignedOut: () => Promise<unknown>
 }) {
+  const signOut = useSignOut(props.user, props.onSignedOut)
   return (
     <div className="flex flex-col gap-4">
       <p className="text-pretty">
@@ -25,16 +27,28 @@ export function SignedIn(props: {
         <Button asChild>
           <Link to="/projects">{m.account_to_projects()}</Link>
         </Button>
-        <Button variant="secondary" onClick={() => void props.onSignOut()}>
+        <Button
+          variant="secondary"
+          disabled={signOut.isBusy}
+          onClick={() => void signOut.start()}
+        >
           {m.account_sign_out()}
         </Button>
       </div>
-      {props.signOutFailed ? (
+      {signOut.failed ? (
         <p role="alert" className="text-destructive text-sm">
           {m.account_sign_out_failed()}
         </p>
       ) : null}
       <AccountManage user={props.user} />
+      <SignOutDialog
+        unsent={signOut.unsent}
+        now={signOut.askedAt}
+        isBusy={signOut.isBusy}
+        onTryAgain={() => void signOut.tryAgain()}
+        onKeep={() => void signOut.signOutKeepingThem()}
+        onStay={signOut.stay}
+      />
     </div>
   )
 }

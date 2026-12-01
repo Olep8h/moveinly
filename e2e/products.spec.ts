@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 /** The partner programs' link templates the app runs with (the Worker variable in `wrangler.jsonc`). */
 function partnerTemplates(): Record<string, string> {
   const config = readFileSync(

@@ -5,13 +5,20 @@ import { useAccountSession } from '../useAccountSession'
 import { useReturnAfterSignIn } from '../useReturnAfterSignIn'
 import { SignInForm } from './SignInForm'
 import { SignedIn } from './SignedIn'
+import type { SignInMode } from '../useSignInForm'
 
 /**
  * Signing in, creating an account and signing out. An account is optional: it keeps projects on every device.
- * `next` is where to go once signed in (already checked to be a path of this app).
+ * `next` is where to go once signed in (already checked to be a path of this app); `keepTaste`:
+ * the sign-in was started from a kept quiz result's buttons (`keep=taste`), and saves it.
+ * `mode` is the form it opens on (`mode=sign-up`: "Create account").
  */
-export function AccountScreen(props: { next: string | null }) {
-  const session = useAccountSession()
+export function AccountScreen(props: {
+  next: string | null
+  keepTaste: boolean
+  mode: SignInMode
+}) {
+  const session = useAccountSession(props.keepTaste)
   useReturnAfterSignIn(session.user, props.next)
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
@@ -31,13 +38,14 @@ export function AccountScreen(props: { next: string | null }) {
         {session.isPending ? (
           <p className="text-muted-foreground text-sm">{m.account_loading()}</p>
         ) : session.user ? (
-          <SignedIn
-            user={session.user}
-            onSignOut={session.signOut}
-            signOutFailed={session.signOutFailed}
-          />
+          <SignedIn user={session.user} onSignedOut={session.refresh} />
         ) : (
-          <SignInForm onDone={session.refresh} next={props.next} />
+          <SignInForm
+            onDone={session.refresh}
+            next={props.next}
+            keepTaste={props.keepTaste}
+            mode={props.mode}
+          />
         )}
       </main>
     </div>

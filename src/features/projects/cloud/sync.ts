@@ -11,6 +11,7 @@ import type {
   RemoveResult,
 } from '#/server/projects/store'
 import type { PlanDocument } from '#/domain'
+import { NotThisAccountError } from '../ownedRepository'
 import type { ProjectRepository, StoredProject } from '../repository'
 import type { ImageSync } from './imageSync'
 
@@ -95,17 +96,11 @@ export type PushOutcome =
   /** The server could not be reached: the project stays pending. */
   | 'offline'
   | 'nothing-to-send'
-  | 'other-account'
 
 export type SyncOutcome =
   | 'done'
   /** The server could not be reached for some of it; the rest was done. */
   | 'offline'
-  /**
-   * This browser holds projects in step with another account. Nothing is sent or fetched until
-   * the user has decided what happens to them (see `detach`).
-   */
-  | 'other-account'
 
 export interface ProjectSync {
   /** Sends one project if it has changed since the server last had it. */
@@ -130,14 +125,21 @@ export interface ProjectSync {
   ) => Promise<boolean>
   statusOf: (id: string) => Promise<SyncStatus>
   conflictOf: (id: string) => Promise<SyncConflict | null>
-  /** True when this browser holds projects in step with an account other than this one. */
-  holdsOtherAccount: () => Promise<boolean>
   /**
-   * Forgets what the server has: every project here becomes a local one again, under a new id
-   * if it was in an account. For the moment someone signs in to another account and has said
-   * the projects here are theirs to keep, and for a closed account.
+   * Takes the account's projects out of this browser (the account keeps them): those in step
+   * with the server go, with what this browser knew of them. `unsent` names the rest (changed
+   * here, never sent, in conflict, with a problem, with unsaved work, or open in an editor):
+   * they stay, still the account's and hidden from anyone else, unless `keepUnsent` is false.
+   * Needs no network.
    */
-  detach: () => Promise<void>
+  removeFromBrowser: (options: {
+    keepUnsent: boolean
+  }) => Promise<{ removed: string[]; unsent: string[] }>
+  /**
+   * The account's projects that `removeFromBrowser` would keep as unsent, without removing
+   * anything: signing out asks about them first. Needs no network.
+   */
+  unsentProjects: () => Promise<string[]>
 }
 
 /** JSON with the keys of every object in order: two equal documents give equal text, whoever wrote them. */
@@ -156,6 +158,10 @@ function canonical(value: unknown): string {
 export function createProjectSync(options: {
   /** The account that is signed in. */
   ownerId: string
+  /**
+   * This account's projects in the browser (`ownedRepository`): the sync never sees, sends or
+   * fetches over a project of another account or of nobody.
+   */
   local: ProjectRepository
   remote: RemoteProjects
   states: SyncStateStore
@@ -174,6 +180,8 @@ export function createProjectSync(options: {
   isOpen?: (id: string) => boolean | Promise<boolean>
   /** True when unsaved work for the project is put aside (a page that was left mid-edit). */
   hasUnsavedWork?: (id: string) => boolean
+  /** Drops the unsaved work put aside for a project that is removed from this browser. */
+  forgetUnsavedWork?: (id: string) => void
   /** Called after a project was replaced by the server's version, or removed because the server said so. */
   onChanged?: (id: string) => void
   /** Runs a piece of work while no other tab runs one (Web Locks in the browser). */
@@ -193,8 +201,19 @@ export function createProjectSync(options: {
     return run
   }
 
-  const holdsOtherAccount = async () =>
-    (await states.all()).some((state) => state.ownerId !== ownerId)
+  /**
+   * This account's state of a project. States of another account are never read for a
+   * decision: for this account such a project is simply not there.
+   */
+  const ownState = async (id: string) => {
+    const state = await states.get(id)
+    return state?.ownerId === ownerId ? state : undefined
+  }
+  /** True when the id is held for another account. */
+  const isOthers = async (id: string) => {
+    const state = await states.get(id)
+    return state !== undefined && state.ownerId !== ownerId
+  }
 
   const isDirty = (
     project: { id: string; name: string; updatedAt: number },
@@ -218,6 +237,16 @@ export function createProjectSync(options: {
     syncedUpdatedAt: null,
     syncedName: null,
   })
+
+  /**
+   * A deletion is done (the server was told, or never had the project): its state goes, unless
+   * the project is here again (an editor in another tab saved it meanwhile). Then it stays this
+   * account's, as a new project to send: a project here without a state would be nobody's.
+   */
+  const settleRemoval = async (id: string) => {
+    if (await local.get(id)) await states.put(blank(id))
+    else await states.delete(id)
+  }
 
   /** True when the plan image of a local project has not reached the account yet. */
   const hasUnsentImage = async (project: StoredProject | null) => {
@@ -275,7 +304,8 @@ export function createProjectSync(options: {
   }
 
   const pushOne = async (id: string): Promise<PushOutcome> => {
-    const state = await states.get(id)
+    if (await isOthers(id)) return 'nothing-to-send'
+    const state = await ownState(id)
     if (state?.removed) return 'nothing-to-send'
     if (state?.conflict) return 'conflict'
     const project = await local.get(id)
@@ -362,18 +392,19 @@ export function createProjectSync(options: {
     let wasOffline = false
     // Deletions the server has not heard of go first: they make room under the limit.
     for (const state of await states.all()) {
-      if (!state.removed) continue
+      if (!state.removed || state.ownerId !== ownerId) continue
       try {
         // Whatever the answer, there is nothing left to tell: a project changed elsewhere in
         // the meantime is not deleted by the server, and comes back with the next pull.
         if (state.revision !== null)
           await remote.remove(state.id, state.revision)
-        await states.delete(state.id)
+        await settleRemoval(state.id)
       } catch {
         wasOffline = true
       }
     }
-    // One project that cannot be sent does not hold up the others.
+    // One project that cannot be sent does not hold up the others. Only this account's are
+    // listed: a project of nobody reaches an account only when the person moves it there.
     for (const project of await local.list())
       if ((await pushOne(project.id)) === 'offline') wasOffline = true
     return wasOffline ? 'offline' : 'done'
@@ -382,7 +413,8 @@ export function createProjectSync(options: {
   /** Brings one project of the server's list in line. Throws when the server cannot be reached. */
   const pullOne = async (summary: CloudProjectSummary) => {
     const { id } = summary
-    const state = await states.get(id)
+    if (await isOthers(id)) return
+    const state = await ownState(id)
     if (state?.removed || state?.conflict) return
     const mine = await local.get(id)
 
@@ -440,39 +472,50 @@ export function createProjectSync(options: {
       // An open editor holds the plan in memory: replacing it underneath would be undone, silently,
       // by the editor's next save. Left as it is, that save meets the newer revision and is a conflict.
       else if (!(await isOpen(id))) await adopt(theirs, mine, keptUnderlay)
-    } catch {
+    } catch (error) {
+      // The id is held here by a project of nobody: that one is not taken over, nor claimed.
+      if (error instanceof NotThisAccountError) return
       // The server's copy is not a plan this version of the app can read (a newer app wrote it).
       await states.put({ ...(state ?? blank(id)), problem: 'unreadable' })
     }
   }
 
-  const guarded = <T>(work: () => Promise<T>, otherAccount: T) =>
-    exclusive(async () => ((await holdsOtherAccount()) ? otherAccount : work()))
+  /** Whether a project of this account is fully in the account: nothing here that the server lacks. */
+  const isInStep = async (project: StoredProject, state: SyncState) =>
+    !state.conflict &&
+    !state.problem &&
+    !isDirty(project, state) &&
+    !(await hasUnsentImage(project)) &&
+    // An editor holds its plan in memory, maybe ahead of what was sent.
+    !(await isOpen(project.id))
+
+  /**
+   * This account's projects, each with whether the account has it as it is here. A deletion the
+   * server has not heard of yet has no project here and is left out.
+   */
+  const ownProjectsInStep = async () => {
+    const result: Array<{
+      state: SyncState
+      project: StoredProject | null
+      inStep: boolean
+    }> = []
+    for (const state of await states.all()) {
+      if (state.ownerId !== ownerId || state.removed) continue
+      const project = await local.get(state.id)
+      // A state whose project is gone holds nothing to keep.
+      const inStep = !project || (await isInStep(project, state))
+      result.push({ state, project, inStep })
+    }
+    return result
+  }
 
   return {
-    holdsOtherAccount,
+    push: (id) => exclusive(() => pushOne(id)),
 
-    detach: () =>
-      exclusive(async () => {
-        for (const state of await states.all()) {
-          // A project that is in one account cannot be had under the same id in another: here
-          // it becomes a project of its own (a copy with its own plan image, the original gone),
-          // which the next sync sends to whoever is signed in.
-          const mine = state.removed ? null : await local.get(state.id)
-          if (mine && mine.plan !== null && state.revision !== null) {
-            const copy = await local.duplicate(state.id, mine.name)
-            if (copy) await local.remove(state.id)
-          }
-          await states.delete(state.id)
-        }
-      }),
-
-    push: (id) => guarded(() => pushOne(id), 'other-account'),
-
-    pushAll: () => guarded(pushEverything, 'other-account'),
+    pushAll: () => exclusive(pushEverything),
 
     pull: () =>
-      guarded(async (): Promise<SyncOutcome> => {
+      exclusive(async (): Promise<SyncOutcome> => {
         let summaries: CloudProjectSummary[]
         try {
           summaries = await remote.list()
@@ -489,29 +532,31 @@ export function createProjectSync(options: {
         }
         const sent = await pushEverything()
         return wasOffline ? 'offline' : sent
-      }, 'other-account'),
+      }),
 
     remove: (id) =>
       exclusive(async () => {
-        const state = await states.get(id)
+        if (await isOthers(id)) throw new NotThisAccountError()
+        const state = await ownState(id)
+        // Refuses a project of nobody.
         await local.remove(id)
-        // A project of another account, or one the server never had: there is nobody to tell.
-        if (!state || state.ownerId !== ownerId || state.revision === null) {
-          await states.delete(id)
+        // One the server never had: there is nobody to tell.
+        if (!state || state.revision === null) {
+          if (state) await settleRemoval(id)
           return
         }
         await states.put({ ...state, conflict: undefined, removed: true })
         try {
           await remote.remove(id, state.revision)
-          await states.delete(id)
+          await settleRemoval(id)
         } catch {
           // Stays marked: the next sync tells the server.
         }
       }),
 
     resolve: (id, choice) =>
-      guarded(async () => {
-        const state = await states.get(id)
+      exclusive(async () => {
+        const state = await ownState(id)
         if (!state?.conflict) return false
         const mine = await local.get(id)
         let theirs: CloudProject | null = null
@@ -556,13 +601,15 @@ export function createProjectSync(options: {
         await states.delete(id)
         options.onChanged?.(id)
         return true
-      }, false),
+      }),
 
     statusOf: async (id) => {
-      const state = await states.get(id)
+      const state = await ownState(id)
       if (!state) return 'local'
       if (state.conflict) return 'conflict'
       if (state.problem) return 'problem'
+      // The account's from its first moment, but not sent yet.
+      if (state.revision === null) return 'local'
       const project = await local.get(id)
       return project &&
         !isDirty(project, state) &&
@@ -571,6 +618,39 @@ export function createProjectSync(options: {
         : 'pending'
     },
 
-    conflictOf: async (id) => (await states.get(id))?.conflict ?? null,
+    conflictOf: async (id) => (await ownState(id))?.conflict ?? null,
+
+    removeFromBrowser: ({ keepUnsent }) =>
+      exclusive(async () => {
+        const removed: string[] = []
+        const unsent: string[] = []
+        // A deletion the server has not heard of yet has no project here: it stays, and is told
+        // the next time the account syncs here (or goes with an account that is gone).
+        if (!keepUnsent) {
+          for (const state of await states.all()) {
+            if (state.ownerId === ownerId && state.removed)
+              await states.delete(state.id)
+          }
+        }
+        for (const { state, project, inStep } of await ownProjectsInStep()) {
+          if (!inStep) unsent.push(state.id)
+          if (!inStep && keepUnsent) continue
+          // The project before its state: a state left without its project only keeps this
+          // browser from fetching it again, while a project left without its state would be
+          // nobody's.
+          if (project) await local.remove(state.id)
+          await states.delete(state.id)
+          options.forgetUnsavedWork?.(state.id)
+          removed.push(state.id)
+        }
+        return { removed, unsent }
+      }),
+
+    unsentProjects: () =>
+      exclusive(async () =>
+        (await ownProjectsInStep())
+          .filter(({ inStep }) => !inStep)
+          .map(({ state }) => state.id),
+      ),
   }
 }

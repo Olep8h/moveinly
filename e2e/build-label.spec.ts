@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 test('says which version is running, in the shortcuts dialog', async ({
   page,
 }) => {

@@ -11,3 +11,16 @@ export function safeNextPath(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > MAX_NEXT_LENGTH) return null
   return APP_PATH.test(value) ? value : null
 }
+
+/**
+ * The account page's own address: `next` (a path already checked) and, when the sign-in was
+ * started from a kept quiz result's buttons, the claim `keep=taste`. Google brings the browser
+ * back to it, so both survive that trip.
+ */
+export function accountPath(next: string | null, keepTaste: boolean): string {
+  const search = new URLSearchParams()
+  if (next !== null) search.set('next', next)
+  if (keepTaste) search.set('keep', 'taste')
+  const text = search.toString()
+  return text === '' ? '/account' : `/account?${text}`
+}

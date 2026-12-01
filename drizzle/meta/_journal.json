@@ -29,6 +29,13 @@
       "when": 1796031610219,
       "tag": "0003_famous_nightshade",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796070131851,
+      "tag": "0004_living_yellowjacket",
+      "breakpoints": true
     }
   ]
 }

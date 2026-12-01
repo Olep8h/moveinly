@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures'
 
+// Projects live in an account: the editor and the projects page need one.
+test.use({ account: 'signed-in' })
+
 // Headless Firefox on the GitHub runner gets no WebGL, so the 3D view cannot start there. Two
 // attempts failed (2026-11-27: Firefox's webgl.force-enabled, then Mesa's software renderer).
 // The 3D view is still checked in Chromium and WebKit; Firefox is checked by hand before a
