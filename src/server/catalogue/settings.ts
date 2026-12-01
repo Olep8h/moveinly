@@ -19,6 +19,14 @@ export function marketOf(country: string | null | undefined): Market {
   return country?.toUpperCase() === 'SK' ? 'sk' : 'cz'
 }
 
+/** The visitor's country: Cloudflare's `request.cf`, or its header. */
+export function countryOf(request: Request): string | null {
+  const cf = (request as Request & { cf?: { country?: unknown } }).cf
+  return typeof cf?.country === 'string'
+    ? cf.country
+    : request.headers.get('cf-ipcountry')
+}
+
 export async function getCatalogueMarket(
   db: ProjectsDb,
   ownerId: string,
@@ -60,7 +68,12 @@ const refuse = (status: number, name: string) =>
 
 export async function answerMarketRequest(
   request: Request,
-  context: { userId: string | null; db: ProjectsDb | null },
+  context: {
+    userId: string | null
+    db: ProjectsDb | null
+    /** The visitor's country (Cloudflare): a reading also says its market, for an account that chose none. */
+    country: string | null
+  },
 ): Promise<Response> {
   const { userId, db } = context
   if (userId === null || userId === '') return refuse(401, 'signed-out')
@@ -76,6 +89,7 @@ export async function answerMarketRequest(
       return answer(200, {
         status: 'ok',
         market: await getCatalogueMarket(db, userId),
+        visitorMarket: marketOf(context.country),
       })
     if (request.method === 'DELETE') {
       await deleteAccountSettings(db, userId)
