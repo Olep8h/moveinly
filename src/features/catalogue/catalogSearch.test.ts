@@ -6,6 +6,7 @@ import {
   kindOf,
   pageSortOf,
   searchOf,
+  withProduct,
 } from './catalogSearch'
 
 const parse = (search: Record<string, unknown>) =>
@@ -72,6 +73,10 @@ describe('catalogSearchSchema', () => {
         'minPrice',
         'palette',
         'sort',
+        'seats',
+        'mattress',
+        'wardrobe',
+        'product',
       ].sort(),
     )
   })
@@ -94,6 +99,9 @@ describe('the search and the filters', () => {
       palettes: ['light'],
       materials: [],
       inStock: false,
+      minSeats: undefined,
+      mattressWidth: undefined,
+      widthBand: undefined,
     })
     expect(searchOf(kindOf(search), choice)).toEqual(search)
   })
@@ -108,5 +116,70 @@ describe('the search and the filters', () => {
     expect(pageSortOf(undefined, true)).toBe('taste')
     expect(pageSortOf('taste', false)).toBe('price-asc')
     expect(pageSortOf('price-desc', true)).toBe('price-desc')
+  })
+})
+
+describe("the kind's own filter in the address (Review Focus 4)", () => {
+  it('keeps a filter that belongs to the kind', () => {
+    expect(parse({ kind: 'table', seats: 6 })).toEqual({
+      kind: 'table',
+      seats: 6,
+    })
+    expect(parse({ kind: 'wardrobe', wardrobe: '80-120' })).toEqual({
+      kind: 'wardrobe',
+      wardrobe: '80-120',
+    })
+    expect(parse({ kind: 'bed', mattress: 160 })).toEqual({
+      kind: 'bed',
+      mattress: 160,
+    })
+    // The default kind is a sofa: 2+, 3+ or 4+ seats.
+    expect(parse({ seats: 3 })).toEqual({ seats: 3 })
+  })
+
+  it("drops a filter of another kind, or a value not among the kind's options", () => {
+    expect(parse({ kind: 'bed', seats: 6 })).toEqual({ kind: 'bed' })
+    expect(parse({ kind: 'table', seats: 7 })).toEqual({ kind: 'table' })
+    expect(parse({ seats: 6 })).toEqual({})
+    expect(parse({ kind: 'bed', mattress: 150 })).toEqual({ kind: 'bed' })
+    expect(parse({ kind: 'desk', wardrobe: '80-120' })).toEqual({
+      kind: 'desk',
+    })
+    expect(parse({ kind: 'wardrobe', wardrobe: 'huge' })).toEqual({
+      kind: 'wardrobe',
+    })
+  })
+
+  it('reads it into the choice in mm, and writes it back in cm', () => {
+    const search = parse({ kind: 'bed', mattress: 160 })
+    expect(choiceOf(search).mattressWidth).toBe(1600)
+    expect(searchOf('bed', choiceOf(search))).toEqual(search)
+  })
+
+  it('leaves out a filter carried over to a kind it does not belong to', () => {
+    const choice = { ...choiceOf(parse({ kind: 'table' })), minSeats: 6 }
+    expect(searchOf('table', choice).seats).toBe(6)
+    expect(searchOf('bed', choice)).not.toHaveProperty('seats', 6)
+    expect(searchOf('bed', choice).seats).toBeUndefined()
+  })
+})
+
+describe('the product in the address', () => {
+  it('accepts a catalogue id and drops anything else', () => {
+    expect(parse({ product: 'bonami-cz:123' })).toEqual({
+      product: 'bonami-cz:123',
+    })
+    expect(parse({ product: '<script>' })).toEqual({})
+    expect(parse({ product: 123 })).toEqual({})
+  })
+
+  it('is never written by the filters, only by opening and closing the view', () => {
+    const search = parse({ kind: 'bed', product: 'bonami-cz:123' })
+    expect(searchOf('bed', choiceOf(search)).product).toBeUndefined()
+    expect(withProduct(parse({ kind: 'bed' }), 'bonami-cz:9').product).toBe(
+      'bonami-cz:9',
+    )
+    expect(withProduct(search, undefined).product).toBeUndefined()
+    expect(withProduct(search, undefined).kind).toBe('bed')
   })
 })

@@ -4,7 +4,7 @@
 import { SaxesParser } from 'saxes'
 import type { FeedEntry } from './types'
 
-const HTML_ENTITIES: Record<string, string> = {
+export const HTML_ENTITIES: Readonly<Record<string, string>> = {
   nbsp: '\u00a0',
   ndash: '–',
   mdash: '—',

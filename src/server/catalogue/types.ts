@@ -36,4 +36,8 @@ export interface FeedProduct {
   materials: string[]
   /** Only what the feed's own size fields say, in mm. `length` is Google's `product_length`. */
   fields: { width?: number; depth?: number; height?: number; length?: number }
+  /** The extra images as the feed gives them (not checked, not capped): see `galleryOf`. */
+  images: string[]
+  /** Heureka's PARAM pairs in the feed's order; a Google feed has none. */
+  params: Array<{ name: string; value: string }>
 }

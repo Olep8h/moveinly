@@ -4,7 +4,9 @@ import { Switch } from '#/components/ui/switch'
 import { MATERIAL_IDS, PALETTE_IDS, currencyExponent } from '#/domain'
 import { materialName, paletteName } from '#/features/taste/names'
 import { m } from '#/paraglide/messages'
+import { cn } from '#/lib/utils'
 import { FilterToggle } from './FilterToggle'
+import { KindFilter } from './KindFilter'
 import type { FinderChoice } from '../finderChoice'
 
 /** A whole amount typed in the currency, in its smallest unit; undefined when empty or not a price. */
@@ -19,12 +21,18 @@ function minorOf(text: string, exponent: number): number | undefined {
 const toggled = <T,>(list: readonly T[], value: T): T[] =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
-/** The filters: price, colour, material, in stock. Each change reaches the search a moment later. */
+/**
+ * The filters: price, colour, material, in stock, then the kind's own one (seats, a mattress, a
+ * width). Each change reaches the search a moment later.
+ */
 export function FilterMenu(props: {
   id: string
   choice: FinderChoice
   currency: string
+  /** The kind searched: its own filter comes last. */
+  kind: string
   onChange: (patch: Partial<FinderChoice>) => void
+  className?: string
 }) {
   const { choice, currency, onChange } = props
   const exponent = currencyExponent(currency)
@@ -32,7 +40,13 @@ export function FilterMenu(props: {
     minor === undefined ? '' : String(minor / 10 ** exponent)
   const stockId = useId()
   return (
-    <div id={props.id} className="flex flex-col gap-3 rounded-lg border p-3">
+    <div
+      id={props.id}
+      className={cn(
+        'flex flex-col gap-3 rounded-lg border p-3',
+        props.className,
+      )}
+    >
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-xs font-medium">
           {m.catalogue_filter_price()}
@@ -106,6 +120,7 @@ export function FilterMenu(props: {
           {m.catalogue_filter_in_stock()}
         </label>
       </div>
+      <KindFilter kind={props.kind} choice={choice} onChange={onChange} />
     </div>
   )
 }

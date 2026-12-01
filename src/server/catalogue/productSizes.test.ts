@@ -27,6 +27,8 @@ const product = (
   colour: null,
   materials: [],
   fields,
+  images: [],
+  params: [],
 })
 
 describe('mergeSizes', () => {

@@ -4,11 +4,11 @@ import { feedEntryReader } from './feedEntries'
 import { priceFrom, productFromGoogle } from './googleFeed'
 import type { FeedEntry } from './types'
 
-function entries(): FeedEntry[] {
+function entries(file = 'bonami-cz.xml'): FeedEntry[] {
   const list: FeedEntry[] = []
   const reader = feedEntryReader('entry', (entry) => list.push(entry))
   reader.write(
-    readFileSync(new URL('./fixtures/bonami-cz.xml', import.meta.url), 'utf8'),
+    readFileSync(new URL(`./fixtures/${file}`, import.meta.url), 'utf8'),
   )
   reader.close()
   return list
@@ -41,7 +41,21 @@ describe('productFromGoogle', () => {
       colour: 'hnědá/světlá',
       materials: ['žinylka'],
       fields: { width: 1740, height: 750 },
+      images: expect.any(Array),
+      params: [],
     })
+  })
+
+  it('extra images: every g:additional_image_link, in order; no parameters', () => {
+    const entry = entries('bonami-sk.xml').find(
+      (item) => item.fields['g:id']?.[0] === '1944772',
+    )
+    if (!entry) throw new Error('no 1944772')
+    const product = productFromGoogle(entry, NOW)
+    expect(product?.images).toHaveLength(10)
+    expect(product?.images).toEqual(entry.fields['g:additional_image_link'])
+    expect(product?.images[0]).toMatch(/^https:\/\/1\.bonami\.sk\/images\//)
+    expect(product?.params).toEqual([])
   })
 
   it('reads length, decimals and several materials', () => {

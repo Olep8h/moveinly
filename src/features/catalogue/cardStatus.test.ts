@@ -50,6 +50,9 @@ const card = (
   tier: 1,
   variantCount: 1,
   matchesStyle: false,
+  seats: null,
+  seatsSource: null,
+  mattressWidth: null,
 })
 
 const status = (overrides: Partial<CardStatus>): CardStatus => ({

@@ -22,6 +22,9 @@ const card = (id: string): CatalogueCardView => ({
   tier: 1,
   variantCount: 1,
   matchesStyle: false,
+  seats: null,
+  seatsSource: null,
+  mattressWidth: null,
 })
 
 // What the browser says of each card, by its id's first letter.

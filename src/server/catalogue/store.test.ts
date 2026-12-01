@@ -266,3 +266,34 @@ describe('databaseSizeMb (owner, 2026-11-30)', () => {
     expect(Number.isInteger(size * 10)).toBe(true)
   })
 })
+
+describe('product details', () => {
+  it('a change of the description alone marks the product changed; the same details do not', async () => {
+    const details = {
+      images: ['https://img.example/1.jpg'],
+      description: 'Pohovka',
+      params: [['Barva', 'šedá']] as Array<[string, string]>,
+      seats: 3,
+      seatsSource: 'size',
+      mattressWidth: null,
+    }
+    await upsertProducts(db, [row('1', details)], T0)
+    expect(await upsertProducts(db, [row('1', details)], T1)).toEqual({
+      created: 0,
+      changed: 0,
+    })
+    const T2 = new Date(T1.getTime() + DAY)
+    expect(
+      await upsertProducts(
+        db,
+        [row('1', { ...details, description: 'Pohovka do obýváku' })],
+        T2,
+      ),
+    ).toEqual({ created: 0, changed: 1 })
+    const [stored] = await db.select().from(catalogueProducts)
+    expect(stored).toMatchObject({
+      ...details,
+      description: 'Pohovka do obýváku',
+    })
+  })
+})

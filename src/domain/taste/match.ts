@@ -74,3 +74,24 @@ export function matchesStyle(
   })
   return score >= neutral + MATCH_MARGIN
 }
+
+/**
+ * What lifted a product's score, for "Matches your style · …": its palette when the profile likes
+ * it more than its palettes on average, and each of its materials the profile likes more than its
+ * materials on average (in the product's order).
+ */
+export function styleMatchParts(
+  profile: TasteProfile,
+  tags: ProductTags,
+): { palette: PaletteId | null; materials: MaterialId[] } {
+  const palette =
+    tags.palette !== null &&
+    profile.palettes[tags.palette] > paletteMean(profile)
+      ? tags.palette
+      : null
+  const average = materialsMean(profile)
+  const materials = tags.materials.filter(
+    (material) => (profile.materials[material] ?? -Infinity) > average,
+  )
+  return { palette, materials }
+}

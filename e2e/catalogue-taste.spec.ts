@@ -128,9 +128,9 @@ test('without a taste profile: "By taste" is off, and the note leads to the quiz
 
   // The page: the same note, and back to the page after the quiz.
   await page.goto('/catalog')
-  await expect(page.getByTestId('catalog-card')).toHaveCount(2)
+  await expect(page.getByTestId('catalog-row')).toHaveCount(2)
   await expect(
-    page.getByTestId('catalog-card').first().getByText('Matches your style'),
+    page.getByTestId('catalog-row').first().getByText('Matches your style'),
   ).toBeVisible()
   const pageSorts = sortsOf(page.getByRole('main'))
   await expect(
@@ -184,7 +184,7 @@ test('with a taste profile, both the panel and the page sort by taste', async ({
   await expect(rows.nth(1).getByText('Matches your style')).toBeHidden()
 
   await page.goto('/catalog')
-  await expect(page.getByTestId('catalog-card')).toHaveCount(2)
+  await expect(page.getByTestId('catalog-row')).toHaveCount(2)
   await expect(
     sortsOf(page.getByRole('main')).getByRole('button', { name: 'By taste' }),
   ).toHaveAttribute('aria-pressed', 'true')

@@ -21,7 +21,14 @@ import type { CatalogueFinderState } from '../useCatalogueFinder'
 import type { CatalogueCardView } from '../remote'
 
 /** The panel's scrolled part: the invitation, the loading rows, a quiet error, or the products. */
-export function FinderResults({ finder }: { finder: CatalogueFinderState }) {
+export function FinderResults({
+  finder,
+  isInert,
+}: {
+  finder: CatalogueFinderState
+  /** The product step is over it: its scroll and rows stay as they were. */
+  isInert: boolean
+}) {
   const { results, view } = finder
   const scrollRef = useRef<HTMLDivElement>(null)
   const entries = useMemo(
@@ -62,12 +69,11 @@ export function FinderResults({ finder }: { finder: CatalogueFinderState }) {
         playedKey,
         pageIndex: results.pageOf(card),
       })}
-      isMarked={finder.markedId === card.id}
       isListItem={isListItem}
       tabIndex={roving.tabIndexOf(card.id)}
       onHover={finder.hover}
       onChoose={finder.choose}
-      onMark={finder.mark}
+      onOpen={finder.open}
     />
   )
   const toggle = (
@@ -84,6 +90,7 @@ export function FinderResults({ finder }: { finder: CatalogueFinderState }) {
   return (
     <div
       ref={scrollRef}
+      inert={isInert}
       onScroll={onScroll}
       data-wheel-scroll
       className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4"

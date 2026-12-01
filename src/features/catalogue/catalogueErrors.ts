@@ -9,6 +9,7 @@ const MESSAGES: Record<CatalogueUnavailableReason, () => string> = {
   'too-many': m.catalogue_error_too_many,
   invalid: m.catalogue_error_invalid,
   unavailable: m.catalogue_error_unavailable,
+  'not-found': m.catalogue_error_not_found,
 }
 
 /** The sentence for a reason, in the current language. */

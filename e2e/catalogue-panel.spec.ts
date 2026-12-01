@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { answerProducts, productDetail } from './support/catalogueProduct'
 import type { Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -159,19 +160,13 @@ test('lists products by how they fit the place', async ({ page }) => {
   await expect(finder.getByText('Giant corner sofa')).toBeVisible()
   await expect(finder.getByText('Does not fit · 60 cm too wide')).toBeVisible()
 
-  // Every row has its own "Choose"; a tap on the row only marks it.
+  // Every row has its own "Choose"; Enter on a row opens its details (owner, 2026-11-30).
   const rows = finder.getByTestId('catalogue-row')
   await expect(rows).toHaveCount(6)
-  // A screen reader hears how to choose a row (review of 2026-11-30).
-  await expect(rows.first()).toHaveAccessibleDescription(
-    'Press Enter to choose it.',
-  )
+  await expect(rows.first()).toHaveAccessibleDescription('Enter: details')
   await expect(
     rows.first().getByRole('button', { name: 'Choose' }),
   ).toBeVisible()
-  await rows.nth(1).getByText('Teo 3-seat sofa').click()
-  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true')
-  await expect(item.getByTestId('item-product-name')).toBeHidden()
   await expect(
     rows.nth(1).getByRole('link', { name: /Open in the shop/ }),
   ).toHaveAttribute('rel', 'sponsored noopener noreferrer')
@@ -302,36 +297,182 @@ test('shows the ghost of a product, chooses it, and the message undoes it', asyn
   await expect(message).toBeEmpty()
 })
 
+/** Teo comes in grey (the row's product) and in blue, a smaller variant. */
+async function answerTeo(page: Page) {
+  const grey = { ...CARDS[1], variantCount: 2 }
+  const blue = {
+    ...card('teo-blue', 'Teo 3-seat sofa, blue', [1900, 850, 860]),
+    variantCount: 2,
+  }
+  const variants = [
+    { ...grey, colour: 'šedá' },
+    { ...blue, colour: 'modrá' },
+  ]
+  return answerProducts(page, {
+    teo: { product: productDetail(grey, 'šedá'), variants },
+    'teo-blue': { product: productDetail(blue, 'modrá'), variants },
+  })
+}
+
+test('a row opens the product view; only "Choose" chooses, and takes the variant shown', async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  await answerTeo(page)
+  const item = await sofaInRoom(page)
+  await item.getByRole('button', { name: 'Find in catalogue' }).click()
+
+  const finder = finderOf(page)
+  const ghost = page.getByTestId('catalogue-ghost')
+  const teo = finder
+    .getByTestId('catalogue-row')
+    .filter({ hasText: 'Teo 3-seat sofa' })
+  const heading = finder.getByRole('heading', {
+    name: 'Teo 3-seat sofa',
+    exact: true,
+  })
+
+  // Enter on a row opens its details: a stray Enter chooses nothing.
+  await teo.focus()
+  await page.keyboard.press('Enter')
+  await expect(heading).toBeFocused()
+  await expect(item.getByTestId('item-product-name')).toBeHidden()
+  await expect(
+    finder.getByRole('button', { name: 'Photo 2 of 3' }),
+  ).toBeVisible()
+  await expect(finder.getByText('Solid frame, removable covers.')).toBeVisible()
+  await expect(ghost).toHaveText('205 × 88 cm')
+
+  // Escape closes the view, not the panel; the focus is back on the row.
+  await page.keyboard.press('Escape')
+  await expect(heading).toBeHidden()
+  await expect(finder).toBeVisible()
+  await expect(teo).toBeFocused()
+
+  // A click opens it too; "Back to the list" closes it the same way.
+  await teo.getByText('Teo 3-seat sofa').click()
+  await expect(heading).toBeFocused()
+  await finder.getByRole('button', { name: 'Back to the list' }).click()
+  await expect(heading).toBeHidden()
+  await expect(teo).toBeFocused()
+
+  // The blue variant: its own size on the plan, and "Choose" puts it there (Review Focus 3).
+  await teo.press('Enter')
+  await finder.getByRole('button', { name: /modrá/ }).click()
+  await expect(
+    finder.getByRole('heading', { name: 'Teo 3-seat sofa, blue' }),
+  ).toBeVisible()
+  await expect(ghost).toHaveText('190 × 85 cm')
+  await finder
+    .getByTestId('finder-product-step')
+    .getByRole('button', { name: 'Choose', exact: true })
+    .click()
+  await expect(finder).toBeHidden()
+  await expect(item.getByTestId('item-product-name')).toHaveText(
+    'Teo 3-seat sofa, blue',
+  )
+})
+
+test("a product view that fails takes the row's ghost off the plan", async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  // Only Teo has a detail: Arlo is gone from the catalogue (404).
+  await answerTeo(page)
+  const item = await sofaInRoom(page)
+  await item.getByRole('button', { name: 'Find in catalogue' }).click()
+
+  const finder = finderOf(page)
+  const ghost = page.getByTestId('catalogue-ghost')
+  const arlo = finder
+    .getByTestId('catalogue-row')
+    .filter({ hasText: 'Arlo 3-seat sofa' })
+  await arlo.focus()
+  await expect(ghost).toHaveText('218 × 92 cm')
+
+  await page.keyboard.press('Enter')
+  await expect(
+    finder.getByText('This product is no longer in the catalogue.'),
+  ).toBeVisible()
+  await expect(ghost).toBeHidden()
+})
+
+test("the kind's own filter: seats for a dining table", async ({ page }) => {
+  await signIn(page)
+  const bodies: { minSeats?: number }[] = []
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({ json: { status: 'ok', market: null } }),
+  )
+  await page.route('**/api/catalogue', (route) => {
+    bodies.push(route.request().postDataJSON() as { minSeats?: number })
+    return route.fulfill({
+      json: { status: 'ok', market: 'cz', results: [], nextCursor: null },
+    })
+  })
+  await page.goto('/editor')
+  await expect(page.locator('canvas').first()).toBeVisible()
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Dining table', exact: true })
+    .focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('k')
+
+  const finder = finderOf(page)
+  await expect(finder).toBeVisible()
+  await expect.poll(() => bodies.length).toBeGreaterThan(0)
+  expect(bodies.at(-1)).not.toHaveProperty('minSeats')
+  await finder.getByRole('button', { name: /^Filters/ }).click()
+  await finder
+    .getByRole('group', { name: 'Seats' })
+    .getByRole('button', { name: '6+' })
+    .click()
+  await expect.poll(() => bodies.at(-1)?.minSeats).toBe(6)
+
+  const chip = finder.getByRole('button', {
+    name: 'Remove the filter: 6+ seats',
+  })
+  await expect(chip).toBeVisible()
+  await chip.click()
+  await expect(chip).toBeHidden()
+  // The search without it is the first one, still at hand: nothing is asked again.
+  await expect(
+    finder
+      .getByRole('group', { name: 'Seats' })
+      .getByRole('button', { name: '6+' }),
+  ).toHaveAttribute('aria-pressed', 'false')
+})
+
 test.describe('on a tablet', () => {
   test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } })
 
-  test('a tap shows the ghost and never chooses; "Choose" chooses', async ({
+  test('a tap opens the product view and shows the ghost; "Choose" inside chooses', async ({
     page,
   }) => {
     await signIn(page)
     await answerCatalogue(page)
+    await answerTeo(page)
     const item = await sofaInRoom(page)
     await item.getByRole('button', { name: 'Find in catalogue' }).tap()
 
     const finder = finderOf(page)
     const ghost = page.getByTestId('catalogue-ghost')
     await finder.getByText('Teo 3-seat sofa').tap()
+    await expect(
+      finder.getByRole('heading', { name: 'Teo 3-seat sofa', exact: true }),
+    ).toBeVisible()
     await expect(ghost).toHaveText('205 × 88 cm')
     await expect(item.getByTestId('item-product-name')).toBeHidden()
 
-    // A tap on another row moves the ghost to that product.
-    await finder.getByText('Arlo 3-seat sofa').tap()
-    await expect(ghost).toHaveText('218 × 92 cm')
-    await expect(item.getByTestId('item-product-name')).toBeHidden()
-
     await finder
-      .getByTestId('catalogue-row')
-      .filter({ hasText: 'Oslo 2-seat sofa' })
-      .getByRole('button', { name: 'Choose' })
+      .getByTestId('finder-product-step')
+      .getByRole('button', { name: 'Choose', exact: true })
       .tap()
     await expect(finder).toBeHidden()
     await expect(item.getByTestId('item-product-name')).toHaveText(
-      'Oslo 2-seat sofa',
+      'Teo 3-seat sofa',
     )
   })
 })

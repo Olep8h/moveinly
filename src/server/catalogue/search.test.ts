@@ -557,3 +557,139 @@ describe('searchProducts', () => {
       ).rejects.toEqual(new SearchRefused('bad-cursor'))
   })
 })
+
+describe('kind filters', () => {
+  const kindQuery = (kind: string, input: Record<string, unknown>) =>
+    query({ kinds: [kind], ...input })
+
+  it('minSeats keeps the products seating as many or more, not those without a number', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('four', { kind: 'table', seats: 4, seatsSource: 'size' }),
+        product('six', { kind: 'table', seats: 6, seatsSource: 'feed' }),
+        product('eight', { kind: 'table', seats: 8, seatsSource: 'size' }),
+        product('none', { kind: 'table' }),
+      ],
+      T0,
+    )
+    const { results } = await searchProducts(
+      db,
+      kindQuery('table', { minSeats: 6 }),
+      null,
+    )
+    expect(ids(results).sort()).toEqual(['eight', 'six'])
+  })
+
+  it('mattressWidth keeps only that width', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('a', { kind: 'bed', mattressWidth: 1400 }),
+        product('b', { kind: 'bed', mattressWidth: 1600 }),
+        product('c', { kind: 'bed' }),
+      ],
+      T0,
+    )
+    const { results } = await searchProducts(
+      db,
+      kindQuery('bed', { mattressWidth: 1600 }),
+      null,
+    )
+    expect(ids(results)).toEqual(['b'])
+  })
+
+  it("widthBand: above the band's lower edge, up to its upper one", async () => {
+    await upsertProducts(
+      db,
+      [800, 801, 1200, 1201]
+        .map((width) => product(`w${width}`, { kind: 'wardrobe', width }))
+        .concat(product('none', { kind: 'wardrobe', width: null })),
+      T0,
+    )
+    const { results } = await searchProducts(
+      db,
+      kindQuery('wardrobe', { widthBand: '80-120' }),
+      null,
+    )
+    expect(ids(results).sort()).toEqual(['w1200', 'w801'])
+    const over = await searchProducts(
+      db,
+      kindQuery('wardrobe', { widthBand: 'over-160' }),
+      null,
+    )
+    expect(ids(over.results)).toEqual([])
+    const narrow = await searchProducts(
+      db,
+      kindQuery('wardrobe', { widthBand: 'to-80' }),
+      null,
+    )
+    expect(ids(narrow.results)).toEqual(['w800'])
+  })
+
+  it('a cursor of a query without minSeats is refused with it', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('a', { kind: 'table', seats: 6, price: 1 }),
+        product('b', { kind: 'table', seats: 6, price: 2 }),
+      ],
+      T0,
+    )
+    const { nextCursor } = await searchProducts(
+      db,
+      kindQuery('table', { limit: 1 }),
+      null,
+    )
+    const cursor = nextCursor ?? undefined
+    expect(cursor).toBeDefined()
+    for (const changed of [
+      { minSeats: 6 },
+      { mattressWidth: 1600 },
+      { widthBand: 'to-80' },
+    ])
+      await expect(
+        searchProducts(
+          db,
+          kindQuery('table', { ...changed, limit: 1, cursor }),
+          null,
+        ),
+      ).rejects.toEqual(new SearchRefused('bad-cursor'))
+  })
+
+  it('a card carries its seats and mattress width', async () => {
+    await upsertProducts(
+      db,
+      [
+        product('t', { kind: 'table', seats: 6, seatsSource: 'feed' }),
+        product('b', { kind: 'bed', mattressWidth: 1800 }),
+      ],
+      T0,
+    )
+    const tables = await searchProducts(db, kindQuery('table', {}), null)
+    expect(tables.results[0]).toMatchObject({
+      seats: 6,
+      seatsSource: 'feed',
+      mattressWidth: null,
+    })
+    const beds = await searchProducts(db, kindQuery('bed', {}), null)
+    expect(beds.results[0]).toMatchObject({
+      seats: null,
+      seatsSource: null,
+      mattressWidth: 1800,
+    })
+  })
+
+  it('refuses values outside the options', () => {
+    for (const input of [
+      { minSeats: 0 },
+      { minSeats: 21 },
+      { minSeats: 2.5 },
+      { mattressWidth: 1500 },
+      { widthBand: '60-80' },
+    ])
+      expect(
+        searchQuerySchema.safeParse({ kinds: ['table'], ...input }).success,
+      ).toBe(false)
+  })
+})

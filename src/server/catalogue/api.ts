@@ -14,12 +14,12 @@ import type { ProjectsDb } from '#/server/projects/store'
 
 export const MAX_CATALOGUE_BODY_BYTES = 4000
 
-const answer = (status: number, body: Record<string, unknown>) =>
+export const answer = (status: number, body: Record<string, unknown>) =>
   Response.json(body, {
     status,
     headers: { 'cache-control': 'no-store' },
   })
-const refuse = (status: number, name: string) =>
+export const refuse = (status: number, name: string) =>
   answer(status, { status: name })
 
 export async function answerCatalogueRequest(

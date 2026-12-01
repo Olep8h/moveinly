@@ -14,9 +14,9 @@ import { activeFilters, changedFilterCount, filtersOf } from './finderChoice'
 import { useCatalogueMarket } from './useCatalogueMarket'
 import { useFinderChoice } from './useFinderChoice'
 import { useFinderPicking } from './useFinderPicking'
+import { useFinderProductStep } from './useFinderProductStep'
 import { useFinderResults } from './useFinderResults'
 import type { ChoiceFlightPlan } from './choiceFlight'
-import type { CatalogueCardView } from './remote'
 
 export type FinderView = 'signed-out' | 'loading' | 'error' | 'results'
 
@@ -40,6 +40,8 @@ export function useCatalogueFinder(
   const market = useCatalogueMarket(ownerId)
   const choice = useFinderChoice()
   const kind = item?.kind
+  // The stand-in's kind decides its own filter (seats at a table...); statuses do not change.
+  const filterKind = kind ?? ''
   const kinds = useMemo(
     () => (kind === undefined ? [] : catalogueKindsFor(kind)),
     [kind],
@@ -48,8 +50,8 @@ export function useCatalogueFinder(
   const [place] = useState(() => placeLimits(store.getState().plan, itemId))
   const askedSort = choice.asked.sort ?? defaultSort('panel', hasProfile)
   const filters = useMemo(
-    () => filtersOf(choice.asked, kinds, askedSort),
-    [choice.asked, kinds, askedSort],
+    () => filtersOf(choice.asked, kinds, askedSort, filterKind),
+    [choice.asked, kinds, askedSort, filterKind],
   )
   const results = useFinderResults({
     ownerId,
@@ -60,12 +62,12 @@ export function useCatalogueFinder(
     enabled: ownerId !== null && !taste.isPending,
   })
   const here = useRouterState({ select: (state) => state.location.href })
-  const [markedId, setMarkedId] = useState<string | null>(null)
   const [isFilterMenuOpen, setFilterMenuOpen] = useState(false)
   // Opened by a key or a button: the focus moves into the panel.
   const panelRef = useRef<HTMLElement>(null)
   useEffect(() => panelRef.current?.focus({ preventScroll: true }), [])
   const picking = useFinderPicking(itemId, panelRef, onChosen)
+  const step = useFinderProductStep(panelRef, picking.hover)
 
   const shownMarket: CatalogueMarket | null = market.market ?? results.market
   const currency = shownMarket === 'sk' ? 'EUR' : 'CZK'
@@ -83,6 +85,7 @@ export function useCatalogueFinder(
   return {
     item,
     view,
+    ownerId,
     here,
     isSignedIn: ownerId !== null,
     hasProfile,
@@ -90,8 +93,9 @@ export function useCatalogueFinder(
     setSort: choice.setSort,
     choice: choice.choice,
     changeChoice: choice.change,
-    chips: activeFilters(choice.choice, currency, getLocale()),
-    changedFilters: changedFilterCount(choice.choice),
+    chips: activeFilters(choice.choice, currency, getLocale(), filterKind),
+    changedFilters: changedFilterCount(choice.choice, filterKind),
+    filterKind,
     removeFilter: choice.remove,
     clearFilters: choice.clear,
     currency,
@@ -101,11 +105,17 @@ export function useCatalogueFinder(
     panelRef,
     isFilterMenuOpen,
     toggleFilterMenu: () => setFilterMenuOpen((isOpen) => !isOpen),
-    markedId,
-    /** A tap on a row: marks it (the row shows its ghost too); it never chooses. */
-    mark: (card: CatalogueCardView) => setMarkedId(card.id),
-    /** The pointer or the focus is on a card (or on none): its ghost on the plan. */
-    hover: picking.hover,
+    /** The product the view shows (a row's, or a variant of it); null when the list is shown. */
+    openedId: step.openedId,
+    /** A click or Enter on a row: the product view; it never chooses. */
+    open: step.open,
+    /** Back to the list; the focus goes to the row the view was opened from. */
+    closeView: step.close,
+    showVariant: step.showVariant,
+    /** The pointer or the focus is on a row (or on none): its ghost, unless the view is open. */
+    hover: step.hoverRow,
+    /** The product the view shows: its ghost. */
+    showGhost: picking.hover,
     /** Chooses the product for the stand-in, as one undo step. */
     choose: picking.choose,
   }
