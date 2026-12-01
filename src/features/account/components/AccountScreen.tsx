@@ -52,6 +52,7 @@ export function AccountScreen(props: {
             next={props.next}
             keepTaste={props.keepTaste}
             mode={props.mode}
+            isForCountry={props.isForCountry}
           />
         )}
       </main>

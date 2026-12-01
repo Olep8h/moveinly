@@ -17,14 +17,20 @@ export function safeNextPath(value: unknown): string | null {
 }
 
 /**
- * The account page's own address: `next` (a path already checked) and, when the sign-in was
- * started from a kept quiz result's buttons, the claim `keep=taste`. Google brings the browser
- * back to it, so both survive that trip.
+ * The account page's own address: `next` (a path already checked), the claim `keep=taste` when
+ * the sign-in was started from a kept quiz result's buttons, and `focus=country` when the page
+ * was opened from the catalogue to change the country for prices. Google brings the browser
+ * back to it, so all three survive that trip.
  */
-export function accountPath(next: string | null, keepTaste: boolean): string {
+export function accountPath(
+  next: string | null,
+  keepTaste: boolean,
+  isForCountry = false,
+): string {
   const search = new URLSearchParams()
   if (next !== null) search.set('next', next)
   if (keepTaste) search.set('keep', 'taste')
+  if (isForCountry) search.set('focus', 'country')
   const text = search.toString()
   return text === '' ? '/account' : `/account?${text}`
 }

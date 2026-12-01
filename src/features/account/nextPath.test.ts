@@ -57,4 +57,14 @@ describe('accountPath', () => {
     )
     expect(accountPath(null, true)).toBe('/account?keep=taste')
   })
+
+  // Sent from the catalogue to change the country: after Google the page still offers it.
+  it('keeps the country as the reason for coming', () => {
+    expect(accountPath('/catalog?kind=bed', false, true)).toBe(
+      '/account?next=%2Fcatalog%3Fkind%3Dbed&focus=country',
+    )
+    expect(accountPath(null, true, true)).toBe(
+      '/account?keep=taste&focus=country',
+    )
+  })
 })
