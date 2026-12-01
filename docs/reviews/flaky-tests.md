@@ -23,6 +23,7 @@ Frequencies are counted with `--retries 0` against the production build (`E2E_PO
 
 | Test | Browser | Cause | Fix |
 |---|---|---|---|
+| `e2e/home-actions.spec.ts` "the buttons' box does not move once the session answers" | Chromium (Linux CI) | Not flaky: deterministic on Linux. A real shift at the font swap: the wide system font (DejaVu Sans) put the title on one more line, and the steps, the buttons and the stage moved up when Inter came (0.019 at 1280 px, 0.033 at 400 px). | 2026-12-01, `fix/home-signed-in-cls`: Inter preloaded, a fallback scaled to Inter; the test measures from `document.fonts.ready` and prints the shifted nodes |
 | `e2e/projects.spec.ts` "creates, renames, duplicates and deletes projects" | all | A real bug: the card's menu took the focus back from the rename field; Enter reopened the menu over the cards (4 of 10). | 2026-12-01, `a3004b0`: the field appears once the menu has let go of the focus |
 | `e2e/catalog-page.spec.ts` picker Escape | Chromium | Radix made the picker the top layer ~6 ms after it took the focus (11 of 20). | 2026-12-01, `b9c0ee0`: the test waits for the sheet's `pointer-events: none` |
 | `e2e/catalog-page.spec.ts` scroll | WebKit | Linux WebKit animates a wheel scroll; the test read `scrollY` too early. | 2026-12-01, `a63e849`: `settledScroll` |
