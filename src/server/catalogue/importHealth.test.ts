@@ -10,7 +10,12 @@ import {
 } from './importHealth'
 import type { LoggedRun } from './importHealth'
 
+const HOURS = 60 * 60 * 1000
+const TONIGHT = new Date('2026-12-01T02:00:00Z')
+const hoursBefore = (hours: number) =>
+  new Date(TONIGHT.getTime() - hours * HOURS)
 const run = (extra: Partial<LoggedRun> = {}): LoggedRun => ({
+  startedAt: TONIGHT,
   complete: true,
   seen: 1000,
   created: 3,
@@ -93,7 +98,35 @@ describe('importAlerts', () => {
 
   it('a large shop with nothing new or changed two complete runs in a row', () => {
     const quiet = { created: 0, changed: 0 }
-    expect(rules({ run: run(quiet), previous: run(quiet) })).toEqual(['stale'])
+    expect(
+      rules({
+        run: run(quiet),
+        previous: run({ ...quiet, startedAt: hoursBefore(24) }),
+      }),
+    ).toEqual(['stale'])
+  })
+
+  it('two quiet runs count only when they started at least 20 hours apart', () => {
+    const quiet = { created: 0, changed: 0 }
+    // Two manual runs on the same day see the same feed.
+    expect(
+      rules({
+        run: run(quiet),
+        previous: run({ ...quiet, startedAt: hoursBefore(3) }),
+      }),
+    ).toEqual([])
+    expect(
+      rules({
+        run: run(quiet),
+        previous: run({ ...quiet, startedAt: hoursBefore(19.9) }),
+      }),
+    ).toEqual([])
+    expect(
+      rules({
+        run: run(quiet),
+        previous: run({ ...quiet, startedAt: hoursBefore(20) }),
+      }),
+    ).toEqual(['stale'])
   })
 
   it('one quiet run is not enough (a second run on the same day sees the same feed)', () => {
@@ -104,7 +137,12 @@ describe('importAlerts', () => {
 
   it('a small shop may be quiet', () => {
     const quiet = { created: 0, changed: 0, seen: QUIET_MIN_SEEN - 1 }
-    expect(rules({ run: run(quiet), previous: run(quiet) })).toEqual([])
+    expect(
+      rules({
+        run: run(quiet),
+        previous: run({ ...quiet, startedAt: hoursBefore(24) }),
+      }),
+    ).toEqual([])
   })
 })
 

@@ -48,9 +48,17 @@ describe('lastRuns', () => {
     await log(at(1.2), { shop: 'kondela-cz', seen: 5 })
     await log(at(2), { seen: 600 })
     const runs = await lastRuns(db, 'bonami-cz', at(2))
-    expect(runs.run).toMatchObject({ seen: 600, complete: true })
+    expect(runs.run).toMatchObject({
+      seen: 600,
+      complete: true,
+      startedAt: at(2),
+    })
     // The incomplete run in between and another shop's run are passed over.
-    expect(runs.previous).toMatchObject({ seen: 1000, complete: true })
+    expect(runs.previous).toMatchObject({
+      seen: 1000,
+      complete: true,
+      startedAt: at(1),
+    })
     expect(importAlerts(runs).map((alert) => alert.rule)).toEqual(['drop'])
   })
 

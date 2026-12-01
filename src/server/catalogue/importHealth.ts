@@ -14,6 +14,7 @@ export interface Alert {
 
 /** A run as `catalogue_imports` logs it: only what the rules read. */
 export interface LoggedRun {
+  startedAt: Date
   /** The feed was read to its end without an error. */
   complete: boolean
   seen: number
@@ -31,6 +32,11 @@ export const MAX_DROP = 0.3
  * honestly be quiet.
  */
 export const QUIET_MIN_SEEN = 500
+/**
+ * Two quiet runs make `stale` only when they started at least this far apart: nightly runs, not a
+ * nightly and a manual one on the same day (which see the same feed).
+ */
+export const STALE_MIN_GAP_MS = 20 * 60 * 60 * 1000
 
 /** `now` is below `before` by more than `share` of it. */
 export function sharpDrop(now: number, before: number, share: number): boolean {
@@ -58,9 +64,10 @@ function isQuiet(run: LoggedRun): boolean {
  * - `suspicious`: the store's own rule (under half of the shop's products, nothing removed);
  * - `drop`: a complete run saw over 30% fewer products than the previous complete run (not when
  *   the owner accepted the shrink for this run: `acceptedShrink`, then the store removed the rest);
- * - `stale`: this and the previous complete run were both quiet (`isQuiet`). Two runs, not one:
- *   a second run on the same day (a manual start) sees the same feed and is quiet by right, and
- *   a shop's feed may skip a night; two quiet runs in a row mean the feed stopped moving.
+ * - `stale`: this and the previous complete run were both quiet (`isQuiet`) and started at least
+ *   20 hours apart. Two runs, not one: a shop's feed may skip a night; two quiet nights in a row
+ *   mean the feed stopped moving. A second run on the same day (a manual start) sees the same
+ *   feed and is quiet by right, hence the gap; such a run delays the alert by a night at most.
  */
 export function importAlerts(input: {
   /** The message of what the run threw, if it did. */
@@ -105,7 +112,12 @@ export function importAlerts(input: {
       rule: 'drop',
       message: `saw ${run.seen}, the previous complete run ${previous.seen} (more than ${MAX_DROP * 100}% fewer)`,
     })
-  if (isQuiet(run) && previous && isQuiet(previous))
+  if (
+    isQuiet(run) &&
+    previous &&
+    isQuiet(previous) &&
+    run.startedAt.getTime() - previous.startedAt.getTime() >= STALE_MIN_GAP_MS
+  )
     alerts.push({
       rule: 'stale',
       message: `nothing new or changed among ${run.seen} products, two complete runs in a row: is the feed stuck?`,

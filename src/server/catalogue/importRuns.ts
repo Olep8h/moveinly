@@ -6,6 +6,7 @@ import type { LoggedRun } from './importHealth'
 import type { ShopId } from './types'
 
 const columns = {
+  startedAt: catalogueImports.startedAt,
   complete: catalogueImports.complete,
   seen: catalogueImports.seen,
   created: catalogueImports.created,
