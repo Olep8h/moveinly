@@ -151,6 +151,9 @@ export async function upsertProducts(
             sql.raw(`excluded."${name}"`),
           ]),
         ),
+        // The picture key follows `image_url`, which is compared: written, never counted as a change,
+        // so rows from before the column (migration 0006) get theirs quietly.
+        pictureKey: sql.raw('excluded."picture_key"'),
         lastSeenAt: seenAt,
         removedAt: null,
         updatedAt: sql`case when ${isChange} then ${seenAt} else ${catalogueProducts.updatedAt} end`,

@@ -1,0 +1,52 @@
+name: Catalogue style scores
+
+# Scores the catalogue's pictures by style with CLIP (B6, step 3): pictures not scored yet by the
+# current model, for at most 90 minutes a run, then the per-style statistics. The model is kept
+# in the Actions cache between runs.
+#
+# Turned on by the owner on 2026-12-01: it runs after each nightly import and by hand. It runs only when the repository variable
+# CATALOGUE_STYLE_SCORES is `on`; unset or anything else skips the job. To turn it on, in this
+# order (CLAUDE.md, "Rollout order of 0006"):
+#   1. the size estimate (`pnpm catalogue:size-estimate`), then a Neon snapshot;
+#   2. apply migration 0006 to the database (`pnpm db:migrate`);
+#   3. merge into `main` and deploy (the import on `main` writes `picture_key`: not before step 2);
+#   4. set the repository variable CATALOGUE_STYLE_SCORES to `on`;
+#   5. uncomment the `workflow_run` trigger below, so it runs after each nightly import.
+# Setting the variable to `off` (or deleting it) stops it again.
+on:
+  workflow_run:
+    workflows: ['Catalogue import']
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: catalogue-style-scores
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    name: Score pictures by style
+    if: vars.CATALOGUE_STYLE_SCORES == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v5
+        with:
+          path: .cache/b6/models
+          key: style-model-clip-vit-base-patch32-6b7c523-fp32-transformers-4.3.2
+      - run: pnpm catalogue:style-scores
+        env:
+          DATABASE_URL: ${{ secrets.CATALOGUE_DATABASE_URL }}
+          CATALOGUE_STYLE_SCORES: ${{ vars.CATALOGUE_STYLE_SCORES }}
