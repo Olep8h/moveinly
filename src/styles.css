@@ -105,7 +105,7 @@
    everything under it moved up once Inter came. Sizes measured on the home page's own text. */
 @font-face {
   font-family: 'Inter Fallback';
-  font-weight: 100 500;
+  font-weight: 100 400;
   src:
     local('Arial'), local('ArialMT'), local('Liberation Sans'),
     local('LiberationSans'), local('Arimo'), local('Arimo Regular'),
@@ -113,6 +113,22 @@
   size-adjust: 106.8%;
   ascent-override: 90.7%;
   descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
+/* Controls (500) are wider in Inter than body text; Arial has no 500. Measured on the labels set at
+   500 on the home, account and quiz pages (en, cs), 108.1% brings a label's width closer than
+   the body's 106.8%: off by 0.8% on average (at most 2.2%) instead of 1.1% (2.9%). */
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 500;
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'),
+    local('LiberationSans'), local('Arimo'), local('Arimo Regular'),
+    local('Arimo-Regular');
+  size-adjust: 108.1%;
+  ascent-override: 89.6%;
+  descent-override: 22.3%;
   line-gap-override: 0%;
 }
 
