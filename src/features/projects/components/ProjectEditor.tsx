@@ -34,6 +34,7 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
     <OpenProject
       key={projectId}
       project={{ ...project.data, plan }}
+      user={storage.user}
       repository={storage.repository}
     />
   )

@@ -88,7 +88,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - The app is built for the Workers runtime with `@cloudflare/vite-plugin` (`wrangler.jsonc`; the entry is `src/server.ts`). `pnpm dev` and `pnpm start` run it in the same runtime locally (workerd),
   so server code must not rely on Node-only APIs beyond what `nodejs_compat` gives.
 - The home page (`/` and `/cs`) is prerendered at build time (`prerender` and `pages` in `vite.config.ts`) and served as a file, without running the Worker.
-  It is one stage with six steps (`src/features/home`: `HomeStepper`, the pure `stepper.ts`, `useStepper`, one picture per step in `pictures/`): the steps move on every 4 s until a step is picked or focused, never under reduced motion; nothing on it reads the session.
+  It is one stage with six steps (`src/features/home`: `HomeStepper`, the pure `stepper.ts`, `useStepper`, one picture per step in `pictures/`): the steps move on every 4 s until a step is picked or focused, never under reduced motion; they wait while the pointer is over the stage's picture or the list, or the focus is inside them, and `StepperToggle` by the bar pauses and plays them (WCAG 2.2.2; not shown under reduced motion; it sits outside the part that holds them, so Play pressed with the mouse plays at once); nothing on it reads the session.
   A page goes on that list only if it shows the same thing to everyone (nothing from the session or the browser database in its first HTML); each language is its own entry.
 - The build's commit and time are compiled in (`define` in `vite.config.ts`, read through `src/lib/build.ts`) and shown at the bottom of the shortcuts dialog (`BuildLabel`).
 - Scaffolded with `@tanstack/cli` (`.cta.json` records the add-ons). Pinned for now: TypeScript 6, ESLint 9, Paraglide 2.x, as shipped by the CLI.
@@ -203,6 +203,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   Signed in with no project, the page shows `FirstProject`; "Getting started" (`GettingStarted`, `useGettingStarted`, pure `gettingStarted.ts`) ticks five steps from what exists (the taste profile; the projects, items and products in the list the page already read)
   and from the account's flags (`GET`/`PUT /api/account/getting-started`, `src/server/account/gettingStarted.ts`: `dismissed`, `choseFromCatalogue`, only ever turned on, in `account_settings`);
   the panel's "Choose" and `/catalog`'s "Put on a plan" set `choseFromCatalogue` (`useMarkChoseFromCatalogue`, fire-and-forget). The list goes when hidden or all five are done; a failed write keeps the page's answer.
+  In the editor's header the same list opens from "Getting started 2/5" (`EditorGettingStarted`, `useEditorGettingStarted`, in a `Popover` from `src/components/ui/popover.tsx`): the account's projects are read when the editor opens and again on every open of the list, never on an edit;
+  Escape closes it and the focus goes back to the button; hiding the list takes the button away (the focus goes to "All projects"); no button once the list is hidden or all five are done.
   Stored plans always pass through `parsePlan` on the way out; undo history and the selection are not stored.
   Saving rules: `repository.save` is one write and refuses a plan that fails `parsePlan`; `createAutosave` retries a failed save; on leaving the page the unsaved state
   also goes to `localStorage` (`pendingSave.ts`) because an IndexedDB write may not finish; image files are never deleted on the spot (`sweepImages` removes unreferenced ones later).
@@ -280,7 +282,7 @@ src/
                      #   keyboard/   shortcuts.ts (which key does what; tested) and eventTargets.ts
                      #   state/      Zustand store, one per editor: editorStore.ts assembles the *Slice.ts files; types/ (one file per slice, index.ts re-exports), constants.ts, planEdits.ts
     account/         # sign-in: session.ts (requests), use*.ts hooks, components/ (AccountScreen composes the forms and steps)
-    home/            # the home page's stepper: HomeStepper.tsx, stepper.ts (pure), useStepper.ts, pictures/ (one per step)
+    home/            # the home page's stepper: HomeStepper.tsx, StepperToggle.tsx, stepper.ts (pure), useStepper.ts, pictures/ (one per step)
     taste/           # the style quiz: remote.ts (/api/taste), quizRun.ts (one attempt, pure), use*.ts hooks, components/ (StyleScreen composes)
     viewer3d/        # the 3D view: PlanView3D.tsx (react-three-fiber, loaded lazily) composes Model, the meshes and ViewerControls;
                      # geometry.ts (tested), useCameraControls.ts, theme.ts

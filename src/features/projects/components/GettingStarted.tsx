@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { GETTING_STARTED_STEPS } from '../gettingStarted'
 import { StepCircle } from './StepCircle'
@@ -32,11 +33,19 @@ const nextContent = (label: string) => (
 /**
  * "Getting started": the five steps after the first sign-in, each ticked by what was done. The
  * next one is a link (the quiz, or the editor: it opens the latest project, or makes the first).
+ * In the editor (`inEditor`) a step done on the plan is a button that goes back to the plan
+ * instead, and the quiz comes back to the project.
  */
 export function GettingStarted(props: {
   ticks: GettingStartedTicks
   next: GettingStartedStep | null
   onDismiss: () => void
+  inEditor?: {
+    /** The editor's own path, where the quiz comes back to. */
+    here: string
+    /** A step done on the plan: the list closes and the plan has the focus. */
+    onPlanStep: () => void
+  }
 }) {
   const titleId = useId()
   const { ticks } = props
@@ -48,7 +57,8 @@ export function GettingStarted(props: {
       className="bg-card flex min-w-0 flex-[1_1_280px] flex-col gap-3.5 rounded-xl border p-5"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 id={titleId} className="font-semibold">
+        {/* Focusable from a script: where the list in the editor opens when no step is next. */}
+        <h2 id={titleId} tabIndex={-1} className="font-semibold outline-none">
           {m.getting_started_title()}
         </h2>
         <Button
@@ -87,13 +97,23 @@ export function GettingStarted(props: {
                 {step === 'style' ? (
                   <Link
                     to="/style"
-                    search={{ next: '/projects' }}
+                    search={{ next: props.inEditor?.here ?? '/projects' }}
+                    data-next-step
                     className={NEXT_LINK}
                   >
                     {nextContent(label)}
                   </Link>
+                ) : props.inEditor ? (
+                  <button
+                    type="button"
+                    onClick={props.inEditor.onPlanStep}
+                    data-next-step
+                    className={cn(NEXT_LINK, 'w-full text-left')}
+                  >
+                    {nextContent(label)}
+                  </button>
                 ) : (
-                  <Link to="/editor" className={NEXT_LINK}>
+                  <Link to="/editor" data-next-step className={NEXT_LINK}>
                     {nextContent(label)}
                   </Link>
                 )}
@@ -119,6 +139,11 @@ export function GettingStarted(props: {
           )
         })}
       </ul>
+      {props.next === null && (
+        <p role="status" className="text-muted-foreground text-sm">
+          {m.getting_started_all_done()}
+        </p>
+      )}
     </aside>
   )
 }

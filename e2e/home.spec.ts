@@ -128,3 +128,70 @@ test('on a phone, picking a step does not move the page under it', async ({
     expect(after?.y).toBe(before?.y)
   }
 })
+
+const pauseButton = (page: Page) =>
+  stage(page).getByRole('button', { name: 'Pause the steps' })
+const playButton = (page: Page) =>
+  stage(page).getByRole('button', { name: 'Play the steps' })
+const current = (page: Page) =>
+  page.getByRole('list', { name: 'Six steps' }).locator('[aria-current="step"]')
+
+test('Pause stops the steps, and Play moves them on again', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(pauseButton(page)).not.toHaveAttribute('aria-pressed')
+  // A click that lands while the page is still starting up can be lost: try until it takes.
+  await expect(async () => {
+    await pauseButton(page).click({ timeout: 1000 })
+    await expect(playButton(page)).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await expect(playButton(page)).toBeVisible()
+  const paused = await current(page).textContent()
+  await page.waitForTimeout(6000)
+  expect(await current(page).textContent()).toBe(paused)
+
+  await playButton(page).click()
+  await expect(pauseButton(page)).toBeVisible()
+  await expect(current(page)).not.toHaveText(paused ?? '', { timeout: 15_000 })
+})
+
+test('the steps wait while the pointer is over the stage', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  // Pause and Play once: the page has started up and listens to the pointer.
+  await expect(async () => {
+    await pauseButton(page).click({ timeout: 1000 })
+    await expect(playButton(page)).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await playButton(page).click()
+  await stage(page).getByRole('img').hover()
+  const held = await current(page).textContent()
+  await page.waitForTimeout(6000)
+  expect(await current(page).textContent()).toBe(held)
+  // The pointer goes away: the steps move on.
+  await page.mouse.move(0, 0)
+  await expect(current(page)).not.toHaveText(held ?? '', { timeout: 15_000 })
+  await expect(pauseButton(page)).toBeVisible()
+})
+
+test('under reduced motion the Pause button is in the page, but not shown', async ({
+  page,
+}) => {
+  // The browser tests run with reduced motion (playwright.config.ts).
+  await page.goto('/')
+  // A pick that takes: the page has started up in the browser.
+  const fourth = steps(page).nth(3)
+  await expect(async () => {
+    await fourth.click()
+    await expect(fourth).toHaveAttribute('aria-current', 'step', {
+      timeout: 1000,
+    })
+  }).toPass()
+  // Rendered as it was on the server (the same first render), only hidden by CSS: no flash.
+  const toggle = stage(page).locator('button', { hasText: /^(Pause|Play)$/ })
+  await expect(toggle).toHaveCount(1)
+  await expect(toggle).toBeHidden()
+  await expect(stage(page).getByRole('button')).toHaveCount(0)
+})
