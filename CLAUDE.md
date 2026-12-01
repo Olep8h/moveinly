@@ -10,7 +10,7 @@ Full plan, phases, decision log and open questions: `docs/PLAN.md`. Read it befo
 
 Phase 0 scaffold is in place: TanStack Start app, Tailwind v4 + shadcn/ui, Paraglide (`en`, `cs`), ESLint, Prettier, Vitest, Playwright, CI workflow.
 Deployed to Cloudflare Workers: https://moveinly.moveinly.workers.dev (`pnpm run deploy`; no automatic deploy from CI yet). The visual system is chosen: `docs/DESIGN.md` (Notion style), theme tokens in `src/styles.css`.
-Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 6), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
+Phase 1, M1 (domain) is done: `src/domain` has the plan schema (now version 7), migrations entry point, units and geometry. Phase 1, M2 (canvas) is done: `/editor` with grid, zoom, pan and scale bar; rooms drawn as rectangles or corner by corner; select, move, delete; exact wall length by typing; corner handles (drag, add, remove); snapping to the grid and to neighbouring rooms. 
 Phase 1, M3 (underlay) is done: a plan image (PNG, JPG, WebP) can be added, scaled from a known length, faded, locked, replaced and removed, and rooms are traced over it. 
 Phase 1, M4 (walls, openings, items) is done: free walls and partitions; doors and windows placed in walls; furniture from a small preset list, with rotation, snapping and an overlap warning. 
 Phase 1, M5 (history and UX) is done: undo/redo, a furniture catalogue with search and drag onto the plan, resize handles, item colours, door swing control, a context menu. 
@@ -193,6 +193,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   The viewer only extrudes them; anything new on the plan gets into 3D by being added to `planScene`, with a test. The model is a view: no editing there.
   Furniture is built by `itemSolids` (`src/domain/scene/itemModels.ts`): a model per catalogue kind (a top on legs, a seat and a back), made of boxes and round pieces to the item's own sizes;
   a kind without a model is its footprint raised. A new catalogue kind that should look like something gets a line in `MODELS` there.
+  An item whose product came from the catalogue is shown in its product's look (`itemLook`, `src/domain/scene/productLook.ts`): a colour per palette (`PALETTE_COLORS`) and a finish (`SurfaceFinish`) from the material one sees;
+  the domain only names the finish, the viewer turns it into roughness and metalness (`viewer3d/surfaces.ts`). Without those tags the item keeps its own colour; the plan never changes. No shop's own 3D files are used.
+- Schema version 7 (decision of 2026-12-01, "My call"): a product may carry `palette` and `materials`, the B6 tags of the catalogue product it was chosen from (cards carry them; `productInputOf` copies them).
+  Only the 3D view reads them. `updateProduct` drops them when the product's address changes. The sync protocol is 5.
 - Underlay: the plan document stores only `underlay.imageId`; the image itself lives in an `UnderlayImageStore` (`src/features/editor/underlay/imageStore.ts`):
   the browser database for a project, memory in tests. Image size in pixels comes from the stored image, not from the document.
 - Projects (`src/features/projects`): the editor store knows nothing about storage. `ProjectEditor` creates the store from a stored plan, subscribes to it and saves through `createAutosave`.
