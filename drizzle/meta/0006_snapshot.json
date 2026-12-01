@@ -569,11 +569,7 @@
       "compositePrimaryKeys": {
         "catalogue_style_scores_picture_key_kind_model_pk": {
           "name": "catalogue_style_scores_picture_key_kind_model_pk",
-          "columns": [
-            "picture_key",
-            "kind",
-            "model"
-          ]
+          "columns": ["picture_key", "kind", "model"]
         }
       },
       "uniqueConstraints": {},

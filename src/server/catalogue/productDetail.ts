@@ -1,12 +1,14 @@
 // One catalogue product for the product view (review 2026-11-30, 1.2): its card, gallery,
 // description, parameters and tags, and the variants of its group (same market, not removed,
 // by price) as cards. See docs/superpowers/specs/2026-11-30-catalogue-page-b-design.md.
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import { tasteMatch } from '#/domain'
 import { catalogueProducts } from '#/db/schema'
 import { galleryOf } from './productDetails'
 import { productTagsOf } from './search'
 import { hidesOldPrice } from './shops'
+import { readStyleScale, styleRawOf, styleVectorOf } from './tasteSql'
+import type { StyleScale } from './tasteSql'
 import type { ProductTags, TasteProfile } from '#/domain'
 import type { CatalogueProductRow } from '#/db/schema'
 import type { ProjectsDb } from '#/server/projects/store'
@@ -57,17 +59,27 @@ const VARIANT_COLUMNS = {
   market: catalogueProducts.market,
 }
 
-type VariantRow = Pick<CatalogueProductRow, keyof typeof VARIANT_COLUMNS>
+type VariantRow = Pick<CatalogueProductRow, keyof typeof VARIANT_COLUMNS> & {
+  /** The picture's scored raw numbers for its kind (B6), null without; read only with statistics. */
+  styleRaw: unknown
+}
+
+/** The columns of a variant, with its picture's style scores when there are statistics. */
+const variantColumns = (scale: StyleScale | null) => ({
+  ...VARIANT_COLUMNS,
+  styleRaw: sql<unknown>`${styleRawOf(sql`"catalogue_products"`, scale)}`,
+})
 
 const byPriceThenId = (a: VariantRow, b: VariantRow) =>
   a.price - b.price || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
-function tagsOf(row: VariantRow): ProductTags {
+function tagsOf(row: VariantRow, scale: StyleScale | null): ProductTags {
   return productTagsOf({
     style: row.style,
     secondStyle: row.secondStyle,
     palette: row.palette,
     materials: row.tagMaterials,
+    styleVector: styleVectorOf(row.styleRaw, scale),
   })
 }
 
@@ -75,6 +87,7 @@ function variantOf(
   row: VariantRow,
   variantCount: number,
   profile: TasteProfile | null,
+  scale: StyleScale | null,
 ): Scored<CatalogueVariant> {
   // The import writes only known shops and currencies (`shops.ts`).
   const shop = row.shop as ShopId
@@ -106,7 +119,10 @@ function variantOf(
         : null,
     mattressWidth: row.mattressWidth,
     colour: row.colour,
-    score: profile === null ? null : tasteMatch(profile, tagsOf(row)),
+    score:
+      profile === null
+        ? null
+        : tasteMatch(profile, tagsOf(row, scale), scale?.k ?? 0),
   }
 }
 
@@ -114,10 +130,11 @@ function variantOf(
 async function variantRowsOf(
   db: ProjectsDb,
   product: VariantRow,
+  scale: StyleScale | null,
 ): Promise<VariantRow[]> {
   if (product.groupId === null) return [product]
   const group = await db
-    .select(VARIANT_COLUMNS)
+    .select(variantColumns(scale))
     .from(catalogueProducts)
     .where(
       and(
@@ -141,10 +158,12 @@ export async function getProductDetail(
   product: Scored<CatalogueProductDetail>
   variants: Array<Scored<CatalogueVariant>>
 } | null> {
+  // The style part needs the model's statistics, as in the search: read only with a profile.
+  const scale = profile === null ? null : await readStyleScale(db)
   const row = (
     await db
       .select({
-        ...VARIANT_COLUMNS,
+        ...variantColumns(scale),
         images: catalogueProducts.images,
         description: catalogueProducts.description,
         params: catalogueProducts.params,
@@ -156,18 +175,18 @@ export async function getProductDetail(
       .limit(1)
   ).at(0)
   if (row === undefined) return null
-  const rows = await variantRowsOf(db, row)
+  const rows = await variantRowsOf(db, row, scale)
   const variants = rows.map((variant) =>
-    variantOf(variant, rows.length, profile),
+    variantOf(variant, rows.length, profile, scale),
   )
   return {
     product: {
-      ...variantOf(row, rows.length, profile),
+      ...variantOf(row, rows.length, profile, scale),
       // Rows written before the import filled `images` (migration 0005) have none.
       images: row.images.length > 0 ? row.images : galleryOf(row.imageUrl, []),
       description: row.description,
       params: row.params,
-      tags: tagsOf(row),
+      tags: tagsOf(row, scale),
     },
     variants,
   }

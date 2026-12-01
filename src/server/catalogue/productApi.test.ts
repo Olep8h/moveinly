@@ -229,6 +229,11 @@ describe('answerProductRequest', () => {
         'https://ehub.cz/c?a=1&url=https%3A%2F%2Fwww.bonami.cz%2Fp%2Fgrey',
     })
     expect(json.product).not.toHaveProperty('score')
+    // What the server sorts by stays on the server (B6, step 3).
+    expect(json.product).toHaveProperty('tags')
+    expect((json.product as { tags: object }).tags).not.toHaveProperty(
+      'styleVector',
+    )
     const variants = json.variants as Variant[]
     // By price, then id; the removed one and the other market's are left out.
     expect(variants.map((variant) => variant.id)).toEqual([
