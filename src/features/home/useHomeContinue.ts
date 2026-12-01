@@ -2,19 +2,23 @@ import { useQuery } from '@tanstack/react-query'
 import { gettingStartedCounts } from '#/features/projects/gettingStarted'
 import { useGettingStartedFlags } from '#/features/projects/useGettingStartedFlags'
 import { useTasteProfile } from '#/features/taste/useTasteProfile'
-import { homeContinueStep, needsProjectCounts } from './visitor'
+import { hasStyleOf, homeContinueStep, needsProjectCounts } from './visitor'
 import type { SessionUser } from '#/features/account/session'
 
 /**
  * The next "Getting started" step of the signed-in account, for the home page's "Continue"
- * (undefined while not known, null when there is none). The account's projects in this browser
- * are read only when the step depends on them, once per visit, and only their counts are kept.
- * Browser only.
+ * (undefined while not known, also when the taste profile cannot be read; null when there is
+ * none). The account's projects in this browser are read only when the step depends on them,
+ * once per visit, and only their counts are kept. Browser only.
  */
 export function useHomeContinue(user: SessionUser) {
   const taste = useTasteProfile(user.id)
   const flags = useGettingStartedFlags(user.id)
-  const hasStyle = taste.isPending ? undefined : taste.taste !== null
+  const hasStyle = hasStyleOf({
+    isPending: taste.isPending,
+    isFailed: taste.error !== null,
+    hasProfile: taste.taste !== null,
+  })
   const knownFlags = flags.isPending ? undefined : flags.flags
   const counts = useQuery({
     queryKey: ['home-getting-started-counts', user.id],

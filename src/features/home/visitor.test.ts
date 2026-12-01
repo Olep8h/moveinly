@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   continuePlaceOf,
+  hasStyleOf,
   homeContinueStep,
   homeVisitorOf,
   needsProjectCounts,
@@ -55,6 +56,29 @@ describe('homeVisitorOf', () => {
         remembersAccount: null,
       }),
     ).toBe('unknown')
+  })
+})
+
+describe('hasStyleOf', () => {
+  it('says whether a style was taken once the profile is read', () => {
+    expect(
+      hasStyleOf({ isPending: false, isFailed: false, hasProfile: true }),
+    ).toBe(true)
+    expect(
+      hasStyleOf({ isPending: false, isFailed: false, hasProfile: false }),
+    ).toBe(false)
+  })
+
+  it('does not know while the profile is asked', () => {
+    expect(
+      hasStyleOf({ isPending: true, isFailed: false, hasProfile: false }),
+    ).toBeUndefined()
+  })
+
+  it('does not know when the profile could not be read: no quiz for someone who took it', () => {
+    expect(
+      hasStyleOf({ isPending: false, isFailed: true, hasProfile: false }),
+    ).toBeUndefined()
   })
 })
 

@@ -28,6 +28,19 @@ export function homeVisitorOf(input: {
   return input.remembersAccount === false ? 'guest' : 'unknown'
 }
 
+/**
+ * Whether the account took the style quiz: undefined while its profile is asked, and when it
+ * could not be read (someone who took the quiz is not sent to take it again).
+ */
+export function hasStyleOf(taste: {
+  isPending: boolean
+  isFailed: boolean
+  hasProfile: boolean
+}): boolean | undefined {
+  if (taste.isPending || taste.isFailed) return undefined
+  return taste.hasProfile
+}
+
 /** What the account's projects in this browser hold, as "Getting started" counts it. */
 export interface ProjectCounts {
   projectCount: number
