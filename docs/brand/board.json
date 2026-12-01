@@ -1,0 +1,28 @@
+{
+  "brand": "moveinly",
+  "tagline": "Plan your new home before you move in",
+  "brief": "A web app for people moving into a new, often empty apartment: draw the plan in real centimetres, place furniture, find real products that fit the exact spot. It should feel precise and trustworthy, technical but friendly.",
+  "adjectives": ["precise", "calm", "practical", "modern"],
+  "criteria": "Wordmark only, brand blue #0075de, readable at 16 px, ownable detail tied to real dimensions.",
+  "industry": "saas",
+  "nav": ["Plan", "Catalogue", "Projects"],
+  "brand_color": "#0075de",
+  "greyscale": false,
+  "designer": "moveinly",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Precise",
+      "symbol": "symbol/moveinly-symbol-mono-0075de.svg",
+      "lockup": "wordmark/moveinly-wordmark-mono-0075de.svg",
+      "idea": "A dimension line measures 'in': the move, in real centimetres.",
+      "rationale": [
+        "Speaks the product's own language: plans and real sizes",
+        "Space Grotesk outlines, open licence (OFL), not typeable as a font",
+        "Small cut without the line for sizes under ~120 px; the m with its line is the icon"
+      ]
+    }
+  ],
+  "recommendation": "Precise, in #0075de: the wordmark for headers and documents, the m with its dimension line for favicon, app icon and avatars.",
+  "next_steps": ["Use in the app header and favicon", "Replace the temporary Awin and eHUB avatars", "Trademark search before launch"]
+}

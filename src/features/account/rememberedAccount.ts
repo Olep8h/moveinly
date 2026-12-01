@@ -4,7 +4,8 @@
 import { z } from 'zod'
 import type { SessionUser } from './session'
 
-const KEY = 'moveinly:account'
+/** Where this browser keeps the remembered account. */
+export const REMEMBERED_ACCOUNT_KEY = 'moveinly:account'
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -19,7 +20,7 @@ export function rememberedAccount(
   storage: KeyValueStorage,
 ): SessionUser | null {
   try {
-    const text = storage.getItem(KEY)
+    const text = storage.getItem(REMEMBERED_ACCOUNT_KEY)
     if (text === null) return null
     const parsed = rememberedSchema.safeParse(JSON.parse(text))
     return parsed.success ? parsed.data : null
@@ -32,7 +33,7 @@ export function rememberedAccount(
 export function rememberAccount(storage: KeyValueStorage, user: SessionUser) {
   try {
     storage.setItem(
-      KEY,
+      REMEMBERED_ACCOUNT_KEY,
       JSON.stringify({ id: user.id, email: user.email, name: user.name }),
     )
   } catch {
@@ -43,7 +44,7 @@ export function rememberAccount(storage: KeyValueStorage, user: SessionUser) {
 /** Never throws. */
 export function forgetAccount(storage: KeyValueStorage) {
   try {
-    storage.removeItem(KEY)
+    storage.removeItem(REMEMBERED_ACCOUNT_KEY)
   } catch {
     // Blocked storage holds nothing to forget.
   }
