@@ -3,6 +3,7 @@ import { createEmptyPlan } from '#/domain'
 import {
   flagsToShow,
   gettingStartedCounts,
+  gettingStartedCountsWithOpen,
   gettingStartedTicks,
   isGettingStartedShown,
   mergeFlags,
@@ -142,6 +143,65 @@ describe('gettingStartedCounts', () => {
       itemCount: 0,
       productCount: 0,
     })
+  })
+})
+
+describe('gettingStartedCountsWithOpen', () => {
+  const project = (
+    id: string,
+    items: number,
+    products: number,
+  ): StoredProject => {
+    const empty = createEmptyPlan()
+    return {
+      id,
+      name: id,
+      createdAt: 0,
+      updatedAt: 0,
+      plan: {
+        ...empty,
+        items: Array.from<(typeof empty.items)[number]>({ length: items }),
+        products: Array.from<(typeof empty.products)[number]>({
+          length: products,
+        }),
+      },
+      problem: null,
+    }
+  }
+
+  it('counts the open project as the editor has it now, in place of what is stored', () => {
+    expect(
+      gettingStartedCountsWithOpen([project('a', 0, 0), project('b', 2, 1)], {
+        id: 'a',
+        itemCount: 3,
+        productCount: 1,
+      }),
+    ).toEqual({ projectCount: 2, itemCount: 5, productCount: 2 })
+    // The last item of the open plan was deleted: the stored one no longer counts.
+    expect(
+      gettingStartedCountsWithOpen([project('a', 4, 2)], {
+        id: 'a',
+        itemCount: 0,
+        productCount: 0,
+      }),
+    ).toEqual({ projectCount: 1, itemCount: 0, productCount: 0 })
+  })
+
+  it('counts the open project even when the list was read before it was stored', () => {
+    expect(
+      gettingStartedCountsWithOpen([project('b', 1, 0)], {
+        id: 'a',
+        itemCount: 1,
+        productCount: 0,
+      }),
+    ).toEqual({ projectCount: 2, itemCount: 2, productCount: 0 })
+    expect(
+      gettingStartedCountsWithOpen([], {
+        id: 'a',
+        itemCount: 0,
+        productCount: 0,
+      }),
+    ).toEqual({ projectCount: 1, itemCount: 0, productCount: 0 })
   })
 })
 

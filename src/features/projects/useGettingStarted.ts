@@ -4,6 +4,7 @@ import { useTasteProfile } from '#/features/taste/useTasteProfile'
 import {
   flagsToShow,
   gettingStartedCounts,
+  gettingStartedCountsWithOpen,
   gettingStartedTicks,
   isGettingStartedShown,
   mergeFlags,
@@ -14,6 +15,7 @@ import {
   gettingStartedOf,
 } from './gettingStartedRemote'
 import { browserLastKnownFlags } from './lastKnownFlags'
+import type { OpenProjectCounts } from './gettingStarted'
 import type { GettingStartedFlags } from './gettingStartedRemote'
 import type { SessionUser } from '#/features/account/session'
 import type { StoredProject } from './repository'
@@ -27,6 +29,8 @@ import type { StoredProject } from './repository'
 export function useGettingStarted(
   user: SessionUser,
   projects: ReadonlyArray<StoredProject> | undefined,
+  /** The project open in the editor, counted as it is now in place of its stored copy. */
+  open?: OpenProjectCounts,
 ) {
   const queryClient = useQueryClient()
   const taste = useTasteProfile(user.id)
@@ -49,7 +53,20 @@ export function useGettingStarted(
     flags.data ? { status: 'ok', flags: flags.data } : { status: 'failed' },
     known,
   )
-  const counts = useMemo(() => gettingStartedCounts(projects ?? []), [projects])
+  const openId = open?.id
+  const openItems = open?.itemCount ?? 0
+  const openProducts = open?.productCount ?? 0
+  const counts = useMemo(
+    () =>
+      openId === undefined
+        ? gettingStartedCounts(projects ?? [])
+        : gettingStartedCountsWithOpen(projects ?? [], {
+            id: openId,
+            itemCount: openItems,
+            productCount: openProducts,
+          }),
+    [projects, openId, openItems, openProducts],
+  )
   const ticks = gettingStartedTicks({
     hasStyle: taste.taste !== null,
     ...counts,

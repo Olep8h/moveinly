@@ -63,6 +63,31 @@ export function gettingStartedCounts(projects: ReadonlyArray<StoredProject>) {
   return { projectCount: projects.length, itemCount, productCount }
 }
 
+/** What the open project holds now: its id and how many items and products its plan has. */
+export interface OpenProjectCounts {
+  id: string
+  itemCount: number
+  productCount: number
+}
+
+/**
+ * The counts with the project open in the editor taken as it is now (its stored copy may be
+ * behind, or not stored yet), and the other projects as stored.
+ */
+export function gettingStartedCountsWithOpen(
+  projects: ReadonlyArray<StoredProject>,
+  open: OpenProjectCounts,
+) {
+  const others = gettingStartedCounts(
+    projects.filter((project) => project.id !== open.id),
+  )
+  return {
+    projectCount: others.projectCount + 1,
+    itemCount: others.itemCount + open.itemCount,
+    productCount: others.productCount + open.productCount,
+  }
+}
+
 /** The account's flags as read for this page: what it said, or that it could not be asked. */
 export type GettingStartedRead =
   { status: 'ok'; flags: GettingStartedFlags } | { status: 'failed' }

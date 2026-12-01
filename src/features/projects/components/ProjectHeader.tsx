@@ -18,6 +18,7 @@ import type { ProjectRepository } from '../repository'
 export function ProjectHeader(props: {
   user: SessionUser
   repository: ProjectRepository
+  projectId: string
   name: string
   onTypeName: (text: string) => void
   onCommitName: (text: string) => void
@@ -54,7 +55,8 @@ export function ProjectHeader(props: {
         <EditorGettingStarted
           user={props.user}
           repository={props.repository}
-          // The list is hidden for good and the button with it: the focus goes to the way back.
+          projectId={props.projectId}
+          // The button is gone (the list hidden, or all done): the focus goes to the way back.
           afterHide={() => backRef.current?.focus()}
         />
         <SaveIndicator status={props.saveStatus} onRetry={props.onRetrySave} />

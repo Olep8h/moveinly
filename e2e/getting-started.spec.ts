@@ -224,3 +224,22 @@ test('in the editor, the next step closes the list and stays in the same project
   await expect(page.locator('#editor-canvas')).toBeFocused()
   expect(page.url()).toBe(url)
 })
+
+test('in the editor, the count on the button follows the plan without opening the list', async ({
+  page,
+}) => {
+  await flags(page)
+  await page.goto('/editor')
+  await expect(
+    page.getByRole('button', { name: 'Getting started, 1 of 5 done' }),
+  ).toBeVisible()
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .click()
+  const button = page.getByRole('button', {
+    name: 'Getting started, 2 of 5 done',
+  })
+  await expect(button).toBeVisible()
+  await expect(button).toContainText('Getting started2/5')
+})

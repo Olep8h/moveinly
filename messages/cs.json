@@ -774,6 +774,7 @@
   "getting_started_item": "Umístěte kus nábytku",
   "getting_started_product": "Přidejte skutečný produkt",
   "getting_started_catalogue": "Vyberte něco z katalogu",
+  "getting_started_all_done": "Hotovo: všech pět kroků máte za sebou.",
   "getting_started_button": "Začínáme, hotovo {done} z {count}",
   "account_unsent_changed": "Změněno {when}, neodesláno",
   "projects_move_changed": "Změněno {when}"

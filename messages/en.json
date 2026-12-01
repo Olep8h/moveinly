@@ -774,6 +774,7 @@
   "getting_started_item": "Place a piece of furniture",
   "getting_started_product": "Add a real product",
   "getting_started_catalogue": "Choose one from the catalogue",
+  "getting_started_all_done": "All done: the five steps are behind you.",
   "getting_started_button": "Getting started, {done} of {count} done",
   "account_unsent_changed": "Changed {when}, not sent",
   "projects_move_changed": "Changed {when}"

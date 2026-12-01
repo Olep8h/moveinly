@@ -136,6 +136,11 @@ export function GettingStarted(props: {
           )
         })}
       </ul>
+      {props.next === null && (
+        <p role="status" className="text-muted-foreground text-sm">
+          {m.getting_started_all_done()}
+        </p>
+      )}
     </aside>
   )
 }

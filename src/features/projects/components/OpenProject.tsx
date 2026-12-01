@@ -28,6 +28,7 @@ export function OpenProject(props: {
         <ProjectHeader
           user={props.user}
           repository={props.repository}
+          projectId={props.project.id}
           name={open.name}
           onTypeName={open.typeName}
           onCommitName={open.commitName}

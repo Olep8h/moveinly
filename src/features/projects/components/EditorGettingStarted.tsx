@@ -13,17 +13,20 @@ import type { SessionUser } from '#/features/account/session'
 import type { ProjectRepository } from '../repository'
 
 /**
- * "Getting started 2/5" in the editor's header: the projects page's list in a popover. Not there
- * once the list is hidden or all five steps are done. Escape closes it, and the focus goes back.
+ * "Getting started 2/5" in the editor's header: the projects page's list in a popover, its count
+ * following the plan. Not there once the list is hidden or all five steps are done (an open list
+ * stays until it is closed). Escape closes it, and the focus goes back.
  */
 export function EditorGettingStarted(props: {
   user: SessionUser
   repository: ProjectRepository
+  projectId: string
   afterHide: () => void
 }) {
   const start = useEditorGettingStarted(
     props.user,
     props.repository,
+    props.projectId,
     props.afterHide,
   )
   if (!start.isShown) return null
