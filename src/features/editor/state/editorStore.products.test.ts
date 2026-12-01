@@ -101,6 +101,26 @@ describe('products', () => {
     expect(get().plan.products[0]).not.toHaveProperty('bought')
   })
 
+  it("keeps a catalogue product's palette and materials while its address stays", () => {
+    const { get, itemId } = setup()
+    const id = get().addProduct(
+      { ...KIVIK, palette: 'warm', materials: ['fabric'] },
+      itemId,
+    )
+    if (id === null) throw new Error('not added')
+    // The product form sends every field it shows, the address among them.
+    get().updateProduct(id, { url: KIVIK.url, name: 'KIVIK 3-seat' })
+    expect(get().plan.products[0]).toMatchObject({
+      palette: 'warm',
+      materials: ['fabric'],
+    })
+    // Another address is another product: what the catalogue said goes.
+    get().updateProduct(id, { url: 'https://shop.example/other' })
+    expect(get().plan.products[0]).not.toHaveProperty('palette')
+    expect(get().plan.products[0]).not.toHaveProperty('materials')
+    expect(get().plan.products[0].name).toBe('KIVIK 3-seat')
+  })
+
   it('links several items to one product and unlinks them', () => {
     const { get, item, itemId } = setup()
     const second = get().addItem(SOFA)

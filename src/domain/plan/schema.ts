@@ -1,6 +1,7 @@
 import { z } from 'zod'
+import { MATERIAL_IDS, PALETTE_IDS } from '../taste/styles'
 
-export const CURRENT_SCHEMA_VERSION = 6
+export const CURRENT_SCHEMA_VERSION = 7
 export const DEFAULT_CEILING_HEIGHT = 2600
 export const DEFAULT_WALL_THICKNESS = 150
 
@@ -271,6 +272,20 @@ export const productSchema = z
     note: wholeText(1000).optional(),
     /** Ticked off in the shopping list. */
     bought: z.boolean().optional(),
+    /**
+     * What the catalogue says the product looks like (schema version 7): its palette and
+     * materials, the B6 tags. Filled only for a product chosen from the catalogue; the 3D view
+     * colours the item's model by them (`itemLook`).
+     */
+    palette: z.enum(PALETTE_IDS).optional(),
+    materials: z
+      .array(z.enum(MATERIAL_IDS))
+      .min(1)
+      .max(MATERIAL_IDS.length)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: 'A material is listed twice',
+      })
+      .optional(),
   })
   .refine(
     (product) => product.price === undefined || product.currency !== undefined,

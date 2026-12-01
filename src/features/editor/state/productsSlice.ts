@@ -107,7 +107,12 @@ export function createProductsSlice(
         (entry) => entry.id === productId,
       )
       if (!product) return false
-      const next = soundProduct({ ...product, ...changes, id: product.id })
+      // The catalogue's palette and materials describe the product at its address: another
+      // address is another product, so they go unless the change brings its own.
+      const { palette: _palette, materials: _materials, ...untagged } = product
+      const base =
+        'url' in changes && changes.url !== product.url ? untagged : product
+      const next = soundProduct({ ...base, ...changes, id: product.id })
       if (!next) return false
       const { items } = get().plan
       replaceProduct(productId, next)
