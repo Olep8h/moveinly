@@ -56,7 +56,8 @@ function isQuiet(run: LoggedRun): boolean {
  * - `not-logged`: it did not throw, yet the log has no row for it;
  * - `error` / `incomplete`: the logged run has an error, or did not read the feed to its end;
  * - `suspicious`: the store's own rule (under half of the shop's products, nothing removed);
- * - `drop`: a complete run saw over 30% fewer products than the previous complete run;
+ * - `drop`: a complete run saw over 30% fewer products than the previous complete run (not when
+ *   the owner accepted the shrink for this run: `acceptedShrink`, then the store removed the rest);
  * - `stale`: this and the previous complete run were both quiet (`isQuiet`). Two runs, not one:
  *   a second run on the same day (a manual start) sees the same feed and is quiet by right, and
  *   a shop's feed may skip a night; two quiet runs in a row mean the feed stopped moving.
@@ -68,8 +69,10 @@ export function importAlerts(input: {
   run: LoggedRun | null
   /** The shop's latest complete run before this one. */
   previous: LoggedRun | null
+  /** The owner accepted that the shop shrank, for this run only (`CATALOGUE_ACCEPT_SHRINK`). */
+  acceptedShrink?: boolean
 }): Alert[] {
-  const { threw, run, previous } = input
+  const { threw, run, previous, acceptedShrink = false } = input
   if (threw !== undefined)
     return [{ rule: 'failed', message: `the run threw: ${threw}` }]
   if (!run)
@@ -93,6 +96,7 @@ export function importAlerts(input: {
       message: `saw ${run.seen}, under half of the shop's products; nothing was removed`,
     })
   if (
+    !acceptedShrink &&
     run.complete &&
     previous?.complete &&
     sharpDrop(run.seen, previous.seen, MAX_DROP)
@@ -107,6 +111,27 @@ export function importAlerts(input: {
       message: `nothing new or changed among ${run.seen} products, two complete runs in a row: is the feed stuck?`,
     })
   return alerts
+}
+
+/**
+ * The shops named in `CATALOGUE_ACCEPT_SHRINK` (`<shop id>[,<shop id>]`): for them, this run
+ * removes the products it did not see even when it saw under half (`finishRun`). A name that is
+ * not a shop throws, so a typo does not leave the alert on while the owner thinks it is settled.
+ */
+export function acceptedShrinks<TId extends string>(
+  value: string | undefined,
+  shops: readonly TId[],
+): Set<TId> {
+  const accepted = new Set<TId>()
+  for (const name of (value ?? '').split(',')) {
+    const id = name.trim()
+    if (id === '') continue
+    const shop = shops.find((known) => known === id)
+    if (shop === undefined)
+      throw new Error(`CATALOGUE_ACCEPT_SHRINK: unknown shop "${id}"`)
+    accepted.add(shop)
+  }
+  return accepted
 }
 
 /** One unit's lines for the job's log: `<unit>: ok`, or `ALERT` and a line per alert. */

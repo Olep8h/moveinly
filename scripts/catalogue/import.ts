@@ -4,7 +4,11 @@
 import { neon } from '@neondatabase/serverless'
 import { drizzle } from 'drizzle-orm/neon-http'
 import { decodeFeed, withIdleTimeout } from '#/server/catalogue/feedStream'
-import { healthSummary, importAlerts } from '#/server/catalogue/importHealth'
+import {
+  acceptedShrinks,
+  healthSummary,
+  importAlerts,
+} from '#/server/catalogue/importHealth'
 import type { Alert } from '#/server/catalogue/importHealth'
 import { importShop } from '#/server/catalogue/importShop'
 import { lastRuns } from '#/server/catalogue/importRuns'
@@ -21,6 +25,13 @@ async function main() {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('DATABASE_URL is not set')
   const db = drizzle(neon(url))
+  // The owner's one-off "this shop really shrank" (workflow_dispatch input accept_shrink).
+  const acceptShrink = acceptedShrinks(
+    process.env.CATALOGUE_ACCEPT_SHRINK,
+    SHOPS.map((shop) => shop.id),
+  )
+  if (acceptShrink.size > 0)
+    console.log(`shrink accepted for: ${[...acceptShrink].join(', ')}`)
   /** Shops whose run raised an alert (importHealth.ts): the job fails at the end. */
   const alerted: string[] = []
   const summaries: string[] = []
@@ -43,6 +54,7 @@ async function main() {
         shop,
         withIdleTimeout(decodeFeed(response.body), FEED_IDLE_MS),
         () => new Date(),
+        { acceptShrink: acceptShrink.has(shop.id) },
       )
       console.log(`${shop.id}: ${JSON.stringify(result)}`)
     } catch (error) {
@@ -51,7 +63,11 @@ async function main() {
     }
     let alerts: Alert[]
     try {
-      alerts = importAlerts({ threw, ...(await lastRuns(db, shop.id, since)) })
+      alerts = importAlerts({
+        threw,
+        ...(await lastRuns(db, shop.id, since)),
+        acceptedShrink: acceptShrink.has(shop.id),
+      })
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       alerts = [

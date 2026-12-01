@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   QUIET_MIN_SEEN,
+  acceptedShrinks,
   healthSummary,
   importAlerts,
   sharpDrop,
@@ -102,6 +103,50 @@ describe('importAlerts', () => {
   it('a small shop may be quiet', () => {
     const quiet = { created: 0, changed: 0, seen: QUIET_MIN_SEEN - 1 }
     expect(rules({ run: run(quiet), previous: run(quiet) })).toEqual([])
+  })
+})
+
+describe('a shrink the owner accepted', () => {
+  it('raises no drop for that run', () => {
+    expect(
+      rules({ run: run({ seen: 400 }), previous: run(), acceptedShrink: true }),
+    ).toEqual([])
+  })
+
+  it('still tells a failed or broken run', () => {
+    expect(
+      rules({
+        threw: 'gone',
+        run: null,
+        previous: run(),
+        acceptedShrink: true,
+      }),
+    ).toEqual(['failed'])
+    expect(
+      rules({
+        run: run({ complete: false, error: 'broke off' }),
+        previous: run(),
+        acceptedShrink: true,
+      }),
+    ).toEqual(['error'])
+  })
+})
+
+describe('acceptedShrinks', () => {
+  const shops = ['bonami-cz', 'kondela-sk'] as const
+
+  it('reads shop ids separated by commas', () => {
+    expect(acceptedShrinks(undefined, shops)).toEqual(new Set())
+    expect(acceptedShrinks('', shops)).toEqual(new Set())
+    expect(acceptedShrinks(' bonami-cz , kondela-sk,', shops)).toEqual(
+      new Set(['bonami-cz', 'kondela-sk']),
+    )
+  })
+
+  it('refuses a name that is not a shop, so a typo does not pass unnoticed', () => {
+    expect(() => acceptedShrinks('bonami', shops)).toThrow(
+      'CATALOGUE_ACCEPT_SHRINK: unknown shop "bonami"',
+    )
   })
 })
 
