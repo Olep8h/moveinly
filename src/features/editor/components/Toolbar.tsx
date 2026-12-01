@@ -53,7 +53,7 @@ export function Toolbar() {
     <div
       role="group"
       aria-label={m.editor_tools_label()}
-      className="bg-card absolute top-4 left-4 flex max-w-[calc(100%-19rem)] flex-wrap items-center gap-1 rounded-xl border p-1 shadow-sm"
+      className="bg-card pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-xl border p-1 shadow-sm"
     >
       {TOOLS.map(({ tool: candidate, icon: Icon, label, key }) => (
         <Button
