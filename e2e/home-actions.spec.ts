@@ -1,4 +1,5 @@
 import { ANN, expect, test } from './fixtures'
+import { watchLayoutShifts } from './support/layoutShifts'
 import type { Page } from '@playwright/test'
 
 // The buttons under the home page's steps: the guest's two, or a signed-in person's own. The page
@@ -63,86 +64,6 @@ async function remembersAnn(page: Page) {
   await page.addInitScript((account) => {
     window.localStorage.setItem('moveinly:account', JSON.stringify(account))
   }, ANN)
-}
-
-/** One layout shift: its score, when, and what moved (Chromium only). */
-interface LayoutShift {
-  value: number
-  time: number
-  sources: { node: string; from: string; to: string }[]
-}
-
-/**
- * Records the page's layout shifts (Chromium only). `fromHere` waits for the fonts and starts the
- * window that `read` sums: `total` (null elsewhere), and `entries`, what moved, for a failure's
- * message. A late font's swap is the fallback's business (`Inter Fallback` in `styles.css`).
- */
-async function watchLayoutShifts(page: Page) {
-  await page.addInitScript(() => {
-    const target = window as unknown as {
-      __shifts: LayoutShift[] | null
-    }
-    target.__shifts = null
-    if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift'))
-      return
-    target.__shifts = []
-    const nameOf = (node: Node | null) => {
-      if (!(node instanceof Element)) return node ? node.nodeName : 'gone'
-      const id = node.id ? `#${node.id}` : ''
-      const testId = node.getAttribute('data-testid')
-      const classes = node.getAttribute('class')?.split(/\s+/).slice(0, 4)
-      const text = node.textContent.trim().slice(0, 30)
-      return `${node.tagName.toLowerCase()}${id}${testId ? `[data-testid=${testId}]` : ''}${classes?.length ? `.${classes.join('.')}` : ''} "${text}"`
-    }
-    const rectOf = (rect: DOMRectReadOnly) =>
-      `${rect.x},${rect.y} ${rect.width}x${rect.height}`
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        const shift = entry as unknown as {
-          value: number
-          hadRecentInput: boolean
-          startTime: number
-          sources: {
-            node: Node | null
-            previousRect: DOMRectReadOnly
-            currentRect: DOMRectReadOnly
-          }[]
-        }
-        if (shift.hadRecentInput) continue
-        target.__shifts?.push({
-          value: shift.value,
-          time: shift.startTime,
-          sources: shift.sources.map((source) => ({
-            node: nameOf(source.node),
-            from: rectOf(source.previousRect),
-            to: rectOf(source.currentRect),
-          })),
-        })
-      }
-    }).observe({ type: 'layout-shift', buffered: true })
-  })
-  let from = 0
-  return {
-    async fromHere() {
-      from = await page.evaluate(async () => {
-        await document.fonts.ready
-        return performance.now()
-      })
-    },
-    async read() {
-      const all = await page.evaluate(
-        () =>
-          (window as unknown as { __shifts: LayoutShift[] | null }).__shifts,
-      )
-      const entries = all?.filter((entry) => entry.time >= from) ?? []
-      return {
-        total: all
-          ? entries.reduce((sum, entry) => sum + entry.value, 0)
-          : null,
-        entries,
-      }
-    },
-  }
 }
 
 test.describe('a guest', () => {
@@ -338,7 +259,8 @@ test.describe('a signed-in person', () => {
       // the guest's buttons are not shown to someone this browser saw signed in.
       await asked
       await page.waitForLoadState('load')
-      await shifts.fromHere()
+      // A late font's swap is the fallback's business (`font-swap.spec.ts`).
+      const fontsReady = await shifts.fontsReady()
       const before = await actions(page).boundingBox()
       const stage = page.getByRole('region', {
         name: 'What this step looks like',
@@ -355,7 +277,7 @@ test.describe('a signed-in person', () => {
       await expect(continueLink(page)).toHaveText('Continue: Find your style')
       expect(await actions(page).boundingBox()).toEqual(before)
       expect(await stage.boundingBox()).toEqual(stageBefore)
-      const { total, entries } = await shifts.read()
+      const { total, entries } = await shifts.read(fontsReady)
       if (total !== null)
         expect(total, JSON.stringify(entries, null, 2)).toBeLessThan(0.01)
     })
