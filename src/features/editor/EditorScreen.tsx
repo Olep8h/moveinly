@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
-import { m } from '#/paraglide/messages'
+import { LogoLink } from '#/features/account/components/LogoLink'
 import { useForgetOwedFocusOnLeave } from './canvas/useOwedFocus'
 import { ModelWorkspace } from './components/ModelWorkspace'
 import { PlanWorkspace } from './components/PlanWorkspace'
@@ -32,12 +31,7 @@ export function EditorScreen(props: {
         <header className="bg-card grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-4">
           {props.header ?? (
             <>
-              <Link
-                to="/"
-                className="focus-visible:ring-ring justify-self-start rounded-sm text-sm font-semibold tracking-tight outline-none focus-visible:ring-2"
-              >
-                {m.app_name()}
-              </Link>
+              <LogoLink className="justify-self-start text-sm" />
               <div className="justify-self-end">
                 <LocaleSwitcher />
               </div>

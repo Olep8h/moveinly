@@ -90,6 +90,8 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - The home page (`/` and `/cs`) is prerendered at build time (`prerender` and `pages` in `vite.config.ts`) and served as a file, without running the Worker.
   It is one stage with six steps (`src/features/home`: `HomeStepper`, the pure `stepper.ts`, `useStepper`, one picture per step in `pictures/`): the steps move on every 4 s until a step is picked or focused, never under reduced motion; they wait while the pointer is over the stage's picture or the list, or the focus is inside them, and `StepperToggle` by the bar pauses and plays them (WCAG 2.2.2; not shown under reduced motion; it sits outside the part that holds them, so Play pressed with the mouse plays at once); nothing on it reads the session.
   A page goes on that list only if it shows the same thing to everyone (nothing from the session or the browser database in its first HTML); each language is its own entry.
+  On the home page only the logo's link and the buttons under the steps change once the browser knows who is there (`src/features/home/HomeActions.tsx`, `visitor.ts`): a guest's two buttons, or "Open my projects" and "Continue: <the next step of Getting started>".
+  Both sets and a never-seen sizer share one grid cell, so the box never changes size; the guest's buttons are in the HTML but hidden until a guest is known (at once when this browser remembers no account, else after the session's answer). The header logo (`LogoLink`) leads to `/projects` for someone signed in.
 - The build's commit and time are compiled in (`define` in `vite.config.ts`, read through `src/lib/build.ts`) and shown at the bottom of the shortcuts dialog (`BuildLabel`).
 - Scaffolded with `@tanstack/cli` (`.cta.json` records the add-ons). Pinned for now: TypeScript 6, ESLint 9, Paraglide 2.x, as shipped by the CLI.
 
@@ -327,7 +329,7 @@ Geometry and unit conversion code must be pure functions with unit tests.
 - `pnpm test:e2e`: Playwright (`e2e/`) in Chromium, Firefox and WebKit (`--project=chromium` runs one; `pnpm exec playwright install` once to get the browsers).
   It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
   `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
-- CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, one for e2e against the production build
+- CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, and one e2e job per browser (side by side) against the production build
 
 - `pnpm catalogue:import` / `pnpm catalogue:page-sizes`: the catalogue's import and page reading (run by GitHub Actions; locally only against a development branch of the database, with `DATABASE_URL` and `FEED_*` set)
 - `pnpm catalogue:size-estimate [--fixtures] [--current-mb=<n>] [--products=<n>]`: what `catalogue_products` will weigh once the import fills the group 1 columns (the feeds `FEED_*`, or the fixtures; with a read-only `DATABASE_URL` it measures the database, else `--current-mb` is needed); prints "under 250 MB: may migrate" or "OVER 250 MB: do not migrate"

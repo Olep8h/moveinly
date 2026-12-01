@@ -25,7 +25,7 @@ export function usePendingTasteRetry(
   const retry = useQuery({
     queryKey: ['pending-taste', userId, checkedAt],
     enabled: userId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const storage = sessionStorageOrNull()
       if (
         userId === null ||
@@ -33,8 +33,11 @@ export function usePendingTasteRetry(
         !isPendingTasteWaiting(storage, userId)
       )
         return 'none' as const
-      const outcome = await retryPendingTaste(storage, userId, (answers) =>
-        tasteOf(userId).save(answers),
+      const outcome = await retryPendingTaste(
+        storage,
+        userId,
+        (answers, stop) => tasteOf(userId).save(answers, stop),
+        signal,
       )
       if (outcome.kind === 'saved')
         queryClient.setQueryData(TASTE_QUERY_KEY(userId), outcome.taste)
