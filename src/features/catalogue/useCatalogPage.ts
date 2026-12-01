@@ -14,6 +14,7 @@ import { INITIAL_CHOICE, changedFilterCount, filtersOf } from './finderChoice'
 import { useCatalogPageResults } from './useCatalogPageResults'
 import { useCatalogueMarket } from './useCatalogueMarket'
 import { FILTER_WAIT_MS } from './useFinderChoice'
+import { useKindGroups } from './useKindGroups'
 import { useProductSheet } from './useProductSheet'
 import type { CatalogSearch, CatalogueKind } from './catalogSearch'
 import type { FinderChoice } from './finderChoice'
@@ -36,6 +37,7 @@ export function useCatalogPage(search: CatalogSearch) {
   const hasProfile = taste.taste !== null
   const market = useCatalogueMarket(ownerId)
   const kind = kindOf(search)
+  const kindGroups = useKindGroups(kind)
   const asked = useMemo(() => choiceOf(search), [search])
   // A filter being changed, not yet in the address.
   const [draft, setDraft] = useState<FinderChoice | null>(null)
@@ -95,6 +97,9 @@ export function useCatalogPage(search: CatalogSearch) {
     kind,
     /** The address of another kind, with the same sort and filters (`KindList`'s links). */
     searchFor: (next: CatalogueKind): CatalogSearch => searchOf(next, choice),
+    /** The room groups of the kinds list that are open (the sidebar and the sheet share them). */
+    openKindGroups: kindGroups.openGroups,
+    toggleKindGroup: kindGroups.toggleGroup,
     sort,
     setSort: (next: SearchSort) => {
       setDraft(null)
