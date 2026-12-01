@@ -6,11 +6,17 @@ import { drizzle } from 'drizzle-orm/neon-http'
 import { decodeFeed, withIdleTimeout } from '#/server/catalogue/feedStream'
 import {
   acceptedShrinks,
+  databaseSizeWarning,
   importAlerts,
   importJobHealth,
   overdueAlerts,
+  warningAnnotation,
 } from '#/server/catalogue/importHealth'
-import type { Alert, ShopOutcome } from '#/server/catalogue/importHealth'
+import type {
+  Alert,
+  ShopOutcome,
+  Warning,
+} from '#/server/catalogue/importHealth'
 import { importShop } from '#/server/catalogue/importShop'
 import { lastRuns } from '#/server/catalogue/importRuns'
 import { SHOPS } from '#/server/catalogue/shops'
@@ -89,15 +95,21 @@ async function main() {
     }
     outcomes.push({ shop: shop.id, alerts })
   }
-  // Every shop is imported; the summary comes at the end, where the log is read first.
-  const health = importJobHealth(outcomes)
-  console.log(`\nhealth:\n${health.summary}`)
-  // The free plan holds 512 MB: the report says how much of it the database uses.
+  // The free plan holds 512 MB: the report says how much of it the database uses, and warns
+  // (without failing the job) over DATABASE_WARN_AT_MB.
+  const warnings: Warning[] = []
   try {
-    console.log(`database: ${await databaseSizeMb(db)} MB`)
+    const mb = await databaseSizeMb(db)
+    console.log(`database: ${mb} MB`)
+    const warning = databaseSizeWarning(mb)
+    if (warning) warnings.push(warning)
   } catch (error) {
     console.error('database size: not read:', error)
   }
+  // Every shop is imported; the summary comes at the end, where the log is read first.
+  const health = importJobHealth(outcomes, warnings)
+  console.log(`\nhealth:\n${health.summary}`)
+  for (const warning of warnings) console.log(warningAnnotation(warning))
   // A failed job is what makes GitHub e-mail the owner.
   if (health.failed) {
     if (health.alerted.length > 0)
