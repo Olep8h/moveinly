@@ -31,11 +31,12 @@ export function ProjectHeader(props: {
   return (
     <>
       <div className="flex min-w-0 items-center gap-1">
-        <LogoLink variant="compact" className="mr-3" />
+        <LogoLink variant="compact" className="mr-4" />
         <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
-          <Link ref={backRef} to="/projects">
+          <Link ref={backRef} to="/projects" title={m.projects_back()}>
             <ChevronLeft />
-            {m.projects_back()}
+            {/* Under 1024 px only the arrow: the project's name needs the room. */}
+            <span className="sr-only lg:not-sr-only">{m.projects_back()}</span>
           </Link>
         </Button>
         <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
@@ -53,7 +54,7 @@ export function ProjectHeader(props: {
           }}
         />
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex items-center justify-self-end gap-2">
         <EditorGettingStarted
           user={props.user}
           repository={props.repository}
@@ -65,11 +66,13 @@ export function ProjectHeader(props: {
         <Button
           variant="ghost"
           size="sm"
-          title={m.projects_export_note()}
+          // Its name first: under 1536 px the button is only an icon.
+          title={`${m.projects_export()}. ${m.projects_export_note()}`}
           onClick={props.onExport}
         >
           <Download />
-          {m.projects_export()}
+          {/* Under 1536 px only the icon (its name stays for a screen reader). */}
+          <span className="sr-only 2xl:not-sr-only">{m.projects_export()}</span>
         </Button>
         <LocaleSwitcher />
       </div>

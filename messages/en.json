@@ -747,6 +747,7 @@
   "catalog_group_study": "Study",
   "catalog_group_hall_bath": "Hall and bath",
   "catalog_group_lighting": "Lighting",
+  "catalog_group_kinds": "Kinds: {count}",
   "catalog_filters_heading": "Filters",
   "catalog_product_label": "Product",
   "catalog_more_kinds": "More kinds",

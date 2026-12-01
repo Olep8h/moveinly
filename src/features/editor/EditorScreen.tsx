@@ -1,5 +1,6 @@
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { LogoLink } from '#/features/account/components/LogoLink'
+import { useForgetOwedFocusOnLeave } from './canvas/useOwedFocus'
 import { ModelWorkspace } from './components/ModelWorkspace'
 import { PlanWorkspace } from './components/PlanWorkspace'
 import { ViewSwitch } from './components/ViewSwitch'
@@ -20,14 +21,20 @@ export function EditorScreen(props: {
   banner?: ReactNode
 }) {
   const { view, setView } = useEditorView()
+  useForgetOwedFocusOnLeave()
   return (
     <EditorStoreProvider store={props.store}>
       <div className="flex h-dvh flex-col">
-        <header className="bg-card relative flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
+        {/* Three columns (the header's content is two children: its start and its end). The switch
+            sits in the middle while both halves have room; the end never gives way (a failed save
+            and its "Try again" must stay whole), so the start does: the project's name shrinks. */}
+        <header className="bg-card grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 border-b px-4">
           {props.header ?? (
             <>
-              <LogoLink variant="compact" />
-              <LocaleSwitcher />
+              <LogoLink variant="compact" className="justify-self-start" />
+              <div className="justify-self-end">
+                <LocaleSwitcher />
+              </div>
             </>
           )}
           <ViewSwitch view={view} onChange={setView} />

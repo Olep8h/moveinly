@@ -17,7 +17,8 @@ import { useEditor } from '../state/EditorStoreProvider'
 export const CATALOGUE_DRAG_TYPE = 'application/x-moveinly-item'
 
 /**
- * The furniture catalogue, docked on the left under the toolbar: search, then entries by category.
+ * The furniture catalogue, docked on the left under the toolbar (in the same column, so it moves
+ * down when the toolbar takes two rows): search, then entries by category.
  * Clicking an entry adds it to the middle of the view; dragging it onto the plan puts it where it is dropped.
  * The panel can be folded away to give the plan more room.
  */
@@ -56,7 +57,7 @@ export function CataloguePanel() {
       <Button
         variant="outline"
         size="sm"
-        className={`bg-card absolute top-18 left-4 shadow-sm ${showButtonClass}`}
+        className={`bg-card pointer-events-auto shadow-sm ${showButtonClass}`}
         ref={showButtonRef}
         aria-expanded={false}
         onClick={() => toggle(true)}
@@ -66,7 +67,7 @@ export function CataloguePanel() {
       </Button>
       <section
         aria-labelledby="catalogue-title"
-        className={`bg-card absolute top-18 bottom-20 left-4 w-60 flex-col rounded-xl border p-2 shadow-sm ${panelClass}`}
+        className={`bg-card pointer-events-auto min-h-0 w-60 flex-1 flex-col rounded-xl border p-2 shadow-sm ${panelClass}`}
       >
         <div className="flex items-center justify-between">
           <h2
