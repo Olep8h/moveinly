@@ -9,8 +9,11 @@ import {
 } from '../plan/factory'
 import { signedArea } from '../geometry/polygon'
 import { createOpening, openingHostLine } from '../plan/openings'
+import { createProduct } from '../plan/products'
+import { PALETTE_IDS } from '../taste/styles'
 import { RAILING_HEIGHT, planScene } from './planScene'
-import type { OpeningHost, PlanDocument } from '../plan/schema'
+import { PALETTE_COLORS } from './productLook'
+import type { OpeningHost, PlanDocument, Product } from '../plan/schema'
 import type { Prism } from './planScene'
 
 // A 4 x 3 m room with its corner at the origin; walls 150 mm thick, ceiling at 2600 mm.
@@ -326,6 +329,109 @@ describe('planScene: furniture', () => {
     expect(scene.items).toHaveLength(5)
     expect(scene.items.filter((solid) => solid.from === 0)).toHaveLength(4)
     expect(scene.bounds?.height).toBe(2600)
+  })
+})
+
+describe('planScene: how a catalogue product looks', () => {
+  // A platform has no model of its own: one solid, in the colour it is shown in.
+  const block = createItem({
+    kind: 'platform',
+    name: 'Block',
+    x: 2000,
+    y: 1500,
+    width: 1000,
+    depth: 600,
+    height: 500,
+    color: '#cfe6fa',
+  })
+  const shown = (product: Partial<Product> | null) => {
+    const linked =
+      product === null
+        ? null
+        : createProduct({ name: 'From the catalogue', ...product })
+    const scene = planScene({
+      ...base,
+      items: [linked ? { ...block, productId: linked.id } : block],
+      products: linked ? [linked] : [],
+    })
+    return scene.items.map(({ color, finish }) => ({ color, finish }))
+  }
+
+  it("keeps an item's own colour, plain, without a product or without the catalogue's tags", () => {
+    const own = [{ color: '#cfe6fa', finish: 'plain' }]
+    expect(shown(null)).toEqual(own)
+    // A product added by its link has no palette or materials.
+    expect(shown({ url: 'https://shop.example/sofa' })).toEqual(own)
+  })
+
+  it.each(PALETTE_IDS)(
+    'colours an item by its product palette: %s',
+    (palette) => {
+      expect(shown({ palette })).toEqual([
+        { color: PALETTE_COLORS[palette], finish: 'plain' },
+      ])
+    },
+  )
+
+  it.each([
+    ['light-wood', 'wood'],
+    ['dark-wood', 'wood'],
+    ['wood', 'wood'],
+    ['rattan', 'wood'],
+    ['fabric', 'fabric'],
+    ['leather', 'leather'],
+    ['metal', 'metal'],
+    ['stone', 'stone'],
+    ['brick', 'stone'],
+    ['plaster', 'stone'],
+  ] as const)('gives material %s the finish %s', (material, finish) => {
+    // Without a palette the item keeps its own colour; the finish comes anyway.
+    expect(shown({ materials: [material] })).toEqual([
+      { color: '#cfe6fa', finish },
+    ])
+  })
+
+  it('shows the material one sees: the cover before the frame, metal last', () => {
+    expect(shown({ palette: 'dark', materials: ['metal', 'fabric'] })).toEqual([
+      { color: PALETTE_COLORS.dark, finish: 'fabric' },
+    ])
+    expect(shown({ materials: ['metal', 'wood'] })[0].finish).toBe('wood')
+  })
+
+  it('shades every piece of a model from the palette colour, and leaves the plan alone', () => {
+    const sofa = createItem({
+      kind: 'sofa',
+      name: 'Sofa',
+      x: 2000,
+      y: 1500,
+      width: 2000,
+      depth: 900,
+      height: 800,
+      color: '#fbc1b8',
+    })
+    const product = createProduct({
+      name: 'Arlo',
+      palette: 'warm',
+      materials: ['fabric'],
+    })
+    const plan: PlanDocument = {
+      ...base,
+      items: [{ ...sofa, productId: product.id }],
+      products: [product],
+    }
+    const own = planScene({ ...base, items: [sofa] }).items
+    const tagged = planScene(plan).items
+    expect(
+      tagged.map(({ footprint, from, to }) => ({ footprint, from, to })),
+    ).toEqual(own.map(({ footprint, from, to }) => ({ footprint, from, to })))
+    expect(tagged.some((solid) => solid.color === PALETTE_COLORS.warm)).toBe(
+      true,
+    )
+    expect(
+      tagged.some((solid) => own.some((o) => o.color === solid.color)),
+    ).toBe(false)
+    expect(tagged.every((solid) => solid.finish === 'fabric')).toBe(true)
+    expect(plan.items[0].color).toBe('#fbc1b8')
   })
 })
 
