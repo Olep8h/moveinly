@@ -3,18 +3,20 @@ import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { HOME_STEPS } from './steps'
+import { StepperToggle } from './StepperToggle'
 import { useStepper } from './useStepper'
 
 const STAGE_ID = 'home-stage'
 
 /**
  * The home page: the way through the product as one stage with six steps. It moves on by itself
- * (every 4 s, the bar shows when) until the person picks a step. The same for everyone: it is
- * prerendered, and nothing here reads the session.
+ * (every 4 s, the bar shows when) until the person picks a step or presses Pause, and waits while
+ * the pointer or the focus is on the stage or the list. The same for everyone: it is prerendered,
+ * and nothing here reads the session.
  */
 export function HomeStepper() {
   const stepper = useStepper(HOME_STEPS.length)
-  const { step, isRunning } = stepper
+  const { step, isAdvancing } = stepper
   const { Picture } = HOME_STEPS[step] ?? HOME_STEPS[0]
 
   return (
@@ -23,7 +25,11 @@ export function HomeStepper() {
         <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl sm:leading-[1.05]">
           {m.home_title()}
         </h1>
-        <ol aria-label={m.home_steps_title()} className="flex flex-col gap-1">
+        <ol
+          aria-label={m.home_steps_title()}
+          className="flex flex-col gap-1"
+          {...stepper.holdProps}
+        >
           {HOME_STEPS.map(({ title, line }, index) => {
             const isOn = index === step
             return (
@@ -94,26 +100,39 @@ export function HomeStepper() {
         aria-label={m.home_stage_label()}
         className="bg-card flex min-w-0 flex-[1.3_1_460px] flex-col gap-5 rounded-xl border p-4 sm:p-7"
       >
-        <div
-          aria-hidden="true"
-          className="bg-foreground/6 h-1 overflow-hidden rounded-full"
-        >
+        {/* The bar and its Pause button are outside the part that holds the steps under the
+            pointer, so Play pressed with the mouse plays at once. */}
+        <div className="flex min-h-8 items-center gap-3">
           <div
-            // A new bar for every step, so it fills again from the start.
-            key={isRunning ? step : 'still'}
-            className={cn(
-              'bg-primary h-1 origin-left',
-              isRunning
-                ? 'motion-safe:animate-[stage-progress_4s_linear_both]'
-                : 'transition-transform duration-200',
-            )}
-            // Where the steps stand; while they move, the bar's own fill wins over it.
-            style={{
-              transform: `scaleX(${(step + 1) / HOME_STEPS.length})`,
-            }}
-          />
+            aria-hidden="true"
+            className="bg-foreground/6 h-1 flex-1 overflow-hidden rounded-full"
+          >
+            <div
+              // A new bar for every step, so it fills again from the start.
+              key={isAdvancing ? step : 'still'}
+              className={cn(
+                'bg-primary h-1 origin-left',
+                isAdvancing
+                  ? 'motion-safe:animate-[stage-progress_4s_linear_both]'
+                  : 'transition-transform duration-200',
+              )}
+              // Where the steps stand; while they move, the bar's own fill wins over it.
+              style={{
+                transform: `scaleX(${(step + 1) / HOME_STEPS.length})`,
+              }}
+            />
+          </div>
+          {stepper.canPause && (
+            <StepperToggle
+              isRunning={stepper.isRunning}
+              onToggle={stepper.toggle}
+            />
+          )}
         </div>
-        <div className="flex flex-1 items-center justify-center sm:min-h-[420px]">
+        <div
+          className="flex flex-1 items-center justify-center sm:min-h-[420px]"
+          {...stepper.holdProps}
+        >
           <div
             key={step}
             className="motion-safe:animate-stage-in aspect-[3/2] w-full max-w-[560px]"
