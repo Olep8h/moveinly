@@ -20,7 +20,6 @@ CREATE TABLE "catalogue_style_stats" (
 );
 --> statement-breakpoint
 ALTER TABLE "catalogue_products" ADD COLUMN "picture_key" text;--> statement-breakpoint
-CREATE INDEX "catalogue_products_picture_idx" ON "catalogue_products" USING btree ("picture_key");--> statement-breakpoint
 DO $$ BEGIN
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'catalogue_writer') THEN
     GRANT SELECT, INSERT, UPDATE, DELETE ON catalogue_style_scores, catalogue_style_stats TO catalogue_writer;

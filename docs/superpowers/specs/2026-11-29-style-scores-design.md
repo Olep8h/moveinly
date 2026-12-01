@@ -42,7 +42,7 @@ This step gives every product with a picture its 8 style numbers, every night fo
 
 ### Data
 
-- `catalogue_products.picture_key text` (the image address's path; the import writes it; an index on it).
+- `catalogue_products.picture_key text` (the image address's path; the import writes it; no index: every lookup goes from a product to the scores' primary key).
 - `catalogue_style_scores`: `picture_key`, `kind`, `model` (a version string: model id, revision, dtype, library version, prompt version), `status` (`scored`, `skipped`: a stain swatch, never tried again for this model; `failed`: the picture could not be fetched or decoded), `raw` (`real[]`, 8 numbers in `STYLE_IDS` order, the raw cosines minus their mean; null unless scored), `attempts`, `next_attempt_at`, `scored_at`; primary key (`picture_key`, `kind`, `model`). A failed picture is tried again after 1, 2 and 4 days, at most 4 times, as page reading does; only `scored` rows join the search and the statistics.
 - `catalogue_style_stats`: `model` (primary key), `mean real[8]`, `sd real[8]`, `k real`, `products int`, `updated_at`. One row per model version.
 - The `catalogue_writer` role gets SELECT, INSERT, UPDATE, DELETE on the two new tables **in the migration itself**, guarded so it does nothing where the role does not exist (PGlite tests, development branches); `scripts/catalogue/role.sql` lists them too for a fresh setup (my call: the owner runs nothing by hand).

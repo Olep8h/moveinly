@@ -486,21 +486,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "catalogue_products_picture_idx": {
-          "name": "catalogue_products_picture_idx",
-          "columns": [
-            {
-              "expression": "picture_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {},

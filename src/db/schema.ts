@@ -170,7 +170,6 @@ export const catalogueProducts = pgTable(
       .on(table.market, table.kind, table.available)
       .where(sql`${table.removedAt} is null`),
     index('catalogue_products_group_idx').on(table.groupId),
-    index('catalogue_products_picture_idx').on(table.pictureKey),
   ],
 )
 
