@@ -12,6 +12,7 @@ import { getLocale } from '#/paraglide/runtime'
 import { registerSessionEndedHandler } from '#/features/account/sessionEndedHandler'
 
 import appCss from '../styles.css?url'
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -48,6 +49,15 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       {
         rel: 'stylesheet',
         href: appCss,
+      },
+      // Inter's Latin face is fetched with the page, not once the first layout asks for it, so the
+      // text is usually set in it from the first paint and does not reflow when it arrives.
+      {
+        rel: 'preload',
+        href: interLatin,
+        as: 'font',
+        type: 'font/woff2',
+        crossOrigin: 'anonymous',
       },
     ],
   }),
