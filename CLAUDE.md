@@ -134,7 +134,10 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   `roomCaptionPoint` puts a room's name in a free place. A selected door or window has a handle on each end (`OpeningOverlay`, `resizeOpening`).
 - The catalogue (`items/catalogue.ts`) is data: an entry may carry `elevation` (things that hang: wall units, a mirror, a radiator), `clearanceUnder`, `seatHeight` and a shape.
   Kitchen units are ordinary items in standard widths that snap to each other and to walls; a kitchen run as one object is not built.
-- Every action on the selection is offered three ways: the properties panel, a shortcut, and the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10).
+- Every action on the selection is in the context menu (`SelectionMenu`, opened by right click, long press, the menu key or Shift+F10) and on a key (rule of 2026-12-01, it replaced "three ways"; `docs/PLAN.md` lists the actions still waiting for a key).
+  In the panel an action may be an icon or sit under "More": Duplicate, Rotate 90°, Lock and Delete are icons on the card's title line (`SelectionActions`, `panelActions.ts`: a test presses the key each tooltip names);
+  the item card is name and sizes, its product (rarer product actions under ⋯, `ProductMenu`), turn and colour, "Position", then "More" (`ItemMore`: shape, height above the floor, room under it, line up with, warnings; open or folded for the visit, `visitFlags.ts`).
+  Below 1024 px the right panel waits behind "Show panel" (`RightPanel`, remembered for the visit).
 - Schema version 3 (`docs/superpowers/specs/2026-11-13-schema-v3-design.md`): an item has a `shape` (`rect`, `ellipse`, or `l` with a notch at its front); `width`/`depth` stay the bounding box.
   Use `footprintOutline` to draw, `footprintContainsPoint` to hit-test and `footprintParts` (convex pieces) for overlaps; `itemPolygon` is only the box.
   Columns live in `structures`, not in `items`. A room has a `kind` (`room`, `balcony`, `loggia`, `terrace`; everything but `room` is outdoor area, see `planAreas`),
@@ -158,7 +161,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   and no door or window can be put into a held wall. A locked item that stands on another stays where it is on the plan when its support moves (it does not ride) and follows the support's height;
   its `standsOn` and `elevation` may then change, but not by hand. A copy of a locked thing is not locked. The structure switch sets or clears the flag on everything: it does not remember single locks. The rule is enforced in one place: the `set` every slice gets (`editorStore.ts`) refuses a change for which
   `violatesLocks(before, after)` is true and sets the notice `locked`, so no action needs its own check. Undo and redo are not checked, and a change that unlocks a thing may change it as well. `setStructureLocked` locks every room, wall, column, door and window at once.
-  In the interface: `L`, the panel (`PanelFrame`), the context menu, `LockBadge` on the plan in place of the handles, a mark in the lists, and the switch in the rooms list.
+  In the interface: `L`, the panel (`PanelFrame`), the context menu, `LockBadge` on the plan in place of the handles, a mark in the lists, and the switch in the rooms list (also `Shift+L` and the context menu of a room, wall, column, door or window: `toggleStructureLock`).
 - Placing furniture by what is around it (review of 2026-11-22, `src/domain/plan/align.ts`): `clearances` measures from each side of an item's bounding box to the nearest wall face met going straight out from the item's middle (so an item partly in a wall is against the face it crossed)
   (a room's wall or a free wall; other furniture is not in the way); `centredBetweenWalls`, `flushToWall`, `withWallOffset` and `alignedWith` return where the item's centre goes, `alignmentGuides` the lines it is on.
   One action, `alignItem(itemId, command)` (`state/alignSlice.ts`), moves through `moveItem`, so riders follow and locks hold; it sets the notice `no-wall-there`.
