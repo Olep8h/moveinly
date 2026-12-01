@@ -84,4 +84,18 @@ describe('the finder choice', () => {
     expect(activeFilters(seats, 'CZK', 'en', 'bed')).toHaveLength(1)
     expect(changedFilterCount(seats, 'bed')).toBe(0)
   })
+
+  it("sends the kind's own filter only for its kind (Review Focus 4)", () => {
+    const seats = { ...INITIAL_CHOICE, minSeats: 6 }
+    expect(filtersOf(seats, ['bed'], 'price-asc', 'bed')).not.toHaveProperty(
+      'minSeats',
+    )
+    expect(filtersOf(seats, ['table'], 'price-asc', 'table')).toMatchObject({
+      minSeats: 6,
+    })
+    // 6+ is a table's option, not a sofa's (2+, 3+, 4+).
+    expect(
+      filtersOf(seats, ['sofa', 'sofa_bed'], 'price-asc', 'sofa'),
+    ).not.toHaveProperty('minSeats')
+  })
 })

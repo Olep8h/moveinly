@@ -374,6 +374,52 @@ test('a row opens the product view; only "Choose" chooses, and takes the variant
   )
 })
 
+test("the kind's own filter: seats for a dining table", async ({ page }) => {
+  await signIn(page)
+  const bodies: { minSeats?: number }[] = []
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({ json: { status: 'ok', market: null } }),
+  )
+  await page.route('**/api/catalogue', (route) => {
+    bodies.push(route.request().postDataJSON() as { minSeats?: number })
+    return route.fulfill({
+      json: { status: 'ok', market: 'cz', results: [], nextCursor: null },
+    })
+  })
+  await page.goto('/editor')
+  await expect(page.locator('canvas').first()).toBeVisible()
+  await page
+    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Add: Dining table', exact: true })
+    .focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('k')
+
+  const finder = finderOf(page)
+  await expect(finder).toBeVisible()
+  await expect.poll(() => bodies.length).toBeGreaterThan(0)
+  expect(bodies.at(-1)).not.toHaveProperty('minSeats')
+  await finder.getByRole('button', { name: /^Filters/ }).click()
+  await finder
+    .getByRole('group', { name: 'Seats' })
+    .getByRole('button', { name: '6+' })
+    .click()
+  await expect.poll(() => bodies.at(-1)?.minSeats).toBe(6)
+
+  const chip = finder.getByRole('button', {
+    name: 'Remove the filter: 6+ seats',
+  })
+  await expect(chip).toBeVisible()
+  await chip.click()
+  await expect(chip).toBeHidden()
+  // The search without it is the first one, still at hand: nothing is asked again.
+  await expect(
+    finder
+      .getByRole('group', { name: 'Seats' })
+      .getByRole('button', { name: '6+' }),
+  ).toHaveAttribute('aria-pressed', 'false')
+})
+
 test.describe('on a tablet', () => {
   test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } })
 
