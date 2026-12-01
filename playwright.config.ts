@@ -9,9 +9,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  // Two workers in CI, whatever the runner's size: more at once made Firefox miss its first page
-  // now and then (2026-12-01). Also for `CI=1` runs on a laptop. Locally: Playwright's default.
-  workers: isCI ? 2 : undefined,
+  // One worker in CI: the private repository's runner has 2 vCPUs, and two workers starved WebKit
+  // (it draws the canvas at 2x in software on Linux; every click took seconds, 2026-12-01).
+  // Each browser has its own job, side by side, so one worker is still about 10 minutes.
+  workers: isCI ? 1 : undefined,
   // In CI: annotations on the commit, plus an HTML report uploaded when a test fails.
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
