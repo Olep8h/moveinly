@@ -57,7 +57,8 @@ export function GettingStarted(props: {
       className="bg-card flex min-w-0 flex-[1_1_280px] flex-col gap-3.5 rounded-xl border p-5"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 id={titleId} className="font-semibold">
+        {/* Focusable from a script: where the list in the editor opens when no step is next. */}
+        <h2 id={titleId} tabIndex={-1} className="font-semibold outline-none">
           {m.getting_started_title()}
         </h2>
         <Button
@@ -97,6 +98,7 @@ export function GettingStarted(props: {
                   <Link
                     to="/style"
                     search={{ next: props.inEditor?.here ?? '/projects' }}
+                    data-next-step
                     className={NEXT_LINK}
                   >
                     {nextContent(label)}
@@ -105,12 +107,13 @@ export function GettingStarted(props: {
                   <button
                     type="button"
                     onClick={props.inEditor.onPlanStep}
+                    data-next-step
                     className={cn(NEXT_LINK, 'w-full text-left')}
                   >
                     {nextContent(label)}
                   </button>
                 ) : (
-                  <Link to="/editor" className={NEXT_LINK}>
+                  <Link to="/editor" data-next-step className={NEXT_LINK}>
                     {nextContent(label)}
                   </Link>
                 )}

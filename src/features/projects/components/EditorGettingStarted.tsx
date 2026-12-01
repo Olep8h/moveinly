@@ -53,6 +53,7 @@ export function EditorGettingStarted(props: {
         aria-label={m.getting_started_title()}
         className="w-80 border-0 bg-transparent p-0 shadow-lg"
         onClick={start.onContentClick}
+        onOpenAutoFocus={start.onOpenAutoFocus}
         onCloseAutoFocus={start.onCloseAutoFocus}
       >
         <GettingStarted

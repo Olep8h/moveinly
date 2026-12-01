@@ -243,3 +243,19 @@ test('in the editor, the count on the button follows the plan without opening th
   await expect(button).toBeVisible()
   await expect(button).toContainText('Getting started2/5')
 })
+
+test('in the editor, the list opens on its next step, not on Hide', async ({
+  page,
+}) => {
+  await flags(page)
+  await page.goto('/editor')
+  await headerButton(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(list(page)).toBeVisible()
+  await expect(
+    list(page).getByRole('link', { name: /Find your style/ }),
+  ).toBeFocused()
+  await expect(
+    list(page).getByRole('button', { name: 'Hide getting started' }),
+  ).not.toBeFocused()
+})

@@ -83,6 +83,19 @@ export function useEditorGettingStarted(
         setIsOpen(false)
       },
     },
+    /**
+     * On open the focus goes to the next step (or the list's heading when none is left), not to
+     * the first thing in it, Hide: a second Enter would hide the list for the account.
+     */
+    onOpenAutoFocus: (event: Event) => {
+      event.preventDefault()
+      const content = event.currentTarget
+      if (!(content instanceof HTMLElement)) return
+      const target =
+        content.querySelector<HTMLElement>('[data-next-step]') ??
+        content.querySelector<HTMLElement>('h2')
+      target?.focus()
+    },
     /** A link in the list was followed: the popover closes. */
     onContentClick: (event: { target: EventTarget }) => {
       if (event.target instanceof Element && event.target.closest('a'))
