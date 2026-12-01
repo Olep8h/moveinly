@@ -17,6 +17,7 @@ Frequencies are counted with `--retries 0` against the production build (`E2E_PO
 | `e2e/rooms.spec.ts:119` | Firefox | failed once in a full run; 10 of 10 alone (2026-12-01) | Load from parallel runs on the machine. | Under watch |
 | `e2e/rooms.spec.ts:144` | Firefox | failed once in a full run; 10 of 10 alone (2026-12-01) | Load from parallel runs on the machine. | Under watch |
 | `e2e/schema-v4.spec.ts:25` | Firefox | failed once in a full run; 10 of 10 alone (2026-12-01) | Load from parallel runs on the machine. | Under watch |
+| `e2e/align.spec.ts:43` | WebKit | passed on retry in CI run 139 (2026-12-01): the editor's canvas did not appear within 5 s | The editor's chunk loading slowly on the CI runner; not yet seen alone. | Under watch |
 
 ## Fixed
 
