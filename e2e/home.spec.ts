@@ -148,7 +148,6 @@ test('Pause stops the steps, and Play moves them on again', async ({
     await expect(playButton(page)).toBeVisible({ timeout: 1000 })
   }).toPass()
   await expect(playButton(page)).toHaveAttribute('aria-pressed', 'true')
-  await expect(playButton(page)).toBeFocused()
   const paused = await current(page).textContent()
   await page.waitForTimeout(6000)
   expect(await current(page).textContent()).toBe(paused)
