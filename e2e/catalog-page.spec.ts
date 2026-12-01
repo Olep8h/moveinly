@@ -388,10 +388,39 @@ test('a row opens the product sheet in the address; Back and Escape close it, ba
   await sheet.getByRole('button', { name: 'Put on a plan' }).click()
   const picker = page.getByRole('dialog', { name: 'Put on a plan' })
   await expect(picker).toBeVisible()
+  // The picker shows a few milliseconds before it is the top layer (Radix registers it in an
+  // effect); until then Escape still closes the sheet. Once it is on top, the sheet under it
+  // takes no pointer (and is hidden from the accessibility tree, hence `includeHidden`).
+  await expect(
+    page.getByRole('dialog', { name: 'Product', includeHidden: true }),
+  ).toHaveCSS('pointer-events', 'none')
   await page.keyboard.press('Escape')
   await expect(picker).toBeHidden()
   await expect(sheet).toBeVisible()
 })
+
+/**
+ * The window's scroll once it has stopped moving (ten frames in a row at one place). WebKit on
+ * Linux animates a wheel scroll and `mouse.wheel` returns before it lands, so a value read at
+ * once can still be on its way.
+ */
+function settledScroll(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let last = window.scrollY
+        let still = 0
+        const tick = () => {
+          if (window.scrollY !== last) {
+            last = window.scrollY
+            still = 0
+          } else if (++still >= 10) return resolve(last)
+          requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      }),
+  )
+}
 
 test('opening and closing a product keeps the list where it was scrolled', async ({
   page,
@@ -423,7 +452,7 @@ test('opening and closing a product keeps the list where it was scrolled', async
     await page.mouse.wheel(0, 400)
     await expect(row).toBeInViewport({ timeout: 200 })
   }).toPass()
-  const scrolled = await page.evaluate(() => window.scrollY)
+  const scrolled = await settledScroll(page)
   expect(scrolled).toBeGreaterThan(500)
 
   await row.getByText('Sofa 30').click()

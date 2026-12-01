@@ -91,6 +91,24 @@ describe('importShop', () => {
     })
   })
 
+  it('passes an accepted shrink on to the end of the run', async () => {
+    await importShop(db, bonami, chunks(), at(T0))
+    const half = feed.indexOf('</entry>', feed.length / 5) + '</entry>'.length
+    const short = feed.slice(0, half) + feed.slice(feed.lastIndexOf('</feed>'))
+    async function* shortFeed(): AsyncIterable<string> {
+      yield short
+    }
+    const result = await importShop(
+      db,
+      bonami,
+      shortFeed(),
+      at(new Date(T0.getTime() + DAY)),
+      { acceptShrink: true },
+    )
+    expect(result.suspicious).toBe(false)
+    expect(result.removed).toBeGreaterThan(12)
+  })
+
   it('a feed cut short removes nothing', async () => {
     await importShop(db, bonami, chunks(), at(T0))
     await expect(
