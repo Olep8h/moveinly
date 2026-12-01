@@ -439,7 +439,7 @@
   "account_market_saving": "Ukládá se…",
   "account_market_saved": "Uloženo: ceny pro {country}.",
   "account_market_failed": "Zemi se nepodařilo uložit. Zkontrolujte připojení a zkuste to znovu.",
-  "account_market_unavailable": "Zemi pro ceny teď nelze načíst. Do té doby se katalog řídí tím, kde jste.",
+  "account_market_unavailable": "Zemi pro ceny teď nelze načíst. Zkuste to za chvíli.",
   "account_market_back": "Zpět, odkud jste přišli",
   "sync_resolve_deleted_title": "„{name}“ byl na jiném zařízení smazán",
   "sync_resolve_deleted_text": "Ve vašem účtu byl smazán, ale v tomto prohlížeči změněn. Smažte ho i zde, nebo si ho ponechte jako samostatný projekt.",

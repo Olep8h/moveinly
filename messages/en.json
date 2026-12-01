@@ -439,7 +439,7 @@
   "account_market_saving": "Saving…",
   "account_market_saved": "Saved: prices for {country}.",
   "account_market_failed": "The country could not be saved. Check the connection and try again.",
-  "account_market_unavailable": "The country for prices cannot be read right now. Until then the catalogue goes by where you are.",
+  "account_market_unavailable": "The country for prices cannot be read right now. Try again in a moment.",
   "account_market_back": "Back to where you were",
   "sync_resolve_deleted_title": "\"{name}\" was deleted on another device",
   "sync_resolve_deleted_text": "It was deleted in your account, but changed in this browser. Delete it here too, or keep it as a project of its own.",
