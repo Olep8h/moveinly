@@ -77,68 +77,97 @@ export async function takeStylePending(
   }))
 }
 
+export interface StyleRecord {
+  pictureKey: string
+  kind: string
+  model: string
+  status: 'scored' | 'skipped' | 'failed'
+  raw?: number[]
+  now: Date
+}
+
+const DAY = 24 * 60 * 60 * 1000
+const KEY = [
+  catalogueStyleScores.pictureKey,
+  catalogueStyleScores.kind,
+  catalogueStyleScores.model,
+]
+
 /**
- * What scoring a pair gave. `scored` (with its 8 raw numbers) and `skipped` are final for the
- * model; `failed` counts an attempt and is due again after 1, 2, then 4 days.
+ * What scoring pairs gave, written at once (one batch of the nightly job is one or two
+ * statements). `scored` (with its 8 raw numbers) and `skipped` are final for the model; `failed`
+ * counts an attempt and is due again after 1, 2, then 4 days. Each pair at most once.
  */
-export async function recordStyle(
+export async function recordStyles(
   db: ProjectsDb,
-  entry: {
-    pictureKey: string
-    kind: string
-    model: string
-    status: 'scored' | 'skipped' | 'failed'
-    raw?: number[]
-    now: Date
-  },
+  entries: StyleRecord[],
 ): Promise<void> {
-  const { pictureKey, kind, model, status, now } = entry
-  if (status === 'scored' && entry.raw?.length !== STYLE_IDS.length)
-    throw new Error(`a scored picture needs ${STYLE_IDS.length} numbers`)
-  const key = { pictureKey, kind, model }
-  if (status === 'failed') {
-    const at = now.toISOString()
+  const unique = [
+    ...new Map(
+      entries.map((entry) => [
+        `${entry.pictureKey}|${entry.kind}|${entry.model}`,
+        entry,
+      ]),
+    ).values(),
+  ]
+  for (const entry of unique)
+    if (entry.status === 'scored' && entry.raw?.length !== STYLE_IDS.length)
+      throw new Error(`a scored picture needs ${STYLE_IDS.length} numbers`)
+  const key = (entry: StyleRecord) => ({
+    pictureKey: entry.pictureKey,
+    kind: entry.kind,
+    model: entry.model,
+  })
+  const failed = unique.filter((entry) => entry.status === 'failed')
+  const final = unique.filter((entry) => entry.status !== 'failed')
+  if (failed.length > 0)
     await db
       .insert(catalogueStyleScores)
-      .values({
-        ...key,
-        status,
-        attempts: 1,
-        nextAttemptAt: sql`${at}::timestamptz + interval '1 day'`,
-      })
+      .values(
+        failed.map((entry) => ({
+          ...key(entry),
+          status: 'failed',
+          attempts: 1,
+          nextAttemptAt: new Date(entry.now.getTime() + DAY),
+        })),
+      )
       .onConflictDoUpdate({
-        target: [
-          catalogueStyleScores.pictureKey,
-          catalogueStyleScores.kind,
-          catalogueStyleScores.model,
-        ],
+        target: KEY,
         set: {
-          status,
+          status: 'failed',
           raw: null,
           attempts: sql`${catalogueStyleScores.attempts} + 1`,
-          // After the 2nd and 3rd failures: 2 and 4 days (2^attempts before this one); the 4th is the last.
-          nextAttemptAt: sql`${at}::timestamptz + power(2, ${catalogueStyleScores.attempts}) * interval '1 day'`,
+          // The new row says now + 1 day; after the 2nd and 3rd failures the wait is 2 and 4
+          // days (2^attempts before this one). The 4th is the last.
+          nextAttemptAt: sql`excluded.next_attempt_at + (power(2, ${catalogueStyleScores.attempts}) - 1) * interval '1 day'`,
         },
       })
-    return
-  }
-  const values = {
-    status,
-    raw: status === 'scored' ? (entry.raw ?? null) : null,
-    scoredAt: now,
-    nextAttemptAt: null,
-  }
-  await db
-    .insert(catalogueStyleScores)
-    .values({ ...key, ...values })
-    .onConflictDoUpdate({
-      target: [
-        catalogueStyleScores.pictureKey,
-        catalogueStyleScores.kind,
-        catalogueStyleScores.model,
-      ],
-      set: values,
-    })
+  if (final.length > 0)
+    await db
+      .insert(catalogueStyleScores)
+      .values(
+        final.map((entry) => ({
+          ...key(entry),
+          status: entry.status,
+          raw: entry.status === 'scored' ? (entry.raw ?? null) : null,
+          scoredAt: entry.now,
+          nextAttemptAt: null,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: KEY,
+        set: {
+          status: sql`excluded.status`,
+          raw: sql`excluded.raw`,
+          scoredAt: sql`excluded.scored_at`,
+          nextAttemptAt: null,
+        },
+      })
+}
+
+/** One pair's result (`recordStyles` of one). */
+export function recordStyle(db: ProjectsDb, entry: StyleRecord): Promise<void> {
+  return recordStyles(db, [entry])
 }
 
 /**

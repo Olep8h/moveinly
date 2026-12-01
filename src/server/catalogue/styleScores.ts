@@ -10,11 +10,11 @@ import { centre } from './style/styleMath'
 import { promptsFor } from './style/stylePrompts'
 import {
   recomputeStyleStats,
-  recordStyle,
+  recordStyles,
   takeStylePending,
 } from './styleStore'
 import type { ProjectsDb } from '#/server/projects/store'
-import type { StylePending } from './styleStore'
+import type { StylePending, StyleRecord } from './styleStore'
 
 /** Pictures embedded at once. */
 export const STYLE_BATCH = 16
@@ -126,13 +126,15 @@ export async function runStyleScores(
     }
     return found
   }
+  /** A batch's results, written at once. */
+  const results: StyleRecord[] = []
   const record = (
     pair: StylePending,
     status: 'scored' | 'skipped' | 'failed',
     raw?: number[],
   ) => {
     run[status]++
-    return recordStyle(db, {
+    results.push({
       pictureKey: pair.pictureKey,
       kind: pair.kind,
       model: deps.model,
@@ -160,20 +162,21 @@ export async function runStyleScores(
       toEmbed.map((item) => item.path),
     )
     for (const item of fetched)
-      if (item.use !== 'embed') await record(item.pair, item.use)
+      if (item.use !== 'embed') record(item.pair, item.use)
     for (const [index, item] of toEmbed.entries()) {
       const image = vectors[index]
       if (!image) {
-        await record(item.pair, 'failed')
+        record(item.pair, 'failed')
         continue
       }
       const styles = await textsOf(item.pair.kind)
-      await record(
+      record(
         item.pair,
         'scored',
         centre(styles.map((text) => dot(image, text))),
       )
     }
+    await recordStyles(db, results.splice(0))
     for (const { path } of fetched)
       if (path !== null) await deps.discard?.(path)
   }

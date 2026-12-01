@@ -9,6 +9,7 @@ import { upsertProducts } from './store'
 import {
   recomputeStyleStats,
   recordStyle,
+  recordStyles,
   takeStylePending,
 } from './styleStore'
 import type { CatalogueRow } from './store'
@@ -215,6 +216,52 @@ describe('takeStylePending', () => {
     expect(await takeStylePending(db, MODEL, 5, T0, 7)).toEqual(
       first.slice(0, 5),
     )
+  })
+})
+
+describe('recordStyles', () => {
+  it('records a batch at once: final and failed pairs side by side, a failure counted on what was there', async () => {
+    const base = { kind: 'sofa', model: MODEL, now: T0 }
+    await recordStyle(db, {
+      ...base,
+      pictureKey: '/images/again.jpeg',
+      status: 'failed',
+    })
+    await recordStyles(db, [
+      {
+        ...base,
+        pictureKey: '/images/a.jpeg',
+        status: 'scored',
+        raw: [1, -1, 0, 0, 0, 0, 0, 0],
+      },
+      { ...base, pictureKey: '/images/b.jpeg', status: 'skipped' },
+      { ...base, pictureKey: '/images/c.jpeg', status: 'failed' },
+      {
+        ...base,
+        pictureKey: '/images/again.jpeg',
+        status: 'failed',
+        now: later(1),
+      },
+    ])
+    const rows = new Map(
+      (await db.select().from(catalogueStyleScores)).map((row) => [
+        row.pictureKey,
+        row,
+      ]),
+    )
+    expect(rows.get('/images/a.jpeg')).toMatchObject({ status: 'scored' })
+    expect(rows.get('/images/b.jpeg')).toMatchObject({ status: 'skipped' })
+    expect(rows.get('/images/c.jpeg')).toMatchObject({
+      status: 'failed',
+      attempts: 1,
+      nextAttemptAt: later(1),
+    })
+    expect(rows.get('/images/again.jpeg')).toMatchObject({
+      status: 'failed',
+      attempts: 2,
+      nextAttemptAt: later(3),
+    })
+    await recordStyles(db, [])
   })
 })
 
