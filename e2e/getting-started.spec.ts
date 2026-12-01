@@ -35,6 +35,22 @@ async function flags(
   return sent
 }
 
+/** Ann has a taste profile. */
+async function hasTaste(page: Page) {
+  await page.route('**/api/taste', (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        taste: {
+          answers: { quizVersion: 1, picks: {} },
+          profile: { quizVersion: 1, styles: {}, palettes: {}, materials: {} },
+          updatedAt: Date.now(),
+        },
+      },
+    }),
+  )
+}
+
 test('a new account starts with the quiz, and its first project', async ({
   page,
 }) => {
@@ -56,19 +72,7 @@ test('a new account starts with the quiz, and its first project', async ({
 
 test('ticks what was done, and leads on to the next step', async ({ page }) => {
   await flags(page)
-  // Ann has a taste profile.
-  await page.route('**/api/taste', (route) =>
-    route.fulfill({
-      json: {
-        status: 'ok',
-        taste: {
-          answers: { quizVersion: 1, picks: {} },
-          profile: { quizVersion: 1, styles: {}, palettes: {}, materials: {} },
-          updatedAt: Date.now(),
-        },
-      },
-    }),
-  )
+  await hasTaste(page)
   await page.goto('/projects')
   await expect(list(page).getByRole('progressbar')).toHaveAttribute(
     'aria-valuenow',
@@ -190,4 +194,33 @@ test('a hidden list has no button in the editor', async ({ page }) => {
   await expect.poll(() => reads.count).toBeGreaterThan(0)
   await page.waitForTimeout(500)
   await expect(headerButton(page)).toHaveCount(0)
+})
+
+test('in the editor, the quiz comes back to this project', async ({ page }) => {
+  await flags(page)
+  await page.goto('/editor')
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+  const path = new URL(page.url()).pathname
+  await headerButton(page).click()
+  const next = list(page).getByRole('link', { name: /Find your style/ })
+  expect(await next.getAttribute('href')).toBe(
+    `/style?next=${encodeURIComponent(path)}`,
+  )
+})
+
+test('in the editor, the next step closes the list and stays in the same project', async ({
+  page,
+}) => {
+  await flags(page)
+  await hasTaste(page)
+  await page.goto('/editor')
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+  const url = page.url()
+  await headerButton(page).click()
+  await list(page)
+    .getByRole('button', { name: /Place a piece of furniture/ })
+    .click()
+  await expect(list(page)).toHaveCount(0)
+  await expect(page.locator('#editor-canvas')).toBeFocused()
+  expect(page.url()).toBe(url)
 })

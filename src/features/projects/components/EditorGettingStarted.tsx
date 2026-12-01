@@ -56,6 +56,7 @@ export function EditorGettingStarted(props: {
           ticks={start.ticks}
           next={start.next}
           onDismiss={start.hide}
+          inEditor={start.inEditor}
         />
       </PopoverContent>
     </Popover>

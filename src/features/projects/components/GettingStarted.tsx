@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { GETTING_STARTED_STEPS } from '../gettingStarted'
 import { StepCircle } from './StepCircle'
@@ -32,11 +33,19 @@ const nextContent = (label: string) => (
 /**
  * "Getting started": the five steps after the first sign-in, each ticked by what was done. The
  * next one is a link (the quiz, or the editor: it opens the latest project, or makes the first).
+ * In the editor (`inEditor`) a step done on the plan is a button that goes back to the plan
+ * instead, and the quiz comes back to the project.
  */
 export function GettingStarted(props: {
   ticks: GettingStartedTicks
   next: GettingStartedStep | null
   onDismiss: () => void
+  inEditor?: {
+    /** The editor's own path, where the quiz comes back to. */
+    here: string
+    /** A step done on the plan: the list closes and the plan has the focus. */
+    onPlanStep: () => void
+  }
 }) {
   const titleId = useId()
   const { ticks } = props
@@ -87,11 +96,19 @@ export function GettingStarted(props: {
                 {step === 'style' ? (
                   <Link
                     to="/style"
-                    search={{ next: '/projects' }}
+                    search={{ next: props.inEditor?.here ?? '/projects' }}
                     className={NEXT_LINK}
                   >
                     {nextContent(label)}
                   </Link>
+                ) : props.inEditor ? (
+                  <button
+                    type="button"
+                    onClick={props.inEditor.onPlanStep}
+                    className={cn(NEXT_LINK, 'w-full text-left')}
+                  >
+                    {nextContent(label)}
+                  </button>
                 ) : (
                   <Link to="/editor" className={NEXT_LINK}>
                     {nextContent(label)}

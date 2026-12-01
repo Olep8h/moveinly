@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+import { focusEditorCanvas } from '#/features/editor/canvas/focus'
 import { useGettingStarted } from './useGettingStarted'
 import type { SessionUser } from '#/features/account/session'
 import type { ProjectRepository, StoredProject } from './repository'
@@ -17,6 +19,9 @@ export function useEditorGettingStarted(
   const [projects, setProjects] = useState<StoredProject[]>()
   const [isOpen, setIsOpen] = useState(false)
   const isHiding = useRef(false)
+  /** A step done on the plan was picked: on close the focus goes to the plan. */
+  const isGoingToPlan = useRef(false)
+  const here = useRouterState({ select: (state) => state.location.pathname })
   const isMounted = useRef(true)
 
   const read = useCallback(() => {
@@ -54,13 +59,30 @@ export function useEditorGettingStarted(
       start.dismiss()
       setIsOpen(false)
     },
+    /** For the list: the quiz comes back here, and a step done on the plan goes back to it. */
+    inEditor: {
+      here,
+      onPlanStep: () => {
+        isGoingToPlan.current = true
+        setIsOpen(false)
+      },
+    },
     /** A link in the list was followed: the popover closes. */
     onContentClick: (event: { target: EventTarget }) => {
       if (event.target instanceof Element && event.target.closest('a'))
         setIsOpen(false)
     },
-    /** On close the focus goes back to the button, unless the list was hidden: then `afterHide`. */
+    /**
+     * On close the focus goes back to the button; to the plan after a step done there; to
+     * `afterHide` once the list was hidden.
+     */
     onCloseAutoFocus: (event: Event) => {
+      if (isGoingToPlan.current) {
+        isGoingToPlan.current = false
+        event.preventDefault()
+        focusEditorCanvas()
+        return
+      }
       if (!isHiding.current) return
       isHiding.current = false
       event.preventDefault()
