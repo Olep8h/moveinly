@@ -5,6 +5,8 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
+  real,
   smallint,
   text,
   timestamp,
@@ -97,6 +99,8 @@ export const catalogueProducts = pgTable(
     name: text('name').notNull(),
     url: text('url').notNull(),
     imageUrl: text('image_url'),
+    /** The picture's path without its host (`pictureKey`): the key of its style scores (B6). */
+    pictureKey: text('picture_key'),
     price: integer('price').notNull(),
     /** The shop's price before a sale that held at the last import (its own claim); null without one. */
     oldPrice: integer('old_price'),
@@ -166,6 +170,7 @@ export const catalogueProducts = pgTable(
       .on(table.market, table.kind, table.available)
       .where(sql`${table.removedAt} is null`),
     index('catalogue_products_group_idx').on(table.groupId),
+    index('catalogue_products_picture_idx').on(table.pictureKey),
   ],
 )
 
@@ -216,4 +221,44 @@ export const catalogueImports = pgTable('catalogue_imports', {
   /** Saw under half of the shop's products: nothing was removed. */
   suspicious: boolean('suspicious').notNull(),
   error: text('error'),
+})
+
+/**
+ * A picture's 8 style numbers (B6, step 3) for one kind (the prompts name it) and one model
+ * version: `raw` is the cosines with each style's prompts, in `STYLE_IDS` order, minus their mean.
+ * `skipped` (a stain swatch) is final; `failed` is tried again after 1, 2 and 4 days, 4 times at
+ * most. Design: docs/superpowers/specs/2026-11-29-style-scores-design.md
+ */
+export const catalogueStyleScores = pgTable(
+  'catalogue_style_scores',
+  {
+    pictureKey: text('picture_key').notNull(),
+    kind: text('kind').notNull(),
+    model: text('model').notNull(),
+    /** `scored`, `skipped` or `failed`. */
+    status: text('status').notNull(),
+    raw: real('raw').array(),
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: timestamp('next_attempt_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    scoredAt: timestamp('scored_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.pictureKey, table.kind, table.model] }),
+  ],
+)
+
+/** Per model version: each style's mean and spread over the scored pictures, and the scale `k`. */
+export const catalogueStyleStats = pgTable('catalogue_style_stats', {
+  model: text('model').primaryKey(),
+  mean: real('mean').array().notNull(),
+  sd: real('sd').array().notNull(),
+  k: real('k').notNull(),
+  /** The scored (picture, kind) pairs the numbers come from. */
+  pictures: integer('pictures').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .default(sql`now()`),
 })

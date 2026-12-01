@@ -66,6 +66,8 @@ describe('importShop', () => {
       palette: 'light',
       tagMaterials: ['fabric'],
       tagSource: 'rules',
+      pictureKey:
+        '/images/fit-crop-fill/4e/29/4e29fe1345c26ea6e6ad95d4af0544ff7b03e3b3-1000x1000.jpeg',
     })
     const queued = (await db.select().from(cataloguePageSizes)).map(
       (page) => page.productId,
@@ -89,6 +91,39 @@ describe('importShop', () => {
       removed: 0,
       suspicious: false,
     })
+  })
+
+  it('a product without a picture has no picture key (B6, step 3)', async () => {
+    const first = /<entry>[\s\S]*?<\/entry>/.exec(feed)?.[0] ?? ''
+    const id = /<g:id>(\d+)</.exec(first)?.[1]
+    const bare = feed.replace(
+      first,
+      first.replace(/<g:image_link>[^<]*<\/g:image_link>/, ''),
+    )
+    async function* one(): AsyncIterable<string> {
+      yield bare
+    }
+    await importShop(db, bonami, one(), at(T0))
+    const [row] = await db
+      .select()
+      .from(catalogueProducts)
+      .where(sql`${catalogueProducts.id} = ${`bonami-cz:${id}`}`)
+    expect(row.imageUrl).toBeNull()
+    expect(row.pictureKey).toBeNull()
+  })
+
+  it('a row written before picture keys gets its key without counting as changed (B6, step 3)', async () => {
+    await importShop(db, bonami, chunks(), at(T0))
+    await db.update(catalogueProducts).set({ pictureKey: null })
+    const second = await importShop(
+      db,
+      bonami,
+      chunks(),
+      at(new Date(T0.getTime() + DAY)),
+    )
+    expect(second.counts).toMatchObject({ created: 0, changed: 0 })
+    const products = await db.select().from(catalogueProducts)
+    expect(products.every((product) => product.pictureKey !== null)).toBe(true)
   })
 
   it('a feed cut short removes nothing', async () => {
