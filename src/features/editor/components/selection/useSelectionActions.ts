@@ -7,7 +7,7 @@ import {
   ACTION_KEYS,
   PANEL_ACTIONS,
   isActionDisabled,
-  platformOf,
+  currentPlatform,
   shownKey,
 } from './panelActions'
 import type { SelectionAction } from './panelActions'
@@ -33,10 +33,7 @@ export function useSelectionActions(): ReadonlyArray<PanelAction> {
   const kind = useEditor(deletableKind)
   const lock = useSelectionLock()
   if (kind === null) return []
-  // The editor renders in the browser only (`ClientOnly`).
-  const platform = platformOf(
-    typeof navigator === 'undefined' ? undefined : navigator,
-  )
+  const platform = currentPlatform()
 
   const runners: Record<SelectionAction, () => void> = {
     duplicate: () => void store.getState().duplicateSelection(),

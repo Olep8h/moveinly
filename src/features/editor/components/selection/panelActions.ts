@@ -97,6 +97,11 @@ export function platformOf(navigator: NavigatorLike | undefined): KeyPlatform {
   return /mac|iphone|ipad|ipod/i.test(name) ? 'mac' : 'other'
 }
 
+/** The platform of this page; 'other' on the server (the editor renders in the browser only). */
+export function currentPlatform(): KeyPlatform {
+  return platformOf(typeof navigator === 'undefined' ? undefined : navigator)
+}
+
 function key(name: string, modifiers: Partial<KeyPress> = {}): KeyPress {
   return {
     key: name,

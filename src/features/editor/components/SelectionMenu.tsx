@@ -15,6 +15,7 @@ import { StructureLockMenuItem } from './menu/StructureLockMenuItem'
 import { StructureMenuItems } from './menu/StructureMenuItems'
 import { WallMenuItems } from './menu/WallMenuItems'
 import { DELETE_LABEL, deletableKind } from './selectionKind'
+import { currentPlatform, shownKey } from './selection/panelActions'
 
 /**
  * What the context menu of the canvas offers for the selection: the same actions as the
@@ -61,7 +62,9 @@ export function SelectionMenu() {
       >
         <Trash2 />
         {DELETE_LABEL[kind]()}
-        <ContextMenuShortcut>Del</ContextMenuShortcut>
+        <ContextMenuShortcut>
+          {shownKey('delete', currentPlatform())}
+        </ContextMenuShortcut>
       </ContextMenuItem>
     </ContextMenuContent>
   )
