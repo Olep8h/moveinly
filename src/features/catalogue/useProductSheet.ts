@@ -8,7 +8,8 @@ import type { CatalogSearch } from './catalogSearch'
  * The product sheet of `/catalog`, kept in the address (`?product=`). Opened from a row it is a
  * new history entry, so Back closes it; opened from a pasted link, closing it replaces the
  * address and never leaves the app (Review Focus 2). However it closes (also by Back), the
- * focus goes to the row it was opened from, or to the page's heading.
+ * focus goes to the row it was opened from, or to the page's heading. Only `?product` changes,
+ * so the list stays where it was scrolled (`resetScroll: false`).
  */
 export function useProductSheet(
   search: CatalogSearch,
@@ -44,7 +45,11 @@ export function useProductSheet(
     openProduct: (id: string) => {
       openedHere.current = true
       fromRow.current = id
-      void navigate({ to: '/catalog', search: withProduct(search, id) })
+      void navigate({
+        to: '/catalog',
+        search: withProduct(search, id),
+        resetScroll: false,
+      })
     },
     closeProduct: () => {
       if (openedHere.current) router.history.back()
@@ -53,6 +58,7 @@ export function useProductSheet(
           to: '/catalog',
           search: withProduct(search, undefined),
           replace: true,
+          resetScroll: false,
         })
     },
     showVariant: (id: string) =>
@@ -60,6 +66,7 @@ export function useProductSheet(
         to: '/catalog',
         search: withProduct(search, id),
         replace: true,
+        resetScroll: false,
       }),
   }
 }

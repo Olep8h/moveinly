@@ -393,6 +393,52 @@ test('a row opens the product sheet in the address; Back and Escape close it, ba
   await expect(sheet).toBeVisible()
 })
 
+test('opening and closing a product keeps the list where it was scrolled', async ({
+  page,
+}) => {
+  await signIn(page)
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({ json: { status: 'ok', market: null } }),
+  )
+  const sofas = Array.from({ length: 36 }, (_, at) =>
+    card(`sofa-${at}`, `Sofa ${at}`, 'sofa', [2000, 900, 800]),
+  )
+  await page.route('**/api/catalogue', (route) =>
+    route.fulfill({
+      json: { status: 'ok', market: 'cz', results: sofas, nextCursor: null },
+    }),
+  )
+  const far = sofas[30]
+  await answerProducts(page, {
+    [far.id]: {
+      product: productDetail(far),
+      variants: [{ ...far, colour: null }],
+    },
+  })
+  await page.goto('/catalog')
+  await expect(cards(page).first()).toBeVisible()
+  const row = cards(page).filter({ hasText: 'Sofa 30' })
+  // The list is virtual: the row exists once the window is scrolled near it.
+  await expect(async () => {
+    await page.mouse.wheel(0, 400)
+    await expect(row).toBeInViewport({ timeout: 200 })
+  }).toPass()
+  const scrolled = await page.evaluate(() => window.scrollY)
+  expect(scrolled).toBeGreaterThan(500)
+
+  await row.getByText('Sofa 30').click()
+  const sheet = page.getByRole('dialog', { name: 'Product' })
+  await expect(sheet.getByRole('heading', { name: 'Sofa 30' })).toBeFocused()
+  await expect(page).toHaveURL(/product=bonami-cz/)
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(page).not.toHaveURL(/product=/)
+  await expect(row).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+})
+
 test('a pasted link to a product no longer there: a quiet message, and closing stays in the app', async ({
   page,
 }) => {
