@@ -66,6 +66,21 @@ describe('lastRuns', () => {
     })
   })
 
+  it("tells when the shop's last complete run and its first run started", async () => {
+    await log(at(0), { complete: false, error: 'broke off' })
+    await log(at(1))
+    await log(at(2), { complete: false, error: 'broke off' })
+    await log(at(1.5), { shop: 'kondela-cz' })
+    expect(await lastRuns(db, 'bonami-cz', at(2))).toMatchObject({
+      lastCompleteAt: at(1),
+      firstRunAt: at(0),
+    })
+    expect(await lastRuns(db, 'tvojregal-sk', at(2))).toMatchObject({
+      lastCompleteAt: null,
+      firstRunAt: null,
+    })
+  })
+
   it('carries the error a run logged', async () => {
     await log(at(0), { complete: false, error: 'the feed answered 503' })
     const runs = await lastRuns(db, 'bonami-cz', at(0))

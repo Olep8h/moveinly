@@ -113,6 +113,73 @@ export function importAlerts(input: {
   return alerts
 }
 
+/** A shop with a feed address and no complete run for longer than this is `overdue`. */
+export const OVERDUE_AFTER_MS = 48 * 60 * 60 * 1000
+
+/**
+ * `overdue`: the shop's feed address is set (the caller checks only such shops), yet its last
+ * complete run started over 48 hours ago; a shop that never completed one counts from its first
+ * logged run. Every failed night already raises `failed`; this says it has gone on for days.
+ */
+export function overdueAlerts(input: {
+  now: Date
+  /** The start of the shop's latest complete run (this run's, when it completed). */
+  lastCompleteAt: Date | null
+  /** The start of the shop's first logged run. */
+  firstRunAt: Date | null
+}): Alert[] {
+  const { now, lastCompleteAt, firstRunAt } = input
+  const since = lastCompleteAt ?? firstRunAt
+  if (since === null || now.getTime() - since.getTime() <= OVERDUE_AFTER_MS)
+    return []
+  const hours = OVERDUE_AFTER_MS / (60 * 60 * 1000)
+  return [
+    {
+      rule: 'overdue',
+      message:
+        lastCompleteAt === null
+          ? `no complete run since the first run on ${since.toISOString()} (over ${hours} hours)`
+          : `no complete run since ${since.toISOString()} (over ${hours} hours)`,
+    },
+  ]
+}
+
+/** What became of one shop in a night's job. */
+export type ShopOutcome =
+  | { shop: string; alerts: Alert[] }
+  /** Its feed variable (`skipped`) is not set. */
+  | { shop: string; skipped: string }
+
+/**
+ * The job's summary: a line per shop, skipped ones too. The job fails when a shop has an alert,
+ * or when no shop was imported at all (no feed address is set: a run that did nothing is not a
+ * green run).
+ */
+export function importJobHealth(outcomes: ShopOutcome[]): {
+  summary: string
+  alerted: string[]
+  failed: boolean
+} {
+  const lines: string[] = []
+  const alerted: string[] = []
+  let imported = 0
+  for (const outcome of outcomes) {
+    if ('skipped' in outcome) {
+      lines.push(`${outcome.shop}: skipped, ${outcome.skipped} is not set`)
+      continue
+    }
+    imported++
+    lines.push(healthSummary(outcome.shop, outcome.alerts))
+    if (outcome.alerts.length > 0) alerted.push(outcome.shop)
+  }
+  if (imported === 0) lines.push('no shop was imported: no feed address is set')
+  return {
+    summary: lines.join('\n'),
+    alerted,
+    failed: imported === 0 || alerted.length > 0,
+  }
+}
+
 /**
  * The shops named in `CATALOGUE_ACCEPT_SHRINK` (`<shop id>[,<shop id>]`): for them, this run
  * removes the products it did not see even when it saw under half (`finishRun`). A name that is

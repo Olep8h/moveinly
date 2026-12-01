@@ -6,10 +6,11 @@ import { drizzle } from 'drizzle-orm/neon-http'
 import { decodeFeed, withIdleTimeout } from '#/server/catalogue/feedStream'
 import {
   acceptedShrinks,
-  healthSummary,
   importAlerts,
+  importJobHealth,
+  overdueAlerts,
 } from '#/server/catalogue/importHealth'
-import type { Alert } from '#/server/catalogue/importHealth'
+import type { Alert, ShopOutcome } from '#/server/catalogue/importHealth'
 import { importShop } from '#/server/catalogue/importShop'
 import { lastRuns } from '#/server/catalogue/importRuns'
 import { SHOPS } from '#/server/catalogue/shops'
@@ -32,13 +33,13 @@ async function main() {
   )
   if (acceptShrink.size > 0)
     console.log(`shrink accepted for: ${[...acceptShrink].join(', ')}`)
-  /** Shops whose run raised an alert (importHealth.ts): the job fails at the end. */
-  const alerted: string[] = []
-  const summaries: string[] = []
+  /** What became of each shop (importHealth.ts): the job fails at the end on an alert. */
+  const outcomes: ShopOutcome[] = []
   for (const shop of SHOPS) {
     const feed = process.env[shop.feedEnv]
     if (!feed) {
       console.log(`${shop.id}: skipped, ${shop.feedEnv} is not set`)
+      outcomes.push({ shop: shop.id, skipped: shop.feedEnv })
       continue
     }
     const since = new Date()
@@ -63,11 +64,20 @@ async function main() {
     }
     let alerts: Alert[]
     try {
-      alerts = importAlerts({
-        threw,
-        ...(await lastRuns(db, shop.id, since)),
-        acceptedShrink: acceptShrink.has(shop.id),
-      })
+      const history = await lastRuns(db, shop.id, since)
+      alerts = [
+        ...importAlerts({
+          threw,
+          run: history.run,
+          previous: history.previous,
+          acceptedShrink: acceptShrink.has(shop.id),
+        }),
+        ...overdueAlerts({
+          now: new Date(),
+          lastCompleteAt: history.lastCompleteAt,
+          firstRunAt: history.firstRunAt,
+        }),
+      ]
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       alerts = [
@@ -77,11 +87,11 @@ async function main() {
         { rule: 'log-unread', message: `the run log was not read: ${reason}` },
       ]
     }
-    summaries.push(healthSummary(shop.id, alerts))
-    if (alerts.length > 0) alerted.push(shop.id)
+    outcomes.push({ shop: shop.id, alerts })
   }
   // Every shop is imported; the summary comes at the end, where the log is read first.
-  console.log(`\nhealth:\n${summaries.join('\n')}`)
+  const health = importJobHealth(outcomes)
+  console.log(`\nhealth:\n${health.summary}`)
   // The free plan holds 512 MB: the report says how much of it the database uses.
   try {
     console.log(`database: ${await databaseSizeMb(db)} MB`)
@@ -89,8 +99,9 @@ async function main() {
     console.error('database size: not read:', error)
   }
   // A failed job is what makes GitHub e-mail the owner.
-  if (alerted.length > 0) {
-    console.error(`alerts in: ${alerted.join(', ')}`)
+  if (health.failed) {
+    if (health.alerted.length > 0)
+      console.error(`alerts in: ${health.alerted.join(', ')}`)
     process.exitCode = 1
   }
 }

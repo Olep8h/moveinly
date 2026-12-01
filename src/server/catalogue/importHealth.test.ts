@@ -4,6 +4,8 @@ import {
   acceptedShrinks,
   healthSummary,
   importAlerts,
+  importJobHealth,
+  overdueAlerts,
   sharpDrop,
 } from './importHealth'
 import type { LoggedRun } from './importHealth'
@@ -147,6 +149,80 @@ describe('acceptedShrinks', () => {
     expect(() => acceptedShrinks('bonami', shops)).toThrow(
       'CATALOGUE_ACCEPT_SHRINK: unknown shop "bonami"',
     )
+  })
+})
+
+describe('overdueAlerts', () => {
+  const HOUR = 60 * 60 * 1000
+  const now = new Date('2026-12-01T02:30:00Z')
+  const ago = (hours: number) => new Date(now.getTime() - hours * HOUR)
+
+  it('a shop whose last complete run is over 48 hours old', () => {
+    const alerts = overdueAlerts({
+      now,
+      lastCompleteAt: ago(49),
+      firstRunAt: ago(500),
+    })
+    expect(alerts.map((alert) => alert.rule)).toEqual(['overdue'])
+    expect(alerts[0].message).toContain('2026-11-29T01:30:00.000Z')
+  })
+
+  it('48 hours or less is not overdue', () => {
+    expect(
+      overdueAlerts({ now, lastCompleteAt: ago(48), firstRunAt: ago(500) }),
+    ).toEqual([])
+  })
+
+  it('a shop that never completed a run counts from its first run', () => {
+    expect(
+      overdueAlerts({ now, lastCompleteAt: null, firstRunAt: ago(49) }).map(
+        (alert) => alert.rule,
+      ),
+    ).toEqual(['overdue'])
+    expect(
+      overdueAlerts({ now, lastCompleteAt: null, firstRunAt: ago(5) }),
+    ).toEqual([])
+  })
+
+  it('a shop the log has never seen is not overdue (its own failure is the alert)', () => {
+    expect(
+      overdueAlerts({ now, lastCompleteAt: null, firstRunAt: null }),
+    ).toEqual([])
+  })
+})
+
+describe('importJobHealth', () => {
+  it('lists skipped shops and passes when the imported ones are fine', () => {
+    expect(
+      importJobHealth([
+        { shop: 'bonami-cz', alerts: [] },
+        { shop: 'kondela-cz', skipped: 'FEED_KONDELA_CZ' },
+      ]),
+    ).toEqual({
+      summary: 'bonami-cz: ok\nkondela-cz: skipped, FEED_KONDELA_CZ is not set',
+      alerted: [],
+      failed: false,
+    })
+  })
+
+  it('fails when a shop has an alert', () => {
+    const health = importJobHealth([
+      { shop: 'bonami-cz', alerts: [{ rule: 'drop', message: 'fewer' }] },
+      { shop: 'bonami-sk', alerts: [] },
+    ])
+    expect(health.alerted).toEqual(['bonami-cz'])
+    expect(health.failed).toBe(true)
+  })
+
+  it('fails when no shop was imported at all', () => {
+    const health = importJobHealth([
+      { shop: 'bonami-cz', skipped: 'FEED_BONAMI_CZ' },
+    ])
+    expect(health.failed).toBe(true)
+    expect(health.summary).toContain(
+      'no shop was imported: no feed address is set',
+    )
+    expect(importJobHealth([]).failed).toBe(true)
   })
 })
 
