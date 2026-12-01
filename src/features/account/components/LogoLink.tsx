@@ -1,23 +1,44 @@
 import { Link } from '@tanstack/react-router'
+import { Wordmark } from '#/components/brand/Wordmark'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { useSignedInUser } from '../useSignedInUser'
 
 /**
- * The app's name in a page's header: the way home. For someone signed in, home is their projects;
- * for a guest (and while that is not known, as on the prerendered home page) the home page.
+ * The logo in a page's header: the way home. For someone signed in, home is their projects; for a
+ * guest (and while that is not known, as on the prerendered home page) the home page.
+ *
+ * `page` (a page's header): the full wordmark, 28 px tall (127 px wide), where the name in text
+ * used to be; on a phone the small cut, 24 px tall. `compact` (the editor's bar): the small cut,
+ * 20 px tall. Under 120 px wide the brand asks for the small cut (`docs/brand/GUIDELINES.md`).
+ * The cut is chosen by CSS, so the box is right from the first paint, also on the prerendered page.
  */
-export function LogoLink({ className }: { className?: string }) {
+export function LogoLink({
+  variant = 'page',
+  className,
+}: {
+  variant?: 'page' | 'compact'
+  className?: string
+}) {
   const user = useSignedInUser()
   return (
     <Link
       to={user ? '/projects' : '/'}
+      aria-label={m.app_name()}
       className={cn(
-        'focus-visible:ring-ring rounded-sm font-semibold tracking-tight outline-none focus-visible:ring-2',
+        'focus-visible:ring-ring text-primary inline-flex shrink-0 items-center rounded-sm outline-none hover:opacity-80 focus-visible:ring-2',
+        variant === 'page' ? 'h-7' : 'h-5',
         className,
       )}
     >
-      {m.app_name()}
+      {variant === 'page' ? (
+        <>
+          <Wordmark cut="full" height={28} className="hidden sm:block" />
+          <Wordmark cut="small" height={24} className="sm:hidden" />
+        </>
+      ) : (
+        <Wordmark cut="small" height={20} />
+      )}
     </Link>
   )
 }

@@ -26,7 +26,7 @@ export function EditorScreen(props: {
         <header className="bg-card relative flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
           {props.header ?? (
             <>
-              <LogoLink className="text-sm" />
+              <LogoLink variant="compact" />
               <LocaleSwitcher />
             </>
           )}

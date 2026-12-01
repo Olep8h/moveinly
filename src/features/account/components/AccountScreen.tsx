@@ -23,7 +23,7 @@ export function AccountScreen(props: {
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <LogoLink className="text-lg" />
+        <LogoLink />
         <LocaleSwitcher />
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 pt-10 pb-16">

@@ -1,0 +1,114 @@
+import { expect, test } from './fixtures'
+import type { Page } from '@playwright/test'
+
+// The logo in every page's header (the wordmark, named "moveinly"), the icons in the head and the
+// web app manifest (`docs/brand/`).
+
+const logo = (page: Page) =>
+  page.getByRole('banner').getByRole('link', { name: 'moveinly', exact: true })
+
+/** The logo is a link with a drawn wordmark in it, not the name in text. */
+async function expectLogo(page: Page, href: string) {
+  await expect(logo(page)).toBeVisible()
+  await expect(logo(page)).toHaveAttribute('href', href)
+  await expect(logo(page).locator('svg:visible')).toHaveCount(1)
+  await expect(logo(page)).toHaveText('')
+}
+
+test.describe('signed out', () => {
+  for (const path of ['/', '/catalog', '/account']) {
+    test(`the header of ${path} has the logo, leading home`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      await expectLogo(page, '/')
+    })
+  }
+})
+
+test.describe('signed in', () => {
+  test.use({ account: 'signed-in' })
+
+  test('the projects page has the logo, leading to the projects', async ({
+    page,
+  }) => {
+    await page.goto('/projects')
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Your projects' }),
+    ).toBeVisible()
+    await expectLogo(page, '/projects')
+  })
+
+  test("the editor's bar has the logo", async ({ page }) => {
+    await page.goto('/editor')
+    await expect(page).toHaveURL(/\/projects\/[^/]+$/)
+    await expect(page.getByTestId('project-name')).toBeVisible()
+    await expectLogo(page, '/projects')
+  })
+})
+
+for (const width of [1280, 400]) {
+  test(`the logo's box is there before the app runs (${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    // The prerendered page as it is painted: the app's scripts are held back.
+    await page.route('**/*', async (route) => {
+      if (route.request().resourceType() !== 'script') return route.fallback()
+      await new Promise<never>(() => {})
+    })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const before = await logo(page).boundingBox()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+    await page.reload()
+    await expect(page.getByTestId('home-actions')).toBeVisible()
+    expect(await logo(page).boundingBox()).toEqual(before)
+    // The full wordmark from 640 px up, the small cut (under 120 px wide) on a phone.
+    expect(before?.width).toBe(width === 1280 ? 127 : 111)
+  })
+}
+
+test('the head names the icons and the manifest', async ({ page }) => {
+  await page.goto('/')
+  const head = page.locator('head')
+  await expect(
+    head.locator('link[rel="icon"][href="/favicon.svg"][type="image/svg+xml"]'),
+  ).toHaveCount(1)
+  await expect(
+    head.locator('link[rel="icon"][href="/favicon.ico"]'),
+  ).toHaveCount(1)
+  await expect(
+    head.locator('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]'),
+  ).toHaveCount(1)
+  await expect(
+    head.locator('link[rel="manifest"][href="/site.webmanifest"]'),
+  ).toHaveCount(1)
+  await expect(
+    head.locator('meta[name="theme-color"][content="#0075de"]'),
+  ).toHaveCount(1)
+})
+
+test('the icons and the manifest are served with their types', async ({
+  request,
+}) => {
+  const manifest = await request.get('/site.webmanifest')
+  expect(manifest.ok()).toBe(true)
+  expect(manifest.headers()['content-type']).toMatch(
+    /^application\/manifest\+json\b/,
+  )
+  expect(await manifest.json()).toMatchObject({
+    name: 'moveinly',
+    short_name: 'moveinly',
+    theme_color: '#0075de',
+    background_color: '#ffffff',
+  })
+
+  const ico = await request.get('/favicon.ico')
+  expect(ico.ok()).toBe(true)
+  expect(ico.headers()['content-type']).toMatch(
+    /^image\/(x-icon|vnd\.microsoft\.icon)\b/,
+  )
+
+  const svg = await request.get('/favicon.svg')
+  expect(svg.headers()['content-type']).toMatch(/^image\/svg\+xml\b/)
+})

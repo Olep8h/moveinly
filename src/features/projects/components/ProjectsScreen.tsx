@@ -18,7 +18,7 @@ export function ProjectsScreen() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-5">
-        <LogoLink className="text-lg" />
+        <LogoLink />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link
             to="/catalog"

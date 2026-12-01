@@ -12,7 +12,7 @@ export function CatalogHeader() {
   return (
     <header className="bg-card border-b">
       <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-2">
-        <LogoLink className="text-base" />
+        <LogoLink />
         <nav aria-label={m.catalog_nav_label()} className="flex gap-4">
           <Link
             to="/projects"

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronLeft, Download } from 'lucide-react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { Button } from '#/components/ui/button'
+import { LogoLink } from '#/features/account/components/LogoLink'
 import { m } from '#/paraglide/messages'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { EditorGettingStarted } from './EditorGettingStarted'
@@ -12,7 +13,7 @@ import type { SessionUser } from '#/features/account/session'
 import type { ProjectRepository } from '../repository'
 
 /**
- * The top bar of an open project: the way back, its name, "Getting started", whether it is saved,
+ * The top bar of an open project: the logo, the way back, its name, "Getting started", whether it is saved,
  * export.
  */
 export function ProjectHeader(props: {
@@ -30,6 +31,8 @@ export function ProjectHeader(props: {
   return (
     <>
       <div className="flex min-w-0 items-center gap-1">
+        {/* Under 1024 px the bar has no room for it beside the view switch in the middle. */}
+        <LogoLink variant="compact" className="mr-3 hidden lg:inline-flex" />
         <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
           <Link ref={backRef} to="/projects">
             <ChevronLeft />
