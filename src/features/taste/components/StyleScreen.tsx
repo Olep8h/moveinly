@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { Button } from '#/components/ui/button'
 import { AccountLink } from '#/features/account/components/AccountLink'
@@ -6,6 +5,7 @@ import { m } from '#/paraglide/messages'
 import { useStyleScreen } from '../useStyleScreen'
 import { QuizIntro } from './QuizIntro'
 import { QuizResult } from './QuizResult'
+import { LogoLink } from '#/features/account/components/LogoLink'
 import { QuizRound } from './QuizRound'
 
 /**
@@ -18,12 +18,7 @@ export function StyleScreen(props: { next: string | null }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <Link
-          to="/"
-          className="focus-visible:ring-ring rounded-sm text-lg font-semibold tracking-tight outline-none focus-visible:ring-2"
-        >
-          {m.app_name()}
-        </Link>
+        <LogoLink className="text-lg" />
         <div className="flex items-center gap-3">
           <AccountLink />
           <LocaleSwitcher />

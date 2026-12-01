@@ -50,8 +50,13 @@ export function PlanWorkspace() {
       <ItemOverlay />
       <LockBadge />
       <GhostLabel />
-      <Toolbar />
-      <CataloguePanel />
+      {/* The toolbar and the furniture under it, in one column: when the toolbar wraps onto a
+          second row (a narrow window), the furniture moves down with it. The column itself lets
+          the pointer through to the plan. */}
+      <div className="pointer-events-none absolute top-4 bottom-20 left-4 flex max-w-[calc(100%-19rem)] flex-col items-start gap-3">
+        <Toolbar />
+        <CataloguePanel />
+      </div>
       <CalibrationPrompt />
       <RightPanel>
         <SelectionPanel />
