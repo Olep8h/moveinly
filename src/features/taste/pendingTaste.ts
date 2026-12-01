@@ -86,6 +86,25 @@ export type PendingTasteOutcome =
   /** Saving failed: the result stays, for this account, and is tried again (see `retryPendingTaste`). */
   | { kind: 'failed' }
 
+/**
+ * How long a save may take before it counts as failed: the account page waits for it before it
+ * shows the account or goes on to `next`, so a request that never answers must not hold it.
+ */
+export const PENDING_TASTE_SAVE_TIMEOUT_MS = 8_000
+
+/** `promise`, or a rejection once `ms` have passed without an answer. */
+async function withinTime<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout')), ms)
+  })
+  try {
+    return await Promise.race([promise, late])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function saveFor(
   storage: KeyValueStorage,
   pending: Pending,
@@ -93,11 +112,14 @@ async function saveFor(
   save: (answers: TasteAnswers) => Promise<StoredTaste>,
 ): Promise<PendingTasteOutcome> {
   try {
-    const taste = await save(pending.answers)
+    const taste = await withinTime(
+      save(pending.answers),
+      PENDING_TASTE_SAVE_TIMEOUT_MS,
+    )
     forget(storage)
     return { kind: 'saved', taste }
   } catch {
-    // Kept, and now this account's only: a sign-in by anyone else drops it.
+    // Failed or too slow. Kept, and now this account's only: a sign-in by anyone else drops it.
     write(storage, { answers: pending.answers, ownerId: userId })
     return { kind: 'failed' }
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { QUIZ_VERSION, ROUND_IDS, photosOfRound } from '#/domain'
 import {
+  PENDING_TASTE_SAVE_TIMEOUT_MS,
   isPendingTasteWaiting,
   keepPendingTaste,
   retryPendingTaste,
@@ -196,6 +197,29 @@ describe('a kept result whose save failed', () => {
       kind: 'none',
     })
     expect(save).not.toHaveBeenCalled()
+  })
+
+  // Review of 2026-12-01: a save that never answered held the account page forever.
+  it('is counted as failed when the save does not answer in time', async () => {
+    vi.useFakeTimers()
+    try {
+      const storage = memoryStorage()
+      keepPendingTaste(storage, ANSWERS)
+      const silent = vi.fn(
+        (_answers: TasteAnswers) => new Promise<StoredTaste>(() => {}),
+      )
+      const outcome = savePendingTaste(storage, 'ann', true, silent)
+      await vi.advanceTimersByTimeAsync(PENDING_TASTE_SAVE_TIMEOUT_MS)
+      expect(await outcome).toEqual({ kind: 'failed' })
+      expect(isPendingTasteWaiting(storage, 'ann')).toBe(true)
+
+      const retry = retryPendingTaste(storage, 'ann', silent)
+      await vi.advanceTimersByTimeAsync(PENDING_TASTE_SAVE_TIMEOUT_MS)
+      expect(await retry).toEqual({ kind: 'failed' })
+      expect(isPendingTasteWaiting(storage, 'ann')).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a retry leaves a result nobody claimed yet alone', async () => {

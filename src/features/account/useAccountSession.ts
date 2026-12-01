@@ -28,7 +28,8 @@ export function useAccountSession(keepTaste: boolean) {
   const savePendingTasteOf = async (userId: string) => {
     const storage = sessionStorageOrNull()
     if (!storage) return
-    // A failed save keeps the result for this account: the style page tries again and says so.
+    // A failed save, or one with no answer within 8 s (`savePendingTaste`), keeps the result for
+    // this account and lets the page go on: the style page tries again and says so.
     const outcome = await savePendingTaste(
       storage,
       userId,
