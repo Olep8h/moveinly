@@ -41,6 +41,7 @@ export function ProductView(props: ProductViewProps) {
     headingRef: props.headingRef,
     hasDetail: detail !== null,
     card: view.isSwitching ? null : view.card,
+    failed: view.error !== null,
     onShown: props.onShown,
   })
   const card = view.card

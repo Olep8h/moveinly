@@ -374,6 +374,31 @@ test('a row opens the product view; only "Choose" chooses, and takes the variant
   )
 })
 
+test("a product view that fails takes the row's ghost off the plan", async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  // Only Teo has a detail: Arlo is gone from the catalogue (404).
+  await answerTeo(page)
+  const item = await sofaInRoom(page)
+  await item.getByRole('button', { name: 'Find in catalogue' }).click()
+
+  const finder = finderOf(page)
+  const ghost = page.getByTestId('catalogue-ghost')
+  const arlo = finder
+    .getByTestId('catalogue-row')
+    .filter({ hasText: 'Arlo 3-seat sofa' })
+  await arlo.focus()
+  await expect(ghost).toHaveText('218 × 92 cm')
+
+  await page.keyboard.press('Enter')
+  await expect(
+    finder.getByText('This product is no longer in the catalogue.'),
+  ).toBeVisible()
+  await expect(ghost).toBeHidden()
+})
+
 test("the kind's own filter: seats for a dining table", async ({ page }) => {
   await signIn(page)
   const bodies: { minSeats?: number }[] = []
