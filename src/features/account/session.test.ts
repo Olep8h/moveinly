@@ -121,6 +121,49 @@ describe('fetchSession', () => {
     expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/auth/get-session')
   })
 
+  it('makes a question asked while the token is being exchanged wait for it', async () => {
+    const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
+    // The same person was signed in here before, and comes back through Google.
+    data.set('moveinly:account', JSON.stringify(user))
+    const location = {
+      href: 'https://moveinly.test/account?neon_auth_session_verifier=t1',
+    }
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      location,
+      history: {
+        state: null,
+        replaceState: (_state: unknown, _unused: string, url: URL) => {
+          location.href = url.href
+        },
+      },
+    })
+    let finishExchange = () => {}
+    let exchanged = false
+    fetchMock.mockImplementation((input) => {
+      if (String(input).includes('neon_auth_session_verifier')) {
+        return new Promise<Response>((resolve) => {
+          finishExchange = () => {
+            exchanged = true
+            resolve(new Response('{}', { status: 200 }))
+          }
+        })
+      }
+      // Until the token is exchanged, the service knows nobody.
+      const body = exchanged ? { user, session: {} } : null
+      return Promise.resolve(
+        new Response(JSON.stringify(body), { status: 200 }),
+      )
+    })
+
+    const first = fetchSession()
+    const second = fetchSession()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    finishExchange()
+    expect(await Promise.all([first, second])).toEqual([user, user])
+    expect(ended).not.toHaveBeenCalled()
+  })
+
   it('still says nobody when the ended-session handler fails', async () => {
     const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
     answer(200, { user })

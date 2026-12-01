@@ -149,12 +149,15 @@ function browserStorage(): Storage | null {
 /**
  * The signed-in user, or null for nobody. When the service cannot be asked, the account this
  * browser last saw (or null when there is none): an offline person keeps their plans.
- * Back from Google, the one-time token in the address becomes the session first. This is the
+ * Back from Google, the one-time token in the address becomes the session first, and a question
+ * asked while that exchange is under way waits for it (else it would hear "nobody" and could take
+ * the remembered account's projects away just before the same person is signed in). This is the
  * one function behind `SESSION_QUERY_KEY`: a query runs the function of whichever of its
  * observers asks first (the logo's link, say), so every one of them must do the same.
  */
 export async function fetchSession(): Promise<SessionUser | null> {
-  await completeRedirectSignIn()
+  startRedirectSignIn()
+  if (exchanging) await exchanging
   const storage = browserStorage()
   const answer = await readSession()
   if (answer.kind === 'user') {
@@ -252,19 +255,27 @@ export async function signInWithGoogle(returnTo: string): Promise<AuthFailure> {
   }
 }
 
+/** The exchange of a one-time token from another site, while it is under way. */
+let exchanging: Promise<void> | null = null
+
 /**
- * Finishes a sign-in that went through another site: the auth service sends the user back with
- * a one-time token in the address, which is exchanged here for the session cookie. True when
- * there was such a token (whether or not the exchange worked); the token is taken out of the address.
+ * Starts finishing a sign-in that went through another site: the auth service sends the user back
+ * with a one-time token in the address, which is exchanged for the session cookie (`exchanging`
+ * until that is done). The token is taken out of the address at once, so it is spent only once.
  */
-export async function completeRedirectSignIn(): Promise<boolean> {
-  if (typeof window === 'undefined') return false
+function startRedirectSignIn(): void {
+  if (typeof window === 'undefined') return
   const url = new URL(window.location.href)
   const verifier = url.searchParams.get(VERIFIER_PARAM)
-  if (verifier === null) return false
-  // Out of the address first: a second question asked meanwhile does not spend the token again.
+  if (verifier === null) return
   url.searchParams.delete(VERIFIER_PARAM)
   window.history.replaceState(window.history.state, '', url)
+  exchanging = exchangeToken(verifier).finally(() => {
+    exchanging = null
+  })
+}
+
+async function exchangeToken(verifier: string): Promise<void> {
   try {
     await fetch(
       `/api/auth/get-session?${VERIFIER_PARAM}=${encodeURIComponent(verifier)}`,
@@ -272,7 +283,6 @@ export async function completeRedirectSignIn(): Promise<boolean> {
   } catch {
     // The question that follows shows whether anyone is signed in.
   }
-  return true
 }
 
 /** Sends a code for setting a new password to the address, if an account has it. */
