@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
+import { useForgetOwedFocusOnLeave } from './canvas/useOwedFocus'
 import { ModelWorkspace } from './components/ModelWorkspace'
 import { PlanWorkspace } from './components/PlanWorkspace'
 import { ViewSwitch } from './components/ViewSwitch'
@@ -21,6 +22,7 @@ export function EditorScreen(props: {
   banner?: ReactNode
 }) {
   const { view, setView } = useEditorView()
+  useForgetOwedFocusOnLeave()
   return (
     <EditorStoreProvider store={props.store}>
       <div className="flex h-dvh flex-col">

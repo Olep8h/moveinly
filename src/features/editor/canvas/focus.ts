@@ -8,8 +8,13 @@ export const EDITOR_CANVAS_ID = 'editor-canvas'
  */
 let isFocusOwed = false
 
-function forgetOwedFocus(): void {
+/**
+ * Drops a focus owed to the plan, and stops listening for the focus going elsewhere. Also called
+ * when the canvas or the editor goes away, so a later editor's canvas does not take it.
+ */
+export function forgetOwedFocus(): void {
   isFocusOwed = false
+  document.removeEventListener('focusin', forgetOwedFocus)
 }
 
 /**
@@ -23,7 +28,6 @@ export function focusEditorCanvas(): void {
   const canvas = document.getElementById(EDITOR_CANVAS_ID)
   if (canvas) {
     forgetOwedFocus()
-    document.removeEventListener('focusin', forgetOwedFocus)
     canvas.focus({ preventScroll: true })
     return
   }
@@ -36,7 +40,6 @@ export function focusEditorCanvas(): void {
 export function takeOwedFocus(canvas: HTMLElement): void {
   if (!isFocusOwed) return
   forgetOwedFocus()
-  document.removeEventListener('focusin', forgetOwedFocus)
   const active = document.activeElement
   // Only when nothing has the focus (it was on something that has gone since).
   if (active && active !== document.body) return
