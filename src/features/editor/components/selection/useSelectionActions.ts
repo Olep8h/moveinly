@@ -29,26 +29,8 @@ export function useSelectionActions(): ReadonlyArray<PanelAction> {
   if (kind === null) return []
 
   const runners: Record<SelectionAction, () => void> = {
-    duplicate: () => {
-      const state = store.getState()
-      const { selection } = state
-      if (selection?.kind === 'item') state.duplicateItem(selection.id)
-      else if (selection?.kind === 'structure')
-        state.duplicateStructure(selection.id)
-      else if (selection?.kind === 'opening')
-        state.duplicateOpening(selection.id)
-    },
-    rotate: () => {
-      const state = store.getState()
-      const { selection } = state
-      if (selection?.kind === 'item') state.rotateItem(selection.id, 90)
-      else if (selection?.kind === 'structure') {
-        const column = state.plan.structures.find(
-          (entry) => entry.id === selection.id,
-        )
-        if (column) state.setStructureRotation(column.id, column.rotation + 90)
-      }
-    },
+    duplicate: () => void store.getState().duplicateSelection(),
+    rotate: () => void store.getState().rotateSelection(90),
     lock: () => lock.toggle(),
     delete: () => {
       store.getState().deleteSelection()
