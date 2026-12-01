@@ -458,6 +458,124 @@ test('put on a plan: a new project', async ({ page }) => {
   ).toHaveText('Malmö sofa bed')
 })
 
+test('the country of the prices is changed on the account page, and the catalogue comes back in it', async ({
+  page,
+}) => {
+  await signIn(page)
+  // The account's choice, as the server keeps it; the search answers in its market.
+  const account: { market: 'cz' | 'sk' | null } = { market: null }
+  await page.route('**/api/catalogue/market', (route) => {
+    const request = route.request()
+    expect(request.headers()['x-owner-id']).toBe(USER.id)
+    if (request.method() === 'PUT')
+      account.market = (
+        request.postDataJSON() as { market: 'cz' | 'sk' }
+      ).market
+    return route.fulfill({
+      json: { status: 'ok', market: account.market, visitorMarket: 'cz' },
+    })
+  })
+  await page.route('**/api/catalogue', (route) => {
+    const market = account.market ?? 'cz'
+    const results = SOFAS.map((sofa) =>
+      market === 'sk'
+        ? {
+            ...sofa,
+            id: sofa.id.replace('-cz', '-sk'),
+            currency: 'EUR',
+            price: 79900,
+            oldPrice: null,
+          }
+        : sofa,
+    )
+    return route.fulfill({
+      json: { status: 'ok', market, results, nextCursor: null },
+    })
+  })
+  await page.goto('/catalog')
+  await expect(cards(page)).toHaveCount(2)
+
+  // No switch any more: one line, and the way to the account page and back.
+  await expect(page.getByRole('group', { name: 'Country' })).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'sk', exact: true }),
+  ).toHaveCount(0)
+  await expect(page.getByText('Prices for Czechia')).toBeVisible()
+  const change = page.getByRole('link', {
+    name: 'Change the country for prices',
+  })
+  await expect(change).toHaveAttribute(
+    'href',
+    '/account?next=%2Fcatalog&focus=country',
+  )
+  await change.click()
+
+  // The setting takes the focus; the page does not go back by itself.
+  await expect(page).toHaveURL(/\/account\?/)
+  const setting = page.getByRole('group', { name: 'Country for prices' })
+  await expect(setting).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Country for prices' }),
+  ).toBeFocused()
+  // Nothing chosen: no country is checked, the line says which one the catalogue goes by, and
+  // choosing that very country stores it.
+  await expect(setting).toContainText('By your location: Czechia')
+  await expect(setting.getByRole('radio', { checked: true })).toHaveCount(0)
+  await setting.getByRole('radio', { name: /Czechia/ }).check()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Saved' }),
+  ).toHaveText('Saved: prices for Czechia.')
+  expect(account.market).toBe('cz')
+  await expect(setting).not.toContainText('By your location')
+
+  await setting.getByRole('radio', { name: /Slovakia/ }).check()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Saved' }),
+  ).toHaveText('Saved: prices for Slovakia.')
+  expect(account.market).toBe('sk')
+  await expect(page).toHaveURL(/\/account\?/)
+
+  await page.getByRole('link', { name: 'Back to where you were' }).click()
+  await expect(page).toHaveURL(/\/catalog$/)
+  await expect(page.getByText('Prices for Slovakia')).toBeVisible()
+  await expect(cards(page).first()).toContainText('€')
+  await expect(cards(page).first()).not.toContainText('CZK')
+})
+
+test('a country that could not be saved is said, and the choice goes back', async ({
+  page,
+}) => {
+  await signIn(page)
+  await page.route('**/api/catalogue/market', (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 503, json: { status: 'unavailable' } })
+      : route.fulfill({
+          json: { status: 'ok', market: 'cz', visitorMarket: 'sk' },
+        }),
+  )
+  await page.goto('/account')
+  const setting = page.getByRole('group', { name: 'Country for prices' })
+  await expect(setting.getByRole('radio', { name: /Czechia/ })).toBeChecked()
+  await expect(setting).not.toContainText('By your location')
+  // A click, not `check`: the refusal may put the choice back before the check looks.
+  await setting.getByRole('radio', { name: /Slovakia/ }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'The country could not be saved. Check the connection and try again.',
+  )
+  await expect(setting.getByRole('radio', { name: /Czechia/ })).toBeChecked()
+
+  // A second failure is said again: the alert is a new one, not the old one left in place.
+  await page
+    .getByRole('alert')
+    .evaluate((alert) => alert.setAttribute('data-seen', ''))
+  await setting.getByRole('radio', { name: /Slovakia/ }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'The country could not be saved. Check the connection and try again.',
+  )
+  await expect(page.getByRole('alert')).not.toHaveAttribute('data-seen')
+  await expect(setting.getByRole('radio', { name: /Czechia/ })).toBeChecked()
+})
+
 test('a guest is invited to sign in and come back', async ({ page }) => {
   await page.goto('/catalog?kind=bed')
   const link = page.getByRole('main').getByRole('link', { name: 'Sign in' })
@@ -691,6 +809,10 @@ test.describe('on a narrow screen', () => {
     await expect(
       sheet.getByRole('button', { name: 'Light', exact: true }),
     ).toBeVisible()
+    await expect(sheet.getByText('Prices for Czechia')).toBeVisible()
+    await expect(
+      sheet.getByRole('link', { name: 'Change the country for prices' }),
+    ).toHaveAttribute('href', /^\/account\?next=%2Fcatalog.*&focus=country$/)
     // The rooms fold there too: only the current kind's is open.
     await expect(room(page, 'Living room')).toHaveAttribute(
       'aria-expanded',

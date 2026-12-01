@@ -23,14 +23,15 @@ export type SignInStep =
 /**
  * Signing in and creating an account: the fields, the step the visitor is at, and the
  * requests behind the buttons. `onDone` is called once someone is signed in; `next` (a path of
- * this app) and the claim of a kept quiz result (`keepTaste`) are kept through the trip to Google.
- * `initialMode`: the form it opens on.
+ * this app), the claim of a kept quiz result (`keepTaste`) and the country as the reason for
+ * coming (`isForCountry`) are kept through the trip to Google. `initialMode`: the form it opens on.
  */
 export function useSignInForm(
   onDone: () => Promise<unknown>,
   next: string | null,
   keepTaste: boolean,
   initialMode: SignInMode = 'sign-in',
+  isForCountry = false,
 ) {
   // Sent back from Google without being signed in: say why, once.
   const [redirectFailure] = useState(takeRedirectFailure)
@@ -84,7 +85,7 @@ export function useSignInForm(
   const continueWithGoogle = async () => {
     // On success the browser leaves for Google; coming back here means it did not work.
     const result = await run(() =>
-      signInWithGoogle(accountPath(next, keepTaste)),
+      signInWithGoogle(accountPath(next, keepTaste, isForCountry)),
     )
     if (result.ran) setFailure(result.failure)
   }
