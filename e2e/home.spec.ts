@@ -141,19 +141,19 @@ test('Pause stops the steps, and Play moves them on again', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
-  await expect(pauseButton(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(pauseButton(page)).not.toHaveAttribute('aria-pressed')
   // A click that lands while the page is still starting up can be lost: try until it takes.
   await expect(async () => {
     await pauseButton(page).click({ timeout: 1000 })
     await expect(playButton(page)).toBeVisible({ timeout: 1000 })
   }).toPass()
-  await expect(playButton(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(playButton(page)).toBeVisible()
   const paused = await current(page).textContent()
   await page.waitForTimeout(6000)
   expect(await current(page).textContent()).toBe(paused)
 
   await playButton(page).click()
-  await expect(pauseButton(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(pauseButton(page)).toBeVisible()
   await expect(current(page)).not.toHaveText(paused ?? '', { timeout: 15_000 })
 })
 

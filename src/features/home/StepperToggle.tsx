@@ -14,7 +14,6 @@ export function StepperToggle(props: {
       variant="ghost"
       size="sm"
       aria-label={isRunning ? m.home_pause_label() : m.home_play_label()}
-      aria-pressed={!isRunning}
       onClick={props.onToggle}
       className="text-muted-foreground shrink-0"
     >
