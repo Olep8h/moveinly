@@ -64,6 +64,7 @@ async function top(locator: ReturnType<Page['locator']>) {
 
 test('the item card shows the product right after the sizes, and its actions as named icons', async ({
   page,
+  browserName,
 }) => {
   const { panel, canvas } = await roomWithSofa(page)
   await addProduct(page, 'KIVIK sofa')
@@ -86,18 +87,38 @@ test('the item card shows the product right after the sizes, and its actions as 
   ).toHaveCount(0)
   await expect(panel.getByTestId('item-size-held')).toHaveCount(0)
 
-  // Each action is a button with a name, and its key in the tooltip.
+  // Each action is a button with a name, and its name and key in the tooltip on hover.
   const keys = [
     ['Duplicate', 'Ctrl+D'],
     ['Rotate 90°', 'Shift+E'],
     ['Lock', 'L'],
-    ['Delete', 'Del'],
   ] as const
+  /** The tooltip of one action (the one before may still be fading out). */
+  const tooltipOf = (name: string) =>
+    page.getByRole('tooltip').filter({ hasText: name })
   for (const [name, key] of keys) {
     const button = panel.getByRole('button', { name, exact: true })
     await expect(button).toBeVisible()
-    await expect(button).toHaveAttribute('title', `${name} (${key})`)
+    await button.hover()
+    await expect(tooltipOf(name).locator('kbd')).toHaveText(key)
+    // Away, so the next one opens (the open tooltip stays while the pointer goes towards it).
+    await page.mouse.move(10, 700, { steps: 10 })
+    await expect(page.getByRole('tooltip')).toHaveCount(0)
   }
+  // And on keyboard focus: Tab from Lock to Delete.
+  await panel.getByRole('button', { name: 'Lock', exact: true }).focus()
+  // Safari moves to buttons with Option+Tab: Tab alone skips them (a setting of macOS).
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  const deleteButton = panel.getByRole('button', {
+    name: 'Delete',
+    exact: true,
+  })
+  await expect(deleteButton).toBeFocused()
+  await expect(deleteButton).toHaveAttribute(
+    'aria-keyshortcuts',
+    'Delete Backspace',
+  )
+  await expect(tooltipOf('Delete').locator('kbd')).toHaveText(/^(Del|⌫)$/)
 
   await panel.getByRole('button', { name: 'Rotate 90°', exact: true }).click()
   await expect(panel.getByLabel('Rotation, °')).toHaveValue('90')
@@ -109,7 +130,10 @@ test('the item card shows the product right after the sizes, and its actions as 
   // Locked, Delete stays in reach and says why it does nothing.
   await panel.getByRole('button', { name: 'Lock', exact: true }).click()
   const unlock = panel.getByRole('button', { name: 'Unlock', exact: true })
-  await expect(unlock).toHaveAttribute('title', 'Unlock (L)')
+  // The click closed the tooltip: away and back.
+  await page.mouse.move(10, 700, { steps: 10 })
+  await unlock.hover()
+  await expect(tooltipOf('Unlock').locator('kbd')).toHaveText('L')
   const remove = panel.getByRole('button', { name: 'Delete', exact: true })
   await expect(remove).toHaveAttribute('aria-disabled', 'true')
   await remove.focus()
