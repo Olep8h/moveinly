@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Copy, Download, Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import {
@@ -20,6 +21,9 @@ export function ProjectCardMenu(props: {
   onDownloadRaw: () => void
 }) {
   const { project } = props
+  // The menu puts the focus back on its button a moment after it closes (and holds it inside until then),
+  // which would take it from the name field at once: the field appears only when the menu has let go.
+  const renameChosen = useRef(false)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -32,10 +36,22 @@ export function ProjectCardMenu(props: {
           <Ellipsis />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        onCloseAutoFocus={(event) => {
+          if (!renameChosen.current) return
+          renameChosen.current = false
+          event.preventDefault()
+          props.onStartRename()
+        }}
+      >
         {project.plan && (
           <>
-            <DropdownMenuItem onSelect={props.onStartRename}>
+            <DropdownMenuItem
+              onSelect={() => {
+                renameChosen.current = true
+              }}
+            >
               <Pencil />
               {m.projects_rename()}
             </DropdownMenuItem>

@@ -4,6 +4,7 @@ import {
   fetchSession,
   sessionAnswerOf,
   setSessionEndedHandler,
+  takeRedirectFailure,
 } from './session'
 
 describe('sessionAnswerOf', () => {
@@ -50,7 +51,10 @@ describe('fetchSession', () => {
     data.clear()
     fetchMock.mockReset()
     ended.mockClear()
-    vi.stubGlobal('window', { localStorage: storage })
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      location: { href: 'https://moveinly.test/projects' },
+    })
     vi.stubGlobal('fetch', fetchMock)
     setSessionEndedHandler(ended)
   })
@@ -88,6 +92,115 @@ describe('fetchSession', () => {
     answer(401, null)
     expect(await fetchSession()).toBeNull()
     expect(ended).toHaveBeenCalledTimes(1)
+  })
+
+  it('first turns the token of a sign-in through Google into the session, once', async () => {
+    const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
+    const location = {
+      href: 'https://moveinly.test/account?next=%2Fprojects&neon_auth_session_verifier=t1',
+    }
+    const replaceState = vi.fn((_state: unknown, _unused: string, url: URL) => {
+      location.href = url.href
+    })
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      location,
+      history: { state: null, replaceState },
+    })
+    answer(200, null)
+    answer(200, { user, session: {} })
+    expect(await fetchSession()).toEqual(user)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/auth/get-session?neon_auth_session_verifier=t1',
+      '/api/auth/get-session',
+    ])
+    expect(location.href).toBe('https://moveinly.test/account?next=%2Fprojects')
+
+    answer(200, { user, session: {} })
+    await fetchSession()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/auth/get-session')
+  })
+
+  it('makes a question asked while the token is being exchanged wait for it', async () => {
+    const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
+    // The same person was signed in here before, and comes back through Google.
+    data.set('moveinly:account', JSON.stringify(user))
+    const location = {
+      href: 'https://moveinly.test/account?neon_auth_session_verifier=t1',
+    }
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      location,
+      history: {
+        state: null,
+        replaceState: (_state: unknown, _unused: string, url: URL) => {
+          location.href = url.href
+        },
+      },
+    })
+    let finishExchange = () => {}
+    let exchanged = false
+    fetchMock.mockImplementation((input) => {
+      if (String(input).includes('neon_auth_session_verifier')) {
+        return new Promise<Response>((resolve) => {
+          finishExchange = () => {
+            exchanged = true
+            resolve(new Response('{}', { status: 200 }))
+          }
+        })
+      }
+      // Until the token is exchanged, the service knows nobody.
+      const body = exchanged ? { user, session: {} } : null
+      return Promise.resolve(
+        new Response(JSON.stringify(body), { status: 200 }),
+      )
+    })
+
+    const first = fetchSession()
+    const second = fetchSession()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    finishExchange()
+    expect(await Promise.all([first, second])).toEqual([user, user])
+    expect(ended).not.toHaveBeenCalled()
+  })
+
+  it('says the Google sign-in did not finish when the token could not be exchanged', async () => {
+    const location = { href: 'https://moveinly.test/account' }
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      location,
+      history: {
+        state: null,
+        replaceState: (_state: unknown, _unused: string, url: URL) => {
+          location.href = url.href
+        },
+      },
+    })
+    const backFromGoogle = (token: string) => {
+      location.href = `https://moveinly.test/account?neon_auth_session_verifier=${token}`
+    }
+
+    backFromGoogle('t1')
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    answer(200, null)
+    expect(await fetchSession()).toBeNull()
+    expect(takeRedirectFailure()).toBe('failed')
+    // Said once.
+    expect(takeRedirectFailure()).toBeNull()
+
+    backFromGoogle('t2')
+    answer(500, null)
+    answer(200, null)
+    await fetchSession()
+    expect(takeRedirectFailure()).toBe('failed')
+
+    // An exchange that worked says nothing.
+    backFromGoogle('t3')
+    answer(200, {})
+    answer(200, null)
+    await fetchSession()
+    expect(takeRedirectFailure()).toBeNull()
   })
 
   it('still says nobody when the ended-session handler fails', async () => {

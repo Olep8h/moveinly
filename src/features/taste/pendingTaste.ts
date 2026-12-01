@@ -2,8 +2,9 @@
 // next person at the same computer. It reaches an account only at a sign-in started from the
 // result's own buttons: they lead to the account page with `keep=taste` in its address (the
 // claim), so a later sign-in in the same tab, by anyone, never inherits it. Then it is forgotten;
-// one of an older quiz is dropped. If saving fails it stays, for that account only, and is tried
-// again at the next check of who is signed in.
+// one of an older quiz is dropped. If saving fails (or takes over 8 s) it stays, for that account
+// only: the account page tries it once per account signed in there, and the style page (`/style`,
+// `usePendingTasteRetry`) tries again at each of its checks of who is signed in, and says so.
 // Design: docs/superpowers/specs/2026-11-30-projects-under-account-design.md ("The quiz signed out")
 import { z } from 'zod'
 import { QUIZ_VERSION, checkAnswers } from '#/domain'
@@ -85,19 +86,67 @@ export type PendingTasteOutcome =
   | { kind: 'saved'; taste: StoredTaste }
   /** Saving failed: the result stays, for this account, and is tried again (see `retryPendingTaste`). */
   | { kind: 'failed' }
+  /** Called off by the caller's signal before it was saved: nothing was changed. */
+  | { kind: 'aborted' }
+
+/**
+ * How long a save may take before it counts as failed: the account page waits for it before it
+ * shows the account or goes on to `next`, so a request that never answers must not hold it.
+ */
+export const PENDING_TASTE_SAVE_TIMEOUT_MS = 8_000
+
+/** Saves a result to the account; the request is called off when `signal` is aborted. */
+export type SaveTaste = (
+  answers: TasteAnswers,
+  signal?: AbortSignal,
+) => Promise<StoredTaste>
+
+/**
+ * Runs `save`, giving up (and calling its request off) after `ms`, or as soon as `outer` is
+ * aborted, even when the request itself does not listen.
+ */
+async function withinTime(
+  save: (signal: AbortSignal) => Promise<StoredTaste>,
+  ms: number,
+  outer: AbortSignal | undefined,
+): Promise<StoredTaste> {
+  const controller = new AbortController()
+  const stop = () => controller.abort()
+  const stopped = new Promise<never>((_resolve, reject) => {
+    controller.signal.addEventListener('abort', () =>
+      reject(new Error('stopped')),
+    )
+  })
+  const timer = setTimeout(stop, ms)
+  outer?.addEventListener('abort', stop)
+  if (outer?.aborted) stop()
+  try {
+    return await Promise.race([save(controller.signal), stopped])
+  } finally {
+    clearTimeout(timer)
+    outer?.removeEventListener('abort', stop)
+  }
+}
 
 async function saveFor(
   storage: KeyValueStorage,
   pending: Pending,
   userId: string,
-  save: (answers: TasteAnswers) => Promise<StoredTaste>,
+  save: SaveTaste,
+  signal: AbortSignal | undefined,
 ): Promise<PendingTasteOutcome> {
   try {
-    const taste = await save(pending.answers)
+    const taste = await withinTime(
+      (stop) => save(pending.answers, stop),
+      PENDING_TASTE_SAVE_TIMEOUT_MS,
+      signal,
+    )
     forget(storage)
     return { kind: 'saved', taste }
   } catch {
-    // Kept, and now this account's only: a sign-in by anyone else drops it.
+    // Called off (another account signed in meanwhile): left exactly as it was.
+    if (signal?.aborted) return { kind: 'aborted' }
+    // Failed or too slow. Kept, and now this account's only: a sign-in by anyone else drops it.
     write(storage, { answers: pending.answers, ownerId: userId })
     return { kind: 'failed' }
   }
@@ -108,13 +157,14 @@ async function saveFor(
  * when the account page was reached from the result's buttons (`claimed`: `keep=taste` in its
  * address), or when it was claimed for this account before and saving failed then. Any other
  * sign-in forgets it. A failed save keeps it for this account, to be tried again; signing in goes
- * on either way.
+ * on either way. A save called off by `signal` (the page no longer waits for it) changes nothing.
  */
 export async function savePendingTaste(
   storage: KeyValueStorage,
   userId: string,
   claimed: boolean,
-  save: (answers: TasteAnswers) => Promise<StoredTaste>,
+  save: SaveTaste,
+  signal?: AbortSignal,
 ): Promise<PendingTasteOutcome> {
   const pending = read(storage)
   if (pending === null) return { kind: 'none' }
@@ -124,7 +174,7 @@ export async function savePendingTaste(
     forget(storage)
     return { kind: 'none' }
   }
-  return saveFor(storage, pending, userId, save)
+  return saveFor(storage, pending, userId, save, signal)
 }
 
 /**
@@ -135,7 +185,8 @@ export async function savePendingTaste(
 export async function retryPendingTaste(
   storage: KeyValueStorage,
   userId: string,
-  save: (answers: TasteAnswers) => Promise<StoredTaste>,
+  save: SaveTaste,
+  signal?: AbortSignal,
 ): Promise<PendingTasteOutcome> {
   const pending = read(storage)
   if (pending?.ownerId === undefined) return { kind: 'none' }
@@ -143,7 +194,7 @@ export async function retryPendingTaste(
     forget(storage)
     return { kind: 'none' }
   }
-  return saveFor(storage, pending, userId, save)
+  return saveFor(storage, pending, userId, save, signal)
 }
 
 /** Forgets a kept result: a newer one was saved to the account. Never throws. */
