@@ -5,10 +5,13 @@ name: Catalogue style scores
 # in the Actions cache between runs.
 #
 # OFF until the owner turns it on (2026-12-01). It runs only when the repository variable
-# CATALOGUE_STYLE_SCORES is `on`; unset or anything else skips the job. To turn it on:
-#   1. apply migration 0006 to the database (`pnpm db:migrate`);
-#   2. set the repository variable CATALOGUE_STYLE_SCORES to `on`;
-#   3. uncomment the `workflow_run` trigger below, so it runs after each nightly import.
+# CATALOGUE_STYLE_SCORES is `on`; unset or anything else skips the job. To turn it on, in this
+# order (CLAUDE.md, "Rollout order of 0006"):
+#   1. the size estimate (`pnpm catalogue:size-estimate`), then a Neon snapshot;
+#   2. apply migration 0006 to the database (`pnpm db:migrate`);
+#   3. merge into `main` and deploy (the import on `main` writes `picture_key`: not before step 2);
+#   4. set the repository variable CATALOGUE_STYLE_SCORES to `on`;
+#   5. uncomment the `workflow_run` trigger below, so it runs after each nightly import.
 # Setting the variable to `off` (or deleting it) stops it again.
 on:
   # workflow_run:

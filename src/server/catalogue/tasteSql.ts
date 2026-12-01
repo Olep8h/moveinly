@@ -36,17 +36,36 @@ const isVector = (value: unknown): value is number[] =>
   value.length === STYLE_IDS.length &&
   value.every((each) => Number.isFinite(Number(each)))
 
-/** The model's statistics (one small row); null before the first run or when they are unusable. */
+/** Postgres's "undefined_table", directly or as the cause of a driver's wrapped error. */
+function isUndefinedTable(error: unknown): boolean {
+  for (let each = error, depth = 0; each && depth < 4; depth++) {
+    if ((each as { code?: unknown }).code === '42P01') return true
+    each = (each as { cause?: unknown }).cause
+  }
+  return false
+}
+
+/**
+ * The model's statistics (one small row); null before the first run or when they are unusable.
+ * Also null where migration 0006 has not been applied yet (no `catalogue_style_stats`): the
+ * style part is then neutral everywhere and nothing reads the scores' table or `picture_key`.
+ * Any other error is passed on.
+ */
 export async function readStyleScale(
   db: ProjectsDb,
   model = STYLE_MODEL,
 ): Promise<StyleScale | null> {
-  const row = rowsOf<{ mean: unknown; sd: unknown; k: unknown }>(
-    await db.execute(sql`
+  let result: unknown
+  try {
+    result = await db.execute(sql`
       select mean::float8[] as mean, sd::float8[] as sd, k::float8 as k
       from catalogue_style_stats where model = ${model}
-    `),
-  ).at(0)
+    `)
+  } catch (error) {
+    if (isUndefinedTable(error)) return null
+    throw error
+  }
+  const row = rowsOf<{ mean: unknown; sd: unknown; k: unknown }>(result).at(0)
   if (row === undefined || !isVector(row.mean) || !isVector(row.sd)) return null
   const scale = {
     mean: row.mean.map(Number),

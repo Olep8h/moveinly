@@ -8,6 +8,7 @@ const empty = {
   seats: null,
   seatsSource: null,
   mattressWidth: null,
+  pictureKey: null,
 }
 
 describe('addedRowBytes', () => {
@@ -41,6 +42,15 @@ describe('addedRowBytes', () => {
         mattressWidth: 1600,
       }) - base,
     ).toBe(2 + 5 + 2)
+  })
+})
+
+describe('addedRowBytes and migration 0006', () => {
+  it('counts the picture key the import writes (B6, step 3)', () => {
+    expect(
+      addedRowBytes({ ...empty, pictureKey: '/images/a.jpeg' }) -
+        addedRowBytes(empty),
+    ).toBe(15)
   })
 })
 

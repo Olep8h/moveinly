@@ -159,6 +159,7 @@ export async function getProductDetail(
   variants: Array<Scored<CatalogueVariant>>
 } | null> {
   // The style part needs the model's statistics, as in the search: read only with a profile.
+  // Null before migration 0006 too (`readStyleScale`): the view then scores with a neutral style.
   const scale = profile === null ? null : await readStyleScale(db)
   const row = (
     await db
