@@ -1,4 +1,4 @@
-import { isLocked } from '#/domain'
+import { isLocked, withLock } from '#/domain'
 import { useEditor } from '../state/EditorStoreProvider'
 
 /**
@@ -24,6 +24,12 @@ export function useSelectionLock() {
       (entry) => entry.id === selection.id && entry.locked === true,
     )
   })
+  // Held without its own lock: the wall it is in is held (a door or window only).
+  const isInHeldWall = useEditor((state) => {
+    const { selection, plan } = state
+    if (selection?.kind !== 'opening') return false
+    return isLocked(withLock(plan, selection, false), selection)
+  })
   const toggle = useEditor((state) => state.toggleSelectionLock)
   return {
     /** It cannot be moved, resized or deleted. */
@@ -32,6 +38,8 @@ export function useSelectionLock() {
     isOwnLocked: isOwn,
     /** Locked only because the room or wall it is in is locked. */
     isHeldByHost: isHeld && !isOwn,
+    /** A door or window whose wall is held, whatever its own lock: no copy can go into that wall. */
+    isInHeldWall,
     toggle,
   }
 }

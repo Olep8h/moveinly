@@ -10,6 +10,7 @@ import {
   ContextMenuSubTrigger,
 } from '#/components/ui/context-menu'
 import { m } from '#/paraglide/messages'
+import { useSelectionLock } from '../../hooks/useSelectionLock'
 import { useEditor } from '../../state/EditorStoreProvider'
 import type { DoorKind } from '../../state/editorStore'
 
@@ -27,6 +28,8 @@ export function OpeningMenuItems(props: {
 }) {
   const { id, kind } = props
   const duplicateOpening = useEditor((state) => state.duplicateOpening)
+  // In a held wall a copy has nowhere to go: as the panel's Duplicate.
+  const { isInHeldWall } = useSelectionLock()
   const flipDoor = useEditor((state) => state.flipDoor)
   const setDoorKind = useEditor((state) => state.setDoorKind)
   const doorKind = useEditor((state): DoorKind | null => {
@@ -37,7 +40,10 @@ export function OpeningMenuItems(props: {
 
   return (
     <>
-      <ContextMenuItem onSelect={() => duplicateOpening(id)}>
+      <ContextMenuItem
+        disabled={isInHeldWall}
+        onSelect={() => duplicateOpening(id)}
+      >
         <Copy />
         {m.editor_item_duplicate()}
         <ContextMenuShortcut>Ctrl+D</ContextMenuShortcut>

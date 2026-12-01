@@ -17,6 +17,7 @@ import { ItemOverlay } from './ItemOverlay'
 import { ItemsPanel } from './ItemsPanel'
 import { LockBadge } from './LockBadge'
 import { OpeningOverlay } from './OpeningOverlay'
+import { RightPanel } from './RightPanel'
 import { RoomsPanel } from './RoomsPanel'
 import { SelectionPanel } from './SelectionPanel'
 import { StructureLock } from './StructureLock'
@@ -57,17 +58,14 @@ export function PlanWorkspace() {
         <CataloguePanel />
       </div>
       <CalibrationPrompt />
-      <aside
-        data-wheel-scroll
-        className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-64 flex-col gap-2 overflow-y-auto"
-      >
+      <RightPanel>
         <SelectionPanel />
         <ShoppingPanel />
         <RoomsPanel />
         <StructureLock />
         <ItemsPanel />
         <UnderlayPanel />
-      </aside>
+      </RightPanel>
       <ViewControls />
       <Hint />
       <ActionToast />

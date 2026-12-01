@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   answerMarketRequest,
+  countryOf,
   deleteAccountSettings,
   getCatalogueMarket,
   marketOf,
@@ -35,10 +36,25 @@ function request(
     body: options.body,
   })
 }
-const send = async (req: Request, userId: string | null = 'ann') => {
-  const response = await answerMarketRequest(req, { userId, db })
+const send = async (
+  req: Request,
+  userId: string | null = 'ann',
+  country: string | null = 'CZ',
+) => {
+  const response = await answerMarketRequest(req, { userId, db, country })
   return { status: response.status, json: (await response.json()) as unknown }
 }
+
+describe('the visitor’s country', () => {
+  it('is Cloudflare’s `cf.country`, else its header', () => {
+    const withCf = Object.assign(new Request(URL), { cf: { country: 'SK' } })
+    expect(countryOf(withCf)).toBe('SK')
+    expect(
+      countryOf(new Request(URL, { headers: { 'cf-ipcountry': 'CZ' } })),
+    ).toBe('CZ')
+    expect(countryOf(new Request(URL))).toBeNull()
+  })
+})
 
 describe('the market of a country', () => {
   it('Slovakia is SK, anything else CZ', () => {
@@ -67,7 +83,7 @@ describe('answerMarketRequest', () => {
   it('reads, writes and deletes the account’s market', async () => {
     expect(await send(request('GET'))).toEqual({
       status: 200,
-      json: { status: 'ok', market: null },
+      json: { status: 'ok', market: null, visitorMarket: 'cz' },
     })
     expect(
       await send(request('PUT', { body: JSON.stringify({ market: 'sk' }) })),
@@ -75,9 +91,21 @@ describe('answerMarketRequest', () => {
     expect((await send(request('GET'))).json).toEqual({
       status: 'ok',
       market: 'sk',
+      visitorMarket: 'cz',
     })
     expect((await send(request('DELETE'))).status).toBe(200)
     expect(await getCatalogueMarket(db, 'ann')).toBeNull()
+  })
+
+  it('tells the market of the visitor’s country, for an account that chose none', async () => {
+    expect((await send(request('GET'), 'ann', 'SK')).json).toEqual({
+      status: 'ok',
+      market: null,
+      visitorMarket: 'sk',
+    })
+    expect((await send(request('GET'), 'ann', null)).json).toMatchObject({
+      visitorMarket: 'cz',
+    })
   })
 
   it('refuses the signed out, another account, another site and a bad body', async () => {

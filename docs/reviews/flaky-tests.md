@@ -17,12 +17,13 @@ Frequencies are counted with `--retries 0` against the production build (`E2E_PO
 | `e2e/rooms.spec.ts:119` | Firefox | failed once in a full run; 10 of 10 alone (2026-12-01) | Load from parallel runs on the machine. | Under watch |
 | `e2e/rooms.spec.ts:144` | Firefox | failed once in a full run; 10 of 10 alone (2026-12-01) | Load from parallel runs on the machine. | Under watch |
 | `e2e/schema-v4.spec.ts:25` | Firefox | failed once in a full run; 10 of 10 alone (2026-12-01) | Load from parallel runs on the machine. | Under watch |
-| `e2e/align.spec.ts:43` | WebKit | passed on retry in CI run 139 (2026-12-01): the editor's canvas did not appear within 5 s | The editor's chunk loading slowly on the CI runner; not yet seen alone. | Under watch |
+| `e2e/style.spec.ts:125` | Firefox | passed on retry in CI run 144 (2026-12-01): `page.reload` aborted (`NS_BINDING_ABORTED`) | A navigation the page starts itself (the session check) racing the test's reload. | Under watch |
 
 ## Fixed
 
 | Test | Browser | Cause | Fix |
 |---|---|---|---|
+| `e2e/main-scenario.spec.ts:11`, `e2e/products.spec.ts:110`, `e2e/align.spec.ts:43` | WebKit (CI only) | Two workers on the private repository's 2-vCPU runner (5752afe) starved WebKit, which draws the 2x canvas in software on Linux: every click took seconds and the editor tests ran out of their 30 s. | 2026-12-01, `6313768`: one worker in CI (closed once a CI run confirms it) |
 | `e2e/home-actions.spec.ts` "the buttons' box does not move once the session answers" | Chromium (Linux CI) | Not flaky: deterministic on Linux. A real shift at the font swap: the wide system font (DejaVu Sans) put the title on one more line, and the steps, the buttons and the stage moved up when Inter came (0.019 at 1280 px, 0.033 at 400 px). | 2026-12-01, `fix/home-signed-in-cls`: Inter preloaded, a fallback scaled to Inter; the test measures from `document.fonts.ready` and prints the shifted nodes |
 | `e2e/projects.spec.ts` "creates, renames, duplicates and deletes projects" | all | A real bug: the card's menu took the focus back from the rename field; Enter reopened the menu over the cards (4 of 10). | 2026-12-01, `a3004b0`: the field appears once the menu has let go of the focus |
 | `e2e/catalog-page.spec.ts` picker Escape | Chromium | Radix made the picker the top layer ~6 ms after it took the focus (11 of 20). | 2026-12-01, `b9c0ee0`: the test waits for the sheet's `pointer-events: none` |
