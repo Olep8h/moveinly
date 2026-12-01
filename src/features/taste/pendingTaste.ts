@@ -2,8 +2,9 @@
 // next person at the same computer. It reaches an account only at a sign-in started from the
 // result's own buttons: they lead to the account page with `keep=taste` in its address (the
 // claim), so a later sign-in in the same tab, by anyone, never inherits it. Then it is forgotten;
-// one of an older quiz is dropped. If saving fails it stays, for that account only, and is tried
-// again at the next check of who is signed in.
+// one of an older quiz is dropped. If saving fails (or takes over 8 s) it stays, for that account
+// only: the account page tries it once per account signed in there, and the style page (`/style`,
+// `usePendingTasteRetry`) tries again at each of its checks of who is signed in, and says so.
 // Design: docs/superpowers/specs/2026-11-30-projects-under-account-design.md ("The quiz signed out")
 import { z } from 'zod'
 import { QUIZ_VERSION, checkAnswers } from '#/domain'
