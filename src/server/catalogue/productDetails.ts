@@ -68,12 +68,13 @@ function cut(text: string): string {
 }
 
 /**
- * A feed's description as plain text: tags that end a line become line breaks, other tags go,
- * entities are decoded, spaces are collapsed (at most one empty line in a row), and a long text
- * is cut at a word. Null when nothing is left.
+ * A feed's description as plain text: entities are decoded, then tags that end a line become
+ * line breaks and other tags go (escaped ones too), spaces are collapsed (at most one empty
+ * line in a row), and a long text is cut at a word. Null when nothing is left.
  */
 export function plainDescription(raw: string): string | null {
-  const text = decodeEntities(raw.replace(LINE_END, '\n').replace(TAG, ''))
+  // Decoded first, so an escaped tag ("&lt;b&gt;") goes like a real one. The view renders text only.
+  const text = decodeEntities(raw).replace(LINE_END, '\n').replace(TAG, '')
   const lines = text
     .replace(/\r\n?/g, '\n')
     .split('\n')

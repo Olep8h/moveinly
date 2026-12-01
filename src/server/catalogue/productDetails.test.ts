@@ -107,6 +107,23 @@ describe('plainDescription', () => {
     expect(plainDescription('a < b a c > d')).toBe('a < b a c > d')
   })
 
+  it('escaped markup goes like real markup: entities are decoded before tags are stripped', () => {
+    expect(
+      plainDescription(
+        '&lt;p&gt;Stůl &lt;b&gt;z dubu&lt;/b&gt;&lt;/p&gt;konec',
+      ),
+    ).toBe('Stůl z dubu\nkonec')
+    expect(plainDescription('<p>Stůl <b>z dubu</b></p>konec')).toBe(
+      'Stůl z dubu\nkonec',
+    )
+    expect(
+      plainDescription(
+        '&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x&gt;',
+      ),
+    ).toBe('alert(1)')
+    expect(plainDescription('výška &lt; 50 cm')).toBe('výška < 50 cm')
+  })
+
   it("Kondela's line breaks are kept", () => {
     const raw = heurekaEntries('kondela-cz.xml')
       .map((entry) => entry.fields.DESCRIPTION?.[0] ?? '')
