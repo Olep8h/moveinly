@@ -38,13 +38,48 @@ test.describe('signed in', () => {
     ).toBeVisible()
     await expectLogo(page, '/projects')
   })
+})
 
-  test("the editor's bar has the logo", async ({ page }) => {
-    await page.goto('/editor')
-    await expect(page).toHaveURL(/\/projects\/[^/]+$/)
-    await expect(page.getByTestId('project-name')).toBeVisible()
-    await expectLogo(page, '/projects')
-  })
+test.describe("the editor's bar", () => {
+  test.use({ account: 'signed-in' })
+
+  // The small wordmark from 1024 px up, the symbol below; never against the Plan / 3D switch in
+  // the middle of the bar.
+  for (const [width, locale] of [
+    [768, 'en'],
+    [768, 'cs'],
+    [900, 'en'],
+    [900, 'cs'],
+    [1280, 'en'],
+    [1280, 'cs'],
+  ] as const) {
+    test(`has the logo, clear of the view switch (${width} px, ${locale})`, async ({
+      page,
+    }) => {
+      const prefix = locale === 'cs' ? '/cs' : ''
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`${prefix}/editor`)
+      await expect(page).toHaveURL(/\/projects\/[^/]+$/)
+      await expect(page.getByTestId('project-name')).toBeVisible()
+      await expectLogo(page, `${prefix}/projects`)
+
+      const box = await logo(page).locator('svg:visible').boundingBox()
+      expect(box && [box.width, box.height]).toEqual(
+        width >= 1024 ? [93, 20] : [24, 24],
+      )
+      const views = page.getByRole('group', {
+        name: locale === 'cs' ? 'Zobrazení' : 'View',
+      })
+      const switchBox = await views.boundingBox()
+      const logoBox = await logo(page).boundingBox()
+      expect(switchBox).not.toBeNull()
+      expect(logoBox).not.toBeNull()
+      if (!switchBox || !logoBox) return
+      expect(switchBox.x - (logoBox.x + logoBox.width)).toBeGreaterThanOrEqual(
+        8,
+      )
+    })
+  }
 })
 
 for (const width of [1280, 400]) {

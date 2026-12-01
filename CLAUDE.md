@@ -346,7 +346,7 @@ Update this section in the same commit that adds or changes a script.
 - **`docs/DESIGN.md`**: the chosen visual system (Notion style from Refero Styles, https://styles.refero.design). All UI must follow it; its "How moveinly applies it" section wins over the reference part.
   Font: Inter, self-hosted via `@fontsource-variable/inter`.
 - **`docs/brand/`**: the logo (decision of 2026-12-01) and its rules in `GUIDELINES.md` (colour, clear space, the small cut under 120 px, what not to do). In the app the wordmark is
-  `Wordmark` (`src/components/brand/`, paths in `currentColor`, view boxes cropped to the drawing) inside `LogoLink`; the icons and `site.webmanifest` in `public/` are copies of `docs/brand/symbol/`, named in the root route's head.
+  `Wordmark` (`src/components/brand/`, paths in `currentColor`, view boxes cropped to the drawing) inside `LogoLink` (in the editor's bar below 1024 px the symbol, `BrandSymbol`); the icons and `site.webmanifest` in `public/` are copies of `docs/brand/symbol/`, named in the root route's head.
 - **deck.gallery**: reference for presentation and storytelling quality (pitch deck, landing page narrative), not for app UI.
 - Use the `frontend-design` skill for new screens. Avoid default-looking templates.
 

@@ -31,8 +31,7 @@ export function ProjectHeader(props: {
   return (
     <>
       <div className="flex min-w-0 items-center gap-1">
-        {/* Under 1024 px the bar has no room for it beside the view switch in the middle. */}
-        <LogoLink variant="compact" className="mr-3 hidden lg:inline-flex" />
+        <LogoLink variant="compact" className="mr-3" />
         <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
           <Link ref={backRef} to="/projects">
             <ChevronLeft />
