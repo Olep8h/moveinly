@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 test.use({ account: 'signed-in' })
 
@@ -295,25 +295,32 @@ test('a budget too small says the cheapest set, and raising to it makes a set', 
 
 test('works with the keyboard alone, and Escape closes the alternatives, then the panel', async ({
   page,
+  browserName,
 }) => {
+  // WebKit on macOS reaches buttons with Alt+Tab only.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  /** Tabs (back with `shift`) until the target has the focus, at most 12 times. */
+  const tabTo = async (target: Locator, shift = false) => {
+    for (let step = 0; step < 12; step++) {
+      if (
+        await target.evaluate((element) => element === document.activeElement)
+      )
+        return
+      await page.keyboard.press(shift ? `Shift+${tab}` : tab)
+    }
+    await expect(target).toBeFocused()
+  }
   await openLivingRoom(page, 30_000)
   const furnish = page
     .getByRole('region', { name: 'Room' })
     .getByRole('button', { name: /Furnish within a budget/ })
-  await furnish.focus()
+  // The room was picked in the rooms list: its card is just before it.
+  await tabTo(furnish, true)
   await page.keyboard.press('Enter')
   const panel = panelOf(page)
   await expect(panel).toBeFocused()
-  await page.keyboard.press('Tab')
   const amount = panel.getByRole('textbox', { name: 'Budget in CZK' })
-  // Through the header's links to the field.
-  for (
-    let step = 0;
-    step < 6 && !(await amount.evaluate((el) => el === document.activeElement));
-    step++
-  )
-    await page.keyboard.press('Tab')
-  await expect(amount).toBeFocused()
+  await tabTo(amount)
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('29000')
   await page.keyboard.press('Enter')
@@ -322,10 +329,10 @@ test('works with the keyboard alone, and Escape closes the alternatives, then th
     /^CZK\s25,000 of CZK\s29,000$/,
   )
   const swap = rowOf(page, 'Sofa').getByRole('button', { name: 'Swap' })
-  await swap.focus()
+  await tabTo(swap)
   await page.keyboard.press('Enter')
   await expect(swap).toHaveAttribute('aria-expanded', 'true')
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
   await page.keyboard.press('Escape')
   await expect(swap).toHaveAttribute('aria-expanded', 'false')
   await expect(swap).toBeFocused()
