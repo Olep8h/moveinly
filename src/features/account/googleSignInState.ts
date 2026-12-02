@@ -1,11 +1,16 @@
 // The mark that this tab started a sign-in with Google (security review of 2026-12-02, M2).
-// Back from Google, the one-time token in the address is exchanged only when the tab holds a
-// fresh mark, so a link carrying someone else's token signs nobody in. The mark lives in
-// `sessionStorage`: the trip to Google and back is a chain of redirects in the same tab, and
-// another tab (a link opened from an e-mail) does not share it.
+// The mark is a random state and the time it was made. The state also rides in the address
+// Google's trip comes back to (`gs`, next to `next` and `keep=taste`); back from Google, the
+// one-time token in the address is exchanged only when that `gs` equals the state this tab holds
+// and the mark is fresh. A link carrying someone else's token cannot carry this tab's state, so it
+// signs nobody in, also in a tab that went to Google and came back without signing in, or a copy
+// of such a tab. The mark lives in `sessionStorage`: the trip to Google and back is a chain of
+// redirects in the same tab, and another tab (a link opened from an e-mail) does not share it.
 import { z } from 'zod'
 
 export const GOOGLE_SIGN_IN_KEY = 'moveinly:google-sign-in'
+/** The address parameter that carries the state through the trip to Google. */
+export const GOOGLE_STATE_PARAM = 'gs'
 /** How long after "Continue with Google" a token is still taken. */
 export const GOOGLE_SIGN_IN_TTL_MS = 10 * 60 * 1000
 
@@ -24,19 +29,25 @@ function randomState(): string {
   )
 }
 
-/** Notes that this tab is leaving for Google now. */
-export function markGoogleSignIn(storage: TabStorage, now: number): void {
-  storage.setItem(
-    GOOGLE_SIGN_IN_KEY,
-    JSON.stringify({ state: randomState(), startedAt: now }),
-  )
+/**
+ * Notes that this tab is leaving for Google now, and gives the state to send along. Throws when
+ * the storage refuses the write.
+ */
+export function markGoogleSignIn(storage: TabStorage, now: number): string {
+  const state = randomState()
+  storage.setItem(GOOGLE_SIGN_IN_KEY, JSON.stringify({ state, startedAt: now }))
+  return state
 }
 
 /**
- * Whether this tab went to Google in the last ten minutes. The mark is removed either way: it
- * is good for one token.
+ * Whether this tab went to Google in the last ten minutes on the trip that came back with
+ * `state`. The mark is removed either way: it is good for one token.
  */
-export function takeGoogleSignIn(storage: TabStorage, now: number): boolean {
+export function takeGoogleSignIn(
+  storage: TabStorage,
+  now: number,
+  state: string | null,
+): boolean {
   const stored = storage.getItem(GOOGLE_SIGN_IN_KEY)
   storage.removeItem(GOOGLE_SIGN_IN_KEY)
   if (stored === null) return false
@@ -47,7 +58,7 @@ export function takeGoogleSignIn(storage: TabStorage, now: number): boolean {
     return false
   }
   const mark = markSchema.safeParse(parsed)
-  if (!mark.success) return false
+  if (!mark.success || state !== mark.data.state) return false
   const age = now - mark.data.startedAt
   return age >= 0 && age <= GOOGLE_SIGN_IN_TTL_MS
 }

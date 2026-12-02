@@ -92,19 +92,35 @@ describe('fetchSession', () => {
     return location
   }
 
-  /** "Continue with Google" pressed in this tab: the browser is sent to Google. */
-  const startGoogle = async (location: {
-    assign: ReturnType<typeof vi.fn>
-  }) => {
+  /**
+   * "Continue with Google" pressed in this tab: the browser is sent to Google. Gives the address
+   * the auth service sends it back to: the `callbackURL` it was given, with the one-time token.
+   */
+  const startGoogle = async (
+    location: { assign: ReturnType<typeof vi.fn> },
+    returnTo = '/account',
+  ) => {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ url: 'https://accounts.google.test/o' }), {
         status: 200,
       }),
     )
     // Never resolves: the page is on its way to Google.
-    void signInWithGoogle('/account')
-    await vi.waitFor(() => expect(location.assign).toHaveBeenCalledTimes(1))
+    void signInWithGoogle(returnTo)
+    await vi.waitFor(() => expect(location.assign).toHaveBeenCalled())
+    location.assign.mockClear()
+    const init = fetchMock.mock.calls
+      .filter((call) => call[0] === '/api/auth/sign-in/social')
+      .at(-1)?.[1]
+    const { callbackURL } = JSON.parse(String(init?.body)) as {
+      callbackURL: string
+    }
     fetchMock.mockClear()
+    return (token: string) => {
+      const back = new URL(callbackURL)
+      back.searchParams.set('neon_auth_session_verifier', token)
+      return back.href
+    }
   }
 
   const answer = (status: number, body: unknown) =>
@@ -140,10 +156,9 @@ describe('fetchSession', () => {
   it('first turns the token of a sign-in through Google into the session, once', async () => {
     const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
     const location = stubTab('https://moveinly.test/account?next=%2Fprojects')
-    await startGoogle(location)
+    const back = await startGoogle(location, '/account?next=%2Fprojects')
     expect(tabData.size).toBe(1)
-    location.href =
-      'https://moveinly.test/account?next=%2Fprojects&neon_auth_session_verifier=t1'
+    location.href = back('t1')
     answer(200, null)
     answer(200, { user, session: {} })
     expect(await fetchSession()).toEqual(user)
@@ -184,14 +199,44 @@ describe('fetchSession', () => {
     expect(takeRedirectFailure()).toBe('failed')
   })
 
+  // Review of the fix: a tab that went to Google and came back without signing in (or a copy of
+  // it) still holds the mark; a token from a link does not carry the trip's own state.
+  it('never exchanges a token that does not carry the state of this trip', async () => {
+    const location = stubTab('https://moveinly.test/account')
+    const back = await startGoogle(location)
+    const withState = new URL(back('attacker'))
+    const withoutState = new URL(withState)
+    withoutState.searchParams.delete('gs')
+    location.href = withoutState.href
+    answer(200, null)
+    expect(await fetchSession()).toBeNull()
+    expect(location.href).toBe('https://moveinly.test/account')
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/auth/get-session',
+    ])
+    expect(takeRedirectFailure()).toBe('failed')
+
+    const again = await startGoogle(location)
+    const otherState = new URL(again('attacker'))
+    otherState.searchParams.set('gs', '0'.repeat(32))
+    location.href = otherState.href
+    answer(200, null)
+    expect(await fetchSession()).toBeNull()
+    expect(location.href).toBe('https://moveinly.test/account')
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/auth/get-session',
+    ])
+    expect(takeRedirectFailure()).toBe('failed')
+  })
+
   it('never exchanges a token once ten minutes have passed since going to Google', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-02T10:00:00Z'))
     const location = stubTab('https://moveinly.test/account')
-    await startGoogle(location)
+    const back = await startGoogle(location)
     vi.setSystemTime(new Date('2026-12-02T10:10:01Z'))
-    location.href =
-      'https://moveinly.test/account?neon_auth_session_verifier=t1'
+    location.href = back('t1')
     answer(200, null)
     expect(await fetchSession()).toBeNull()
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
@@ -204,15 +249,14 @@ describe('fetchSession', () => {
 
   it('takes one token for one trip to Google', async () => {
     const location = stubTab('https://moveinly.test/account')
-    await startGoogle(location)
-    location.href =
-      'https://moveinly.test/account?neon_auth_session_verifier=t1'
+    const back = await startGoogle(location)
+    location.href = back('t1')
     answer(200, {})
     answer(200, null)
     await fetchSession()
+    expect(location.href).toBe('https://moveinly.test/account')
     // The same tab later opens a link with another token: the trip is over.
-    location.href =
-      'https://moveinly.test/account?neon_auth_session_verifier=t2'
+    location.href = back('t2')
     answer(200, null)
     await fetchSession()
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
@@ -225,11 +269,10 @@ describe('fetchSession', () => {
 
   it('ends the trip when Google sends the person back with an error', async () => {
     const location = stubTab('https://moveinly.test/account')
-    await startGoogle(location)
+    const back = await startGoogle(location)
     location.href = 'https://moveinly.test/account?error=access_denied'
     expect(takeRedirectFailure()).toBe('failed')
-    location.href =
-      'https://moveinly.test/account?neon_auth_session_verifier=t1'
+    location.href = back('t1')
     answer(200, null)
     await fetchSession()
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
@@ -242,9 +285,8 @@ describe('fetchSession', () => {
     // The same person was signed in here before, and comes back through Google.
     data.set('moveinly:account', JSON.stringify(user))
     const location = stubTab('https://moveinly.test/account')
-    await startGoogle(location)
-    location.href =
-      'https://moveinly.test/account?neon_auth_session_verifier=t1'
+    const back = await startGoogle(location)
+    location.href = back('t1')
     let finishExchange = () => {}
     let exchanged = false
     fetchMock.mockImplementation((input) => {
@@ -274,9 +316,8 @@ describe('fetchSession', () => {
   it('says the Google sign-in did not finish when the token could not be exchanged', async () => {
     const location = stubTab('https://moveinly.test/account')
     const backFromGoogle = async (token: string) => {
-      await startGoogle(location)
-      location.assign.mockClear()
-      location.href = `https://moveinly.test/account?neon_auth_session_verifier=${token}`
+      const back = await startGoogle(location)
+      location.href = back(token)
     }
 
     await backFromGoogle('t1')

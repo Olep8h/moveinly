@@ -2,6 +2,7 @@
 // which passes everything on to the auth service (see src/server/auth.ts).
 import { z } from 'zod'
 import {
+  GOOGLE_STATE_PARAM,
   dropGoogleSignIn,
   markGoogleSignIn,
   takeGoogleSignIn,
@@ -251,24 +252,30 @@ const VERIFIER_PARAM = 'neon_auth_session_verifier'
 
 /**
  * Starts signing in with Google: the browser leaves for Google and comes back to `returnTo`
- * (a path of this app). Resolves only when it could not be started.
+ * (a path of this app) with the trip's state added (`gs`). Resolves only when it could not be
+ * started.
  */
 export async function signInWithGoogle(returnTo: string): Promise<AuthFailure> {
+  // Only a tab that went to Google takes a token on the way back, and only with this trip's
+  // state in the address (`startRedirectSignIn`).
+  const storage = tabStorage()
+  let state = ''
+  try {
+    if (storage) state = markGoogleSignIn(storage, Date.now())
+  } catch {
+    // The way back will not find the mark, and says the sign-in did not finish.
+  }
+  const callback = new URL(returnTo, window.location.origin)
+  callback.searchParams.set(GOOGLE_STATE_PARAM, state)
   try {
     const answer = await fetch('/api/auth/sign-in/social', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        provider: 'google',
-        callbackURL: new URL(returnTo, window.location.origin).href,
-      }),
+      body: JSON.stringify({ provider: 'google', callbackURL: callback.href }),
     })
     const details: unknown = await answer.json().catch(() => null)
     const url = (details as { url?: unknown } | null)?.url
     if (answer.ok && typeof url === 'string') {
-      // Only a tab that went to Google takes a token on the way back (`startRedirectSignIn`).
-      const storage = tabStorage()
-      if (storage) markGoogleSignIn(storage, Date.now())
       window.location.assign(url)
       // The page is on its way out; nothing more happens here.
       return await new Promise<AuthFailure>(() => {})
@@ -291,7 +298,8 @@ let exchangeFailed = false
  * Starts finishing a sign-in that went through another site: the auth service sends the user back
  * with a one-time token in the address, which is exchanged for the session cookie (`exchanging`
  * until that is done). The token is taken out of the address at once, so it is spent only once.
- * It is exchanged only when this tab left for Google in the last ten minutes (`takeGoogleSignIn`):
+ * It is exchanged only when this tab left for Google in the last ten minutes and the address
+ * carries that trip's state (`gs`, `takeGoogleSignIn`):
  * a link with someone else's token (login CSRF, security review of 2026-12-02, M2) signs nobody
  * in and is told like a failed sign-in.
  */
@@ -299,11 +307,14 @@ function startRedirectSignIn(): void {
   if (typeof window === 'undefined') return
   const url = new URL(window.location.href)
   const verifier = url.searchParams.get(VERIFIER_PARAM)
-  if (verifier === null) return
+  const state = url.searchParams.get(GOOGLE_STATE_PARAM)
+  if (verifier === null && state === null) return
   url.searchParams.delete(VERIFIER_PARAM)
+  url.searchParams.delete(GOOGLE_STATE_PARAM)
   window.history.replaceState(window.history.state, '', url)
+  if (verifier === null) return
   const storage = tabStorage()
-  if (!storage || !takeGoogleSignIn(storage, Date.now())) {
+  if (!storage || !takeGoogleSignIn(storage, Date.now(), state)) {
     exchangeFailed = true
     return
   }
