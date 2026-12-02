@@ -29,7 +29,14 @@ permissions:
 jobs:
   score:
     name: Score pictures by style
-    if: vars.CATALOGUE_STYLE_SCORES == 'on'
+    # The repository is public: a fork's pull request could carry a workflow of its own named
+    # "Catalogue import" and set off `workflow_run` here, with this repository's secrets. Only an
+    # import of this repository, run on schedule or by hand, or a run started here by hand, counts.
+    if: >-
+      vars.CATALOGUE_STYLE_SCORES == 'on' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: ubuntu-latest
     timeout-minutes: 110
     steps:
