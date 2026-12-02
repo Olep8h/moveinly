@@ -170,7 +170,7 @@ function tabStorage(): Storage | null {
  * asked while that exchange is under way waits for it (else it would hear "nobody" and could take
  * the remembered account's projects away just before the same person is signed in). This is the
  * one function behind `SESSION_QUERY_KEY`: a query runs the function of whichever of its
- * observers asks first (the logo's link, say), so every one of them must do the same.
+ * observers asks first (the account link, say), so every one of them must do the same.
  */
 export async function fetchSession(): Promise<SessionUser | null> {
   startRedirectSignIn()
