@@ -3,7 +3,7 @@ import { resetAccountSync } from '#/features/projects/cloud/accountSync'
 import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
 import { savePendingTaste } from '#/features/taste/pendingTaste'
 import { tasteOf } from '#/features/taste/remote'
-import { TASTE_QUERY_KEY } from '#/features/taste/useTasteProfile'
+import { showSavedTaste } from '#/features/taste/tasteCache'
 import { SESSION_QUERY_KEY, fetchSession } from './session'
 
 /** `sessionStorage`, or null where it is blocked. */
@@ -38,7 +38,7 @@ export function useAccountSession(keepTaste: boolean) {
       signal,
     )
     if (outcome.kind === 'saved')
-      queryClient.setQueryData(TASTE_QUERY_KEY(userId), outcome.taste)
+      await showSavedTaste(queryClient, userId, outcome.taste)
   }
 
   // The same query as on every page (the logo's link shares it); `fetchSession` also finishes
