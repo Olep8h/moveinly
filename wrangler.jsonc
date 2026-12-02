@@ -48,7 +48,7 @@
       ],
       "vars": {
         // The auth service of the Neon branch `preview-d1` (never the production one).
-        "NEON_AUTH_URL": "PREVIEW_NEON_AUTH_URL",
+        "NEON_AUTH_URL": "https://ep-sweet-band-b9sloj93.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
         "EHUB_DEEPLINKS": "{\"bonami-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=600e3982&desturl={url}\",\"bonami-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c4ba796c&desturl={url}\",\"nejlevnejsinabytek-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c63ddb4d&desturl={url}\",\"kondela-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=b38cd869&desturl={url}\",\"kondela-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=71bc1eb4&desturl={url}\",\"tvojregal-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=663d3659&desturl={url}\"}",
       },
     },
