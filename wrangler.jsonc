@@ -28,4 +28,29 @@
     // Public: they are in every link a visitor follows.
     "EHUB_DEEPLINKS": "{\"bonami-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=600e3982&desturl={url}\",\"bonami-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c4ba796c&desturl={url}\",\"nejlevnejsinabytek-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c63ddb4d&desturl={url}\",\"kondela-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=b38cd869&desturl={url}\",\"kondela-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=71bc1eb4&desturl={url}\",\"tvojregal-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=663d3659&desturl={url}\"}",
   },
+  // The one shared preview (owner, 2026-12-02): the Worker `moveinly-preview` on its own Neon branch
+  // (`preview-d1`, a copy of the production database with its own auth service). Built and published
+  // by `pnpm run deploy:preview`; production is not touched. Secrets: `scripts/preview/put-secrets.sh`.
+  "env": {
+    "preview": {
+      // Rate limits and variables are not inherited by an environment.
+      "ratelimits": [
+        {
+          "name": "LOOKUP_LIMITER",
+          "namespace_id": "2001",
+          "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "CATALOGUE_LIMITER",
+          "namespace_id": "2002",
+          "simple": { "limit": 60, "period": 60 },
+        },
+      ],
+      "vars": {
+        // The auth service of the Neon branch `preview-d1` (never the production one).
+        "NEON_AUTH_URL": "PREVIEW_NEON_AUTH_URL",
+        "EHUB_DEEPLINKS": "{\"bonami-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=600e3982&desturl={url}\",\"bonami-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c4ba796c&desturl={url}\",\"nejlevnejsinabytek-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c63ddb4d&desturl={url}\",\"kondela-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=b38cd869&desturl={url}\",\"kondela-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=71bc1eb4&desturl={url}\",\"tvojregal-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=663d3659&desturl={url}\"}",
+      },
+    },
+  },
 }

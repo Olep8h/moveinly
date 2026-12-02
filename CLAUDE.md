@@ -334,6 +334,7 @@ Geometry and unit conversion code must be pure functions with unit tests.
 - `pnpm dev`: dev server on http://localhost:3000
 - `pnpm build`: production build (`dist/client`, `dist/server`); `pnpm start` serves it locally in the Workers runtime (`vite preview`, port from `PORT`, 3000 by default)
 - `pnpm run deploy`: builds and publishes to Cloudflare Workers (needs `wrangler login` once).
+- `pnpm run deploy:preview`: builds with `CLOUDFLARE_ENV=preview` and publishes only the preview Worker `moveinly-preview` (its own Neon branch `preview-d1`); refuses while `env.preview`'s auth URL is a placeholder or production's. Secrets from the git-ignored `.env.preview` with `scripts/preview/put-secrets.sh`; setting up and resetting the branch: `docs/preview.md`. `CLOUDFLARE_ENV=preview pnpm dev` runs locally against the same branch
 - `pnpm typecheck`: `tsc --noEmit` (run `pnpm build` or `pnpm dev` once first, it generates `src/paraglide` and `src/routeTree.gen.ts`)
 - `pnpm lint`: ESLint. `pnpm format` / `pnpm format:check`: Prettier
 - `pnpm test`: Vitest unit tests (`src/**/*.test.ts(x)`). `pnpm test:watch` for watch mode

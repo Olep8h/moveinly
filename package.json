@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "deploy": "vite build && wrangler deploy",
+    "deploy:preview": "node scripts/preview/check-config.mjs && CLOUDFLARE_ENV=preview vite build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
     "catalogue:import": "tsx scripts/catalogue/import.ts",
     "catalogue:page-sizes": "tsx scripts/catalogue/page-sizes.ts",
