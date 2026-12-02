@@ -92,6 +92,13 @@ test.describe('the account has a project', () => {
     await expect(
       page.getByRole('main').locator('[aria-busy="true"]'),
     ).toBeVisible()
+    // Said to screen readers: the live region itself is not busy (that would silence it).
+    const status = page
+      .getByRole('main')
+      .getByRole('status')
+      .filter({ hasText: 'Loading your projects' })
+    await expect(status).toBeAttached()
+    await expect(status).not.toHaveAttribute('aria-busy', 'true')
     // Long enough for the browser's own (empty) list to have been read.
     await page.waitForTimeout(800)
     await expect(firstProject(page)).toHaveCount(0)
