@@ -70,8 +70,8 @@ export function createRoomBudgetSlice(
         state.endHistoryGroup()
       }
       if (failed !== null) {
-        // Only what this group did is taken back, never an earlier step.
-        if (get().plan !== plan) get().undo()
+        // Only what this group did is taken back (and forgotten: nothing to redo), never an earlier step.
+        if (get().plan !== plan) get().discardLastStep()
         return refused([failed], 'invalid')
       }
       const historyStep = get().lastHistoryStep()

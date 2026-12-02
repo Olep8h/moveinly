@@ -60,6 +60,17 @@ export function createHistory<T>(limit: number = HISTORY_LIMIT) {
       return step.state
     },
 
+    /**
+     * Takes back the last step and forgets it (an action that failed half-way): returns the state
+     * to restore, or undefined when there is nothing; there is nothing to redo afterwards.
+     */
+    discard(): T | undefined {
+      const step = past.pop()
+      if (step === undefined) return undefined
+      future.length = 0
+      return step.state
+    },
+
     /** Steps forward again: returns the state to restore, or undefined when there is nothing to redo. */
     redo(current: T): T | undefined {
       const step = future.pop()

@@ -284,6 +284,12 @@ describe('applying a room set', () => {
     })
     expect(get().plan).toEqual(before)
     expect(get().plan.items.some((item) => item.name === 'Other')).toBe(true)
+    // All or nothing: the half-applied set is not left to redo, and undo takes the step before.
+    expect(get().canRedo).toBe(false)
+    get().redo()
+    expect(get().plan).toEqual(before)
+    get().undo()
+    expect(get().plan.items.some((item) => item.name === 'Other')).toBe(false)
   })
 
   it('does not take back an earlier step when the first product is refused', () => {
