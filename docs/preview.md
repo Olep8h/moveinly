@@ -16,7 +16,7 @@ Owner, in the Neon console (project of the production database):
 3. On `preview-d1`, **Auth → Configuration → Domains:** add `https://moveinly-preview.moveinly.workers.dev`. Leave "Allow Localhost" on for this branch (the local fallback below needs it).
 4. Create `.env.preview` in the repository root (it is git-ignored) with, for `preview-d1`:
    - `DATABASE_URL=` the branch's connection string (pooled), the same role as production's Worker uses;
-   - `STORAGE_ENDPOINT=`, `STORAGE_ACCESS_KEY_ID=`, `STORAGE_SECRET_ACCESS_KEY=`, `STORAGE_REGION=` the branch's object storage, if Neon gives the branch its own; otherwise production's values (plan images are immutable files keyed by account and image id, so the preview can only add files, never change production's).
+   - `STORAGE_ENDPOINT=`, `STORAGE_ACCESS_KEY_ID=`, `STORAGE_SECRET_ACCESS_KEY=`, `STORAGE_REGION=` the branch's object storage, if Neon gives the branch its own. With production's values instead, the preview writes plan images into production's bucket: they are immutable files keyed by account and image id, so it can only add files, never change production's, but they stay there after the branch is reset.
 5. Optional, for e-mail sign-in on the preview: Cloudflare dashboard → **Turnstile** → the widget → Hostname management: add `moveinly-preview.moveinly.workers.dev`. Google sign-in does not need it.
 
 Google: the app signs in through Neon's shared Google credentials, so nothing is added at Google; the address that matters is the trusted domain in step 3.
@@ -29,4 +29,4 @@ Neon console → Branches → `preview-d1` → **Reset from parent** (it takes t
 
 ## Fallback: local development on the same branch
 
-If sign-in on the preview does not work: with `.env.preview` filled, `CLOUDFLARE_ENV=preview pnpm dev` runs the app on http://localhost:3000 against `preview-d1` (variables of `env.preview`; secrets from `.env.preview`). Sign in with Google there.
+If sign-in on the preview does not work: `CLOUDFLARE_ENV=preview pnpm dev` runs the app on http://localhost:3000 against `preview-d1` (variables of `env.preview`). Wrangler reads `.env`, then `.env.preview` over it, so **every** secret must be in `.env.preview` (`DATABASE_URL` above all): a key missing there is taken from `.env`, which is production's. Without a `.dev.vars` file in the root (it would be read instead of both). Sign in with Google there.
