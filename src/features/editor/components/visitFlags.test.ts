@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { PANEL_FLAGS, readVisitFlag, writeVisitFlag } from './visitFlags'
+import {
+  PANEL_FLAGS,
+  readVisitChoice,
+  readVisitFlag,
+  writeVisitFlag,
+} from './visitFlags'
 
 function memoryStorage() {
   const values = new Map<string, string>()
@@ -52,5 +57,31 @@ describe('flags remembered for the visit', () => {
     expect(new Set(Object.values(PANEL_FLAGS)).size).toBe(
       Object.values(PANEL_FLAGS).length,
     )
+  })
+})
+
+describe('a choice remembered for the visit', () => {
+  it('is null until written, then what was written', () => {
+    const storage = memoryStorage()
+    expect(readVisitChoice(storage, PANEL_FLAGS.leftOpen)).toBeNull()
+    writeVisitFlag(storage, PANEL_FLAGS.leftOpen, true)
+    expect(readVisitChoice(storage, PANEL_FLAGS.leftOpen)).toBe(true)
+    writeVisitFlag(storage, PANEL_FLAGS.leftOpen, false)
+    expect(readVisitChoice(storage, PANEL_FLAGS.leftOpen)).toBe(false)
+  })
+
+  it('reads junk, a refusing storage and no storage as not chosen', () => {
+    const storage = memoryStorage()
+    storage.setItem(PANEL_FLAGS.projectTab, 'x')
+    expect(readVisitChoice(storage, PANEL_FLAGS.projectTab)).toBeNull()
+    expect(readVisitChoice(refusing, PANEL_FLAGS.projectTab)).toBeNull()
+    expect(readVisitChoice(null, PANEL_FLAGS.projectTab)).toBeNull()
+  })
+
+  it('has keys of its own', () => {
+    const others: string[] = [PANEL_FLAGS.itemMore, PANEL_FLAGS.panelOpen]
+    expect(PANEL_FLAGS.projectTab).not.toBe(PANEL_FLAGS.leftOpen)
+    expect(others).not.toContain(PANEL_FLAGS.projectTab)
+    expect(others).not.toContain(PANEL_FLAGS.leftOpen)
   })
 })
