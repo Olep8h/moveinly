@@ -16,6 +16,11 @@ export const GOOGLE_SIGN_IN_TTL_MS = 10 * 60 * 1000
 
 type TabStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
+/**
+ * The mark as stored. `state` is what binds the token to this tab: it is sent along as `gs` and
+ * must come back unchanged, so a token the tab did not ask for (a link from someone else, or an
+ * earlier trip) is refused. `startedAt` bounds how long the trip may take.
+ */
 const markSchema = z.object({
   state: z.string().regex(/^[0-9a-f]{32}$/),
   startedAt: z.number().int(),
