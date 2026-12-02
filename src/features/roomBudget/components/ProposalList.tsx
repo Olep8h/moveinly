@@ -68,6 +68,7 @@ export function ProposalList({ panel }: { panel: RoomBudgetPanelState }) {
                   id={alternativesId}
                   placeName={row.name}
                   place={place}
+                  places={panel.places}
                   cards={panel.cards}
                   picks={picks}
                   budget={panel.shownBudget}

@@ -1,4 +1,4 @@
-import { alternativesFor } from '#/domain'
+import { alternativesFor, stepFor } from '#/domain'
 import { Button } from '#/components/ui/button'
 import { ProductPhoto } from '#/features/catalogue/components/ProductPhoto'
 import { cn } from '#/lib/utils'
@@ -18,18 +18,22 @@ export function Alternatives(props: {
   id: string
   placeName: string
   place: ProposalPlace
+  /** Every place, for the rest of the set's rounded cost. */
+  places: ReadonlyArray<ProposalPlace>
   cards: ReadonlyMap<string, CatalogueCardView>
   picks: { picks: Record<string, string>; total: number }
   budget: number
-  currency: string
+  currency: 'CZK' | 'EUR'
   onUse: (cardId: string) => void
   onHover: (box: ProductBox | null) => void
 }) {
   const locale = getLocale()
   const alternatives = alternativesFor(
     { ...props.picks, feasible: true, minimum: 0, crowded: [], pinBlocked: [] },
+    props.places,
     props.place,
     props.budget,
+    stepFor(props.currency, props.budget),
   )
   return (
     <div

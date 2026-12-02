@@ -182,21 +182,34 @@ export interface Alternative {
 
 /**
  * Every candidate of a place, to swap the current pick for: the ones within the budget first,
- * then by value, then by price, then by id.
+ * then by value, then by price, then by id. "Within" is measured as the knapsack measures, with
+ * every price rounded up to `step`, so a candidate offered as within is one the set can take.
  */
 export function alternativesFor(
   proposal: RoomProposal,
+  places: ReadonlyArray<ProposalPlace>,
   place: ProposalPlace,
   budget: number,
+  step: number,
 ): Alternative[] {
+  const rounded = (price: number) => Math.ceil(price / step) * step
+  const priceOfPick = (entry: ProposalPlace) =>
+    entry.candidates.find(
+      (candidate) => candidate.id === proposal.picks[entry.itemId],
+    )?.price
+  const others = places
+    .filter((entry) => entry.itemId !== place.itemId)
+    .reduce((sum, entry) => {
+      const price = priceOfPick(entry)
+      return price === undefined ? sum : sum + rounded(price)
+    }, 0)
   const currentId = proposal.picks[place.itemId]
-  const currentPrice =
-    place.candidates.find((entry) => entry.id === currentId)?.price ?? 0
+  const currentPrice = priceOfPick(place) ?? 0
   return place.candidates
     .map((candidate) => ({
       candidate,
       delta: candidate.price - currentPrice,
-      within: proposal.total - currentPrice + candidate.price <= budget,
+      within: others + rounded(candidate.price) <= budget,
       current: candidate.id === currentId,
       value: candidateValue(place.weight, candidate),
     }))

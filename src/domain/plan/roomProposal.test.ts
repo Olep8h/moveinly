@@ -201,7 +201,7 @@ describe('alternativesFor', () => {
     const cheap = candidate('s-cheap', 10_000, 0.2, 900, 2000)
     const dear = candidate('s-dear', 30_000, 1, 900, 2000)
     const place = sofaPlace({ candidates: [dear, deepSofa, cheap, plainSofa] })
-    const alternatives = alternativesFor(set, place, budget)
+    const alternatives = alternativesFor(set, places, place, budget, step)
     expect(alternatives.map((entry) => entry.candidate.id)).toEqual([
       's-deep',
       's-plain',
@@ -225,6 +225,36 @@ describe('alternativesFor', () => {
       delta: 10_000 * KC,
       within: false,
     })
+  })
+})
+
+describe("alternativesFor, by the knapsack's rounded prices", () => {
+  it('is not within the budget when the rounded prices are over it, though the real ones are not', () => {
+    const odd = { ...plainSofa, id: 's-odd', price: 1_500_001 }
+    const small = { ...smallTable, price: 200_000 }
+    const exact = { ...smallTable, id: 't-exact', price: 299_999 }
+    const places = [
+      sofaPlace({ candidates: [odd] }),
+      tablePlace({ candidates: [small, exact] }),
+    ]
+    const proposal = {
+      picks: { [sofa.id]: 's-odd', [table.id]: small.id },
+      total: 1_700_001,
+      feasible: true,
+      minimum: 0,
+      crowded: [],
+      pinBlocked: [],
+    }
+    // Real: 1 500 001 + 299 999 = 1 800 000, the budget. Rounded up to 100 Kč: 1 810 000.
+    const [, exactEntry] = alternativesFor(
+      proposal,
+      places,
+      places[1],
+      1_800_000,
+      step,
+    ).sort((a, b) => a.candidate.price - b.candidate.price)
+    expect(exactEntry.candidate.id).toBe('t-exact')
+    expect(exactEntry.within).toBe(false)
   })
 })
 
