@@ -24,19 +24,16 @@ export function useHomeContinue(user: SessionUser) {
     queryKey: ['home-getting-started-counts', user.id],
     queryFn: async () => {
       // Fetched only here: the home page is every guest's, and this is Dexie and the plan's domain.
-      const [
-        { ownedBrowserRepository },
-        { ensureAccountKnown },
-        { knownProjects },
-      ] = await Promise.all([
-        import('#/features/projects/browserStorage'),
-        import('#/features/projects/cloud/accountSync'),
-        import('#/features/projects/knownProjects'),
-      ])
+      const [{ ownedBrowserRepository }, { takeInAccount }, { knownProjects }] =
+        await Promise.all([
+          import('#/features/projects/browserStorage'),
+          import('#/features/projects/cloud/accountSync'),
+          import('#/features/projects/knownProjects'),
+        ])
       // Counted only once the account's projects are known: a failure offers no "Continue".
       const projects = await knownProjects(
         ownedBrowserRepository(user.id),
-        () => ensureAccountKnown(user.id),
+        () => takeInAccount(user.id),
       )
       return gettingStartedCounts(projects)
     },

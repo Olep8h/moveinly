@@ -69,7 +69,7 @@ describe('projectToOpen', () => {
     expect(
       await projectToOpen('flat', {
         get: browser.get,
-        pull: () => Promise.resolve('done'),
+        takeIn: () => Promise.resolve(true),
         wait: never,
       }),
     ).toEqual(FLAT)
@@ -80,7 +80,7 @@ describe('projectToOpen', () => {
     expect(
       await projectToOpen('flat', {
         get: browser.get,
-        pull: () => new Promise(() => {}),
+        takeIn: () => new Promise(() => {}),
         wait: () => Promise.resolve(),
       }),
     ).toEqual(FLAT)
@@ -88,10 +88,10 @@ describe('projectToOpen', () => {
 
   it('waits for a slow pull before it says "not found"', async () => {
     const browser = browserWith([], [FLAT])
-    let finish: (outcome: 'done') => void = () => {}
+    let finish: (isKnown: boolean) => void = () => {}
     const opening = projectToOpen('flat', {
       get: browser.get,
-      pull: () =>
+      takeIn: () =>
         new Promise((resolve) => {
           finish = resolve
         }),
@@ -100,7 +100,7 @@ describe('projectToOpen', () => {
     // Past the wait, still no answer from the pull.
     await new Promise((resolve) => setTimeout(resolve, 0))
     browser.pulled()
-    finish('done')
+    finish(true)
     expect(await opening).toEqual(FLAT)
   })
 
@@ -109,7 +109,7 @@ describe('projectToOpen', () => {
     expect(
       await projectToOpen('flat', {
         get: browser.get,
-        pull: () => Promise.resolve('not-sent'),
+        takeIn: () => Promise.resolve(true),
         wait: never,
       }),
     ).toBeNull()
@@ -120,7 +120,7 @@ describe('projectToOpen', () => {
     await expect(
       projectToOpen('flat', {
         get: browser.get,
-        pull: () => Promise.resolve('offline'),
+        takeIn: () => Promise.resolve(false),
         wait: never,
       }),
     ).rejects.toBeInstanceOf(AccountUnreachableError)

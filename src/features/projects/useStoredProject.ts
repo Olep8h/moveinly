@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { pullAccount } from './cloud/accountSync'
+import { takeInAccount } from './cloud/accountSync'
 import { OPEN_PULL_WAIT_MS, projectToOpen } from './knownProjects'
 import type { OwnedStorage } from './ownedStorage'
 
@@ -19,7 +19,7 @@ export function useStoredProject(projectId: string, storage: OwnedStorage) {
       if (!ready) return null
       return projectToOpen(projectId, {
         get: (id) => ready.repository.get(id),
-        pull: () => pullAccount(ready.user.id),
+        takeIn: () => takeInAccount(ready.user.id),
         wait: () =>
           new Promise((resolve) => setTimeout(resolve, OPEN_PULL_WAIT_MS)),
       })

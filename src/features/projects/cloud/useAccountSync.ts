@@ -39,7 +39,8 @@ export function useAccountSync(onSynced: () => void) {
     refetchOnReconnect: true,
     queryFn: async (): Promise<AccountSyncView> => {
       if (!sync || !user) return { outcome: 'done', statuses: {} }
-      // Shared with a screen that waits for the account's projects to be known.
+      // A fresh pull, also when one runs (it goes after it); a screen waiting for the account's
+      // projects shares its take-in.
       const outcome = await pullAccount(user.id)
       // Not reached: perhaps nobody, or somebody else, is signed in by now. Ask again who is.
       if (outcome === 'offline')

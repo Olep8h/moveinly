@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { requestPersistentStorage } from '#/features/projects/browserStorage'
-import { ensureAccountKnown } from '#/features/projects/cloud/accountSync'
+import { takeInAccount } from '#/features/projects/cloud/accountSync'
 import {
   AccountUnreachableError,
   knownProjects,
@@ -30,9 +30,7 @@ export function useChooseProject(card: HandedOffCard | null) {
     // "No projects" only once the account's own are known on this page: /catalog does not pull.
     queryFn: () =>
       ready
-        ? knownProjects(ready.repository, () =>
-            ensureAccountKnown(ready.user.id),
-          )
+        ? knownProjects(ready.repository, () => takeInAccount(ready.user.id))
         : [],
     enabled: card !== null && ready !== null,
     // Editors change projects behind the query's back: always read again.

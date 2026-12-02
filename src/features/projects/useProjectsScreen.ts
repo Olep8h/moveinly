@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { m } from '#/paraglide/messages'
 import { browserStorage, requestPersistentStorage } from './browserStorage'
-import { ensureAccountKnown } from './cloud/accountSync'
+import { takeInAccount } from './cloud/accountSync'
 import { useAccountSync } from './cloud/useAccountSync'
 import { downloadProject, downloadRawProject } from './download'
 import { importProjectFile } from './importProjectFile'
@@ -70,7 +70,7 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
     // Per account: another one signed in meanwhile has a list of its own.
     queryKey: [...PROJECTS_QUERY_KEY, user.id],
     // Never "no projects" before the account's own are known on this page.
-    queryFn: () => knownProjects(repository, () => ensureAccountKnown(user.id)),
+    queryFn: () => knownProjects(repository, () => takeInAccount(user.id)),
     // The editor changes projects behind the query's back: always read again.
     staleTime: 0,
     gcTime: 0,

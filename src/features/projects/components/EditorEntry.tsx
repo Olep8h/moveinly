@@ -4,7 +4,7 @@ import { ErrorState } from '#/components/states/ErrorState'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { requestPersistentStorage } from '../browserStorage'
-import { ensureAccountKnown } from '../cloud/accountSync'
+import { takeInAccount } from '../cloud/accountSync'
 import { AccountUnreachableError, knownProjects } from '../knownProjects'
 import { useMoveProjects } from '../useMoveProjects'
 import { useOwnedStorage } from '../useOwnedStorage'
@@ -31,7 +31,7 @@ function findEntryProject(
       project: (async () => {
         // The latest project that can be opened: one whose plan cannot be read is a dead end.
         const projects = await knownProjects(repository, () =>
-          ensureAccountKnown(ownerId),
+          takeInAccount(ownerId),
         )
         const latest = projects.find((project) => project.plan !== null)
         if (latest) return latest.id

@@ -34,19 +34,16 @@ async function isProjectOpen(id: string): Promise<boolean> {
 
 let current: { ownerId: string; sync: ProjectSync } | null = null
 
-/**
- * Whether the account's projects are known on this page: every screen that would say "no
- * projects" (or make a first one) asks this one fact first. Browser only.
- */
-const knowledge = createAccountKnowledge((ownerId) =>
-  accountSync(ownerId).pull(),
-)
-/** Pulls the account's projects (sharing a pull on its way) and records that they are known. */
+/** The account's projects in this browser, for screens that must not say "none" too early. Browser only. */
+const knowledge = createAccountKnowledge({
+  pullOf: (ownerId, onTakenIn) => accountSync(ownerId).pull({ onTakenIn }),
+  bringInOf: (ownerId) => accountSync(ownerId).bringIn(),
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+})
+/** A whole sync of the account: a fresh one, also while another runs (it goes after it). */
 export const pullAccount = knowledge.pull
-/** True once a pull of this page load brought all of the account's projects in. */
-export const isAccountKnown = knowledge.isKnown
-/** Resolves to true once the account's projects are known, pulling them if need be; false when the account could not be asked. */
-export const ensureAccountKnown = knowledge.ensureKnown
+/** Takes the account's projects in now (sharing a take-in on its way); false when they could not all be had. */
+export const takeInAccount = knowledge.takeIn
 
 /** Forgets the engine of whoever was signed in: called when someone signs in or out. */
 export function resetAccountSync(): void {

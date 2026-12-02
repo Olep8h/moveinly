@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { focusEditorCanvas } from '#/features/editor/canvas/focus'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
-import { ensureAccountKnown } from './cloud/accountSync'
+import { takeInAccount } from './cloud/accountSync'
 import { knownProjects } from './knownProjects'
 import { useGettingStarted } from './useGettingStarted'
 import type { SessionUser } from '#/features/account/session'
@@ -32,7 +32,7 @@ export function useEditorGettingStarted(
 
   const read = useCallback(() => {
     // Counted only once the account's projects are known: not from a list still on its way.
-    knownProjects(repository, () => ensureAccountKnown(user.id)).then(
+    knownProjects(repository, () => takeInAccount(user.id)).then(
       (list) => {
         if (isMounted.current) setProjects(list)
       },
