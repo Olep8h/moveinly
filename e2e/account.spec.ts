@@ -220,6 +220,36 @@ test('signs in with Google and comes back signed in', async ({ page }) => {
   }).toPass()
   // The one-time token does not stay in the address.
   await expect(page).toHaveURL(/\/account$/)
+  // The tab's mark of the trip to Google is spent with the token.
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem('moveinly:google-sign-in'),
+    ),
+  ).toBeNull()
+})
+
+// Security review of 2026-12-02, M2 (login CSRF): a link that carries someone else's token.
+test('a token from a link, with no trip to Google from this tab, signs nobody in', async ({
+  page,
+}) => {
+  const state = await fakeAuth(page)
+  const exchanges: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (
+      url.pathname.startsWith('/api/auth/') &&
+      url.searchParams.has('neon_auth_session_verifier')
+    )
+      exchanges.push(request.url())
+  })
+  await page.goto('/account?neon_auth_session_verifier=from-google')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Signing in with Google did not work. Try again, or sign in with your e-mail and password.',
+  )
+  await expect(page).toHaveURL(/\/account$/)
+  await expect(page.getByLabel('E-mail')).toBeVisible()
+  expect(exchanges).toEqual([])
+  expect(state.signedIn).toBe(false)
 })
 
 test('goes on to the page it was sent from after signing in', async ({
