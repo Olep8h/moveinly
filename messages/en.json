@@ -389,6 +389,7 @@
   "account_error_invalid_email": "This does not look like an e-mail address.",
   "account_error_slow_down": "Too many attempts. Wait a minute and try again.",
   "account_error_unavailable": "Signing in is not available right now. Your projects in this browser are not affected. Try again in a moment.",
+  "account_error_no_tab_storage": "Signing in with Google needs this browser to keep data for this site. Allow site data and try again, or sign in with your e-mail and password.",
   "account_signed_in_as": "You are signed in as {email}.",
   "account_signed_in_note": "Your projects are kept in your account and in this browser.",
   "account_to_projects": "My projects",
