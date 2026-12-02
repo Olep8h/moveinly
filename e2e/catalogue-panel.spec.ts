@@ -136,7 +136,15 @@ test('while the first page loads, the panel shows at least eight skeleton rows',
   await page.route('**/api/catalogue', () => undefined)
   const item = await sofaInRoom(page)
   await item.getByRole('button', { name: 'Find in catalogue' }).click()
-  await expect(finderOf(page).getByTestId('skeleton-row')).toHaveCount(8)
+  const rows = finderOf(page).getByTestId('skeleton-row')
+  await expect(rows).toHaveCount(8)
+  expect((await rows.first().boundingBox())?.height).toBe(132)
+  // Cut at the panel's bottom: no scroll bar that would go when the results come.
+  const scrolls = await rows.first().evaluate((row) => {
+    const list = row.closest('[data-wheel-scroll]')
+    return list ? list.scrollHeight > list.clientHeight : null
+  })
+  expect(scrolls).toBe(false)
 })
 
 test('lists products by how they fit the place', async ({ page }) => {

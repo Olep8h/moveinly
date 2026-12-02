@@ -7,8 +7,7 @@ import type { ReactNode } from 'react'
 import type { CatalogueCardView } from '../remote'
 
 /** A row's height before it is measured, in CSS pixels. */
-/** The height of a row of `/catalog`, also its skeleton's. */
-export const CATALOG_ROW_PX = 120
+const ROW_PX = 120
 
 /**
  * The page's products as rows, only those near the screen (the window scrolls), with one tab
@@ -32,7 +31,7 @@ export function CatalogRows(props: {
   const roving = useRovingFocus(ids)
   const virtualizer = useWindowVirtualizer({
     count: cards.length,
-    estimateSize: () => CATALOG_ROW_PX,
+    estimateSize: () => ROW_PX,
     getItemKey: (at) => cards[at].id,
     overscan: 4,
     scrollMargin: top,

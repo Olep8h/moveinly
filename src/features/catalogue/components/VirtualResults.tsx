@@ -4,8 +4,7 @@ import type { ReactNode, RefObject } from 'react'
 import type { FinderEntry } from '../finderEntries'
 import type { CatalogueCardView } from '../remote'
 
-/** The height of a row of the finder's list, also its skeleton's. */
-export const FINDER_ROW_PX = 124
+const ROW_PX = 124
 const HEADING_PX = 36
 
 const keyOf = (entry: FinderEntry): string =>
@@ -30,8 +29,7 @@ export function VirtualResults(props: {
   const virtualizer = useVirtualizer({
     count: entries.length,
     getScrollElement: () => props.scrollRef.current,
-    estimateSize: (at) =>
-      entries[at].type === 'row' ? FINDER_ROW_PX : HEADING_PX,
+    estimateSize: (at) => (entries[at].type === 'row' ? ROW_PX : HEADING_PX),
     getItemKey: (at) => keyOf(entries[at]),
     overscan: 6,
   })

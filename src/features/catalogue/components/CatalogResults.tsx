@@ -4,7 +4,7 @@ import { MOTION } from '../motion'
 import { shouldAnimateRows } from '../rowAnimation'
 import { usePlayedKey } from '../usePlayedKey'
 import { CatalogRow } from './CatalogRow'
-import { CatalogRows, CATALOG_ROW_PX } from './CatalogRows'
+import { CatalogRows } from './CatalogRows'
 import { CatalogueError } from './CatalogueError'
 import { DeliveryNote } from './DeliveryNote'
 import { NothingFound } from './NothingFound'
@@ -38,7 +38,7 @@ export function CatalogResults({ page }: { page: CatalogPageState }) {
     <CatalogueError reason={results.error} onRetry={results.retry} />
   )
 
-  if (view === 'loading') return <SkeletonRows rowPx={CATALOG_ROW_PX} />
+  if (view === 'loading') return <SkeletonRows variant="page" />
   if (view === 'error') return error
   if (view !== 'results') return null
   return (

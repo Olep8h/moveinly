@@ -109,7 +109,7 @@ const cards = (page: Page) => page.getByTestId('catalog-row')
 
 for (const [height, rows] of [
   [800, 8],
-  [1400, 12],
+  [1400, 11],
 ] as const) {
   test(`while the first page loads, skeleton rows fill the window (${height} px: ${rows})`, async ({
     page,
@@ -123,6 +123,9 @@ for (const [height, rows] of [
     await page.route('**/api/catalogue', () => undefined)
     await page.goto('/catalog')
     await expect(page.getByTestId('skeleton-row')).toHaveCount(rows)
+    // The height of a real row with a one-line name, so the list does not jump when it comes.
+    const box = await page.getByTestId('skeleton-row').first().boundingBox()
+    expect(box?.height).toBe(138)
   })
 }
 
