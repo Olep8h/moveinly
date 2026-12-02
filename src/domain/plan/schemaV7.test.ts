@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createItem } from './factory'
+import { createEmptyPlan, createItem, createRectRoom } from './factory'
 import { parsePlan } from './migrations'
 import { createProduct } from './products'
-import { CURRENT_SCHEMA_VERSION } from './schema'
+import { CURRENT_SCHEMA_VERSION, MAX_PRICE } from './schema'
 import type { PlanDocument, Product } from './schema'
 
 const sofa = createProduct({
@@ -79,5 +79,44 @@ describe('plan schema version 7: how a catalogue product looks', () => {
         schemaVersion: CURRENT_SCHEMA_VERSION + 1,
       }),
     ).toThrow(/newer/)
+  })
+})
+
+describe("plan schema version 7: a room's budget", () => {
+  const room = createRectRoom({ x: 0, y: 0, width: 4000, depth: 3000 })
+  const withBudget = (budget: unknown): Record<string, unknown> => ({
+    ...createEmptyPlan(),
+    rooms: [{ ...room, budget }],
+  })
+
+  it('holds a budget in minor units with its currency', () => {
+    const plan = parsePlan(withBudget({ amount: 3_000_000, currency: 'CZK' }))
+    expect(plan.rooms[0].budget).toEqual({ amount: 3_000_000, currency: 'CZK' })
+  })
+
+  it('refuses a zero, a fraction, an amount over MAX_PRICE and a lower-case currency', () => {
+    for (const budget of [
+      { amount: 0, currency: 'CZK' },
+      { amount: 100.5, currency: 'CZK' },
+      { amount: MAX_PRICE + 1, currency: 'CZK' },
+      { amount: 100, currency: 'czk' },
+      { amount: 100 },
+      { amount: 100, currency: 'CZK', note: 'extra' },
+    ])
+      expect(() => parsePlan(withBudget(budget))).toThrow()
+  })
+
+  it('accepts MAX_PRICE itself', () => {
+    expect(
+      parsePlan(withBudget({ amount: MAX_PRICE, currency: 'EUR' })).rooms[0]
+        .budget,
+    ).toEqual({ amount: MAX_PRICE, currency: 'EUR' })
+  })
+
+  it('opens a version 6 document with no budget on its rooms', () => {
+    const old = { ...createEmptyPlan(), rooms: [room], schemaVersion: 6 }
+    const plan = parsePlan(old)
+    expect(plan.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect(plan.rooms[0]).not.toHaveProperty('budget')
   })
 })

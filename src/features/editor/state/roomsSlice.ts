@@ -8,6 +8,7 @@ import {
   moveRoomEdge,
   pointsEqual,
   reconcileOpenings,
+  roomBudgetSchema,
   roundPoint,
   setEdgeLength,
   signedArea,
@@ -132,6 +133,22 @@ export function createRoomsSlice(
           name: name.trim().slice(0, MAX_ROOM_NAME_LENGTH),
         })),
       })),
+
+    setRoomBudget: (roomId, budget) => {
+      if (!get().plan.rooms.some((room) => room.id === roomId)) return false
+      if (budget !== null && !roomBudgetSchema.safeParse(budget).success)
+        return false
+      set((state) => ({
+        plan: updateRoom(state.plan, roomId, (room) => {
+          if (budget === null) {
+            const { budget: _cleared, ...rest } = room
+            return rest
+          }
+          return { ...room, budget: { ...budget } }
+        }),
+      }))
+      return true
+    },
 
     highlightedEdge: null,
     highlightEdge: (highlightedEdge) => set({ highlightedEdge }),

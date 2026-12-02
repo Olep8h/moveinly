@@ -46,6 +46,21 @@ export const roomPointSchema = z.strictObject({
   boundary: z.enum(['wall', 'railing', 'none']).optional(),
 })
 
+/** The largest price, in the smallest unit of its currency: a hundred million of the whole unit. */
+export const MAX_PRICE = 10_000_000_000
+/** An ISO 4217 code: three capital letters. */
+const currencyCode = z.string().regex(/^[A-Z]{3}$/)
+
+/**
+ * What the owner means to spend on a room's furniture (schema version 7): an amount in the
+ * smallest unit of its currency, never converted. Not part of the room's place, so a lock
+ * does not hold it.
+ */
+export const roomBudgetSchema = z.strictObject({
+  amount: z.int().min(1).max(MAX_PRICE),
+  currency: currencyCode,
+})
+
 export const roomSchema = z.strictObject({
   id,
   name: z.string(),
@@ -60,6 +75,8 @@ export const roomSchema = z.strictObject({
   ceilingHeight: positiveLength.optional(),
   /** Set by the user: it cannot be moved, resized, turned or deleted until it is unlocked. */
   locked: z.boolean().optional(),
+  /** What the owner means to spend on its furniture (schema version 7). */
+  budget: roomBudgetSchema.optional(),
 })
 
 const rectShape = z.strictObject({ kind: z.literal('rect') })
@@ -219,8 +236,6 @@ export const itemSchema = z.strictObject({
 
 /** How many products one plan can hold. */
 export const MAX_PRODUCTS = 500
-/** The largest price, in the smallest unit of its currency: a hundred million of the whole unit. */
-export const MAX_PRICE = 10_000_000_000
 
 /** Half of a character that takes two units (an emoji cut in the middle): text like that cannot be stored on the server. */
 const LONE_SURROGATE =
@@ -259,10 +274,7 @@ export const productSchema = z
     /** In the smallest unit of `currency` (haléře, cents): an integer, like every dimension. */
     price: z.int().nonnegative().max(MAX_PRICE).optional(),
     /** ISO 4217 code. */
-    currency: z
-      .string()
-      .regex(/^[A-Z]{3}$/)
-      .optional(),
+    currency: currencyCode.optional(),
     /** A picture of the product on the shop's site. It is linked, not copied. */
     imageUrl: webAddress(['https:']).optional(),
     /** The size the shop states, in millimetres. */
@@ -452,6 +464,7 @@ export const planSchema = z
 export type PlanDocument = z.infer<typeof planSchema>
 export type Underlay = z.infer<typeof underlaySchema>
 export type Room = z.infer<typeof roomSchema>
+export type RoomBudget = z.infer<typeof roomBudgetSchema>
 export type RoomPoint = z.infer<typeof roomPointSchema>
 export type Wall = z.infer<typeof wallSchema>
 export type Opening = z.infer<typeof openingSchema>
