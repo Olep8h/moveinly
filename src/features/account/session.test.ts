@@ -342,6 +342,32 @@ describe('fetchSession', () => {
     expect(takeRedirectFailure()).toBeNull()
   })
 
+  it('does not leave for Google when this tab cannot keep the mark', async () => {
+    const location = stubTab('https://moveinly.test/account')
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      get sessionStorage(): Storage {
+        throw new DOMException('denied', 'SecurityError')
+      },
+      location,
+    })
+    expect(await signInWithGoogle('/account')).toBe('no-tab-storage')
+
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      sessionStorage: {
+        ...tabStorage,
+        setItem: () => {
+          throw new DOMException('full', 'QuotaExceededError')
+        },
+      },
+      location,
+    })
+    expect(await signInWithGoogle('/account')).toBe('no-tab-storage')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(location.assign).not.toHaveBeenCalled()
+  })
+
   it('still says nobody when the ended-session handler fails', async () => {
     const user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
     answer(200, { user })

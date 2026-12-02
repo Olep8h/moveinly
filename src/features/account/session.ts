@@ -36,6 +36,8 @@ export type AuthFailure =
   | 'not-checked'
   /** Too many attempts in a short time. */
   | 'slow-down'
+  /** This tab cannot keep the mark of a trip to Google (`sessionStorage` is blocked or full). */
+  | 'no-tab-storage'
   /** The service did not answer, or answered something else. */
   | 'unavailable'
 
@@ -257,13 +259,15 @@ const VERIFIER_PARAM = 'neon_auth_session_verifier'
  */
 export async function signInWithGoogle(returnTo: string): Promise<AuthFailure> {
   // Only a tab that went to Google takes a token on the way back, and only with this trip's
-  // state in the address (`startRedirectSignIn`).
+  // state in the address (`startRedirectSignIn`). Without the tab's storage that cannot be
+  // checked, so the trip does not start.
   const storage = tabStorage()
-  let state = ''
+  let state: string
   try {
-    if (storage) state = markGoogleSignIn(storage, Date.now())
+    if (!storage) return 'no-tab-storage'
+    state = markGoogleSignIn(storage, Date.now())
   } catch {
-    // The way back will not find the mark, and says the sign-in did not finish.
+    return 'no-tab-storage'
   }
   const callback = new URL(returnTo, window.location.origin)
   callback.searchParams.set(GOOGLE_STATE_PARAM, state)

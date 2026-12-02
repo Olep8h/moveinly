@@ -389,6 +389,7 @@
   "account_error_invalid_email": "Tohle nevypadá jako e-mailová adresa.",
   "account_error_slow_down": "Příliš mnoho pokusů. Počkejte minutu a zkuste to znovu.",
   "account_error_unavailable": "Přihlášení teď není dostupné. Projektů v tomto prohlížeči se to netýká. Zkuste to za chvíli.",
+  "account_error_no_tab_storage": "Přihlášení přes Google potřebuje, aby prohlížeč pro tento web uchovával data. Povolte data webu a zkuste to znovu, nebo se přihlaste e-mailem a heslem.",
   "account_signed_in_as": "Jste přihlášeni jako {email}.",
   "account_signed_in_note": "Projekty jsou uloženy ve vašem účtu a v tomto prohlížeči.",
   "account_to_projects": "Moje projekty",

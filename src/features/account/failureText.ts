@@ -15,4 +15,5 @@ export const FAILURE_TEXT: Record<AuthFailure, () => string> = {
   'not-checked': m.account_error_not_checked,
   'slow-down': m.account_error_slow_down,
   unavailable: m.account_error_unavailable,
+  'no-tab-storage': m.account_error_no_tab_storage,
 }
