@@ -128,13 +128,18 @@ const FACTOR: Record<SetCandidate['status'], number> = {
   unknown: 0.8,
 }
 
-function valueOf(weight: PlaceWeight, candidate: SetCandidate): number {
+/** What a candidate is worth to the set (spec 2A): weight, taste (0.5 without a profile) and fit. */
+export function candidateValue(
+  weight: PlaceWeight,
+  candidate: SetCandidate,
+): number {
   return Math.round(
     1000 * weight * (candidate.score ?? 0.5) * FACTOR[candidate.status],
   )
 }
 
-function compareIds(a: string, b: string): number {
+/** Plain code-unit order, the same in every locale. */
+export function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
@@ -155,7 +160,7 @@ function choicesOf(group: SetGroup, step: number): Choice[] {
     .map((candidate) => ({
       candidate,
       cost: Math.ceil(candidate.price / step),
-      value: valueOf(group.weight, candidate),
+      value: candidateValue(group.weight, candidate),
     }))
 }
 
