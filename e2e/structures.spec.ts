@@ -43,7 +43,7 @@ test('places a column, reshapes it, and furniture standing in it is flagged', as
   // A chair dropped onto the column cannot stand there.
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture
-    .getByRole('button', { name: 'Add: Chair', exact: true })
+    .getByRole('button', { name: 'Chair', exact: true })
     .dragTo(editor.canvas, {
       targetPosition: await (async () => {
         const box = await editor.canvas.boundingBox()
@@ -120,7 +120,7 @@ test('reaches a column hidden under furniture with Alt + click', async ({
   // furniture is drawn over the building, so the wardrobe covers the column.
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Wardrobe', exact: true })
+    .getByRole('button', { name: 'Wardrobe', exact: true })
     .click()
   await page.keyboard.press('c')
   await page.keyboard.press('Enter')

@@ -9,8 +9,11 @@ import { DragHandle } from './DragHandle'
 import { RESIZE_HANDLES, handlePoint, isHandleShown } from './itemHandles'
 import type { Item, Structure } from '#/domain'
 
-/** How far behind the back of the item its rotate handle floats, in pixels. */
-const HANDLE_GAP_PX = 22
+/**
+ * How far behind the back of the item its rotate handle floats, in pixels: at least 24 px from
+ * the handle in the middle of the back, so neither is in the other's way (WCAG 2.5.8, target spacing).
+ */
+const HANDLE_GAP_PX = 28
 
 /**
  * The handles of one item or column: a round one behind its back turns it, square ones on its

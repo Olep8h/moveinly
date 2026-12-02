@@ -36,7 +36,7 @@ test('a locked piece of furniture stays where it is until it is unlocked', async
   await page.mouse.up()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
   const toLeftWall = page.getByTestId('item-distance-left')
@@ -121,7 +121,7 @@ test('with the building locked the walls stay put and furniture is still free', 
   // Furniture is added and moved as before.
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Armchair', exact: true })
+    .getByRole('button', { name: 'Armchair', exact: true })
     .click()
   await expect(page.getByTestId('item-resize-handle').first()).toBeVisible()
   await expect(page.getByTestId('lock-badge')).toHaveCount(0)

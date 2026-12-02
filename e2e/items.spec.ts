@@ -25,9 +25,7 @@ async function openEditor(page: Page) {
 test('adds a furniture item and edits it in the panel', async ({ page }) => {
   await openEditor(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
-  await furniture
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
-    .click()
+  await furniture.getByRole('button', { name: 'Sofa', exact: true }).click()
 
   const panel = page.getByRole('region', { name: 'Item' })
   await expect(panel.getByLabel('Name')).toHaveValue('Sofa')
@@ -66,7 +64,7 @@ test('moves, rotates and deletes an item from the keyboard', async ({
   const editor = await openEditor(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture
-    .getByRole('button', { name: 'Add: Double bed', exact: true })
+    .getByRole('button', { name: 'Double bed', exact: true })
     .focus()
   await page.keyboard.press('Enter')
   const panel = page.getByRole('region', { name: 'Item' })
@@ -112,7 +110,7 @@ test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
 
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture
-    .getByRole('button', { name: 'Add: Dining table', exact: true })
+    .getByRole('button', { name: 'Dining table', exact: true })
     .click()
   await expect(
     page.getByText(
@@ -157,9 +155,7 @@ test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
 test('duplicates an item beside the original', async ({ page }) => {
   await openEditor(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
-  await furniture
-    .getByRole('button', { name: 'Add: Chair', exact: true })
-    .click()
+  await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await page
     .getByRole('region', { name: 'Item' })
     .getByRole('button', { name: 'Duplicate' })
@@ -174,7 +170,7 @@ test('resizes an item by its handles and shows the size', async ({ page }) => {
   const editor = await openEditor(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture
-    .getByRole('button', { name: 'Add: Dining table', exact: true })
+    .getByRole('button', { name: 'Dining table', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
   await expect(page.getByTestId('item-size')).toHaveText('140 × 80 cm')
@@ -208,7 +204,7 @@ test('changes the colour of an item from the panel', async ({ page }) => {
   await openEditor(page)
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   const colours = page
     .getByRole('region', { name: 'Item' })
@@ -227,9 +223,7 @@ test('changes the colour of an item from the panel', async ({ page }) => {
 test('offers the actions for an item in a context menu', async ({ page }) => {
   const editor = await openEditor(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
-  await furniture
-    .getByRole('button', { name: 'Add: Chair', exact: true })
-    .click()
+  await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await page.keyboard.press('Escape')
   const panel = page.getByRole('region', { name: 'Item' })
   await expect(panel).toBeHidden()
@@ -282,9 +276,7 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
 test('duplicates with Ctrl+D', async ({ page }) => {
   const editor = await openEditor(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
-  await furniture
-    .getByRole('button', { name: 'Add: Chair', exact: true })
-    .click()
+  await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await expect(editor.canvas).toBeFocused()
   await page.keyboard.press('ControlOrMeta+d')
   await expect(
@@ -314,7 +306,7 @@ test('searches the catalogue in both languages and drops an item on the plan', a
 
   // Drag the wardrobe onto the plan, two metres right of and one metre above the origin.
   await furniture
-    .getByRole('button', { name: 'Add: Wardrobe', exact: true })
+    .getByRole('button', { name: 'Wardrobe', exact: true })
     .dragTo(editor.canvas, {
       targetPosition: await (async () => {
         const box = await editor.canvas.boundingBox()
@@ -336,7 +328,7 @@ test('searches the catalogue in both languages and drops an item on the plan', a
 
   // Let go over a panel instead of the plan: nothing is added.
   await furniture
-    .getByRole('button', { name: 'Add: Wardrobe', exact: true })
+    .getByRole('button', { name: 'Wardrobe', exact: true })
     .dragTo(page.getByRole('region', { name: 'Rooms' }).or(placedIn(page)))
   await expect(placedIn(page).getByRole('button')).toHaveCount(1)
 
@@ -355,7 +347,7 @@ test('adds a corner sofa and changes the shape of an item', async ({
   await openEditor(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture
-    .getByRole('button', { name: 'Add: Corner sofa', exact: true })
+    .getByRole('button', { name: 'Corner sofa', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
   // The choice of shape is under "More"; the cut's sizes stand by the item's sizes.
@@ -412,7 +404,7 @@ test('warns when an item stands where a door opens', async ({ page }) => {
   if (!box) throw new Error('canvas has no size')
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Chair', exact: true })
+    .getByRole('button', { name: 'Chair', exact: true })
     .dragTo(editor.canvas, {
       targetPosition: {
         x: editor.originX - box.x,
@@ -440,10 +432,10 @@ test('a table lamp dragged over a table stands on it and moves with it', async (
   const editor = await openEditor(page)
   const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
   await furniture
-    .getByRole('button', { name: 'Add: Coffee table', exact: true })
+    .getByRole('button', { name: 'Coffee table', exact: true })
     .click()
   await furniture
-    .getByRole('button', { name: 'Add: Table lamp', exact: true })
+    .getByRole('button', { name: 'Table lamp', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
   // The lamp landed beside the table, on the floor. Its height is under "More".
