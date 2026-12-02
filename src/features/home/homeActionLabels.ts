@@ -11,11 +11,12 @@ export const HOME_ACTION =
 
 /**
  * Every place a set of the home page's buttons can take: the guest's, or the signed-in person's.
- * The buttons keep their own height (`items-start`, `content-start`): the cell is as tall as the
- * sizer's tallest set, and a button stretched to it would be that tall too.
+ * Its lines are packed at the top (`content-start`): the cell is as tall as the sizer's tallest
+ * set, and a line stretched to it would make its buttons that tall too. Within a line the buttons
+ * still stretch to the tallest of them, so one beside a wrapped "Continue" is as tall as it.
  */
 export const HOME_ACTION_ROW =
-  'col-start-1 row-start-1 flex flex-wrap content-start items-start gap-3'
+  'col-start-1 row-start-1 flex flex-wrap content-start gap-3'
 
 /** "Continue: <the step>" for each step of "Getting started". */
 export const CONTINUE_LABEL: Record<GettingStartedStep, () => string> = {
