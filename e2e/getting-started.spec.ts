@@ -160,7 +160,7 @@ test('in the editor, a button in the header opens the list, and Escape closes it
   const button = page.getByRole('button', {
     name: 'Getting started 1/5',
   })
-  await expect(button).toContainText('Getting started1/5')
+  await expect(button).toContainText('Getting started 1/5')
   await expect(button).toHaveAttribute('title', 'Getting started, 1 of 5 done')
   await button.click()
   await expect(list(page)).toBeVisible()
@@ -299,7 +299,7 @@ test('in the editor, the count on the button follows the plan without opening th
     name: 'Getting started 2/5',
   })
   await expect(button).toBeVisible()
-  await expect(button).toContainText('Getting started2/5')
+  await expect(button).toContainText('Getting started 2/5')
 })
 
 test('in the editor, the list opens on its next step, not on Hide', async ({

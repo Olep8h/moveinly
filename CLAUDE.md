@@ -67,6 +67,7 @@ Decided:
 - Tooling: pnpm, Vitest, Playwright
 - Phase 2+: PostgreSQL + Drizzle ORM
 
+- Accessibility checks in e2e (2026-12-02): `@axe-core/playwright` (`e2e/a11y.spec.ts`, WCAG 2.0-2.2 A/AA on the main screens; a `serious` or `critical` violation fails it; findings in `docs/reviews/2026-12-02-a11y.md`)
 - 3D view: react-three-fiber (`three`, `@react-three/fiber`, `@react-three/drei`), loaded lazily, rendering the same plan document
 - Catalogue interface (2026-11-30): Motion (`motion/react` through `LazyMotion` with `domAnimation` and `MotionConfig reducedMotion="user"`: `CatalogueMotion`; timings in `src/features/catalogue/motion.ts`, equal to the `--duration-*` / `--ease-*` tokens in `src/styles.css`) and TanStack Virtual (`@tanstack/react-virtual`), both only in the catalogue's lazily loaded chunk
 
@@ -333,6 +334,7 @@ Geometry and unit conversion code must be pure functions with unit tests.
 - `pnpm test:e2e`: Playwright (`e2e/`) in Chromium, Firefox and WebKit (`--project=chromium` runs one; `pnpm exec playwright install` once to get the browsers).
   It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
   `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
+  `e2e/a11y.spec.ts` runs axe on the home page, the catalogue, the projects, the editor and the quiz: a new screen or state gets a line there
 - CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, and one e2e job per browser (side by side) against the production build
 
 - `pnpm catalogue:import` / `pnpm catalogue:page-sizes`: the catalogue's import and page reading (run by GitHub Actions; locally only against a development branch of the database, with `DATABASE_URL` and `FEED_*` set)
