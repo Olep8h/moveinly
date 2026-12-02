@@ -13,7 +13,7 @@ not its brand. The rules in "How moveinly applies it" win over the reference whe
 ### What we take
 
 - Warm off-white page canvas `#f6f5f4`, white `#ffffff` surfaces on top of it. Never the other way round.
-- One chromatic colour for action and selection: blue `#0075de` (in the interface `#0066c0`, a shade darker, for text contrast; see the tokens). Secondary actions use the sky tint `#e6f3fe` or plain text buttons.
+- One chromatic colour for action and selection: blue `#0075de` (in the interface `#0066c0`, a shade darker, for text contrast, pending the owner's confirmation; see the tokens). Secondary actions use the sky tint `#e6f3fe` or plain text buttons.
 - Text hierarchy through alpha of black (95% primary, 60% secondary) and the warm gray `#615d59` for body copy.
 - 1px hairline borders at `rgba(0, 0, 0, 0.08)` instead of shadows. Shadows only on floating UI (popovers, menus, floating toolbars).
 - Radius: 8px buttons and inputs, 12px cards and panels, 4px small elements, full pills for tags.
@@ -36,14 +36,18 @@ The shadcn/ui tokens in `src/styles.css` map to the reference like this:
 | `--background` | `#f6f5f4` | Page canvas |
 | `--foreground` | black at 95% | Primary text |
 | `--card`, `--popover` | `#ffffff` | Panels, cards, menus |
-| `--primary` | `#0066c0` | The one filled action per view, focus ring, selection, blue text. The brand blue `#0075de` a shade darker, so blue text reads at 4.5:1 or more on white, the canvas and the sky tint (2026-12-02) |
+| `--primary`, `--secondary-foreground` | `#0066c0` | The one filled action per view, selection, blue text (also on the sky tint) |
+| `--ring` | `#0066c0` | Focus ring: not text, 3:1 would do with `#0075de`, but it is the same blue as the selection |
 | `--brand` | `#0075de` | The logo only (`text-brand`): a picture, not text |
+| `--chart-1`, `--sidebar-primary`, `--sidebar-ring` | `#0075de` | shadcn tokens nothing in the app uses yet |
 | `--secondary` | `#e6f3fe` | Lower-commitment action next to the primary one |
 | `--muted-foreground` | `#615d59` | Secondary text |
 | `--accent` | black at 5% | Hover and pressed backgrounds of ghost controls |
 | `--border` | black at 8% | Hairlines |
 | `--destructive` | `#e32d14` | Delete and errors |
 | `--radius` | 8px | Buttons and inputs; cards use `rounded-xl` (12px) |
+
+Blue moved on 2026-12-02, **pending the owner's confirmation**: the brand blue `#0075de` as text read 4.04:1 on the sky tint and 4.19:1 on the canvas (axe `color-contrast`); `#0066c0`, a shade darker, reads 4.5:1 or more on white, the canvas, the tint and a muted fill. The canvas uses the same value (`ACCENT` in `src/features/editor/theme.ts`, a test holds it equal to `--primary`).
 
 Light theme only for now.
 
@@ -55,7 +59,7 @@ They follow the same system:
 - The drawing surface is the warm canvas `#f6f5f4`; rooms are white `#ffffff`, like cards on the page.
 - Walls are near-black (`#111111`), the strongest element on the plan.
 - Grid lines are black at low alpha (minor about 4%, major about 8%), never coloured.
-- Blue `#0075de` means "selected or being edited": selection outlines, handles, snap guides, the shape being drawn. Sky tint `#e6f3fe` fills a selected room.
+- Blue `#0066c0` (`ACCENT`, equal to `--primary`) means "selected or being edited": selection outlines, handles, snap guides, the shape being drawn. Sky tint `#e6f3fe` fills a selected room.
 - Dimension labels use Inter 12px, black at 60%, tabular numbers.
 - Panels and toolbars around the canvas are white cards with hairline borders and 12px radius.
 
