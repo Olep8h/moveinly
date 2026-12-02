@@ -41,7 +41,7 @@ export function useAccountSession(keepTaste: boolean) {
       await showSavedTaste(queryClient, userId, outcome.taste)
   }
 
-  // The same query as on every page (the logo's link shares it); `fetchSession` also finishes
+  // The same query as on every page (the account link shares it); `fetchSession` also finishes
   // a sign-in through Google.
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
