@@ -2,9 +2,9 @@ import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 /**
- * Projects belong to an account in this browser. The server function for projects cannot be
- * reached here (the dev server sees no session), so nothing reaches the account: signing out
- * keeps the project here, hidden, for that account alone.
+ * Projects belong to an account in this browser. The account's projects are stood in for by the
+ * fixture (`answerProjects`): it answers, holds nothing, and takes no writes, so nothing reaches
+ * the account: signing out keeps the project here, hidden, for that account alone.
  */
 
 const ACCOUNTS = {

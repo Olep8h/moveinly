@@ -97,6 +97,59 @@
   }
 }
 
+/* Skeletons (`src/components/states/Skeleton.tsx`): a calm ground in the shape of what is coming,
+   and a soft light crossing it. Only `transform` moves; under reduced motion the ground stays still.
+   In the components layer, so a utility on the element (its own ground, a radius) wins. */
+@layer components {
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background-color: var(--accent);
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.6),
+      transparent
+    );
+    animation: skeleton-shimmer 1.6s var(--ease-move) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+      animation: none;
+      opacity: 0;
+    }
+  }
+}
+
+/* A loading state (`LoadingState`) keeps its place but shows only after a short wait, so a quick
+   answer does not flash a skeleton. A CSS delay, so it holds in server-rendered fallbacks too.
+   Under reduced motion it still waits, then appears at once (the duration tokens are 0). */
+.loading-state {
+  animation: loading-state-in var(--duration-base) var(--ease-enter) 300ms both;
+}
+
+@keyframes loading-state-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* The home page's guest buttons before React runs: the head's script marks `<html data-guest>` when
    this browser remembers no account (`src/features/home/guestMark.ts`). Outside the layers, so it
    wins over `invisible`; React clears the mark once it knows who is there. */

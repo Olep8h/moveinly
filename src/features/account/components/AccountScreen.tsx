@@ -3,6 +3,7 @@ import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
 import { useAccountSession } from '../useAccountSession'
 import { useReturnAfterSignIn } from '../useReturnAfterSignIn'
+import { AccountSkeleton } from './AccountSkeleton'
 import { SignInForm } from './SignInForm'
 import { SignedIn } from './SignedIn'
 import { LogoLink } from './LogoLink'
@@ -38,7 +39,7 @@ export function AccountScreen(props: {
           {m.account_title()}
         </h1>
         {session.isPending ? (
-          <p className="text-muted-foreground text-sm">{m.account_loading()}</p>
+          <AccountSkeleton />
         ) : session.user ? (
           <SignedIn
             user={session.user}

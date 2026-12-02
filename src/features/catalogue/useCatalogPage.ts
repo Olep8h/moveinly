@@ -100,6 +100,8 @@ export function useCatalogPage(search: CatalogSearch) {
     ownerId,
     isSignedIn: ownerId !== null,
     hasProfile,
+    /** "Take the quiz" only to someone surely without a profile: not when it could not be read. */
+    offersQuiz: !hasProfile && !taste.isPending && taste.error === null,
     kind,
     /** The address of another kind, with the same sort and filters (`KindList`'s links). */
     searchFor: (next: CatalogueKind): CatalogSearch => searchOf(next, choice),

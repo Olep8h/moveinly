@@ -41,7 +41,7 @@ export function CatalogScreen(props: { search: CatalogSearch }) {
             ) : (
               <>
                 {page.isSignedIn &&
-                  !page.hasProfile &&
+                  page.offersQuiz &&
                   page.view !== 'loading' && <QuizNote next={page.here} />}
                 <CatalogResults page={page} />
               </>

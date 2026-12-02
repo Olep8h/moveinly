@@ -96,6 +96,8 @@ export function useCatalogueFinder(
     here,
     isSignedIn: ownerId !== null,
     hasProfile,
+    /** "Take the quiz" only to someone surely without a profile: not when it could not be read. */
+    offersQuiz: !hasProfile && !taste.isPending && taste.error === null,
     sort: choice.choice.sort ?? defaultSort('panel', hasProfile),
     setSort: choice.setSort,
     choice: choice.choice,

@@ -47,13 +47,18 @@ export function CatalogResults({ page }: { page: CatalogPageState }) {
         {m.catalog_results({ count: results.cards.length })}
       </p>
       {error}
-      {results.cards.length === 0 && !results.hasMore && (
-        <NothingFound
-          hasFilters={page.changedFilters > 0}
-          onClear={page.clearFilters}
-          emptyText={m.catalogue_no_kind()}
-        />
-      )}
+      {/* An earlier empty answer is not "nothing" for filters still on their way. */}
+      {results.cards.length === 0 &&
+        !results.hasMore &&
+        (results.isRefreshing ? (
+          <SkeletonRows variant="page" />
+        ) : (
+          <NothingFound
+            hasFilters={page.changedFilters > 0}
+            onClear={page.clearFilters}
+            emptyText={m.catalogue_no_kind()}
+          />
+        ))}
       <animated.div
         key={results.shownKey}
         initial={{ opacity: 0.5 }}
