@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useSignedInState } from '#/features/account/useSignedInUser'
 import { productInputOf } from '#/features/catalogue/cardProduct'
@@ -62,7 +62,9 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
     asked.market === null ? null : marketCurrency(asked.market)
   const currency = knownCurrency ?? 'CZK'
   const { budget, otherCurrency } = budgetInMarket(room?.budget, asked.market)
-  const shown = draft ?? budget
+  // Solving takes tens of milliseconds on a large plan (`roomProposal.timing.test.ts`): the set
+  // follows the slider at low priority, so the slider and the field never wait for it.
+  const shown = useDeferredValue(draft ?? budget)
 
   // Solved again only when what it is solved from changes; a pin alone changes nothing else.
   const key = solveKey(candidates.places, leftOut, shown, round)
