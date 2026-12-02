@@ -144,25 +144,42 @@ export function proposeRoomSet(
       )
       .map((place) => place.itemId)
 
+  /** A round's set with the places that did not stand left without a product. */
+  const settle = (
+    set: ChosenSet,
+    failed: ReadonlyArray<string>,
+    pinBlocked: string[],
+  ): RoomProposal => {
+    const picks = Object.fromEntries(
+      Object.entries(set.picks).filter(
+        ([placeId]) => !failed.includes(placeId),
+      ),
+    )
+    return {
+      ...set,
+      picks,
+      total: priceOf(places, picks),
+      feasible: pinBlocked.length === 0,
+      crowded: crowdedNow(failed),
+      pinBlocked,
+    }
+  }
+
+  let last: { set: ChosenSet; standing: Standing } | null = null
   for (let round = 1; ; round++) {
     const set = chooseSet(groupsNow(), budget, step)
-    if (!set.feasible) return { ...set, crowded: crowdedNow(), pinBlocked: [] }
-    const { failed, pinBlocked } = standPicks(plan, places, set.picks)
-    if (failed.length === 0 || round === JOINT_ROUNDS) {
-      const picks = Object.fromEntries(
-        Object.entries(set.picks).filter(
-          ([placeId]) => !failed.includes(placeId),
-        ),
-      )
-      return {
-        ...set,
-        picks,
-        total: priceOf(places, picks),
-        feasible: pinBlocked.length === 0,
-        crowded: crowdedNow(failed),
-        pinBlocked,
-      }
+    if (!set.feasible) {
+      // Taking the crowded-out picks away left no set within the budget: the round before
+      // stands, only its crowded places go without a product (O10).
+      if (last)
+        return settle(last.set, last.standing.failed, last.standing.pinBlocked)
+      return { ...set, crowded: crowdedNow(), pinBlocked: [] }
     }
+    const standing = standPicks(plan, places, set.picks)
+    const { failed, pinBlocked } = standing
+    if (failed.length === 0 || round === JOINT_ROUNDS)
+      return settle(set, failed, pinBlocked)
+    last = { set, standing }
     for (const placeId of failed) {
       const out = removed.get(placeId) ?? new Set<string>()
       out.add(set.picks[placeId])

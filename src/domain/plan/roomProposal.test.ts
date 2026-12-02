@@ -192,6 +192,23 @@ describe('proposeRoomSet', () => {
   })
 })
 
+describe('proposeRoomSet when the next round is not feasible', () => {
+  it('leaves only the crowded place without a product, the rest as stood (O10)', () => {
+    // The deep table does not stand next to the deep sofa; the only other table is too dear for
+    // any sofa within the budget, so the second round has no set at all.
+    const dearTable = candidate('t-dear', 12_000, 0.5, 600, 1000)
+    const places = [
+      sofaPlace(),
+      tablePlace({ candidates: [deepTable(), dearTable] }),
+    ]
+    const set = proposeRoomSet(plan, places, 26_000 * KC, step)
+    expect(set.feasible).toBe(true)
+    expect(set.picks).toEqual({ [sofa.id]: 's-deep' })
+    expect(set.crowded).toEqual([table.id])
+    expect(set.total).toBe(20_000 * KC)
+  })
+})
+
 describe('alternativesFor', () => {
   it('lists every candidate of the place, the current one flagged, the ones within the budget first', () => {
     const places = [sofaPlace(), tablePlace()]
