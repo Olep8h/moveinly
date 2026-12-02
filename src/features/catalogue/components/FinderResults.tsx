@@ -16,6 +16,7 @@ import { ResultsAnnouncer } from './ResultsAnnouncer'
 import { ResultsList } from './ResultsList'
 import { SignInInvite } from './SignInInvite'
 import { SkeletonRows } from './SkeletonRows'
+import { FINDER_ROW_PX } from './VirtualResults'
 import { VirtualResults } from './VirtualResults'
 import type { CatalogueFinderState } from '../useCatalogueFinder'
 import type { CatalogueCardView } from '../remote'
@@ -100,7 +101,7 @@ export function FinderResults({
         mark={results.searchMark}
       />
       {view === 'signed-out' && <SignInInvite next={finder.here} />}
-      {view === 'loading' && <SkeletonRows />}
+      {view === 'loading' && <SkeletonRows rowPx={FINDER_ROW_PX} />}
       {view === 'error' && error}
       {view === 'results' && (
         <>

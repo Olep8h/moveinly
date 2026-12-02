@@ -107,6 +107,25 @@ async function flagWrites(page: Page) {
 
 const cards = (page: Page) => page.getByTestId('catalog-row')
 
+for (const [height, rows] of [
+  [800, 8],
+  [1400, 12],
+] as const) {
+  test(`while the first page loads, skeleton rows fill the window (${height} px: ${rows})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height })
+    await signIn(page)
+    await page.route('**/api/catalogue/market', (route) =>
+      route.fulfill({ json: { status: 'ok', market: null } }),
+    )
+    // The search never answers in this test: the list stays loading.
+    await page.route('**/api/catalogue', () => undefined)
+    await page.goto('/catalog')
+    await expect(page.getByTestId('skeleton-row')).toHaveCount(rows)
+  })
+}
+
 test('the kind list switches the list; sort and filters live in the address', async ({
   page,
 }) => {

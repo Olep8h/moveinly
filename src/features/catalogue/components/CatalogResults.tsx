@@ -9,6 +9,7 @@ import { CatalogueError } from './CatalogueError'
 import { DeliveryNote } from './DeliveryNote'
 import { NothingFound } from './NothingFound'
 import { SkeletonRows } from './SkeletonRows'
+import { CATALOG_ROW_PX } from './CatalogRows'
 import type { CatalogueCardView } from '../remote'
 import type { CatalogPageState } from '../useCatalogPage'
 
@@ -38,7 +39,7 @@ export function CatalogResults({ page }: { page: CatalogPageState }) {
     <CatalogueError reason={results.error} onRetry={results.retry} />
   )
 
-  if (view === 'loading') return <SkeletonRows />
+  if (view === 'loading') return <SkeletonRows rowPx={CATALOG_ROW_PX} />
   if (view === 'error') return error
   if (view !== 'results') return null
   return (
