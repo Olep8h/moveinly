@@ -1,9 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { TasteUnavailableError, tasteOf } from './remote'
+import { TASTE_QUERY_KEY, showSavedTaste } from './tasteCache'
 import type { TasteAnswers } from '#/domain'
 import type { StoredTaste } from '#/server/taste/store'
-
-export const TASTE_QUERY_KEY = (userId: string) => ['taste', userId]
 
 /** The stored taste profile of the signed-in user (null: none yet), and saving a new one. */
 export function useTasteProfile(userId: string | null) {
@@ -28,7 +27,7 @@ export function useTasteProfile(userId: string | null) {
     ownerId: string,
   ): Promise<StoredTaste> => {
     const taste = await tasteOf(ownerId).save(answers)
-    queryClient.setQueryData(TASTE_QUERY_KEY(ownerId), taste)
+    await showSavedTaste(queryClient, ownerId, taste)
     return taste
   }
 
