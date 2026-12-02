@@ -31,7 +31,7 @@ export function LogoLink({
         // No hover effect (the brand allows none); the focus ring stands off the glyphs, on the
         // header's own ground (a page's, or a card's for the editor's bar: pass `ring-offset-card`
         // on a card). `outline-hidden` keeps an outline in forced colours.
-        'focus-visible:ring-ring text-primary inline-flex shrink-0 items-center rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
+        'focus-visible:ring-ring text-brand inline-flex shrink-0 items-center rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
         variant === 'page'
           ? 'ring-offset-background h-7'
           : 'ring-offset-card h-6',

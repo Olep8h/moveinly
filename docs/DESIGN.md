@@ -13,7 +13,7 @@ not its brand. The rules in "How moveinly applies it" win over the reference whe
 ### What we take
 
 - Warm off-white page canvas `#f6f5f4`, white `#ffffff` surfaces on top of it. Never the other way round.
-- One chromatic colour for action and selection: blue `#0075de`. Secondary actions use the sky tint `#e6f3fe` or plain text buttons.
+- One chromatic colour for action and selection: blue `#0075de` (in the interface `#0066c0`, a shade darker, for text contrast; see the tokens). Secondary actions use the sky tint `#e6f3fe` or plain text buttons.
 - Text hierarchy through alpha of black (95% primary, 60% secondary) and the warm gray `#615d59` for body copy.
 - 1px hairline borders at `rgba(0, 0, 0, 0.08)` instead of shadows. Shadows only on floating UI (popovers, menus, floating toolbars).
 - Radius: 8px buttons and inputs, 12px cards and panels, 4px small elements, full pills for tags.
@@ -36,7 +36,8 @@ The shadcn/ui tokens in `src/styles.css` map to the reference like this:
 | `--background` | `#f6f5f4` | Page canvas |
 | `--foreground` | black at 95% | Primary text |
 | `--card`, `--popover` | `#ffffff` | Panels, cards, menus |
-| `--primary` | `#0075de` | The one filled action per view, focus ring, selection |
+| `--primary` | `#0066c0` | The one filled action per view, focus ring, selection, blue text. The brand blue `#0075de` a shade darker, so blue text reads at 4.5:1 or more on white, the canvas and the sky tint (2026-12-02) |
+| `--brand` | `#0075de` | The logo only (`text-brand`): a picture, not text |
 | `--secondary` | `#e6f3fe` | Lower-commitment action next to the primary one |
 | `--muted-foreground` | `#615d59` | Secondary text |
 | `--accent` | black at 5% | Hover and pressed backgrounds of ghost controls |

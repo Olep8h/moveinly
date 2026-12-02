@@ -12,10 +12,14 @@
   --card-foreground: rgb(0 0 0 / 0.95);
   --popover: #ffffff;
   --popover-foreground: rgb(0 0 0 / 0.95);
-  --primary: #0075de;
+  /* The brand blue (#0075de, `--brand`) a shade darker: as text it reads at 4.5:1 or more on every
+     ground it meets (white, the warm canvas, the sky tint, a muted fill); axe, 2026-12-02. */
+  --primary: #0066c0;
   --primary-foreground: #ffffff;
   --secondary: #e6f3fe;
-  --secondary-foreground: #0075de;
+  --secondary-foreground: #0066c0;
+  /* The logo keeps the brand's own blue: it is a picture, not text. */
+  --brand: #0075de;
   --muted: rgb(0 0 0 / 0.04);
   --muted-foreground: #615d59;
   --accent: rgb(0 0 0 / 0.05);
@@ -168,6 +172,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
