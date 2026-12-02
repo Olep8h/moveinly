@@ -99,11 +99,13 @@ for (const width of [1280, 400]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    // The prerendered page as it is painted: the app's scripts are held back.
-    await page.route('**/*', async (route) => {
-      if (route.request().resourceType() !== 'script') return route.fallback()
-      await new Promise<never>(() => {})
-    })
+    // The prerendered page as it is painted: the app's scripts do not load. They are refused, not
+    // held: a request held forever kept WebKit's reload below from ever reaching "load".
+    await page.route('**/*', (route) =>
+      route.request().resourceType() === 'script'
+        ? route.abort()
+        : route.fallback(),
+    )
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     const before = await logo(page).boundingBox()
     await page.unrouteAll({ behavior: 'ignoreErrors' })
