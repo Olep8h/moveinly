@@ -384,3 +384,51 @@ test('a room with nothing to furnish opens the panel from its card, which says s
   )
   await expect(panel.getByRole('button', { name: /^Apply all/ })).toHaveCount(0)
 })
+
+test('a budget in another currency than the market is not used, and passing through the field writes nothing (Review Focus 6)', async ({
+  page,
+}) => {
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({
+      json: { status: 'ok', market: null, visitorMarket: 'sk' },
+    }),
+  )
+  await openLivingRoom(page, 30_000)
+  const roomCard = page.getByRole('region', { name: 'Room' })
+  await page.keyboard.press('k')
+  const panel = panelOf(page)
+  await expect(panel).toContainText(
+    'Your budget is in CZK; this catalogue is in EUR',
+  )
+  const amount = panel.getByRole('textbox', { name: 'Budget in EUR' })
+  await expect(amount).toHaveValue('')
+  await amount.focus()
+  await amount.blur()
+  await expect(roomCard.getByTestId('room-budget')).toContainText(
+    /Budget CZK\s30,000/,
+  )
+  await expect(panel).toContainText(
+    'Your budget is in CZK; this catalogue is in EUR',
+  )
+})
+
+test('the slider writes the budget once let go, and a field only passed through keeps it', async ({
+  page,
+}) => {
+  await openLivingRoom(page, 30_000)
+  await page.keyboard.press('k')
+  const panel = panelOf(page)
+  const roomCard = page.getByRole('region', { name: 'Room' })
+  const slider = panel.getByRole('slider', { name: 'Budget' })
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(roomCard.getByTestId('room-budget')).toContainText(
+    /Budget CZK\s30,100/,
+  )
+  const amount = panel.getByRole('textbox', { name: 'Budget in CZK' })
+  await amount.focus()
+  await amount.blur()
+  await expect(roomCard.getByTestId('room-budget')).toContainText(
+    /Budget CZK\s30,100/,
+  )
+})

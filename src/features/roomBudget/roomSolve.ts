@@ -56,14 +56,15 @@ export function solveKey(
 /**
  * The room's budget for this market: counted only in the market's currency (O6). One in another
  * currency is not converted: there is none, and the panel names the stored one (Review Focus 6).
- * While the market is unknown, the stored one as it is.
+ * While the market is unknown there is none: it may be another currency's.
  */
 export function budgetInMarket(
   stored: { amount: number; currency: string } | undefined,
   market: CatalogueMarket | null,
 ): { budget: number | null; otherCurrency: string | null } {
-  if (stored === undefined) return { budget: null, otherCurrency: null }
-  if (market !== null && stored.currency !== marketCurrency(market))
+  if (stored === undefined || market === null)
+    return { budget: null, otherCurrency: null }
+  if (stored.currency !== marketCurrency(market))
     return { budget: null, otherCurrency: stored.currency }
   return { budget: stored.amount, otherCurrency: null }
 }

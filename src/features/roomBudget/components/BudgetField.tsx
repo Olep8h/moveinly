@@ -22,6 +22,7 @@ export function BudgetField({ panel }: { panel: RoomBudgetPanelState }) {
             data-testid="room-budget-amount"
             aria-describedby={labelId}
             value={field.text}
+            disabled={field.isDisabled}
             onChange={(event) => field.onTextChange(event.currentTarget.value)}
             onBlur={field.onTextCommit}
             onKeyDown={(event) => {
@@ -34,6 +35,7 @@ export function BudgetField({ panel }: { panel: RoomBudgetPanelState }) {
           </span>
         </label>
         <input
+          ref={field.rangeRef}
           type="range"
           aria-label={m.room_budget_range()}
           aria-describedby={labelId}
@@ -44,9 +46,7 @@ export function BudgetField({ panel }: { panel: RoomBudgetPanelState }) {
           onChange={(event) =>
             field.onRangeInput(Number(event.currentTarget.value))
           }
-          onPointerUp={field.onRangeRelease}
-          onKeyUp={field.onRangeRelease}
-          onBlur={field.onRangeRelease}
+          disabled={field.isDisabled}
           className="accent-primary min-w-0 flex-1"
         />
       </div>

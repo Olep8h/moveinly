@@ -57,13 +57,14 @@ describe('budgetInMarket (Review Focus 6)', () => {
     })
   })
 
-  it('has no budget without one, and takes it as it is while the market is unknown', () => {
+  it('has no budget without one, nor while the market is unknown', () => {
     expect(budgetInMarket(undefined, 'cz')).toEqual({
       budget: null,
       otherCurrency: null,
     })
+    // Not even a CZK one: the market may turn out to be Slovakia's (Review Focus 6).
     expect(budgetInMarket(czk, null)).toEqual({
-      budget: 3_000_000,
+      budget: null,
       otherCurrency: null,
     })
   })

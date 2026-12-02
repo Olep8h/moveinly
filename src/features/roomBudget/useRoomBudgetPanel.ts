@@ -23,7 +23,7 @@ export function useRoomBudgetPanel(props: {
   const note = budget.view.note
   const field = useBudgetField({
     budget: budget.budget,
-    currency: budget.currency,
+    currency: budget.knownCurrency,
     minimum: note?.kind === 'too-small' ? note.minimum : null,
     onDraft: budget.setDraft,
     onCommit: budget.commitBudget,
@@ -35,15 +35,18 @@ export function useRoomBudgetPanel(props: {
     budget.currency,
   )
 
-  // Opened by a key or a button, the focus moves in: to the budget when the room has none.
+  // Opened by a key or a button, the focus moves in; once the market is known (the field takes a
+  // value only then), to the budget when the room has none here, unless the person moved on.
+  useEffect(() => panelRef.current?.focus({ preventScroll: true }), [])
+  const isFieldReady = !field.isDisabled
   const hasBudget = budget.budget !== null
-  const [startsWithField] = useState(() => !hasBudget)
+  const hasPlacedFocus = useRef(false)
   useEffect(() => {
-    if (startsWithField) field.inputRef.current?.focus({ preventScroll: true })
-    else panelRef.current?.focus({ preventScroll: true })
-    // Once, when the panel opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (!isFieldReady || hasPlacedFocus.current) return
+    hasPlacedFocus.current = true
+    if (!hasBudget && document.activeElement === panelRef.current)
+      field.inputRef.current?.focus({ preventScroll: true })
+  }, [isFieldReady, hasBudget, field.inputRef])
 
   const focusSwap = (itemId: string) =>
     panelRef.current

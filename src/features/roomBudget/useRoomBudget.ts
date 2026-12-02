@@ -56,7 +56,11 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
     () => ({ places, cards, failed, tooMany, isLoading }),
     [places, cards, failed, tooMany, isLoading],
   )
-  const currency = marketCurrency(asked.market ?? 'cz')
+  // Unknown until the market is: nothing is written before (Review Focus 6). Amounts are shown
+  // in CZK meanwhile, but there is no budget then to show.
+  const knownCurrency =
+    asked.market === null ? null : marketCurrency(asked.market)
+  const currency = knownCurrency ?? 'CZK'
   const { budget, otherCurrency } = budgetInMarket(room?.budget, asked.market)
   const shown = draft ?? budget
 
@@ -115,11 +119,11 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
           ? 'loading'
           : 'ready'
 
-  const commitBudget = (amount: number | null) => {
+  const commitBudget = (amount: number) => {
     setDraft(null)
     setRefusal(null)
-    if (amount === null || amount === budget) return
-    store.getState().setRoomBudget(roomId, { amount, currency })
+    if (knownCurrency === null || amount === budget) return
+    store.getState().setRoomBudget(roomId, { amount, currency: knownCurrency })
   }
 
   return {
@@ -128,6 +132,8 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
     panelView,
     here,
     currency,
+    /** The market's currency; null while the market is unknown (nothing is written then). */
+    knownCurrency,
     budget,
     /** The budget the set is shown for: the slider's while it is held. */
     shownBudget: shown,
