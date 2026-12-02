@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyPlan, createItem, createRectRoom } from './factory'
 import { placementFor } from './placement'
 import { productItem } from './productPlace'
-import { JOINT_ROUNDS, alternativesFor, proposeRoomSet } from './roomProposal'
+import {
+  JOINT_ROUNDS,
+  alternativesFor,
+  picksThatDoNotStand,
+  proposeRoomSet,
+} from './roomProposal'
 import type { ProposalCandidate, ProposalPlace } from './roomProposal'
 import type { Item, PlanDocument } from './schema'
 
@@ -220,5 +225,36 @@ describe('alternativesFor', () => {
       delta: 10_000 * KC,
       within: false,
     })
+  })
+})
+
+describe('picksThatDoNotStand', () => {
+  it('names a pick that does not stand next to the ones before it, apart from a pin', () => {
+    const places = [sofaPlace(), tablePlace()]
+    expect(
+      picksThatDoNotStand(plan, places, {
+        [sofa.id]: 's-deep',
+        [table.id]: 't-deep',
+      }),
+    ).toEqual({ failed: [table.id], pinBlocked: [] })
+    expect(
+      picksThatDoNotStand(
+        plan,
+        [sofaPlace(), tablePlace({ pinned: 't-deep' })],
+        {
+          [sofa.id]: 's-deep',
+          [table.id]: 't-deep',
+        },
+      ),
+    ).toEqual({ failed: [], pinBlocked: [table.id] })
+  })
+
+  it('names nothing when the set stands together', () => {
+    expect(
+      picksThatDoNotStand(plan, [sofaPlace(), tablePlace()], {
+        [sofa.id]: 's-deep',
+        [table.id]: 't-small',
+      }),
+    ).toEqual({ failed: [], pinBlocked: [] })
   })
 })

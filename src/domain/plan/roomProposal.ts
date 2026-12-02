@@ -38,7 +38,7 @@ export interface RoomProposal extends ChosenSet {
 
 export const JOINT_ROUNDS = 3
 
-interface Standing {
+export interface Standing {
   /** Places whose pick did not stand, pins excluded. */
   failed: string[]
   pinBlocked: string[]
@@ -48,7 +48,7 @@ interface Standing {
 function standPicks(
   plan: PlanDocument,
   places: ReadonlyArray<ProposalPlace>,
-  picks: Record<string, string>,
+  picks: Readonly<Record<string, string>>,
 ): Standing {
   let copy = plan
   const failed: string[] = []
@@ -86,6 +86,19 @@ function standPicks(
     }
   }
   return { failed, pinBlocked }
+}
+
+/**
+ * Stands the picks as they are (no choosing again) on a copy of the plan, in the order of
+ * `places`: the places whose pick does not stand next to the ones before it, pins apart. For a
+ * set the person changed by hand since it was proposed (a swap).
+ */
+export function picksThatDoNotStand(
+  plan: PlanDocument,
+  places: ReadonlyArray<ProposalPlace>,
+  picks: Readonly<Record<string, string>>,
+): Standing {
+  return standPicks(plan, places, picks)
 }
 
 function priceOf(

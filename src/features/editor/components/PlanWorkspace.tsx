@@ -18,6 +18,7 @@ import { ItemsPanel } from './ItemsPanel'
 import { LockBadge } from './LockBadge'
 import { OpeningOverlay } from './OpeningOverlay'
 import { RightPanel } from './RightPanel'
+import { RoomBudgetSlot } from './RoomBudgetSlot'
 import { RoomsPanel } from './RoomsPanel'
 import { SelectionPanel } from './SelectionPanel'
 import { StructureLock } from './StructureLock'
@@ -70,6 +71,7 @@ export function PlanWorkspace() {
       <Hint />
       <ActionToast />
       <CatalogueFinderSlot />
+      <RoomBudgetSlot />
       <ShoppingListDialog />
       <ProductDialog />
     </Workspace>
