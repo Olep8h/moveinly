@@ -29,15 +29,27 @@ test.describe('signed out', () => {
 test.describe('signed in', () => {
   test.use({ account: 'signed-in' })
 
-  test('the projects page has the logo, leading to the projects', async ({
-    page,
-  }) => {
+  // Owner, 2026-12-02: the logo always leads home; the projects are the header's "Projects".
+  test('the projects page has the logo, leading home', async ({ page }) => {
     await page.goto('/projects')
     await expect(
       page.getByRole('heading', { level: 1, name: 'Your projects' }),
     ).toBeVisible()
-    await expectLogo(page, '/projects')
+    await expectLogo(page, '/')
   })
+
+  for (const path of ['/', '/account', '/style', '/catalog']) {
+    test(`the header of ${path} has "Projects", leading to the projects`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      const projects = page
+        .getByRole('banner')
+        .getByRole('link', { name: 'Projects', exact: true })
+      await expect(projects).toBeVisible()
+      await expect(projects).toHaveAttribute('href', '/projects')
+    })
+  }
 })
 
 test.describe("the editor's bar", () => {
@@ -61,7 +73,7 @@ test.describe("the editor's bar", () => {
       await page.goto(`${prefix}/editor`)
       await expect(page).toHaveURL(/\/projects\/[^/]+$/)
       await expect(page.getByTestId('project-name')).toBeVisible()
-      await expectLogo(page, `${prefix}/projects`)
+      await expectLogo(page, `${prefix}/`)
 
       const box = await logo(page).locator('svg:visible').boundingBox()
       expect(box && [box.width, box.height]).toEqual(
