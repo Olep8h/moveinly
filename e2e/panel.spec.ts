@@ -37,7 +37,7 @@ async function roomWithSofa(page: Page) {
 async function addFromCatalogue(page: Page, name: string) {
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: `Add: ${name}`, exact: true })
+    .getByRole('button', { name, exact: true })
     .click()
 }
 

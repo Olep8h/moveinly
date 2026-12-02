@@ -69,6 +69,10 @@ export function CataloguePanel() {
         aria-labelledby="catalogue-title"
         className={`bg-card pointer-events-auto min-h-0 w-60 flex-1 flex-col rounded-xl border p-2 shadow-sm ${panelClass}`}
       >
+        {/* The first half of every entry's description: hidden, read only through it. */}
+        <span id="catalogue-add-hint" hidden>
+          {m.editor_catalogue_add_hint()}
+        </span>
         <div className="flex items-center justify-between">
           <h2
             id="catalogue-title"
@@ -148,12 +152,18 @@ export function CataloguePanel() {
                   className="flex flex-col gap-0.5"
                 >
                   {entries.map((entry) => (
-                    <li key={entry.kind}>
+                    // The button's name is its visible text ("Sofa", WCAG 2.5.3); what it does and
+                    // the size, which sits beside it, are its description ("Add to the plan, 220 × 95").
+                    // The button's ::after covers the row, so the whole row is the target.
+                    <li
+                      key={entry.kind}
+                      className="hover:bg-accent has-[:focus-visible]:ring-ring relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm has-[:focus-visible]:ring-2"
+                    >
                       <button
                         type="button"
                         draggable
-                        aria-label={m.editor_item_add({ name: entry.label() })}
-                        className="hover:bg-accent focus-visible:ring-ring flex w-full cursor-grab items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none focus-visible:ring-2 active:cursor-grabbing"
+                        aria-describedby={`catalogue-add-hint ${headingId}-${entry.kind}-size`}
+                        className="flex min-w-0 flex-1 cursor-grab items-center gap-2 text-left outline-hidden after:absolute after:inset-0 after:rounded-md after:content-[''] active:cursor-grabbing"
                         onClick={() => {
                           addItem(templateOf(entry))
                           // The new item is selected: arrows and Q/E act on it from the canvas.
@@ -175,10 +185,13 @@ export function CataloguePanel() {
                         <span className="min-w-0 leading-tight text-pretty">
                           {entry.label()}
                         </span>
-                        <span className="text-muted-foreground ml-auto shrink-0 text-xs tabular-nums">
-                          {size(entry.width)} × {size(entry.depth)}
-                        </span>
                       </button>
+                      <span
+                        id={`${headingId}-${entry.kind}-size`}
+                        className="text-muted-foreground pointer-events-none relative ml-auto shrink-0 text-xs tabular-nums"
+                      >
+                        {size(entry.width)} × {size(entry.depth)}
+                      </span>
                     </li>
                   ))}
                 </ul>
