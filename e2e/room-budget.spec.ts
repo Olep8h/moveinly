@@ -423,6 +423,8 @@ test('the slider writes the budget once let go, and a field only passed through 
   const panel = panelOf(page)
   const roomCard = page.getByRole('region', { name: 'Room' })
   const slider = panel.getByRole('slider', { name: 'Budget' })
+  // The slider takes a value only once the market (the currency) is known.
+  await expect(slider).toBeEnabled()
   await slider.focus()
   await page.keyboard.press('ArrowRight')
   await expect(roomCard.getByTestId('room-budget')).toContainText(
