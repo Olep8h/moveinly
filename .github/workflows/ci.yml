@@ -18,7 +18,7 @@ jobs:
   check:
     name: Lint, types, unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,10 +36,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
+  # One job per browser, side by side: the three in one job went over 30 minutes (2026-12-01).
   e2e:
-    name: End-to-end tests
+    name: End-to-end tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,15 +56,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      # The suite runs in Chromium, Firefox and WebKit (the engine of Safari).
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      # The suite runs in Chromium, Firefox and WebKit (the engine of Safari), one per job.
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       # With CI set, Playwright starts the production build itself (pnpm start: the Workers runtime, locally).
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --project=${{ matrix.browser }}
       - name: Upload the Playwright report
         if: ${{ !cancelled() && failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: |
             playwright-report/
             test-results/

@@ -86,7 +86,7 @@ async function openFinder(page: Page) {
   await page.mouse.up()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   await page
     .getByRole('region', { name: 'Item' })

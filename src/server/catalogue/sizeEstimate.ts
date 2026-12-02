@@ -1,5 +1,7 @@
-// How much the product view's details add to the database (Task 2 of the catalogue page B plan):
-// a row's added bytes by Postgres-like sizes, and the expected size once every product has them.
+// How much the product view's details (migration 0005, Task 2 of the catalogue page B plan) and
+// the picture key (0006, B6 step 3) add to the database: a row's added bytes by Postgres-like
+// sizes, and the expected size once every product has them. Columns already filled are counted
+// again, so the estimate errs on the large side.
 // The database must stay under 250 MB of the free plan's 512 MB before production is migrated.
 import type { CatalogueRow } from './store'
 
@@ -22,6 +24,7 @@ export type AddedColumns = Pick<
   | 'seats'
   | 'seatsSource'
   | 'mattressWidth'
+  | 'pictureKey'
 >
 
 /** The bytes the new columns add to one row. */
@@ -36,7 +39,10 @@ export function addedRowBytes(row: AddedColumns): number {
   const seats = row.seats == null ? 0 : 2
   const seatsSource = row.seatsSource == null ? 0 : textBytes(row.seatsSource)
   const mattress = row.mattressWidth == null ? 0 : 2
-  return images + description + params + seats + seatsSource + mattress
+  const picture = row.pictureKey == null ? 0 : textBytes(row.pictureKey)
+  return (
+    images + description + params + seats + seatsSource + mattress + picture
+  )
 }
 
 /** The database's size once the added bytes are stored with the table's overhead, rounded up. */

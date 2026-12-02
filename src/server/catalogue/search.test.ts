@@ -185,7 +185,7 @@ describe('searchProducts', () => {
     )
     expect(ids(results)).toEqual(['japandi', 'cheap', 'dear', 'industrial'])
     expect(results[1].score).toBeCloseTo(
-      0.5 * 0.3 + 0.5 * ((0.9 + 0.6 + 0.1) / 3),
+      0.15 * 0.5 + 0.425 * 0.3 + 0.425 * ((0.9 + 0.6 + 0.1) / 3),
       6,
     )
   })

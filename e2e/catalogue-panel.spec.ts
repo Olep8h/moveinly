@@ -116,7 +116,7 @@ async function sofaInRoom(page: Page) {
   await page.mouse.up()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   return page.getByRole('region', { name: 'Item' })
 }
@@ -144,6 +144,12 @@ test('lists products by how they fit the place', async ({ page }) => {
   await expect(finder.getByRole('status')).toContainText(
     'Products: 5. Fit: 3, snug: 1',
   )
+  // The country is not switched here: the header says whose prices, and leads to the account page.
+  await expect(finder.getByRole('group', { name: 'Country' })).toHaveCount(0)
+  await expect(finder.getByText('Prices for Czechia')).toBeVisible()
+  await expect(
+    finder.getByRole('link', { name: 'Change the country for prices' }),
+  ).toHaveAttribute('href', /^\/account\?next=%2F.+&focus=country$/)
 
   // What does not fit waits behind the switch.
   await expect(finder.getByText('Giant corner sofa')).toBeHidden()
@@ -193,7 +199,7 @@ test('K and the menu open it', async ({ page }) => {
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('k')
@@ -217,7 +223,7 @@ test('the menu offers "Find in catalogue" only for kinds the catalogue has', asy
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Plant', exact: true })
+    .getByRole('button', { name: 'Plant', exact: true })
     .focus()
   await page.keyboard.press('Enter')
 
@@ -415,7 +421,7 @@ test("the kind's own filter: seats for a dining table", async ({ page }) => {
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Dining table', exact: true })
+    .getByRole('button', { name: 'Dining table', exact: true })
     .focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('k')

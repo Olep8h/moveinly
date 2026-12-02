@@ -2,6 +2,7 @@
 // and, within a kind, over shops in proportion; and a random sample for the per-style statistics.
 // One product per group of variants; a fixed seed draws the same again. The labelled sample comes
 // shuffled, so the owner does not label one kind after another (owner, 2026-11-27).
+import { pictureKey } from '../pictureKey'
 import { seededRandom, shuffled } from './random'
 
 export type KindGroup =
@@ -75,14 +76,7 @@ export interface Candidate {
 const kindGroupOf = (candidate: Candidate): KindGroup =>
   KIND_GROUP[candidate.kind] ?? 'other'
 
-/** A picture's path without its host: Bonami.cz and .sk serve the same picture from two hosts. */
-export function pictureKey(imageUrl: string): string {
-  try {
-    return new URL(imageUrl).pathname
-  } catch {
-    return imageUrl
-  }
-}
+export { pictureKey }
 
 /**
  * One product per group of variants and per picture, picked at random: the same product sold in

@@ -102,6 +102,16 @@ describe('locks in the editor', () => {
     expect(get().plan.rooms[0].points[0].x).toBe(100)
   })
 
+  it('switches the lock of the whole structure, and says when there is nothing to lock', () => {
+    const { get } = setup()
+    expect(get().toggleStructureLock()).toBe(true)
+    expect(get().plan.rooms[0].locked).toBe(true)
+    expect(get().toggleStructureLock()).toBe(true)
+    expect(get().plan.rooms[0]).not.toHaveProperty('locked')
+    const empty = createEditorStore()
+    expect(empty.getState().toggleStructureLock()).toBe(false)
+  })
+
   it('a wall two rooms share cannot be moved while one of the rooms is locked', () => {
     const { get, room } = setup()
     const neighbour = get().addRectRoom(

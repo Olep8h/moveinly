@@ -17,6 +17,7 @@ import { ItemOverlay } from './ItemOverlay'
 import { ItemsPanel } from './ItemsPanel'
 import { LockBadge } from './LockBadge'
 import { OpeningOverlay } from './OpeningOverlay'
+import { RightPanel } from './RightPanel'
 import { RoomsPanel } from './RoomsPanel'
 import { SelectionPanel } from './SelectionPanel'
 import { StructureLock } from './StructureLock'
@@ -49,20 +50,22 @@ export function PlanWorkspace() {
       <ItemOverlay />
       <LockBadge />
       <GhostLabel />
-      <Toolbar />
-      <CataloguePanel />
+      {/* The toolbar and the furniture under it, in one column: when the toolbar wraps onto a
+          second row (a narrow window), the furniture moves down with it. The column itself lets
+          the pointer through to the plan. */}
+      <div className="pointer-events-none absolute top-4 bottom-20 left-4 flex max-w-[calc(100%-19rem)] flex-col items-start gap-3">
+        <Toolbar />
+        <CataloguePanel />
+      </div>
       <CalibrationPrompt />
-      <aside
-        data-wheel-scroll
-        className="absolute top-4 right-4 flex max-h-[calc(100%-6rem)] w-64 flex-col gap-2 overflow-y-auto"
-      >
+      <RightPanel>
         <SelectionPanel />
         <ShoppingPanel />
         <RoomsPanel />
         <StructureLock />
         <ItemsPanel />
         <UnderlayPanel />
-      </aside>
+      </RightPanel>
       <ViewControls />
       <Hint />
       <ActionToast />

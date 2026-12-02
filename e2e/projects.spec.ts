@@ -32,7 +32,7 @@ test('keeps the plan across a reload, and comes back to it from the home page', 
   await startProjectWithRoom(page)
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   await expect(page.getByTestId('save-status')).toHaveText('Saved')
   const url = page.url()
@@ -51,11 +51,9 @@ test('keeps the plan across a reload, and comes back to it from the home page', 
   await page.goto('/')
   // A click that lands while the page is still starting up can be lost: try until it takes.
   await expect(async () => {
-    await page.getByRole('link', { name: 'I have an account' }).click()
-    await expect(page).toHaveURL(/\/(account|projects)/, { timeout: 2000 })
+    await page.getByRole('link', { name: 'Open my projects' }).click()
+    await expect(page).toHaveURL(/\/projects$/, { timeout: 2000 })
   }).toPass()
-  // Signed in already: the account page goes straight on to the projects.
-  await expect(page).toHaveURL(/\/projects$/)
   await page.getByRole('article').getByRole('link').first().click()
   await expect(page).toHaveURL(url)
   await expect(rooms(page)).toContainText('12.00 m²')
@@ -116,7 +114,10 @@ test('creates, renames, duplicates and deletes projects from the list', async ({
   await expect(cards).toHaveCount(1)
   await page.getByRole('button', { name: 'Actions for My apartment' }).click()
   await page.getByRole('menuitem', { name: 'Rename' }).click()
-  await page.getByRole('textbox', { name: 'Project name' }).fill('Studio')
+  // The field takes the focus (the closing menu must not take it back to its button).
+  const nameField = page.getByRole('textbox', { name: 'Project name' })
+  await expect(nameField).toBeFocused()
+  await nameField.fill('Studio')
   await page.keyboard.press('Enter')
   await expect(cards.first()).toContainText('Studio')
 

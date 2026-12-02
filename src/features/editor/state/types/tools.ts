@@ -68,4 +68,8 @@ export interface ToolsSlice {
   selectNext: (direction: 1 | -1) => void
   /** Deletes whatever is selected. */
   deleteSelection: () => void
+  /** Copies the selected item, column, door or window; the copy's id, or null when nothing was copied. */
+  duplicateSelection: () => string | null
+  /** Turns the selected item or column by so many degrees. False when nothing selected can be turned. */
+  rotateSelection: (deltaDegrees: number) => boolean
 }

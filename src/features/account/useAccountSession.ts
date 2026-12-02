@@ -3,12 +3,8 @@ import { resetAccountSync } from '#/features/projects/cloud/accountSync'
 import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
 import { savePendingTaste } from '#/features/taste/pendingTaste'
 import { tasteOf } from '#/features/taste/remote'
-import { TASTE_QUERY_KEY } from '#/features/taste/useTasteProfile'
-import {
-  SESSION_QUERY_KEY,
-  completeRedirectSignIn,
-  fetchSession,
-} from './session'
+import { showSavedTaste } from '#/features/taste/tasteCache'
+import { SESSION_QUERY_KEY, fetchSession } from './session'
 
 /** `sessionStorage`, or null where it is blocked. */
 function sessionStorageOrNull(): Storage | null {
@@ -29,30 +25,46 @@ export function useAccountSession(keepTaste: boolean) {
   const queryClient = useQueryClient()
 
   /** Saves a claimed quiz result to the account, before anything goes on to `next`. */
-  const savePendingTasteOf = async (userId: string) => {
+  const savePendingTasteOf = async (userId: string, signal: AbortSignal) => {
     const storage = sessionStorageOrNull()
     if (!storage) return
-    // A failed save keeps the result for this account: the style page tries again and says so.
+    // A failed save, or one with no answer within 8 s (`savePendingTaste`), keeps the result for
+    // this account and lets the page go on: the style page tries again and says so.
     const outcome = await savePendingTaste(
       storage,
       userId,
       keepTaste,
-      (answers) => tasteOf(userId).save(answers),
+      (answers, stop) => tasteOf(userId).save(answers, stop),
+      signal,
     )
     if (outcome.kind === 'saved')
-      queryClient.setQueryData(TASTE_QUERY_KEY(userId), outcome.taste)
+      await showSavedTaste(queryClient, userId, outcome.taste)
   }
 
+  // The same query as on every page (the logo's link shares it); `fetchSession` also finishes
+  // a sign-in through Google.
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
-    // Back from Google: the one-time token in the address becomes the session first.
-    queryFn: async () => {
-      await completeRedirectSignIn()
-      const user = await fetchSession()
-      if (user) await savePendingTasteOf(user.id)
-      return user
+    queryFn: fetchSession,
+  })
+  const signedIn = session.data ?? null
+
+  // A kept quiz result, once for each account signed in on this page (the query goes when nobody
+  // watches it: `gcTime` 0), before the page shows the account or goes on to `next`.
+  const claim = useQuery({
+    queryKey: ['account-sign-in', signedIn?.id ?? null, keepTaste],
+    enabled: signedIn !== null,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    // The signal is aborted when nobody waits any more (another account signed in on the page):
+    // that save is called off and leaves the kept result as it was.
+    queryFn: async ({ signal }) => {
+      if (signedIn) await savePendingTasteOf(signedIn.id, signal)
+      return true
     },
   })
+  const isClaiming = signedIn !== null && claim.isPending
 
   /** Asks again who is signed in: after signing in or out. */
   const refresh = () => {
@@ -63,8 +75,8 @@ export function useAccountSession(keepTaste: boolean) {
   }
 
   return {
-    isPending: session.isPending,
-    user: session.data ?? null,
+    isPending: session.isPending || isClaiming,
+    user: isClaiming ? null : signedIn,
     refresh,
   }
 }

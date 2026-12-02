@@ -12,10 +12,14 @@
   --card-foreground: rgb(0 0 0 / 0.95);
   --popover: #ffffff;
   --popover-foreground: rgb(0 0 0 / 0.95);
-  --primary: #0075de;
+  /* The brand blue (#0075de, `--brand`) a shade darker: as text it reads at 4.5:1 or more on every
+     ground it meets (white, the warm canvas, the sky tint, a muted fill); axe, 2026-12-02. */
+  --primary: #0066c0;
   --primary-foreground: #ffffff;
   --secondary: #e6f3fe;
-  --secondary-foreground: #0075de;
+  --secondary-foreground: #0066c0;
+  /* The logo keeps the brand's own blue: it is a picture, not text. */
+  --brand: #0075de;
   --muted: rgb(0 0 0 / 0.04);
   --muted-foreground: #615d59;
   --accent: rgb(0 0 0 / 0.05);
@@ -27,7 +31,8 @@
   --snug: #9a5800;
   --border: rgb(0 0 0 / 0.08);
   --input: rgb(0 0 0 / 0.16);
-  --ring: #0075de;
+  /* The focus ring is not text (3:1 would do), but it is the same blue as the selection. */
+  --ring: #0066c0;
   --chart-1: #0075de;
   --chart-2: #ffb110;
   --chart-3: #f64932;
@@ -92,8 +97,73 @@
   }
 }
 
+/* The home page's guest buttons before React runs: the head's script marks `<html data-guest>` when
+   this browser remembers no account (`src/features/home/guestMark.ts`). Outside the layers, so it
+   wins over `invisible`; React clears the mark once it knows who is there. */
+:root[data-guest] [data-home-guest] {
+  visibility: visible;
+}
+
+/* Until Inter arrives the text is set in Arial (Liberation Sans or Arimo on Linux and ChromeOS: the
+   same widths) scaled to Inter's widths and line, so the swap hardly moves a line break. Without
+   it a wider system font (DejaVu Sans on Linux) put the home page's title on one more line, and
+   everything under it moved up once Inter came. Sizes measured on the home page's own text. */
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 100 400;
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'),
+    local('LiberationSans'), local('Arimo'), local('Arimo Regular'),
+    local('Arimo-Regular');
+  size-adjust: 106.8%;
+  ascent-override: 90.7%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
+/* Controls (500) are wider in Inter than body text; Arial has no 500. Measured on the labels set at
+   500 on the home, account and quiz pages (en, cs), 108.1% brings a label's width closer than
+   the body's 106.8%: off by 0.8% on average (at most 2.2%) instead of 1.1% (2.9%). */
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 500;
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'),
+    local('LiberationSans'), local('Arimo'), local('Arimo Regular'),
+    local('Arimo-Regular');
+  size-adjust: 108.1%;
+  ascent-override: 89.6%;
+  descent-override: 22.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 600;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'),
+    local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold');
+  size-adjust: 101.3%;
+  ascent-override: 95.6%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 700 900;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'),
+    local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold');
+  size-adjust: 102.4%;
+  ascent-override: 94.6%;
+  descent-override: 23.6%;
+  line-gap-override: 0%;
+}
+
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
   --animate-stage-in: stage-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -103,6 +173,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

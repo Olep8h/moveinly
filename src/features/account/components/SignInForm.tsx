@@ -21,12 +21,15 @@ export function SignInForm(props: {
   keepTaste: boolean
   /** The form it opens on. */
   mode: SignInMode
+  /** Sent to change the country for prices (`focus=country`): kept through the trip to Google. */
+  isForCountry: boolean
 }) {
   const form = useSignInForm(
     props.onDone,
     props.next,
     props.keepTaste,
     props.mode,
+    props.isForCountry,
   )
   const nameId = useId()
   const emailId = useId()

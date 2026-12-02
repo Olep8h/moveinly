@@ -1,7 +1,6 @@
-import { Link } from '@tanstack/react-router'
-import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
+import { HomeActions } from './HomeActions'
 import { HOME_STEPS } from './steps'
 import { StepperToggle } from './StepperToggle'
 import { useStepper } from './useStepper'
@@ -11,8 +10,8 @@ const STAGE_ID = 'home-stage'
 /**
  * The home page: the way through the product as one stage with six steps. It moves on by itself
  * (every 4 s, the bar shows when) until the person picks a step or presses Pause, and waits while
- * the pointer or the focus is on the stage or the list. The same for everyone: it is prerendered,
- * and nothing here reads the session.
+ * the pointer or the focus is on the stage or the list. The same for everyone: it is prerendered;
+ * only the buttons under the steps change in the browser, once it knows who is there (`HomeActions`).
  */
 export function HomeStepper() {
   const stepper = useStepper(HOME_STEPS.length)
@@ -78,21 +77,7 @@ export function HomeStepper() {
             )
           })}
         </ol>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild size="lg" className="h-12 px-5.5 text-base">
-            <Link to="/style">{m.home_start_style()}</Link>
-          </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="secondary"
-            className="text-foreground h-12 px-5.5 text-base"
-          >
-            <Link to="/account" search={{ next: '/projects' }}>
-              {m.home_have_account()}
-            </Link>
-          </Button>
-        </div>
+        <HomeActions />
       </section>
 
       <section

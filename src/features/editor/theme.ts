@@ -1,5 +1,14 @@
 // Colours of the plan canvas. Konva draws on a <canvas>, so these cannot come from CSS classes.
 // They follow docs/DESIGN.md ("Editor canvas").
+
+/**
+ * The blue of "selected or being edited": the same value as `--primary` in `src/styles.css`, so
+ * the handles and labels laid over the canvas match what it draws (a test holds the two equal).
+ */
+export const ACCENT = '#0066c0'
+/** `ACCENT` at an alpha, for fills. */
+const accentAt = (alpha: number) => `rgba(0, 102, 192, ${alpha})`
+
 export const canvasTheme = {
   /** Drawing surface: the warm page canvas. */
   background: '#f6f5f4',
@@ -18,17 +27,17 @@ export const canvasTheme = {
   roomFillOverImage: 'rgba(255, 255, 255, 0.5)',
   selectedRoomFillOverImage: 'rgba(230, 243, 254, 0.6)',
   /** Blue means "selected or being edited". */
-  accent: '#0075de',
+  accent: ACCENT,
   selectedRoomFill: '#e6f3fe',
-  draftFill: 'rgba(0, 117, 222, 0.08)',
+  draftFill: accentAt(0.08),
   /** Something to look at that is not an error: an item in the way of a door. */
   warning: '#b86e00',
   /** A draft that cannot become a room yet (its walls cross). */
   invalid: '#e32d14',
 
   /** A catalogue product shown where it would stand (its ghost): the accent, lightly filled. */
-  ghostStroke: '#0075de',
-  ghostFill: 'rgba(0, 117, 222, 0.12)',
+  ghostStroke: ACCENT,
+  ghostFill: accentAt(0.12),
   /** What the ghost would clash with: walls, furniture, a door's swing, a window's front. */
   ghostClash: '#e32d14',
   ghostClashFill: 'rgba(227, 45, 20, 0.12)',
@@ -40,5 +49,6 @@ export const canvasTheme = {
   /** Behind a room caption that lies over furniture. */
   captionBacking: 'rgba(255, 255, 255, 0.85)',
   label: 'rgba(0, 0, 0, 0.6)',
-  fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif",
+  fontFamily:
+    "'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif",
 } as const

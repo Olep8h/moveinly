@@ -22,7 +22,7 @@ async function openEditorWithSofa(page: Page) {
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   return page.getByRole('region', { name: 'Item' })
 }
@@ -57,15 +57,20 @@ test('adds a product to a piece of furniture and finds it in the shopping list',
   await expect(
     panel.getByRole('link', { name: 'Open in the shop' }),
   ).toHaveAttribute('href', 'https://shop.example/kivik')
-  // Other shops are a search away, on a price comparison site.
-  await expect(panel.getByTestId('item-compare-prices')).toHaveAttribute(
+  // Other shops are a search away, on a price comparison site: under ⋯ by the product.
+  await panel
+    .getByRole('button', { name: 'More actions for the product' })
+    .click()
+  const compare = page.getByRole('menuitem', { name: 'Compare prices' })
+  await expect(compare).toHaveAttribute(
     'href',
     'https://www.google.com/search?tbm=shop&q=KIVIK+sofa',
   )
-  await expect(panel.getByTestId('item-compare-prices')).toHaveAttribute(
+  await expect(compare).toHaveAttribute(
     'title',
     'Search for this product on Google Shopping',
   )
+  await page.keyboard.press('Escape')
 
   // "Size as the product": the sofa on the plan takes the shop's width and keeps to it.
   const sizeLink = panel.getByTestId('item-size-from-product')
@@ -76,14 +81,20 @@ test('adds a product to a piece of furniture and finds it in the shopping list',
   await sizeLink.check()
   await expect(panel.getByLabel('Width, cm')).toHaveValue('228')
   await expect(panel.getByLabel('Width, cm')).toHaveAttribute('readonly', '')
-  await expect(panel.getByTestId('item-size-held')).toBeVisible()
+  // The field says why it cannot be typed: to a screen reader, and as its tooltip.
+  await expect(panel.getByLabel('Width, cm')).toHaveAccessibleDescription(
+    /This size follows the product/,
+  )
   await expect(page.getByTestId('item-resize-handle')).toHaveCount(0)
   // The depth is not from the shop: it stays the sofa's own.
   await expect(panel.getByLabel('Depth, cm')).not.toHaveAttribute('readonly')
-  // The shop wrote the sides the other way round: one press turns them.
-  await panel.getByTestId('item-swap-product-sides').click()
+  // The shop wrote the sides the other way round: one choice under ⋯ turns them.
+  const productMenu = panel.getByTestId('item-product-menu')
+  await productMenu.click()
+  await page.getByTestId('item-swap-product-sides').click()
   await expect(panel.getByLabel('Depth, cm')).toHaveValue('228')
-  await panel.getByTestId('item-swap-product-sides').click()
+  await productMenu.click()
+  await page.getByTestId('item-swap-product-sides').click()
   await expect(panel.getByLabel('Width, cm')).toHaveValue('228')
   // Switched off, the sofa keeps the size and is free again.
   await sizeLink.uncheck()
@@ -143,7 +154,8 @@ test('keeps products with the project, and lets them be changed and removed', as
     .getByTestId('item-choose-product')
     .selectOption({ label: 'Light bulbs' })
   await expect(panel.getByTestId('item-product-name')).toHaveText('Light bulbs')
-  await panel.getByTestId('item-unlink-product').click()
+  await panel.getByTestId('item-product-menu').click()
+  await page.getByTestId('item-unlink-product').click()
   await expect(panel.getByTestId('item-add-product')).toBeVisible()
 
   // Changed, then removed.
@@ -242,6 +254,9 @@ test('the shopping list is large, and only its list scrolls: the title and Close
   ]) {
     await page.setViewportSize({ width, height })
     if (width === 1280) await openEditorWithSofa(page)
+    // Below 1024 px the panel with the list's button waits behind "Show panel".
+    if (width === 820)
+      await page.getByRole('button', { name: 'Show panel' }).click()
     // From the keyboard, so that the focus has a button to go back to in every browser.
     await page.getByTestId('shopping-open').focus()
     await page.keyboard.press('Enter')

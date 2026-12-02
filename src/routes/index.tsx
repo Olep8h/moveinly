@@ -1,19 +1,23 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { LogoLink } from '#/features/account/components/LogoLink'
 import { HomeStepper } from '#/features/home/HomeStepper'
-import { m } from '#/paraglide/messages'
+import { GUEST_MARK_SCRIPT } from '#/features/home/guestMark'
 
-// Prerendered (`vite.config.ts`): nothing on this page may depend on the session or the browser.
-export const Route = createFileRoute('/')({ component: Home })
+// Prerendered (`vite.config.ts`): its first HTML is the same for everyone. What depends on the
+// session (the logo's link, the buttons under the steps) changes in the browser, in place; the
+// script in the head shows a guest's buttons from the first paint (`guestMark.ts`).
+export const Route = createFileRoute('/')({
+  head: () => ({ scripts: [{ children: GUEST_MARK_SCRIPT }] }),
+  component: Home,
+})
 
 function Home() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1180px] flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <span className="text-lg font-semibold tracking-tight">
-          {m.app_name()}
-        </span>
+        <LogoLink />
         <LocaleSwitcher />
       </header>
       <HomeStepper />

@@ -192,10 +192,13 @@ test('the toolbar and the rooms list do not overlap on a tablet', async ({
   const deleteButton = await page
     .getByRole('button', { name: 'Delete room' })
     .boundingBox()
+  const right = (deleteButton?.x ?? 0) + (deleteButton?.width ?? 0)
+  // Below 1024 px the panel waits behind "Show panel": neither covers the toolbar.
+  const show = page.getByRole('button', { name: 'Show panel' })
+  expect(right).toBeLessThan((await show.boundingBox())?.x ?? 0)
+  await show.click()
   const panel = await rooms(page).boundingBox()
-  expect((deleteButton?.x ?? 0) + (deleteButton?.width ?? 0)).toBeLessThan(
-    panel?.x ?? 0,
-  )
+  expect(right).toBeLessThan(panel?.x ?? 0)
 })
 
 test('lists the keyboard shortcuts behind the ? key', async ({ page }) => {

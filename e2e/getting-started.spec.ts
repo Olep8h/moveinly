@@ -158,9 +158,10 @@ test('in the editor, a button in the header opens the list, and Escape closes it
   await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
   // The editor made the first project: one of five.
   const button = page.getByRole('button', {
-    name: 'Getting started, 1 of 5 done',
+    name: 'Getting started 1/5',
   })
-  await expect(button).toContainText('Getting started1/5')
+  await expect(button).toContainText('Getting started 1/5')
+  await expect(button).toHaveAttribute('title', 'Getting started, 1 of 5 done')
   await button.click()
   await expect(list(page)).toBeVisible()
   await expect(list(page).getByRole('progressbar')).toHaveAttribute(
@@ -225,23 +226,80 @@ test('in the editor, the next step closes the list and stays in the same project
   expect(page.url()).toBe(url)
 })
 
+test('in the editor, a step picked while the plan is still loading sends the focus to it once it is there', async ({
+  page,
+}) => {
+  await flags(page)
+  await hasTaste(page)
+  // The plan's canvas is a chunk of its own: held back until the step has been picked.
+  let release = () => {}
+  const released = new Promise<void>((resolve) => (release = resolve))
+  await page.route(
+    (url) => /\/EditorCanvas[^/]*$/.test(url.pathname),
+    async (route) => {
+      await released
+      await route.continue()
+    },
+  )
+  await page.goto('/editor')
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+  await headerButton(page).click()
+  await list(page)
+    .getByRole('button', { name: /Place a piece of furniture/ })
+    .click()
+  await expect(list(page)).toHaveCount(0)
+  await expect(page.locator('#editor-canvas')).toHaveCount(0)
+  release()
+  await expect(page.locator('#editor-canvas')).toBeFocused()
+})
+
+test('in the editor, a focus the plan was sent while loading does not take the focus from where it went meanwhile', async ({
+  page,
+}) => {
+  await flags(page)
+  await hasTaste(page)
+  // The plan's canvas is a chunk of its own: held back until the name has the focus.
+  let release = () => {}
+  const released = new Promise<void>((resolve) => (release = resolve))
+  await page.route(
+    (url) => /\/EditorCanvas[^/]*$/.test(url.pathname),
+    async (route) => {
+      await released
+      await route.continue()
+    },
+  )
+  await page.goto('/editor')
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+  await headerButton(page).click()
+  await list(page)
+    .getByRole('button', { name: /Place a piece of furniture/ })
+    .click()
+  await expect(list(page)).toHaveCount(0)
+  const name = page.getByTestId('project-name')
+  await name.focus()
+  await expect(page.locator('#editor-canvas')).toHaveCount(0)
+  release()
+  await expect(page.locator('#editor-canvas')).toBeVisible()
+  await expect(name).toBeFocused()
+})
+
 test('in the editor, the count on the button follows the plan without opening the list', async ({
   page,
 }) => {
   await flags(page)
   await page.goto('/editor')
   await expect(
-    page.getByRole('button', { name: 'Getting started, 1 of 5 done' }),
+    page.getByRole('button', { name: 'Getting started 1/5' }),
   ).toBeVisible()
   await page
     .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   const button = page.getByRole('button', {
-    name: 'Getting started, 2 of 5 done',
+    name: 'Getting started 2/5',
   })
   await expect(button).toBeVisible()
-  await expect(button).toContainText('Getting started2/5')
+  await expect(button).toContainText('Getting started 2/5')
 })
 
 test('in the editor, the list opens on its next step, not on Hide', async ({

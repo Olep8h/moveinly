@@ -12,6 +12,8 @@ import { getLocale } from '#/paraglide/runtime'
 import { registerSessionEndedHandler } from '#/features/account/sessionEndedHandler'
 
 import appCss from '../styles.css?url'
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import interLatinExt from '@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2?url'
 
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -43,12 +45,31 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       {
         title: 'moveinly',
       },
+      // The icons and the manifest are in `public/`, from `docs/brand/symbol/` (`head-snippet.html`).
+      { name: 'theme-color', content: '#0075de' },
     ],
     links: [
       {
         rel: 'stylesheet',
         href: appCss,
       },
+      // Inter's faces are fetched with the page, not once the first layout asks for them, so the
+      // text is usually set in Inter from the first paint and does not reflow when it arrives:
+      // Latin everywhere, Latin Extended (ě, ř, č) where Czech is the page's language.
+      ...(getLocale() === 'cs'
+        ? [interLatin, interLatinExt]
+        : [interLatin]
+      ).map((href) => ({
+        rel: 'preload',
+        href,
+        as: 'font',
+        type: 'font/woff2',
+        crossOrigin: 'anonymous' as const,
+      })),
+      { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      { rel: 'manifest', href: '/site.webmanifest' },
     ],
   }),
   shellComponent: RootDocument,
@@ -56,7 +77,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={getLocale()}>
+    // The home page's head script may mark `<html>` before React hydrates it (`guestMark.ts`).
+    <html lang={getLocale()} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
