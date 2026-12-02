@@ -15,9 +15,14 @@
 Owner's decision of 2026-12-01: variant A, in the layout of the right panel (variant C of `docs/mockups/2026-12-01-right-panel/recommendation.md`): the selected room, its card on the right with the budget; built after the panel's slice 1 (done: icon row and "More" in `PanelFrame`).
 Also read: `docs/DESIGN.md`, `docs/superpowers/specs/2026-11-30-catalogue-ui-design.md` (the finder this copies), CLAUDE.md sections "Catalogue interface" and "Products for a place".
 
-## Open for the owner
+## Owner's answers (2026-12-02)
 
-The spec's questions 1-6 are not answered yet. The plan is built on the recommendation in each line; a different answer changes only the task named.
+O1-O7 and O10-O12: as recommended below. **O8 and O9 changed:**
+- **O9 → the budget is in the plan document:** `room.budget` (an amount in minor units plus its currency), in schema version 7, the same unreleased version that carries a product's look in 3D (`feat/3d-product-colour`). No `localStorage`.
+- **O8 → while a room has no budget, its card shows one line, "Set a budget"**; with a budget, the block (budget, chosen, bought, to buy, "Furnish within a budget").
+- Code and tests go to `dev`; schema 7 and D1 are deployed together as one package, only after the owner has looked at D1 on a dev build.
+
+The table as it was put to the owner:
 
 | # | Question | Recommendation the plan builds on | Task |
 |---|---|---|---|
@@ -36,8 +41,8 @@ The spec's questions 1-6 are not answered yet. The plan is built on the recommen
 
 ## Global Constraints
 
-- **Git:** branch `feat/room-budget` from `dev`; Conventional Commits, each ending with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Merge to `dev` only after the whole e2e suite passes (owner's rule).
-- **No new dependencies.** No schema change: nothing about the budget or the proposal goes into the plan document (spec 5A).
+- **Git:** first `feat/3d-product-colour` (schema 7) is merged into `dev`; then branch `feat/room-budget` from `dev`; Conventional Commits, each ending with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Merge to `dev` only after the whole e2e suite passes (owner's rule).
+- **No new dependencies.** One schema change (O9): `Room.budget?: { amount: number; currency: string }` in **schema version 7** (not a new version: 7 is not released yet). `amount` is an integer in minor units, `1 <= amount <= MAX_PRICE`; `currency` is three capital letters (as `Product.currency`). The proposal itself (pins, left-out places, the slider) is never stored.
 - **Money:** integer minor units everywhere (`price` of a card, `Product.price`); the knapsack step is **100 Kč = 10 000 haléřů** and **4 EUR = 400 cents** (spec 4); prices are rounded **up** to a step, so the set never goes over the budget.
 - **Place rules:** a product with status `no` is never offered (spec 2A); `unknown` only with the switch (O3); statuses come from `fitForPlace` on `planAround`, as `placeJudge` does.
 - **A stand-in that is a place:** in the room (Task 1), no `productId`, `catalogueKindsFor(kind)` not empty, not `locked`. A locked one is a row "Locked"; one with a product is "already chosen" (with "Bought" when `bought`); one whose kind has no catalogue is "Not in the catalogue".
@@ -55,8 +60,29 @@ The spec's questions 1-6 are not answered yet. The plan is built on the recommen
 3. **The catalogue answers with nothing, an error, or 429** for some places: those rows say "No product fits this place" or show the error with "Try again"; the knapsack runs over the others and is not blocked. Test in Task 8.
 4. **Budget input edge cases:** empty, 0, letters, "50 000", "50.000", a value over `MAX_PRICE`: `parsePrice` reads it, anything unreadable keeps the last budget and the field shows it again. Test in Task 9.
 5. **A pin that no longer fits** after another pin or a plan edit: the pin is kept but the row says "No longer fits" and "Apply all" is disabled until it is swapped or released. Test in Task 4.
+6. **A stored budget in another currency than the market's** (the account's market changed from `cz` to `sk`): the card shows the budget in its own currency; the panel opens with the budget field empty and the note "Your budget is in CZK; this catalogue is in EUR", and nothing is converted. Test in Task 9.
+7. **The budget on a locked room, on undo and in an older file:** setting or clearing it is allowed on a locked room (like its name), is one undo step, and a version 6 file opens with no budget. Test in Task 0.
 
 ---
+
+### Task 0: The budget in the plan (schema 7)
+
+**Files:**
+- Modify: `src/domain/plan/schema.ts` (the room's `budget`), its migration test for 6 → 7 (a room keeps no budget), `src/domain/plan/locks.ts` test (budget is not held by a lock), `src/features/editor/state/roomsSlice.ts` (or the slice that owns `renameRoom`) and its types, `src/domain/index.ts`
+- Test: `src/domain/plan/schema.test.ts`, `src/features/editor/state/editorStore.rooms.test.ts` (or the existing rooms test file)
+
+**Interfaces:**
+- Produces:
+```ts
+export interface RoomBudget { amount: number; currency: string }   // Room.budget?: RoomBudget
+setRoomBudget: (roomId: string, budget: RoomBudget | null) => boolean   // null clears; false for an unknown room
+```
+
+- [ ] **Step 1: Failing tests:** `parsePlan` accepts a v7 room with `{ amount: 3000000, currency: 'CZK' }` and refuses `amount` 0, a fraction, over `MAX_PRICE`, and `currency` `'czk'`; a v6 plan migrates with no budget; `setRoomBudget` is one undo step, works on a locked room (no `locked` notice), clears with `null`, returns false for an unknown id.
+- [ ] **Step 2: Run** `pnpm test src/domain/plan src/features/editor/state` — FAIL.
+- [ ] **Step 3: Implement.** Optional field, no new schema version; `violatesLocks` must not see it (as the name).
+- [ ] **Step 4: Run** — PASS.
+- [ ] **Step 5: Commit** `feat(domain): a room's budget in plan schema 7`.
 
 ### Task 1: Which items are in a room
 
@@ -239,19 +265,19 @@ export function standProduct(get: GetState, itemId: string, product: ProductInpu
 - Modify: `RoomProperties.tsx` (block under the area), `src/features/editor/keyboard/shortcuts.ts` + its test (`K` with a room), `src/features/editor/components/menu/RoomMenuItems.tsx` (always shows "Furnish within a budget", merge items below a separator), `src/features/editor/components/ShortcutsDialog.tsx` (the `?` list), `messages/en.json`, `messages/cs.json`
 
 **Interfaces:**
-- Consumes: `roomSpending` (Task 2), `roomPlaces` (Task 3), `openRoomBudget` (Task 6), `formatPrice`.
+- Consumes: `roomSpending` (Task 2), `roomPlaces` (Task 3), `openRoomBudget` (Task 6), `Room.budget` (Task 0), `formatPrice`.
 - Produces: `roomBudgetLines(spending: RoomSpending, places: RoomPlace[], locale: string): { sums: string[]; notes: string[]; placeCount: number }`.
 
-- [ ] **Step 1: Failing tests** (`roomBudgetText.test.ts`): one currency → "Chosen 24 980 Kč · bought 6 490 Kč · to buy 18 490 Kč" (en; cs with Czech words); two currencies → two lines; notes "3 without a product", "1 product without a price"; nothing at all → no sums, `placeCount` 0. Shortcut test: `K` with a room selected calls `openRoomBudget`, with an item still `openCatalogueFinder`.
+- [ ] **Step 1: Failing tests** (`roomBudgetText.test.ts`): a room without `budget` → only the line "Set a budget" (no sums, O8 as answered); with a budget → "Budget 30 000 Kč" first, then: one currency → "Chosen 24 980 Kč · bought 6 490 Kč · to buy 18 490 Kč" (en; cs with Czech words); two currencies → two lines; notes "3 without a product", "1 product without a price"; nothing at all → no sums, `placeCount` 0. Shortcut test: `K` with a room selected calls `openRoomBudget`, with an item still `openCatalogueFinder`.
 - [ ] **Step 2: Run** `pnpm test roomBudgetText shortcuts` — FAIL.
-- [ ] **Step 3: Implement.** Block markup: heading "Budget" (`h3`), the lines, the button "Furnish within a budget" with the key hint `K` (`aria-keyshortcuts="K"`), disabled with the reason as its description when `placeCount` is 0 ("Every place here has a product"). The button gets `data-room-budget-trigger` so closing the panel can focus it.
+- [ ] **Step 3: Implement.** Without a budget: one button "Set a budget" (opens the panel with the budget field focused; `data-room-budget-trigger`). With one: block markup: heading "Budget" (`h3`), the budget, the lines, the button "Furnish within a budget" with the key hint `K` (`aria-keyshortcuts="K"`), disabled with the reason as its description when `placeCount` is 0 ("Every place here has a product"). The button gets `data-room-budget-trigger` so closing the panel can focus it.
 - [ ] **Step 4: Run** — PASS; `pnpm lint`.
 - [ ] **Step 5: Commit** `feat(editor): a room's budget in its card`.
 
 ### Task 8: Candidates for the places
 
 **Files:**
-- Create: `src/features/roomBudget/roomCandidates.ts` + `.test.ts`, `src/features/roomBudget/useRoomCandidates.ts`, `src/features/roomBudget/budgetStorage.ts` + `.test.ts`
+- Create: `src/features/roomBudget/roomCandidates.ts` + `.test.ts`, `src/features/roomBudget/useRoomCandidates.ts`
 
 **Interfaces:**
 - Consumes: `searchBody`, `searchCatalogue`, `catalogueQueryKey` (catalogue), `placeLimits`, `planAround`, `fitForPlace`, `reachFor`, `ghostSizeOf`, `productInputOf`, `RoomPlace`, `ProposalPlace`.
@@ -265,12 +291,10 @@ export function proposalPlaceOf(plan: PlanDocument, place: RoomPlace, cards: Cat
 export function useRoomCandidates(roomId: string, budget: number | null): {
   places: ProposalPlace[]; cards: Map<string, CatalogueCardView>; failed: string[]; tooMany: string[]; isLoading: boolean; retry: () => void
 }
-export function readRoomBudget(roomId: string): number | null
-export function writeRoomBudget(roomId: string, budget: number): void   // try/catch, `moveinly:room-budget:<roomId>`
 ```
 - `maxPrice` on a request is the budget **only for the first fetch**; moving the slider down does not refetch, moving it above the fetched ceiling refetches (keys by place and ceiling rounded up to the next 10 000 Kč / 400 EUR, so small moves stay cached).
 
-- [ ] **Step 1: Failing tests:** 13 places → requests for 12 and `tooMany` names the lightest; bodies carry `kinds` from `catalogueKindsFor`, `place`, `maxPrice`; without a profile one body per place; `proposalPlaceOf` drops `no`, keeps `unknown` only with the switch, dedupes a card present in both sorts, and gives the stand-in's own side in `box` for a side not stated; `readRoomBudget` survives a throwing `localStorage` (returns null).
+- [ ] **Step 1: Failing tests:** 13 places → requests for 12 and `tooMany` names the lightest; bodies carry `kinds` from `catalogueKindsFor`, `place`, `maxPrice`; without a profile one body per place; `proposalPlaceOf` drops `no`, keeps `unknown` only with the switch, dedupes a card present in both sorts, and gives the stand-in's own side in `box` for a side not stated.
 - [ ] **Step 2: Run** `pnpm test src/features/roomBudget` — FAIL.
 - [ ] **Step 3: Implement.** `useQueries` with the catalogue's query options (concurrency comes from the browser; a failed place lands in `failed` and does not block the others, Review Focus 3); statuses worked out place by place with a yield (`await new Promise(requestAnimationFrame)`) between places; recomputed when the plan version changes (`useSettledPlan`).
 - [ ] **Step 4: Run** — PASS.
@@ -284,6 +308,7 @@ export function writeRoomBudget(roomId: string, budget: number): void   // try/c
 
 **Interfaces:**
 - Consumes: Tasks 2-8; `QuizNote`, `SignInInvite`, `StatusIcon`, `StyleMark`, `ProductPhoto`, `CatalogueMotion` from `src/features/catalogue/components`.
+- Budget value: the field reads and writes `room.budget` through `setRoomBudget` (Task 0) when the person leaves the field or stops the slider (one undo step per change, not one per slider step: `beginHistoryGroup` / `endHistoryGroup` around a drag of the range).
 - Produces: `RoomBudgetPanel(props: { roomId: string; onClose: () => void })`; `roomProposalView(input): RoomProposalView` with `rows`, `meter: { spent: number; budget: number; over: number | null; left: number | null }`, `note: { kind: 'too-small'; minimum: number; leaveOut: string[] } | { kind: 'over'; by: number } | null`, `wholeRoom: Array<{ currency: string; total: number }>`, `canApply: boolean`.
 
 Layout and copy follow mockup A: header "Furnish within a budget" with Close; chips: room name · area, "By your taste" (or the quiz note), the market's shops; label "Budget for what is not chosen yet" (O1), number field and range; meter "21 640 Kč of 30 000 Kč · 8 360 Kč left" / "Over by …"; list heading "Proposed · N items" with "Include sizes not stated" (O3); one row per place (photo, "Sofa · place 220 × 95 cm", product name, status, style mark, "Your pick", shop, price, Swap, include checkbox, "Let us choose" on a pin); section "Not in the proposal" (chosen with "Bought", "Locked", "Not in the catalogue"); footer "Whole room with what is chosen", "Apply all (N)", Cancel, "One step to undo". Notes: "The budget is too small for this room. The cheapest set that fits these places costs X." with "Raise to X" and "Leave out A and B"; "Your pick takes the set over the budget by X. Nothing else changed." with "Rebalance the rest" and "Raise budget to X" (spec 3C: nothing is recomputed without that click).
@@ -300,10 +325,11 @@ Layout and copy follow mockup A: header "Furnish within a budget" with Close; ch
 
 **Files:**
 - Create: `e2e/room-budget.spec.ts` (`test.use({ account: 'signed-in' })`, `/api/catalogue` answered by kind and sort with the `card()` shape of `catalogue-panel.spec.ts`)
-- Modify: `CLAUDE.md` (Status line; a "Room budget" paragraph under Domain rules; `src/features/roomBudget` in the structure), `docs/PLAN.md` (decision log row with the owner's answers to O1-O12), `docs/plans/2026-11-24-phase-3b-roadmap.md` (D2, D3 done)
+- Modify: `CLAUDE.md` (Status line; a "Room budget" paragraph under Domain rules, with `room.budget` in the schema 7 paragraph; `src/features/roomBudget` in the structure), `docs/PLAN.md` (decision log row with the owner's answers to O1-O12 of 2026-12-02), `docs/plans/2026-11-24-phase-3b-roadmap.md` (D2, D3 done)
 
 - [ ] **Step 1: Write the specs:**
-  - a room with an empty sofa, coffee table and floor lamp and a TV stand with a bought product: selecting the room shows "Chosen 6 490 Kč · bought 6 490 Kč"; `K` opens the panel; the budget 30 000 gives three rows and "Apply all (3)";
+  - a room with no budget shows only "Set a budget"; it opens the panel with the field focused;
+  - a room with an empty sofa, coffee table and floor lamp and a TV stand with a bought product, budget set: selecting the room shows "Chosen 6 490 Kč · bought 6 490 Kč"; `K` opens the panel; the budget survives a reload (it is in the plan); the budget 30 000 gives three rows and "Apply all (3)";
   - "Swap" on the sofa, "Use" on a dearer one: the row says "Your pick", the other rows keep their products; over the budget the note appears and "Apply all" is disabled until "Rebalance the rest";
   - the budget 5 000: "The budget is too small", "Raise to …" makes it feasible;
   - "Apply all": three products in the shopping list, the toast "3 products added to Living room", "Undo" removes all three in one step;
