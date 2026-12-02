@@ -29,7 +29,7 @@ Phase 2 (accounts and cloud) has started: decisions in `docs/PLAN.md`, the plan 
 Projects live in an account (2026-11-30, `docs/superpowers/specs/2026-11-30-projects-under-account-design.md`; parts 1 and 2 are built and deployed): signed out, no project is shown or opened; the browser database (IndexedDB) holds the signed-in account's copies and is what the editor reads and writes.
 On the site since 2026-12-01/02: the home page for a signed-in person, the catalogue's style scores (B6 step 3, the nightly job on), `/catalog` kinds in folding room groups, the country in `/account`, the right panel's slice 1 (the icon row and "More"), the logo and icons (`docs/brand/`), the Google sign-in bound to the tab that started it (security review M2), the import's database size warning.
 Built, not deployed: product colour in 3D (schema v7, `feat/3d-product-colour`, a separate deploy); the legal texts (`feat/legal-texts`, not to be merged until the owner says so).
-Built, not deployed: the room budget D1 (variant A, `feat/room-budget`, below; `room.budget` is in schema 7, so both go out as one package, after the owner has looked at it on a dev build). Next: the right panel's slice 2. Reviews: `docs/reviews/2026-12-02-security-review.md`, `docs/reviews/flaky-tests.md`.
+Built, not deployed: the room budget D1 (variant A, `feat/room-budget`, below; `room.budget` is in schema 7, so both go out as one package, after the owner has looked at it on a dev build). Built, not merged: the right panel's slice 2 (`feat/panel-slice-2`, `docs/superpowers/plans/2026-12-02-right-panel-slice-2.md`). Reviews: `docs/reviews/2026-12-02-security-review.md`, `docs/reviews/flaky-tests.md`.
 Do not build Phase 2+ features (accounts, cloud sync, link parsing, AI render, billing) unless explicitly asked.
 
 ## Owner and collaboration rules
@@ -144,6 +144,12 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   In the panel an action may be an icon or sit under "More": Duplicate, Rotate 90°, Lock and Delete are icons on the card's title line (`SelectionActions`, `panelActions.ts`: a test presses the key each tooltip names);
   the item card is name and sizes, its product (rarer product actions under ⋯, `ProductMenu`), turn and colour, "Position", then "More" (`ItemMore`: shape, height above the floor, room under it, line up with, warnings; open or folded for the visit, `visitFlags.ts`).
   Below 1024 px the right panel waits behind "Show panel" (`RightPanel`, remembered for the visit).
+- The editor's panels (slice 2, 2026-12-02): the left panel (`LeftPanel`, under the toolbar) has two tabs (Radix Tabs, `components/ui/tabs.tsx`), "Furniture" (the catalogue, `CataloguePanel`) and "Project" (`ProjectTab`: Rooms, the structure lock, Furniture on the plan, Plan image, without card frames; the tab scrolls as a whole).
+  Both tabs stay mounted (a search or a picked plan image survive a switch); the tab and the fold are remembered for the visit (`useLeftPanel`, `visitFlags.ts`); folded, one button names the tab it opens ("Show furniture", "Show project"). No key for the tabs.
+  The right panel (`RightPanel`) is the selection's card only and is not there at all while nothing is selected.
+  The shopping list opens from `ShoppingButton` in the project's header (after "Saved"; Shift+B on the plan): the cart and the sum of the currency most products use, "+N" for the others (`shoppingButtonText`, the total, bought included);
+  under 1280 px a short sum ("126 tis. Kč", no "+N"), and while a save has failed the cart alone; the exact sums are in its name and title. `ShoppingListDialog` and `ProductDialog` live in `EditorScreen`, so the button works in the 3D view too.
+  E2E specs reach the tabs through `showLeftTab` (`e2e/support/editorPanels.ts`).
 - Schema version 3 (`docs/superpowers/specs/2026-11-13-schema-v3-design.md`): an item has a `shape` (`rect`, `ellipse`, or `l` with a notch at its front); `width`/`depth` stay the bounding box.
   Use `footprintOutline` to draw, `footprintContainsPoint` to hit-test and `footprintParts` (convex pieces) for overlaps; `itemPolygon` is only the box.
   Columns live in `structures`, not in `items`. A room has a `kind` (`room`, `balcony`, `loggia`, `terrace`; everything but `room` is outdoor area, see `planAreas`),
