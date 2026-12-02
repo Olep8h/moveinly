@@ -3,6 +3,7 @@ import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { AccountLink } from '#/features/account/components/AccountLink'
 import { m } from '#/paraglide/messages'
 import { useOwnedStorage } from '../useOwnedStorage'
+import { ProjectCardsSkeleton } from './ProjectCardsSkeleton'
 import { ProjectsMain } from './ProjectsMain'
 import { LogoLink } from '#/features/account/components/LogoLink'
 import { SignedOutWelcome } from './SignedOutWelcome'
@@ -47,9 +48,9 @@ export function ProjectsScreen() {
           <h1 className="text-3xl font-semibold tracking-tight">
             {m.projects_title()}
           </h1>
-          <p role="status" className="text-muted-foreground">
-            {m.projects_loading()}
-          </p>
+          <div className="@container">
+            <ProjectCardsSkeleton />
+          </div>
         </main>
       )}
     </div>

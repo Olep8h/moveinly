@@ -187,8 +187,13 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
     },
 
     askResolve: async (project: StoredProject) => {
-      const conflict = await account.sync?.conflictOf(project.id)
-      if (conflict) setResolving({ project, kind: conflict.kind })
+      try {
+        const conflict = await account.sync?.conflictOf(project.id)
+        if (conflict) setResolving({ project, kind: conflict.kind })
+      } catch {
+        // Said, not swallowed: "Resolve" must not do nothing visible.
+        setError(m.projects_action_failed())
+      }
     },
     cancelResolve: () => setResolving(null),
     resolve: (choice: 'take-theirs' | 'keep-mine-as-copy') => {

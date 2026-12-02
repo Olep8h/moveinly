@@ -1,4 +1,4 @@
-import { Button } from '#/components/ui/button'
+import { ErrorState } from '#/components/states/ErrorState'
 import { m } from '#/paraglide/messages'
 import { useGettingStarted } from '../useGettingStarted'
 import { useMoveProjects } from '../useMoveProjects'
@@ -8,6 +8,7 @@ import { FirstProject } from './FirstProject'
 import { GettingStarted } from './GettingStarted'
 import { MoveProjectsDialog } from './MoveProjectsDialog'
 import { ProjectCard } from './ProjectCard'
+import { ProjectCardsSkeleton } from './ProjectCardsSkeleton'
 import { ProjectsToolbar } from './ProjectsToolbar'
 import { ResolveConflictDialog } from './ResolveConflictDialog'
 import type { ReadyStorage } from '../ownedStorage'
@@ -51,20 +52,18 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
           )}
 
           {screen.listFailure ? (
-            <div className="flex flex-col items-start gap-3">
-              <p role="alert" className="text-muted-foreground">
-                {screen.listFailure === 'account'
+            <ErrorState
+              message={
+                screen.listFailure === 'account'
                   ? m.projects_account_unreachable()
-                  : m.projects_storage_error()}
-              </p>
-              <Button variant="secondary" onClick={screen.retryList}>
-                {m.states_try_again()}
-              </Button>
-            </div>
+                  : m.projects_storage_error()
+              }
+              onRetry={screen.retryList}
+              className="bg-card rounded-xl border px-6 py-8"
+              align="center"
+            />
           ) : projects.data === undefined ? (
-            <p role="status" aria-busy="true" className="text-muted-foreground">
-              {m.projects_loading()}
-            </p>
+            <ProjectCardsSkeleton />
           ) : projects.data.length === 0 ? (
             <FirstProject
               disabled={screen.isBusy}

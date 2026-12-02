@@ -1,8 +1,8 @@
-import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { AccountUnreachableError } from '../knownProjects'
 import { useOwnedStorage } from '../useOwnedStorage'
 import { useStoredProject } from '../useStoredProject'
+import { EditorSkeleton } from './EditorSkeleton'
 import { OpenProject } from './OpenProject'
 import { ProjectMessage } from './ProjectMessage'
 import { SignedOutWelcome } from './SignedOutWelcome'
@@ -20,21 +20,23 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
   if (storage.state === 'signed-out') return <SignedOutWelcome />
   // "Try again" shows the wait again, not the old error.
   if (storage.state === 'pending' || project.isPending || project.isRefetching)
-    return <ProjectMessage text={m.projects_loading()} />
+    return (
+      <main>
+        <EditorSkeleton />
+      </main>
+    )
   if (project.isError)
     return project.error instanceof AccountUnreachableError ? (
-      <ProjectMessage isProblem text={m.projects_account_unreachable()}>
-        <Button onClick={() => void project.refetch()}>
-          {m.states_try_again()}
-        </Button>
-      </ProjectMessage>
+      <ProjectMessage
+        text={m.projects_account_unreachable()}
+        onRetry={() => void project.refetch()}
+      />
     ) : (
-      <ProjectMessage isProblem text={m.projects_storage_error()} />
+      <ProjectMessage text={m.projects_storage_error()} />
     )
   if (!project.data)
     return (
       <ProjectMessage
-        isProblem
         title={m.projects_not_found_title()}
         text={m.projects_not_found_text()}
       />

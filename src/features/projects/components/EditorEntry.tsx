@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ErrorState } from '#/components/states/ErrorState'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { requestPersistentStorage } from '../browserStorage'
@@ -7,6 +8,7 @@ import { ensureAccountKnown } from '../cloud/accountSync'
 import { AccountUnreachableError, knownProjects } from '../knownProjects'
 import { useMoveProjects } from '../useMoveProjects'
 import { useOwnedStorage } from '../useOwnedStorage'
+import { EditorSkeleton } from './EditorSkeleton'
 import { MoveProjectsDialog } from './MoveProjectsDialog'
 import { SignedOutWelcome } from './SignedOutWelcome'
 import type { ProjectRepository } from '../repository'
@@ -90,26 +92,28 @@ export function EditorEntry() {
 
   if (storage.state === 'signed-out') return <SignedOutWelcome />
   return (
-    <main className="flex min-h-dvh items-center justify-center px-6">
+    <main>
       {failure === null ? (
-        <p role="status" className="text-muted-foreground text-center">
-          {m.projects_loading()}
-        </p>
+        <EditorSkeleton />
       ) : (
-        <div className="flex max-w-md flex-col items-center gap-4 text-center">
-          <p role="alert" className="text-muted-foreground text-pretty">
-            {failure === 'account'
-              ? m.projects_account_unreachable()
-              : m.projects_storage_error()}
-          </p>
-          <Button
-            onClick={() => {
+        <div className="flex min-h-dvh items-center justify-center px-6">
+          <ErrorState
+            align="center"
+            className="max-w-md"
+            message={
+              failure === 'account'
+                ? m.projects_account_unreachable()
+                : m.projects_storage_error()
+            }
+            onRetry={() => {
               setFailure(null)
               setAttempt((count) => count + 1)
             }}
           >
-            {m.states_try_again()}
-          </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/projects">{m.projects_back()}</Link>
+            </Button>
+          </ErrorState>
         </div>
       )}
       <MoveProjectsDialog move={move} />

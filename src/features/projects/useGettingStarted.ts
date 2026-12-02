@@ -15,7 +15,7 @@ import type { StoredProject } from './repository'
 /**
  * The "Getting started" list of the signed-in account: its ticks, from the taste profile, the
  * projects already read for the page (no plan is read again) and the account's flags. Shown once
- * all of that is known (when the flags cannot be read, the last ones this browser heard stand in
+ * all of that is known (not while the taste profile cannot be read; when the flags cannot be read, the last ones this browser heard stand in
  * for them), until it is hidden or all five are done. Browser only.
  */
 export function useGettingStarted(
@@ -45,7 +45,12 @@ export function useGettingStarted(
     ...counts,
     choseFromCatalogue: flags.flags.choseFromCatalogue,
   })
-  const isKnown = projects !== undefined && !taste.isPending && !flags.isPending
+  // A profile that could not be read is not "no profile": the list waits rather than tick wrong.
+  const isKnown =
+    projects !== undefined &&
+    !taste.isPending &&
+    taste.error === null &&
+    !flags.isPending
 
   return {
     ticks,

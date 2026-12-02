@@ -105,12 +105,17 @@ export function FinderResults({
       {view === 'results' && (
         <>
           {error}
-          {results.shownCount === 0 && !results.hasMore && (
-            <NothingFound
-              hasFilters={finder.changedFilters > 0}
-              onClear={finder.clearFilters}
-            />
-          )}
+          {/* An earlier empty answer is not "nothing" for filters still on their way. */}
+          {results.shownCount === 0 &&
+            !results.hasMore &&
+            (results.isRefreshing ? (
+              <SkeletonRows variant="panel" />
+            ) : (
+              <NothingFound
+                hasFilters={finder.changedFilters > 0}
+                onClear={finder.clearFilters}
+              />
+            ))}
           <animated.div
             key={results.shownKey}
             initial={{ opacity: 0.5 }}

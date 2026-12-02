@@ -12,7 +12,6 @@ export function UnreadableProject({ project }: { project: StoredProject }) {
   const isDamaged = project.problem === 'damaged'
   return (
     <ProjectMessage
-      isProblem
       title={project.name}
       text={
         isDamaged ? m.projects_problem_damaged() : m.projects_problem_newer()
@@ -21,6 +20,7 @@ export function UnreadableProject({ project }: { project: StoredProject }) {
       {isDamaged && (
         <Button
           variant="outline"
+          size="sm"
           onClick={() =>
             void repository.getRaw(project.id).then((raw) => {
               if (raw) downloadRawProject(raw.name, raw.plan)

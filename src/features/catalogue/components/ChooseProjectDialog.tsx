@@ -1,8 +1,11 @@
-import { Plus } from 'lucide-react'
+import { FolderOpen, Plus } from 'lucide-react'
+import { EmptyState } from '#/components/states/EmptyState'
+import { ErrorState } from '#/components/states/ErrorState'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
 import { m } from '#/paraglide/messages'
 import { useChooseProject } from '../useChooseProject'
+import { ProjectRowsSkeleton } from './ProjectRowsSkeleton'
 import type { HandedOffCard } from '../placeOnPlan'
 
 const dateOf = (time: number) => new Date(time).toLocaleDateString()
@@ -30,28 +33,22 @@ export function ChooseProjectDialog(props: {
           {m.catalog_choose_project_text({ name: props.card?.name ?? '' })}
         </p>
         {choose.listFailure ? (
-          <div className="flex flex-col items-start gap-2">
-            <p role="alert" className="text-muted-foreground text-sm">
-              {choose.listFailure === 'account'
+          <ErrorState
+            message={
+              choose.listFailure === 'account'
                 ? m.projects_account_unreachable()
-                : m.projects_storage_error()}
-            </p>
-            <Button size="sm" variant="secondary" onClick={choose.retryList}>
-              {m.states_try_again()}
-            </Button>
-          </div>
+                : m.projects_storage_error()
+            }
+            onRetry={choose.retryList}
+          />
         ) : projects.data === undefined ? (
-          <p
-            role="status"
-            aria-busy="true"
-            className="text-muted-foreground text-sm"
-          >
-            {m.projects_loading()}
-          </p>
+          <ProjectRowsSkeleton />
         ) : projects.data.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            {m.catalog_choose_project_none()}
-          </p>
+          <EmptyState
+            icon={FolderOpen}
+            text={m.catalog_choose_project_none()}
+            className="py-3"
+          />
         ) : (
           <ul className="-mx-2 flex max-h-72 flex-col overflow-y-auto">
             {projects.data.map((project) => (
