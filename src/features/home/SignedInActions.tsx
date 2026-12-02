@@ -9,7 +9,7 @@ import type { SessionUser } from '#/features/account/session'
 export function SignedInActions({ user }: { user: SessionUser }) {
   return (
     <div className={HOME_ACTION_ROW}>
-      <Button asChild size="lg" className={HOME_ACTION}>
+      <Button asChild className={HOME_ACTION}>
         <Link to="/projects">{m.home_open_projects()}</Link>
       </Button>
       <ContinueLink user={user} />

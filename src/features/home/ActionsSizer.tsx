@@ -14,7 +14,7 @@ import {
  * on, and nothing under it moves once the browser knows who is there.
  */
 export function ActionsSizer() {
-  const button = cn(buttonVariants({ size: 'lg' }), HOME_ACTION)
+  const button = cn(buttonVariants(), HOME_ACTION)
   return GETTING_STARTED_STEPS.map((step) => (
     <div
       key={step}

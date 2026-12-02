@@ -18,7 +18,6 @@ export function ContinueLink({ user }: { user: SessionUser }) {
   return (
     <Button
       asChild
-      size="lg"
       variant="secondary"
       className={cn('text-foreground', HOME_ACTION)}
     >

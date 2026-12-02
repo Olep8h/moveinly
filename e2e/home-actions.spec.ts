@@ -163,6 +163,20 @@ test.describe('a browser that saw someone signed in', () => {
   })
 })
 
+/** What the box-stability test looks for, per language (a new account: the quiz is next). */
+const EN_LABELS = {
+  stage: 'What this step looks like',
+  startStyle: 'Start with your style',
+  projects: 'Open my projects',
+  continue: 'Continue: Find your style',
+}
+const CS_LABELS = {
+  stage: 'Jak ten krok vypadá',
+  startStyle: 'Začněte svým stylem',
+  projects: 'Otevřít moje projekty',
+  continue: 'Pokračovat: zjistěte svůj styl',
+}
+
 test.describe('a signed-in person', () => {
   test.use({ account: 'signed-in' })
 
@@ -242,18 +256,20 @@ test.describe('a signed-in person', () => {
     await expect(logo(page)).toHaveAttribute('href', '/projects')
   })
 
-  for (const viewport of [
-    { width: 1280, height: 800 },
-    { width: 400, height: 860 },
+  for (const { path, viewport, labels } of [
+    { path: '/', viewport: { width: 1280, height: 800 }, labels: EN_LABELS },
+    { path: '/', viewport: { width: 400, height: 860 }, labels: EN_LABELS },
+    // Czech labels are longer: a "Continue" that may wrap on a phone.
+    { path: '/cs', viewport: { width: 400, height: 860 }, labels: CS_LABELS },
   ])
-    test(`the buttons' box does not move once the session answers (${viewport.width} px)`, async ({
+    test(`the buttons' box does not move once the session answers (${path}, ${viewport.width} px)`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport)
       await remembersAnn(page)
       const shifts = await watchLayoutShifts(page)
       const { release, asked } = await heldSession(page)
-      await page.goto('/')
+      await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       // The app runs in the browser and is still asking who is there: nothing is offered yet, and
       // the guest's buttons are not shown to someone this browser saw signed in.
@@ -262,19 +278,19 @@ test.describe('a signed-in person', () => {
       // A late font's swap is the fallback's business (`font-swap.spec.ts`).
       const fontsReady = await shifts.fontsReady()
       const before = await actions(page).boundingBox()
-      const stage = page.getByRole('region', {
-        name: 'What this step looks like',
-      })
+      const stage = page.getByRole('region', { name: labels.stage })
       const stageBefore = await stage.boundingBox()
       await expect(
-        page.getByRole('link', { name: 'Start with your style' }),
+        page.getByRole('link', { name: labels.startStyle }),
       ).toHaveCount(0)
       await expect(
-        page.getByRole('link', { name: 'Open my projects' }),
+        page.getByRole('link', { name: labels.projects }),
       ).toHaveCount(0)
 
       release()
-      await expect(continueLink(page)).toHaveText('Continue: Find your style')
+      await expect(
+        actions(page).getByRole('link', { name: labels.continue }),
+      ).toBeVisible()
       expect(await actions(page).boundingBox()).toEqual(before)
       expect(await stage.boundingBox()).toEqual(stageBefore)
       const { total, entries } = await shifts.read(fontsReady)
