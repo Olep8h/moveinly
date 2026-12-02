@@ -148,12 +148,19 @@ export function CataloguePanel() {
                   className="flex flex-col gap-0.5"
                 >
                   {entries.map((entry) => (
-                    <li key={entry.kind}>
+                    // The size sits beside the button, not in it: the button's name ("Add: Sofa")
+                    // then holds all of its visible text (WCAG 2.5.3), and the size is its
+                    // description. The button's ::after covers the row, so the whole row is the target.
+                    <li
+                      key={entry.kind}
+                      className="hover:bg-accent has-[:focus-visible]:ring-ring relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm has-[:focus-visible]:ring-2"
+                    >
                       <button
                         type="button"
                         draggable
                         aria-label={m.editor_item_add({ name: entry.label() })}
-                        className="hover:bg-accent focus-visible:ring-ring flex w-full cursor-grab items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none focus-visible:ring-2 active:cursor-grabbing"
+                        aria-describedby={`${headingId}-${entry.kind}-size`}
+                        className="flex min-w-0 flex-1 cursor-grab items-center gap-2 text-left outline-none after:absolute after:inset-0 after:rounded-md after:content-[''] active:cursor-grabbing"
                         onClick={() => {
                           addItem(templateOf(entry))
                           // The new item is selected: arrows and Q/E act on it from the canvas.
@@ -175,10 +182,13 @@ export function CataloguePanel() {
                         <span className="min-w-0 leading-tight text-pretty">
                           {entry.label()}
                         </span>
-                        <span className="text-muted-foreground ml-auto shrink-0 text-xs tabular-nums">
-                          {size(entry.width)} × {size(entry.depth)}
-                        </span>
                       </button>
+                      <span
+                        id={`${headingId}-${entry.kind}-size`}
+                        className="text-muted-foreground pointer-events-none relative ml-auto shrink-0 text-xs tabular-nums"
+                      >
+                        {size(entry.width)} × {size(entry.depth)}
+                      </span>
                     </li>
                   ))}
                 </ul>
