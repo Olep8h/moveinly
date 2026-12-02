@@ -81,3 +81,12 @@ export function rangeTop(
   const wanted = 2 * Math.max(budget ?? 0, minimum ?? 0)
   return Math.max(10 * step, Math.ceil(wanted / step) * step)
 }
+
+/** The currency as prices are written in this language (`formatPrice`): "CZK" in English, "Kč" in Czech. */
+export function currencyMark(currency: string, locale: Locale): string {
+  return (
+    new Intl.NumberFormat(locale, { style: 'currency', currency })
+      .formatToParts(0)
+      .find((part) => part.type === 'currency')?.value ?? currency
+  )
+}

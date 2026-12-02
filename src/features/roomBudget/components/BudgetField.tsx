@@ -1,12 +1,14 @@
 import { useId } from 'react'
 import { m } from '#/paraglide/messages'
+import { getLocale } from '#/paraglide/runtime'
+import { currencyMark } from '../proposalText'
 import type { RoomBudgetPanelState } from '../useRoomBudgetPanel'
 
 /** "Budget for what is not chosen yet": a number to type and a slider (mockup A). */
 export function BudgetField({ panel }: { panel: RoomBudgetPanelState }) {
   const { field, currency } = panel
   const labelId = useId()
-  const symbol = currency === 'CZK' ? 'Kč' : '€'
+  const symbol = currencyMark(currency, getLocale())
   return (
     <div className="flex flex-col gap-1.5">
       <p id={labelId} className="text-muted-foreground text-xs font-medium">

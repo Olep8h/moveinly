@@ -4,6 +4,7 @@ import {
   placeText,
   priceChange,
   budgetInputText,
+  currencyMark,
   rangeTop,
   refusalText,
 } from './proposalText'
@@ -60,5 +61,14 @@ describe('the budget field', () => {
     expect(rangeTop(8_000_000, null, 'CZK')).toBe(16_000_000)
     expect(rangeTop(null, 2_164_000, 'CZK')).toBe(10_000_000)
     expect(rangeTop(500_000, null, 'EUR')).toBe(1_000_000)
+  })
+})
+
+describe('the field currency mark', () => {
+  it('is the one prices are written with in the same language', () => {
+    expect(currencyMark('CZK', 'en')).toBe('CZK')
+    expect(currencyMark('CZK', 'cs')).toBe('Kč')
+    expect(currencyMark('EUR', 'en')).toBe('€')
+    expect(currencyMark('EUR', 'cs')).toBe('€')
   })
 })
