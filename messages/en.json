@@ -906,5 +906,7 @@
   "room_budget_rebalance": "Rebalance the rest",
   "room_budget_raise_budget_to": "Raise budget to {amount}",
   "room_budget_currency_note": "Your budget is in {stored}; this catalogue is in {market}. Type a budget in {market} to see a set.",
-  "room_budget_announce": "Total {total}; products changed: {count}"
+  "room_budget_announce": "Total {total}; products changed: {count}",
+  "room_budget_swap_for": "Swap {name}",
+  "room_budget_let_us_choose_for": "Let us choose for {name}"
 }

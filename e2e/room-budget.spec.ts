@@ -271,13 +271,16 @@ test('a swap pins its product and changes nothing else; over the budget, "Rebala
   await openLivingRoom(page, 30_000)
   await page.keyboard.press('k')
   const panel = panelOf(page)
-  await rowOf(page, 'Sofa').getByRole('button', { name: 'Swap' }).click()
+  await rowOf(page, 'Sofa').getByRole('button', { name: 'Swap Sofa' }).click()
   await panel
     .getByRole('group', { name: 'Alternatives for Sofa' })
     .getByRole('button', { name: /^Use Nora sofa/ })
     .click()
   await expect(rowOf(page, 'Sofa')).toContainText('Nora sofa')
   await expect(rowOf(page, 'Sofa')).toContainText('Your pick')
+  await expect(
+    rowOf(page, 'Sofa').getByRole('button', { name: 'Let us choose for Sofa' }),
+  ).toBeVisible()
   await expect(rowOf(page, 'Floor lamp')).toContainText('Arc floor lamp')
   await expect(panel.getByRole('status')).toContainText(
     'Your pick takes the set over the budget by CZK 1,000',
@@ -342,7 +345,7 @@ test('works with the keyboard alone, and Escape closes the alternatives, then th
     'aria-valuetext',
     /^CZK\s25,000 of CZK\s29,000$/,
   )
-  const swap = rowOf(page, 'Sofa').getByRole('button', { name: 'Swap' })
+  const swap = rowOf(page, 'Sofa').getByRole('button', { name: 'Swap Sofa' })
   await tabTo(swap)
   await page.keyboard.press('Enter')
   await expect(swap).toHaveAttribute('aria-expanded', 'true')

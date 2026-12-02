@@ -127,6 +127,7 @@ export function ProposalRow(props: {
               size="sm"
               variant="ghost"
               {...{ [SWAP_ATTRIBUTE]: row.itemId }}
+              aria-label={m.room_budget_swap_for({ name: row.name })}
               aria-expanded={props.isOpen}
               aria-controls={props.isOpen ? props.alternativesId : undefined}
               onClick={props.onToggle}
@@ -143,7 +144,12 @@ export function ProposalRow(props: {
           />
         </span>
         {pick?.isPinned && (
-          <Button size="sm" variant="ghost" onClick={props.onUnpin}>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={m.room_budget_let_us_choose_for({ name: row.name })}
+            onClick={props.onUnpin}
+          >
             {m.room_budget_let_us_choose()}
           </Button>
         )}

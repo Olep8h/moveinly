@@ -906,5 +906,7 @@
   "room_budget_rebalance": "Přepočítat ostatní",
   "room_budget_raise_budget_to": "Zvýšit rozpočet na {amount}",
   "room_budget_currency_note": "Váš rozpočet je v {stored}; tento katalog je v {market}. Zadejte rozpočet v {market} a uvidíte sadu.",
-  "room_budget_announce": "Celkem {total}; změněné produkty: {count}"
+  "room_budget_announce": "Celkem {total}; změněné produkty: {count}",
+  "room_budget_swap_for": "Vyměnit: {name}",
+  "room_budget_let_us_choose_for": "Vyberte za mě: {name}"
 }
