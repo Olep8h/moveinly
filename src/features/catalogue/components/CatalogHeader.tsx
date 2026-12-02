@@ -1,3 +1,4 @@
+import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { AccountLink } from '#/features/account/components/AccountLink'
@@ -15,12 +16,7 @@ export function CatalogHeader() {
         {/* Clear space around the logo: about the height of its "m". */}
         <LogoLink className="ring-offset-card" />
         <nav aria-label={m.catalog_nav_label()} className="flex gap-4">
-          <Link
-            to="/projects"
-            className={`text-muted-foreground hover:text-foreground ${NAV_LINK}`}
-          >
-            {m.catalog_nav_projects()}
-          </Link>
+          <ProjectsLink />
           <Link
             to="/catalog"
             aria-current="page"
