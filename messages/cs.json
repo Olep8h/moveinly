@@ -761,7 +761,7 @@
   "catalog_title": "Katalog",
   "catalog_link": "Katalog",
   "catalog_nav_label": "Hlavní",
-  "catalog_nav_projects": "Projekty",
+  "nav_projects": "Projekty",
   "catalog_heading": "Co zařizujete?",
   "catalog_kinds_and_filters": "Druhy a filtry",
   "catalog_kind_nav": "Druh",

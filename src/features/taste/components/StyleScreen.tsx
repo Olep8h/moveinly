@@ -1,3 +1,4 @@
+import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { Button } from '#/components/ui/button'
 import { AccountLink } from '#/features/account/components/AccountLink'
@@ -20,6 +21,7 @@ export function StyleScreen(props: { next: string | null }) {
       <header className="flex items-center justify-between py-5">
         <LogoLink />
         <div className="flex items-center gap-3">
+          <ProjectsLink />
           <AccountLink />
           <LocaleSwitcher />
         </div>

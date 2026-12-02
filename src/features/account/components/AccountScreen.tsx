@@ -1,3 +1,4 @@
+import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { m } from '#/paraglide/messages'
 import { useAccountSession } from '../useAccountSession'
@@ -27,7 +28,10 @@ export function AccountScreen(props: {
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <header className="flex items-center justify-between py-5">
         <LogoLink />
-        <LocaleSwitcher />
+        <div className="flex items-center gap-3">
+          <ProjectsLink />
+          <LocaleSwitcher />
+        </div>
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 pt-10 pb-16">
         <h1 className="text-3xl font-semibold tracking-tight">

@@ -200,7 +200,7 @@ test.describe('a signed-in person', () => {
     await expect(
       page.getByRole('link', { name: 'I have an account' }),
     ).toHaveCount(0)
-    expect(await logo(page).getAttribute('href')).toBe('/projects')
+    expect(await logo(page).getAttribute('href')).toBe('/')
   })
 
   test('in Czech too', async ({ page }) => {
@@ -214,7 +214,7 @@ test.describe('a signed-in person', () => {
         name: 'Pokračovat: zjistěte svůj styl',
       }),
     ).toHaveAttribute('href', '/cs/style?next=%2Fprojects')
-    expect(await logo(page).getAttribute('href')).toBe('/cs/projects')
+    expect(await logo(page).getAttribute('href')).toBe('/cs/')
   })
 
   test('with a style taken and no project, Continue goes to the editor', async ({
@@ -249,11 +249,9 @@ test.describe('a signed-in person', () => {
     await expect(continueLink(page)).toHaveCount(0)
   })
 
-  test('the logo leads to the projects from other pages too', async ({
-    page,
-  }) => {
+  test('the logo leads home from other pages too', async ({ page }) => {
     await page.goto('/style')
-    await expect(logo(page)).toHaveAttribute('href', '/projects')
+    await expect(logo(page)).toHaveAttribute('href', '/')
   })
 
   for (const { path, viewport, labels } of [
