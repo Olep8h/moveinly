@@ -3,11 +3,10 @@ import { BrandSymbol } from '#/components/brand/BrandSymbol'
 import { Wordmark } from '#/components/brand/Wordmark'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
-import { useSignedInUser } from '../useSignedInUser'
 
 /**
- * The logo in a page's header: the way home. For someone signed in, home is their projects; for a
- * guest (and while that is not known, as on the prerendered home page) the home page.
+ * The logo in a page's header: the way to the home page, for everyone (owner, 2026-12-02; the
+ * projects are `ProjectsLink`). It reads no session, so it never waits on one.
  *
  * `page` (a page's header): the full wordmark, 28 px tall (127 px wide), where the name in text
  * used to be; on a phone the small cut, 24 px tall. `compact` (the editor's bar): the small cut,
@@ -22,10 +21,9 @@ export function LogoLink({
   variant?: 'page' | 'compact'
   className?: string
 }) {
-  const user = useSignedInUser()
   return (
     <Link
-      to={user ? '/projects' : '/'}
+      to="/"
       aria-label={m.app_name()}
       className={cn(
         // No hover effect (the brand allows none); the focus ring stands off the glyphs, on the

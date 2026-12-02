@@ -1,3 +1,4 @@
+import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
@@ -18,7 +19,10 @@ function Home() {
     <div className="mx-auto flex min-h-dvh max-w-[1180px] flex-col px-6">
       <header className="flex items-center justify-between py-5">
         <LogoLink />
-        <LocaleSwitcher />
+        <div className="flex items-center gap-3">
+          <ProjectsLink />
+          <LocaleSwitcher />
+        </div>
       </header>
       <HomeStepper />
     </div>

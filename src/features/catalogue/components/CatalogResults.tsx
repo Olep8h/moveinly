@@ -38,7 +38,7 @@ export function CatalogResults({ page }: { page: CatalogPageState }) {
     <CatalogueError reason={results.error} onRetry={results.retry} />
   )
 
-  if (view === 'loading') return <SkeletonRows />
+  if (view === 'loading') return <SkeletonRows variant="page" />
   if (view === 'error') return error
   if (view !== 'results') return null
   return (

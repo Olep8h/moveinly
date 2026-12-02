@@ -759,7 +759,7 @@
   "catalog_title": "Catalogue",
   "catalog_link": "Catalogue",
   "catalog_nav_label": "Main",
-  "catalog_nav_projects": "Projects",
+  "nav_projects": "Projects",
   "catalog_heading": "What are you furnishing?",
   "catalog_kinds_and_filters": "Kinds and filters",
   "catalog_kind_nav": "Kind",
