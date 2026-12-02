@@ -13,7 +13,7 @@ not its brand. The rules in "How moveinly applies it" win over the reference whe
 ### What we take
 
 - Warm off-white page canvas `#f6f5f4`, white `#ffffff` surfaces on top of it. Never the other way round.
-- One chromatic colour for action and selection: blue `#0075de` (in the interface `#0066c0`, a shade darker, for text contrast, pending the owner's confirmation; see the tokens). Secondary actions use the sky tint `#e6f3fe` or plain text buttons.
+- One chromatic colour for action and selection: blue `#0075de` for the logo, and in the interface `#0066c0`, a shade darker, for text contrast (owner, 2026-12-02; see the tokens and `docs/brand/GUIDELINES.md`). Secondary actions use the sky tint `#e6f3fe` or plain text buttons.
 - Text hierarchy through alpha of black (95% primary, 60% secondary) and the warm gray `#615d59` for body copy.
 - 1px hairline borders at `rgba(0, 0, 0, 0.08)` instead of shadows. Shadows only on floating UI (popovers, menus, floating toolbars).
 - Radius: 8px buttons and inputs, 12px cards and panels, 4px small elements, full pills for tags.
@@ -47,7 +47,7 @@ The shadcn/ui tokens in `src/styles.css` map to the reference like this:
 | `--destructive` | `#e32d14` | Delete and errors |
 | `--radius` | 8px | Buttons and inputs; cards use `rounded-xl` (12px) |
 
-Blue moved on 2026-12-02, **pending the owner's confirmation**: the brand blue `#0075de` as text read 4.04:1 on the sky tint and 4.19:1 on the canvas (axe `color-contrast`); `#0066c0`, a shade darker, reads 4.5:1 or more on white, the canvas, the tint and a muted fill. The canvas uses the same value (`ACCENT` in `src/features/editor/theme.ts`, a test holds it equal to `--primary`).
+Blue moved on 2026-12-02 (confirmed by the owner the same day; `docs/brand/GUIDELINES.md` names both blues): the brand blue `#0075de` as text read 4.04:1 on the sky tint and 4.19:1 on the canvas (axe `color-contrast`); `#0066c0`, a shade darker, reads 4.5:1 or more on white, the canvas, the tint and a muted fill. The canvas uses the same value (`ACCENT` in `src/features/editor/theme.ts`, a test holds it equal to `--primary`).
 
 Light theme only for now.
 
