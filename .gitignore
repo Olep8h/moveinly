@@ -4,6 +4,9 @@ dist
 dist-ssr
 *.local
 .env
+# Every other env file holds secrets too (`.env.preview`); only the example is committed.
+.env.*
+!.env.example
 .nitro
 .tanstack
 .wrangler
