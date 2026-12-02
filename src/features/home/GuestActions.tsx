@@ -19,12 +19,11 @@ export function GuestActions({ isShown }: { isShown: boolean }) {
       <noscript>
         <style>{'[data-home-guest]{visibility:visible}'}</style>
       </noscript>
-      <Button asChild size="lg" className={HOME_ACTION}>
+      <Button asChild className={HOME_ACTION}>
         <Link to="/style">{m.home_start_style()}</Link>
       </Button>
       <Button
         asChild
-        size="lg"
         variant="secondary"
         className={cn('text-foreground', HOME_ACTION)}
       >
