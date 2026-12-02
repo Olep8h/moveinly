@@ -1,7 +1,5 @@
 import { ClientOnly } from '@tanstack/react-router'
 import { Suspense, lazy } from 'react'
-import { ProductDialog } from '#/features/products/components/ProductDialog'
-import { ShoppingListDialog } from '#/features/products/components/ShoppingListDialog'
 import { m } from '#/paraglide/messages'
 import { ActionToast } from './ActionToast'
 import { AlignmentGuides } from './AlignmentGuides'
@@ -62,8 +60,6 @@ export function PlanWorkspace() {
       <ActionToast />
       <CatalogueFinderSlot />
       <RoomBudgetSlot />
-      <ShoppingListDialog />
-      <ProductDialog />
     </Workspace>
   )
 }

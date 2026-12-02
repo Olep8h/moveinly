@@ -1,4 +1,5 @@
 import { m } from '#/paraglide/messages'
+import { currencyExponent } from '#/domain'
 import { formatPrice } from './price'
 import type { Budget, ShoppingLine } from '#/domain'
 import type { Locale } from '#/paraglide/runtime'
@@ -6,6 +7,8 @@ import type { Locale } from '#/paraglide/runtime'
 export interface ShoppingButtonText {
   /** Beside the icon: a sum (with "+N" for other currencies), "Products: 3", or '' with no products. */
   visible: string
+  /** For a narrow header: the leading sum rounded ("126 tis. Kč"), without "+N"; else as `visible`. */
+  short: string
   /** The accessible name: "Shopping list" plus `visible` (WCAG 2.5.3). */
   name: string
   /** "Open the shopping list (Shift+B)", then every sum and the products without a price. */
@@ -25,7 +28,12 @@ export function shoppingButtonText(
 ): ShoppingButtonText {
   const title = `${m.shopping_open({}, { locale })} (Shift+B)`
   if (lines.length === 0)
-    return { visible: '', name: m.shopping_title({}, { locale }), title }
+    return {
+      visible: '',
+      short: '',
+      name: m.shopping_title({}, { locale }),
+      title,
+    }
 
   const pricedLines = new Map<string, number>()
   for (const line of lines) {
@@ -53,9 +61,28 @@ export function shoppingButtonText(
     details.push(
       m.shopping_without_price({ count: budget.withoutPrice }, { locale }),
     )
+  const leading = totals.at(0)
   return {
     visible,
+    short:
+      leading === undefined
+        ? count
+        : shortPrice(leading.total, leading.currency, locale),
     name: `${m.shopping_title({}, { locale })} ${visible}`,
     title: `${title}. ${details.join(' · ')}`,
+  }
+}
+
+/** A sum in a few characters: "126 tis. Kč", "CZK 61K". */
+function shortPrice(minor: number, currency: string, locale: string): string {
+  const value = minor / 10 ** currencyExponent(currency)
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      notation: 'compact',
+    }).format(value)
+  } catch {
+    return formatPrice(minor, currency, locale)
   }
 }

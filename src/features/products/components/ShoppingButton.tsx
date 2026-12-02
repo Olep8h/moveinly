@@ -1,0 +1,42 @@
+import { ShoppingCart } from 'lucide-react'
+import { Button } from '#/components/ui/button'
+import { useEditor } from '#/features/editor/state/EditorStoreProvider'
+import { m } from '#/paraglide/messages'
+import { getLocale } from '#/paraglide/runtime'
+import { shoppingButtonText } from '../shoppingButton'
+import { useShoppingList } from '../useShoppingList'
+
+/**
+ * The shopping list in the project's header: the cart and the sum, the words from 1536 px. Under
+ * 1280 px the sum is the short one ("126 tis. Kč", no "+N"), and with `compact` (a failed save,
+ * whose "Try again" must stay whole) only the cart: the exact sums stay in its name and title.
+ * It opens the list in the plan and in the 3D view (Shift+B does on the plan).
+ */
+export function ShoppingButton(props: { compact?: boolean }) {
+  const setOpen = useEditor((state) => state.setShoppingListOpen)
+  const { lines, budget } = useShoppingList()
+  const text = shoppingButtonText(lines, budget, getLocale())
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      data-testid="shopping-open"
+      aria-label={text.name}
+      title={text.title}
+      aria-keyshortcuts="Shift+B"
+      className="shrink-0"
+      onClick={() => setOpen(true)}
+    >
+      <ShoppingCart />
+      <span className="sr-only 2xl:not-sr-only">{m.shopping_title()}</span>
+      {text.visible !== '' && (
+        <>
+          <span className="hidden tabular-nums xl:inline">{text.visible}</span>
+          {!props.compact && (
+            <span className="tabular-nums xl:hidden">{text.short}</span>
+          )}
+        </>
+      )}
+    </Button>
+  )
+}
