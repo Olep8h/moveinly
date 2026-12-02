@@ -9,12 +9,8 @@ import { placementFor, shapeFor } from './placement'
 import { productItem } from './productPlace'
 import type { ProductBox } from './productPlace'
 import { candidateValue, chooseSet, compareIds } from './roomBudget'
-import type {
-  ChosenSet,
-  PlaceWeight,
-  SetCandidate,
-  SetGroup,
-} from './roomBudget'
+import type { ChosenSet, SetCandidate, SetGroup } from './roomBudget'
+import type { PlaceWeight } from './roomPlaces'
 import type { PlanDocument } from './schema'
 
 export interface ProposalCandidate extends SetCandidate {
