@@ -341,7 +341,7 @@ Geometry and unit conversion code must be pure functions with unit tests.
   It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
   `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
   `e2e/a11y.spec.ts` runs axe on the home page, the catalogue, the projects, the editor and the quiz: a new screen or state gets a line there
-- CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, and one e2e job per browser (side by side) against the production build
+- CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, and e2e jobs against the production build, one per browser side by side: all three on `main` and when started by hand (the gate before a deploy), Chromium only on `dev` and pull requests
 
 - `pnpm catalogue:import` / `pnpm catalogue:page-sizes`: the catalogue's import and page reading (run by GitHub Actions; locally only against a development branch of the database, with `DATABASE_URL` and `FEED_*` set)
 - `pnpm catalogue:size-estimate [--fixtures] [--current-mb=<n>] [--products=<n>]`: what `catalogue_products` will weigh once the import fills the group 1 columns (the feeds `FEED_*`, or the fixtures; with a read-only `DATABASE_URL` it measures the database, else `--current-mb` is needed); prints "under 250 MB: may migrate" or "OVER 250 MB: do not migrate"
