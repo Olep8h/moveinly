@@ -25,13 +25,12 @@ async function fakeAuth(page: Page) {
         json: state.signedIn ? { user, session: {} } : null,
       })
     }
-    if (path === 'sign-in/social')
-      return route.fulfill({
-        json: {
-          url: `${url.origin}/account?neon_auth_session_verifier=from-google`,
-          redirect: true,
-        },
-      })
+    if (path === 'sign-in/social') {
+      // Google, then the service, send the browser back to the address it was given, with the token.
+      const back = new URL(body?.callbackURL ?? `${url.origin}/account`)
+      back.searchParams.set('neon_auth_session_verifier', 'from-google')
+      return route.fulfill({ json: { url: back.href, redirect: true } })
+    }
     if (path === 'email-otp/send-verification-otp') {
       state.codesSent += 1
       return route.fulfill({ json: { success: true } })
@@ -220,6 +219,36 @@ test('signs in with Google and comes back signed in', async ({ page }) => {
   }).toPass()
   // The one-time token does not stay in the address.
   await expect(page).toHaveURL(/\/account$/)
+  // The tab's mark of the trip to Google is spent with the token.
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem('moveinly:google-sign-in'),
+    ),
+  ).toBeNull()
+})
+
+// Security review of 2026-12-02, M2 (login CSRF): a link that carries someone else's token.
+test('a token from a link, with no trip to Google from this tab, signs nobody in', async ({
+  page,
+}) => {
+  const state = await fakeAuth(page)
+  const exchanges: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (
+      url.pathname.startsWith('/api/auth/') &&
+      url.searchParams.has('neon_auth_session_verifier')
+    )
+      exchanges.push(request.url())
+  })
+  await page.goto('/account?neon_auth_session_verifier=from-google')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Signing in with Google did not work. Try again, or sign in with your e-mail and password.',
+  )
+  await expect(page).toHaveURL(/\/account$/)
+  await expect(page.getByLabel('E-mail')).toBeVisible()
+  expect(exchanges).toEqual([])
+  expect(state.signedIn).toBe(false)
 })
 
 test('goes on to the page it was sent from after signing in', async ({
@@ -255,14 +284,23 @@ test('keeps the page it was sent from through the trip to Google', async ({
   await fakeAuth(page)
   const asked = page.waitForRequest('**/api/auth/sign-in/social')
   await page.goto('/account?next=/projects')
+  // A click made while the page is still starting up can be lost: try until it takes.
   await expect(async () => {
-    await page.getByRole('button', { name: 'Continue with Google' }).click()
-    await expect(page.getByText('You are signed in as')).toBeVisible({
-      timeout: 3000,
-    })
+    if (new URL(page.url()).pathname !== '/projects')
+      await page
+        .getByRole('button', { name: 'Continue with Google' })
+        .click({ timeout: 2000 })
+    await expect(page).toHaveURL(/^[^?]*\/projects$/, { timeout: 3000 })
   }).toPass()
+  await expect(
+    page.getByRole('link', { name: 'ann@example.com' }),
+  ).toBeVisible()
   const body = (await asked).postDataJSON() as { callbackURL: string }
-  expect(new URL(body.callbackURL).search).toBe('?next=%2Fprojects')
+  const callback = new URL(body.callbackURL)
+  expect(callback.searchParams.get('next')).toBe('/projects')
+  // The trip's own state goes along, and is taken out of the address on the way back.
+  expect(callback.searchParams.get('gs')).toMatch(/^[0-9a-f]{32}$/)
+  await expect(page).toHaveURL(/\/projects$/)
 })
 
 test('works in Czech, and without the service the planner is not affected', async ({
