@@ -4,6 +4,7 @@ import { m } from '#/paraglide/messages'
 import { browserStorage, ownedBrowserRepository } from '../browserStorage'
 import { createPendingSaves } from '../pendingSave'
 import { readImageSize } from '#/features/editor/underlay/imageStore'
+import { createAccountKnowledge } from './accountKnown'
 import { createDexieSyncStateStore } from './dexieSyncStateStore'
 import { createImageSync } from './imageSync'
 import { remoteImagesOf } from './remoteImages'
@@ -33,9 +34,21 @@ async function isProjectOpen(id: string): Promise<boolean> {
 
 let current: { ownerId: string; sync: ProjectSync } | null = null
 
+/** The account's projects in this browser, for screens that must not say "none" too early. Browser only. */
+const knowledge = createAccountKnowledge({
+  pullOf: (ownerId, onTakenIn) => accountSync(ownerId).pull({ onTakenIn }),
+  bringInOf: (ownerId) => accountSync(ownerId).bringIn(),
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+})
+/** A whole sync of the account: a fresh one, also while another runs (it goes after it). */
+export const pullAccount = knowledge.pull
+/** Takes the account's projects in now (sharing a take-in on its way); false when they could not all be had. */
+export const takeInAccount = knowledge.takeIn
+
 /** Forgets the engine of whoever was signed in: called when someone signs in or out. */
 export function resetAccountSync(): void {
   current = null
+  knowledge.reset()
 }
 
 /** The sync engine for an account. Browser only. */

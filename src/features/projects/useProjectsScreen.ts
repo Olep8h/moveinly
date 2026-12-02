@@ -3,9 +3,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { m } from '#/paraglide/messages'
 import { browserStorage, requestPersistentStorage } from './browserStorage'
+import { takeInAccount } from './cloud/accountSync'
 import { useAccountSync } from './cloud/useAccountSync'
 import { downloadProject, downloadRawProject } from './download'
 import { importProjectFile } from './importProjectFile'
+import { AccountUnreachableError, knownProjects } from './knownProjects'
 import { setImportNotice } from './importNotice'
 import { createPendingSaves } from './pendingSave'
 import { MAX_PROJECT_NAME_LENGTH } from './repository'
@@ -67,7 +69,8 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
   const projects = useQuery({
     // Per account: another one signed in meanwhile has a list of its own.
     queryKey: [...PROJECTS_QUERY_KEY, user.id],
-    queryFn: () => repository.list(),
+    // Never "no projects" before the account's own are known on this page.
+    queryFn: () => knownProjects(repository, () => takeInAccount(user.id)),
     // The editor changes projects behind the query's back: always read again.
     staleTime: 0,
     gcTime: 0,
@@ -85,8 +88,18 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
   const open = (id: string) =>
     navigate({ to: '/projects/$projectId', params: { projectId: id } })
 
+  /** The list could not be shown: the browser's storage failed, or the account could not be asked. */
+  const listFailure =
+    projects.isError && !projects.isFetching
+      ? projects.error instanceof AccountUnreachableError
+        ? ('account' as const)
+        : ('storage' as const)
+      : null
+
   return {
     projects,
+    listFailure,
+    retryList: () => void projects.refetch(),
     isBusy,
     error,
     newButtonRef,
@@ -94,7 +107,10 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
     deleting,
     resolving,
 
-    isOffline: account.user !== null && account.view?.outcome === 'offline',
+    isOffline:
+      account.user !== null &&
+      account.view !== null &&
+      account.view.outcome !== 'done',
     /** Where a project stands with the account; null when not known yet. */
     syncStatusOf: (id: string): SyncStatus | null =>
       account.view?.statuses[id] ?? null,
@@ -171,8 +187,13 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
     },
 
     askResolve: async (project: StoredProject) => {
-      const conflict = await account.sync?.conflictOf(project.id)
-      if (conflict) setResolving({ project, kind: conflict.kind })
+      try {
+        const conflict = await account.sync?.conflictOf(project.id)
+        if (conflict) setResolving({ project, kind: conflict.kind })
+      } catch {
+        // Said, not swallowed: "Resolve" must not do nothing visible.
+        setError(m.projects_action_failed())
+      }
     },
     cancelResolve: () => setResolving(null),
     resolve: (choice: 'take-theirs' | 'keep-mine-as-copy') => {

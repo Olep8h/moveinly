@@ -1,3 +1,5 @@
+import { LoadingState } from '#/components/states/LoadingState'
+import { Skeleton } from '#/components/states/Skeleton'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { skeletonRowCount } from '../skeletonRows'
@@ -30,9 +32,8 @@ export function SkeletonRows({ variant }: { variant: 'page' | 'panel' }) {
   const shape = VARIANTS[variant]
   const count = skeletonRowCount(useViewportHeight(), shape.rowPx)
   return (
-    <div
-      aria-busy="true"
-      aria-label={m.catalogue_loading()}
+    <LoadingState
+      label={m.catalogue_loading()}
       className={cn(
         'flex flex-col',
         variant === 'panel' && 'h-full overflow-hidden',
@@ -43,25 +44,22 @@ export function SkeletonRows({ variant }: { variant: 'page' | 'panel' }) {
           key={row}
           aria-hidden="true"
           data-testid="skeleton-row"
-          className={cn(
-            'flex shrink-0 overflow-hidden motion-safe:animate-pulse',
-            shape.row,
-          )}
+          className={cn('flex shrink-0 overflow-hidden', shape.row)}
         >
-          <div
+          <Skeleton
             className={cn(
-              'bg-accent aspect-square shrink-0 self-start rounded-lg',
+              'aspect-square shrink-0 self-start rounded-lg',
               shape.photo,
             )}
           />
           <div className="flex flex-1 flex-col gap-2 pt-1">
-            <div className="bg-accent h-3.5 w-3/4 rounded" />
-            <div className="bg-accent h-3 w-1/2 rounded" />
-            <div className="bg-accent mt-2 h-1.5 w-full rounded-full" />
-            <div className="bg-accent h-3 w-1/3 rounded" />
+            <Skeleton className="h-3.5 w-3/4 rounded" />
+            <Skeleton className="h-3 w-1/2 rounded" />
+            <Skeleton className="mt-2 h-1.5 w-full rounded-full" />
+            <Skeleton className="h-3 w-1/3 rounded" />
           </div>
         </div>
       ))}
-    </div>
+    </LoadingState>
   )
 }

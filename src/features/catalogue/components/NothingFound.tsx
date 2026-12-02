@@ -1,3 +1,5 @@
+import { PackageSearch } from 'lucide-react'
+import { EmptyState } from '#/components/states/EmptyState'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 
@@ -9,17 +11,20 @@ export function NothingFound(props: {
   emptyText?: string
 }) {
   return (
-    <div className="mx-2 my-3 flex flex-col items-start gap-2">
-      <p className="text-muted-foreground text-sm">
-        {props.hasFilters
+    <EmptyState
+      icon={PackageSearch}
+      text={
+        props.hasFilters
           ? m.catalogue_nothing_found()
-          : (props.emptyText ?? m.catalogue_nothing_fits())}
-      </p>
-      {props.hasFilters && (
-        <Button variant="secondary" size="sm" onClick={props.onClear}>
-          {m.catalogue_clear_filters()}
-        </Button>
-      )}
-    </div>
+          : (props.emptyText ?? m.catalogue_nothing_fits())
+      }
+      action={
+        props.hasFilters && (
+          <Button variant="secondary" size="sm" onClick={props.onClear}>
+            {m.catalogue_clear_filters()}
+          </Button>
+        )
+      }
+    />
   )
 }
