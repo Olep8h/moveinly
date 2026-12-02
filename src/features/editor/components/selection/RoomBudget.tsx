@@ -53,7 +53,6 @@ export function RoomBudget({ room }: { room: Room }) {
         variant="secondary"
         size="sm"
         aria-keyshortcuts="K"
-        disabled={!hasPlaces}
         aria-describedby={hasPlaces ? undefined : reasonId}
         {...trigger}
         onClick={open}

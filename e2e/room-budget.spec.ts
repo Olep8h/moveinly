@@ -104,8 +104,20 @@ const item = (
   ...extra,
 })
 
+interface RoomOptions {
+  /** The stored budget's currency (CZK by default). */
+  currency?: 'CZK' | 'EUR'
+  /** Only the bought TV stand: no place to furnish. */
+  onlyChosen?: boolean
+}
+
 /** A living room 5 x 4 m with an empty sofa, coffee table and floor lamp, and a bought TV stand. */
-function livingRoom(budget?: number) {
+function livingRoom(budget?: number, options: RoomOptions = {}) {
+  const places = [
+    item('sofa', 'sofa', 'Sofa', [2500, 500, 2200, 950, 800]),
+    item('table', 'coffee_table', 'Coffee table', [2500, 1800, 1000, 600, 450]),
+    item('lamp', 'floor_lamp', 'Floor lamp', [300, 300, 400, 400, 1600]),
+  ]
   return {
     schemaVersion: 7,
     units: 'mm',
@@ -124,21 +136,19 @@ function livingRoom(budget?: number) {
         ],
         ...(budget === undefined
           ? {}
-          : { budget: { amount: budget * KC, currency: 'CZK' } }),
+          : {
+              budget: {
+                amount: budget * KC,
+                currency: options.currency ?? 'CZK',
+              },
+            }),
       },
     ],
     walls: [],
     structures: [],
     openings: [],
     items: [
-      item('sofa', 'sofa', 'Sofa', [2500, 500, 2200, 950, 800]),
-      item(
-        'table',
-        'coffee_table',
-        'Coffee table',
-        [2500, 1800, 1000, 600, 450],
-      ),
-      item('lamp', 'floor_lamp', 'Floor lamp', [300, 300, 400, 400, 1600]),
+      ...(options.onlyChosen === true ? [] : places),
       item('tv', 'tv_stand', 'TV stand', [2500, 3700, 1600, 400, 500], {
         productId: 'p-tv',
       }),
@@ -156,7 +166,11 @@ function livingRoom(budget?: number) {
 }
 
 /** Opens the living room as a project and selects the room. */
-async function openLivingRoom(page: Page, budget?: number) {
+async function openLivingRoom(
+  page: Page,
+  budget?: number,
+  options: RoomOptions = {},
+) {
   await answerCatalogue(page)
   await page.goto('/projects')
   await page.getByTestId('project-file-input').setInputFiles({
@@ -167,7 +181,7 @@ async function openLivingRoom(page: Page, budget?: number) {
         format: 'moveinly-project',
         formatVersion: 1,
         name: 'Living',
-        plan: livingRoom(budget),
+        plan: livingRoom(budget, options),
       }),
     ),
   })
@@ -352,4 +366,21 @@ test('speaks Czech on /cs/editor', async ({ page }) => {
   await expect(
     page.getByRole('dialog', { name: 'Zařídit v rámci rozpočtu' }),
   ).toBeVisible()
+})
+
+test('a room with nothing to furnish opens the panel from its card, which says so', async ({
+  page,
+}) => {
+  await openLivingRoom(page, 30_000, { onlyChosen: true })
+  const furnish = page
+    .getByRole('region', { name: 'Room' })
+    .getByRole('button', { name: /Furnish within a budget/ })
+  await expect(furnish).toBeEnabled()
+  await furnish.click()
+  const panel = panelOf(page)
+  await expect(panel.getByText('Nothing to furnish here')).toBeVisible()
+  await expect(panel.getByTestId('room-budget-fixed')).toContainText(
+    'Oak TV stand',
+  )
+  await expect(panel.getByRole('button', { name: /^Apply all/ })).toHaveCount(0)
 })

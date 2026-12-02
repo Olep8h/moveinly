@@ -2,10 +2,12 @@ import { useId } from 'react'
 // Motion's `m` (the strict, lazy one), named apart from the messages' `m`.
 import { m as animated } from 'motion/react'
 import { CatalogueMotion } from '#/features/catalogue/CatalogueMotion'
-import { CatalogueError } from '#/features/catalogue/components/CatalogueError'
+import { Sofa } from 'lucide-react'
+import { EmptyState } from '#/components/states/EmptyState'
+import { ErrorState } from '#/components/states/ErrorState'
+import { errorMessageOf } from '#/features/catalogue/catalogueErrors'
 import { QuizNote } from '#/features/catalogue/components/QuizNote'
 import { SignInInvite } from '#/features/catalogue/components/SignInInvite'
-import { SkeletonRows } from '#/features/catalogue/components/SkeletonRows'
 import { MOTION } from '#/features/catalogue/motion'
 import { m } from '#/paraglide/messages'
 import { useRoomBudgetPanel } from '../useRoomBudgetPanel'
@@ -16,6 +18,7 @@ import { BudgetNote } from './BudgetNote'
 import { FixedRows } from './FixedRows'
 import { ProposalFooter } from './ProposalFooter'
 import { ProposalList } from './ProposalList'
+import { ProposalSkeleton } from './ProposalSkeleton'
 
 /**
  * "Furnish within a budget" for one room (mockup A): the budget for what is not chosen yet, the
@@ -81,9 +84,13 @@ export function RoomBudgetPanel(props: {
               <SignInInvite next={panel.here} />
             </div>
           ) : panel.panelView === 'loading' ? (
-            <SkeletonRows variant="panel" />
+            <ProposalSkeleton rows={view.rows.length} />
           ) : panel.panelView === 'error' ? (
-            <CatalogueError reason="unavailable" onRetry={panel.retry} />
+            <ErrorState
+              className="px-5 py-4"
+              message={errorMessageOf('unavailable')}
+              onRetry={panel.retry}
+            />
           ) : (
             <>
               {view.note && (
@@ -99,9 +106,10 @@ export function RoomBudgetPanel(props: {
                 </div>
               )}
               {view.isEmpty ? (
-                <p className="text-muted-foreground px-5 pt-4 text-sm text-pretty">
-                  {m.room_budget_nothing_to_furnish()}
-                </p>
+                <EmptyState
+                  icon={Sofa}
+                  text={m.room_budget_nothing_to_furnish()}
+                />
               ) : (
                 <>
                   {panel.shownBudget === null && (

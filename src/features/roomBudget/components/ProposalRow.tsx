@@ -106,7 +106,7 @@ export function ProposalRow(props: {
             className="mt-1 w-fit"
             onClick={props.onRetry}
           >
-            {m.catalogue_try_again()}
+            {m.states_try_again()}
           </Button>
         )}
         {row.refusal !== null && (
