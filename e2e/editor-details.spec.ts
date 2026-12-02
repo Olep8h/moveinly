@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -9,10 +10,14 @@ interface Origin {
   y: number
 }
 
-/** Opens the editor and returns the screen position of the plan origin (the canvas centre). 100 px is 1 m. */
-async function openEditor(page: Page): Promise<Origin> {
+/**
+ * Opens the editor and returns the screen position of the plan origin (the canvas centre). 100 px is 1 m.
+ * The left panel shows "Project", where the list of rooms is, unless `project` is false.
+ */
+async function openEditor(page: Page, project = true): Promise<Origin> {
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
+  if (project) await showLeftTab(page, 'Project')
   const box = await page
     .getByRole('application', { name: 'Floor plan canvas' })
     .boundingBox()
@@ -182,11 +187,11 @@ test('dragging a room next to another one snaps it to the neighbour wall', async
   expect(Math.round((after?.x ?? 0) - (before?.x ?? 0))).toBe(-185)
 })
 
-test('the toolbar and the rooms list do not overlap on a tablet', async ({
+test('the toolbar and the right panel do not overlap on a tablet', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 1024 })
-  const origin = await openEditor(page)
+  const origin = await openEditor(page, false)
   await drawRect(page, origin, [-200, -150], [200, 150])
 
   const deleteButton = await page
@@ -197,7 +202,9 @@ test('the toolbar and the rooms list do not overlap on a tablet', async ({
   const show = page.getByRole('button', { name: 'Show panel' })
   expect(right).toBeLessThan((await show.boundingBox())?.x ?? 0)
   await show.click()
-  const panel = await rooms(page).boundingBox()
+  const panel = await page
+    .getByRole('complementary', { name: 'Selection' })
+    .boundingBox()
   expect(right).toBeLessThan(panel?.x ?? 0)
 })
 

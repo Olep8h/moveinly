@@ -29,7 +29,7 @@ async function roomWithSofa(page: Page) {
   })
   await page.mouse.up()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
@@ -82,7 +82,7 @@ test('an armchair is lined up with the sofa by choosing it', async ({
   await expect(distance(page, 'right')).toHaveValue('150')
 
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Armchair', exact: true })
     .click()
   // Lining up with another piece is under "More".

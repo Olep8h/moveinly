@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import { makePlanPng } from './support/png'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -37,7 +38,9 @@ test('plans a flat from the developer plan and finds it saved', async ({
     mimeType: 'image/png',
     buffer: makePlanPng(600, 400),
   })
-  const image = page.getByRole('region', { name: 'Plan image' })
+  // The file input is there with "Project" closed; the image's controls are under it.
+  const project = await showLeftTab(page, 'Project')
+  const image = project.getByRole('region', { name: 'Plan image' })
   await image.getByLabel('Width on plan, m').fill('9')
   await image.getByLabel('Width on plan, m').press('Enter')
   await expect(
@@ -67,7 +70,7 @@ test('plans a flat from the developer plan and finds it saved', async ({
   await expect(page.getByRole('region', { name: 'Window' })).toBeVisible()
 
   // 5. Furniture: found by search, then dragged in from the catalogue.
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = await showLeftTab(page, 'Furniture')
   await furniture.getByRole('searchbox').fill('sofa')
   await furniture.getByRole('button', { name: 'Sofa', exact: true }).click()
   await furniture.getByRole('searchbox').fill('bed')
@@ -76,6 +79,7 @@ test('plans a flat from the developer plan and finds it saved', async ({
     .dragTo(canvas, {
       targetPosition: { x: ox + 120 - box.x, y: oy - 50 - box.y },
     })
+  await showLeftTab(page, 'Project')
   const placed = page.getByRole('region', { name: 'Furniture on the plan' })
   await expect(placed.getByRole('button')).toHaveCount(2)
   // Dropped across the wall between the rooms: the plan says so.

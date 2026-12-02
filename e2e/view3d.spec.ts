@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 
 // Projects live in an account: the editor and the projects page need one.
 test.use({ account: 'signed-in' })
@@ -35,7 +36,7 @@ test('shows the plan as a 3D model and goes back to the plan', async ({
   await page.keyboard.press('o')
   await page.keyboard.press('Enter')
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   await page.keyboard.press('3')
@@ -64,9 +65,9 @@ test('shows the plan as a 3D model and goes back to the plan', async ({
   // Back on the plan everything is as it was, with its history.
   await page.keyboard.press('2')
   await expect(canvas).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Rooms' })).toContainText(
-    '12.00 m²',
-  )
+  await expect(
+    (await showLeftTab(page, 'Project')).getByRole('region', { name: 'Rooms' }),
+  ).toContainText('12.00 m²')
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveAttribute(
     'aria-disabled',
     'false',
@@ -96,10 +97,12 @@ test('switching views leaves nothing half done behind', async ({ page }) => {
   await expect(canvas).toBeFocused()
 
   // Two things added after coming back are two steps to undo, not one.
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = await showLeftTab(page, 'Furniture')
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await furniture.getByRole('button', { name: 'Sofa', exact: true }).click()
-  const placed = page.getByRole('region', { name: 'Furniture on the plan' })
+  const placed = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Furniture on the plan',
+  })
   await expect(placed.getByRole('button')).toHaveCount(2)
   await page.keyboard.press('ControlOrMeta+z')
   await expect(placed.getByRole('button')).toHaveCount(1)

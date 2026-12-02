@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Locator, Page } from '@playwright/test'
 
 test.use({ account: 'signed-in' })
@@ -186,7 +187,9 @@ async function openLivingRoom(
     ),
   })
   await expect(page.locator('canvas').first()).toBeVisible()
-  await page
+  await (
+    await showLeftTab(page, 'Project')
+  )
     .getByRole('region', { name: 'Rooms' })
     .getByRole('button', { name: /^Living room/ })
     .click()
@@ -218,7 +221,9 @@ test('a room without a budget offers "Set a budget", which opens the panel at th
     /Budget CZK\s30,000/,
   )
   await page.reload()
-  await page
+  await (
+    await showLeftTab(page, 'Project')
+  )
     .getByRole('region', { name: 'Rooms' })
     .getByRole('button', { name: /^Living room/ })
     .click()
@@ -331,8 +336,8 @@ test('works with the keyboard alone, and Escape closes the alternatives, then th
   const furnish = page
     .getByRole('region', { name: 'Room' })
     .getByRole('button', { name: /Furnish within a budget/ })
-  // The room was picked in the rooms list: its card is just before it.
-  await tabTo(furnish, true)
+  // The room was picked in the rooms list, on the left: its card on the right comes after it.
+  await tabTo(furnish)
   await page.keyboard.press('Enter')
   const panel = panelOf(page)
   await expect(panel).toBeFocused()
@@ -361,7 +366,9 @@ test('works with the keyboard alone, and Escape closes the alternatives, then th
 test('speaks Czech on /cs/editor', async ({ page }) => {
   await openLivingRoom(page, 30_000)
   await page.goto(page.url().replace(/\/projects\//, '/cs/projects/'))
-  await page
+  await (
+    await showLeftTab(page, 'Projekt')
+  )
     .getByRole('region', { name: 'Místnosti' })
     .getByRole('button', { name: /^Living room/ })
     .click()

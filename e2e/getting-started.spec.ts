@@ -292,7 +292,7 @@ test('in the editor, the count on the button follows the plan without opening th
     page.getByRole('button', { name: 'Getting started 1/5' }),
   ).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   const button = page.getByRole('button', {

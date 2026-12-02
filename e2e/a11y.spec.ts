@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import { answerProducts, productDetail } from './support/catalogueProduct'
 import type { Page, TestInfo } from '@playwright/test'
 
@@ -227,12 +228,15 @@ test.describe('signed in', () => {
     await audit(page, testInfo, '/editor (room selected)')
 
     await page
-      .getByRole('region', { name: 'Furniture', exact: true })
+      .getByRole('tabpanel', { name: 'Furniture', exact: true })
       .getByRole('button', { name: 'Sofa', exact: true })
       .click()
     await expect(
       page.getByRole('region', { name: 'Item', exact: true }),
     ).toBeVisible()
     await audit(page, testInfo, '/editor (item selected)')
+
+    await showLeftTab(page, 'Project')
+    await audit(page, testInfo, '/editor (project tab)')
   })
 })
