@@ -48,6 +48,7 @@ const GROUPS: ReadonlyArray<{
       { keys: ['B'], label: m.shortcuts_product },
       { keys: ['Shift+B'], label: m.shortcuts_shopping },
       { keys: ['K'], label: m.shortcuts_catalogue },
+      { keys: ['K'], label: m.shortcuts_room_budget },
       { keys: ['N', 'Shift+N'], label: m.shortcuts_next },
       { keys: ['Shift+F10'], label: m.shortcuts_menu },
       { keys: ['Alt'], label: m.shortcuts_click_through },

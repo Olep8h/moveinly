@@ -1,4 +1,4 @@
-import { Merge } from 'lucide-react'
+import { Merge, Sofa } from 'lucide-react'
 import {
   ContextMenuItem,
   ContextMenuSeparator,
@@ -8,14 +8,22 @@ import { m } from '#/paraglide/messages'
 import { useEditor } from '../../state/EditorStoreProvider'
 import { roomLabel } from '../selection/roomLabel'
 
-/** What the context menu offers for a room: joining it with a neighbour it shares a wall with. */
+/**
+ * What the context menu offers for a room: furnishing it within a budget, and joining it with a
+ * neighbour it shares a wall with.
+ */
 export function RoomMenuItems({ id }: { id: string }) {
   const plan = useEditor((state) => state.plan)
   const mergeRooms = useEditor((state) => state.mergeRooms)
+  const openRoomBudget = useEditor((state) => state.openRoomBudget)
   const neighbours = mergeableNeighbours(plan, id)
-  if (neighbours.length === 0) return null
   return (
     <>
+      <ContextMenuItem onSelect={() => openRoomBudget(id)}>
+        <Sofa />
+        {m.editor_room_budget_furnish()}
+      </ContextMenuItem>
+      <ContextMenuSeparator />
       {neighbours.map((neighbour) => (
         <ContextMenuItem
           key={neighbour.roomId}
@@ -29,7 +37,7 @@ export function RoomMenuItems({ id }: { id: string }) {
           })}
         </ContextMenuItem>
       ))}
-      <ContextMenuSeparator />
+      {neighbours.length > 0 && <ContextMenuSeparator />}
     </>
   )
 }
