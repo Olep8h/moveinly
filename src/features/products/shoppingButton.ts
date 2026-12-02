@@ -9,8 +9,6 @@ export interface ShoppingButtonText {
   visible: string
   /** For a narrow header: the leading sum rounded ("126 tis. Kč"), without "+N"; else as `visible`. */
   short: string
-  /** The accessible name: "Shopping list" plus `visible` (WCAG 2.5.3). */
-  name: string
   /** "Open the shopping list (Shift+B)", then every sum and the products without a price. */
   title: string
 }
@@ -31,7 +29,6 @@ export function shoppingButtonText(
     return {
       visible: '',
       short: '',
-      name: m.shopping_title({}, { locale }),
       title,
     }
 
@@ -68,7 +65,6 @@ export function shoppingButtonText(
       leading === undefined
         ? count
         : shortPrice(leading.total, leading.currency, locale),
-    name: `${m.shopping_title({}, { locale })} ${visible}`,
     title: `${title}. ${details.join(' · ')}`,
   }
 }

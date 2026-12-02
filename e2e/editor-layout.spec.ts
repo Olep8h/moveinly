@@ -211,6 +211,13 @@ for (const width of [768, 900, 1024, 1280]) {
       width >= 1280 ? /\s125\s999,80\s?Kč \+1$/ : /\s126\stis\.\sKč$/,
       { useInnerText: true },
     )
+    // The name is what is in sight (WCAG 2.5.3); the title keeps the exact sums.
+    await expect(shopping).toHaveAccessibleName(
+      width >= 1280
+        ? /^Nákupní seznam 125\s999,80\s?Kč \+1$/
+        : /^Nákupní seznam 126\stis\.\sKč$/,
+    )
+    await expect(shopping).toHaveAttribute('title', /125\s999,80\s?Kč/)
     await expectApart(page, parts(page.getByTestId('save-status')))
 
     await setSaves('fail')
@@ -220,10 +227,14 @@ for (const width of [768, 900, 1024, 1280]) {
     await expect(
       failed.getByRole('button', { name: 'Zkusit znovu' }),
     ).toBeVisible()
-    // Under 1280 px the failed save takes the room of the sum: the cart alone, its name keeps the sum.
+    // Under 1280 px the failed save takes the room of the sum: the cart alone, named by its words;
+    // the exact sums stay in the title.
     await expect(shopping).toHaveAccessibleName(
-      /^Nákupní seznam 125\s999,80\s?Kč \+1$/,
+      width >= 1280
+        ? /^Nákupní seznam 125\s999,80\s?Kč \+1$/
+        : 'Nákupní seznam',
     )
+    await expect(shopping).toHaveAttribute('title', /125\s999,80\s?Kč/)
     await expectApart(page, parts(failed))
   })
 }

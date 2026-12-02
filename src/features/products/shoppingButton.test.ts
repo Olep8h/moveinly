@@ -24,7 +24,6 @@ function textOf(
   return {
     visible: plain(text.visible),
     short: plain(text.short),
-    name: plain(text.name),
     title: plain(text.title),
   }
 }
@@ -34,17 +33,15 @@ describe('the shopping button', () => {
     expect(textOf([])).toEqual({
       visible: '',
       short: '',
-      name: 'Shopping list',
       title: 'Open the shopping list (Shift+B)',
     })
   })
 
-  it('shows the sum, and names the button by it', () => {
+  it('shows the sum', () => {
     expect(textOf([{ name: 'Sofa', price: 6146000, currency: 'CZK' }])).toEqual(
       {
         visible: 'CZK 61,460',
         short: 'CZK 61K',
-        name: 'Shopping list CZK 61,460',
         title: 'Open the shopping list (Shift+B). Products: 1 · CZK 61,460',
       },
     )
@@ -73,7 +70,6 @@ describe('the shopping button', () => {
     const text = textOf([{ name: 'Sofa' }, { name: 'Lamp' }])
     expect(text.visible).toBe('Products: 2')
     expect(text.short).toBe('Products: 2')
-    expect(text.name).toBe('Shopping list Products: 2')
     expect(text.title).toMatch(/Without a price, not counted: 2$/)
   })
 
@@ -100,7 +96,8 @@ describe('the shopping button', () => {
 
   it('speaks Czech', () => {
     expect(
-      textOf([{ name: 'Pohovka', price: 6146000, currency: 'CZK' }], 'cs').name,
-    ).toMatch(/^Nákupní seznam /)
+      textOf([{ name: 'Pohovka', price: 6146000, currency: 'CZK' }], 'cs')
+        .title,
+    ).toMatch(/^Otevřít nákupní seznam/i)
   })
 })
