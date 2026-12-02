@@ -45,7 +45,7 @@ describe('the requests for the places', () => {
     ['chair', { maxWidth: 600 }],
   ])
 
-  it('asks by taste and by price, each with the place and the budget as the top price', () => {
+  it('asks by taste under the top price and by price without one (a raise re-asks only the taste sort), each with the place', () => {
     const requests = candidateRequests(places, limits, 3000000, 'cz', true)
     expect(requests).toEqual([
       {
@@ -65,7 +65,6 @@ describe('the requests for the places', () => {
           kinds: ['sofa', 'sofa_bed'],
           sort: 'price-asc',
           place: { maxWidth: 2400, maxDepth: 1000, maxHeight: 2600 },
-          maxPrice: 3000000,
           inStock: true,
           market: 'cz',
         },
@@ -87,7 +86,6 @@ describe('the requests for the places', () => {
           kinds: ['chair'],
           sort: 'price-asc',
           place: { maxWidth: 600 },
-          maxPrice: 3000000,
           inStock: true,
           market: 'cz',
         },

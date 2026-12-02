@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { placeLimits, roomPlaces } from '#/domain'
 import type {
+  RoomBudget,
   PlaceLimits,
   PlanDocument,
   ProposalPlace,
@@ -22,8 +23,10 @@ import type {
 import { useCatalogueMarket } from '#/features/catalogue/useCatalogueMarket'
 import { useSettledPlan } from '#/features/catalogue/useSettledPlan'
 import { useTasteProfile } from '#/features/taste/useTasteProfile'
+import { budgetInMarket } from './roomSolve'
 import {
   candidateRequests,
+  mergeAnswers,
   nextCeiling,
   proposalPlaceOf,
   splitPlaces,
@@ -75,7 +78,8 @@ interface Judged {
  */
 export function useRoomCandidates(
   roomId: string,
-  budget: number | null,
+  /** The room's budget as stored: only one in the market's currency raises the top price. */
+  stored: RoomBudget | undefined,
   options: {
     withUnknown: boolean
     pins: Readonly<Record<string, string>>
@@ -117,7 +121,11 @@ export function useRoomCandidates(
   const wantedCeiling =
     market === null
       ? ceiling
-      : nextCeiling(budget, marketCurrency(market), ceiling)
+      : nextCeiling(
+          budgetInMarket(stored, market).budget,
+          marketCurrency(market),
+          ceiling,
+        )
   if (wantedCeiling !== ceiling) setCeiling(wantedCeiling)
 
   const isReady =
@@ -146,31 +154,29 @@ export function useRoomCandidates(
     combine: answersOf,
   })
 
-  const { cardsByPlace, failed, isAsking } = useMemo(() => {
-    const byPlace = new Map<string, CatalogueCardView[]>()
-    const errors = new Map<string, boolean>()
-    let asking = false
-    requests.forEach((request, index) => {
-      const answer = answers[index] as Answer | undefined
-      if (!answer || answer.isPending) asking = true
-      if (answer?.data)
-        byPlace.set(request.itemId, [
-          ...(byPlace.get(request.itemId) ?? []),
-          ...answer.data.results,
-        ])
-      errors.set(
-        request.itemId,
-        (errors.get(request.itemId) ?? true) && answer?.isError === true,
-      )
-    })
-    return {
-      cardsByPlace: byPlace,
-      failed: [...errors].flatMap(([itemId, isError]) =>
-        isError ? [itemId] : [],
+  // The last page of every place and sort: shown while a new answer comes or when it is refused.
+  const lastPages = useRef(new Map<string, CatalogueCardView[]>())
+  const merged = useMemo(
+    () =>
+      mergeAnswers(
+        requests.map((request, index) => {
+          const answer = answers[index] as Answer | undefined
+          return {
+            itemId: request.itemId,
+            sort: request.body.sort,
+            page: answer?.data?.results,
+            isPending: answer === undefined || answer.isPending,
+            isError: answer?.isError === true,
+          }
+        }),
+        lastPages.current,
       ),
-      isAsking: asking,
-    }
-  }, [requests, answers])
+    [requests, answers],
+  )
+  useEffect(() => {
+    lastPages.current = merged.kept
+  }, [merged])
+  const { cardsByPlace, failed, isAsking } = merged
 
   const [judged, setJudged] = useState<Judged | null>(null)
   const judgeFrom = useMemo<JudgeInput>(

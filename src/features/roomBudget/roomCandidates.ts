@@ -61,8 +61,10 @@ export function nextCeiling(
 }
 
 /**
- * Per place: sort `taste` and sort `price-asc` (only `price-asc` without a profile), both with
- * the place's limits and the top price; in stock, as the finder opens; the server's default page.
+ * Per place: sort `taste` and sort `price-asc` (only `price-asc` without a profile), both with the
+ * place's limits; in stock, as the finder opens; the server's default page. Only the taste sort
+ * carries the top price: the cheapest page is the same under any top, so a raise re-asks the
+ * taste sort alone (12 searches, not 24: the catalogue takes 60 a minute).
  */
 export function candidateRequests(
   places: ReadonlyArray<RoomPlace>,
@@ -81,7 +83,9 @@ export function candidateRequests(
         {
           kinds: catalogueKindsFor(place.kind),
           sort,
-          ...(ceiling === null ? {} : { maxPrice: ceiling }),
+          ...(ceiling === null || sort === 'price-asc'
+            ? {}
+            : { maxPrice: ceiling }),
           palettes: [],
           materials: [],
           inStock: true,
@@ -132,5 +136,59 @@ export function proposalPlaceOf(
     weight: place.weight,
     candidates,
     ...(isPinThere ? { pinned } : {}),
+  }
+}
+
+/** One request's answer as the merge sees it. */
+export interface AnswerSlot {
+  itemId: string
+  sort: string
+  /** The answer's cards; undefined while none has come. */
+  page: CatalogueCardView[] | undefined
+  isPending: boolean
+  isError: boolean
+}
+
+/**
+ * The cards per place from the answers. A sort whose new answer is still coming or was refused
+ * (429, the server away) keeps its last page (`previous`, by place and sort), so the rows do not
+ * go back to loading on a raise and a place keeps its cards on a refusal. A place is `failed` only
+ * when every sort of it failed with nothing to keep. `kept` is `previous` with the new pages.
+ */
+export function mergeAnswers(
+  slots: ReadonlyArray<AnswerSlot>,
+  previous: ReadonlyMap<string, CatalogueCardView[]>,
+): {
+  cardsByPlace: Map<string, CatalogueCardView[]>
+  failed: string[]
+  isAsking: boolean
+  kept: Map<string, CatalogueCardView[]>
+} {
+  const kept = new Map(previous)
+  const cardsByPlace = new Map<string, CatalogueCardView[]>()
+  const isFailed = new Map<string, boolean>()
+  let isAsking = false
+  for (const slot of slots) {
+    const key = `${slot.itemId}|${slot.sort}`
+    if (slot.isPending) isAsking = true
+    if (slot.page) kept.set(key, slot.page)
+    const page = slot.page ?? previous.get(key)
+    if (page)
+      cardsByPlace.set(slot.itemId, [
+        ...(cardsByPlace.get(slot.itemId) ?? []),
+        ...page,
+      ])
+    isFailed.set(
+      slot.itemId,
+      (isFailed.get(slot.itemId) ?? true) && slot.isError && !page,
+    )
+  }
+  return {
+    cardsByPlace,
+    failed: [...isFailed].flatMap(([itemId, failed]) =>
+      failed ? [itemId] : [],
+    ),
+    isAsking,
+    kept,
   }
 }

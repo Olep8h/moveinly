@@ -46,8 +46,8 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
     reason: RoomSetRefusal
   } | null>(null)
 
-  // The candidates are asked with the stored amount's top price; the market comes with them.
-  const asked = useRoomCandidates(roomId, room?.budget?.amount ?? null, {
+  // The candidates are asked with the stored budget's top price; the market comes with them.
+  const asked = useRoomCandidates(roomId, room?.budget, {
     withUnknown,
     pins,
   })
