@@ -1,13 +1,17 @@
 import { Link } from '@tanstack/react-router'
+import { ErrorState } from '#/components/states/ErrorState'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import type { ReactNode } from 'react'
 
-/** A full-page note instead of the editor: loading, or why the project cannot be shown. */
+/**
+ * A full-page note instead of the editor: why the project cannot be shown, "Try again" when that
+ * can help, and the way back to the projects.
+ */
 export function ProjectMessage(props: {
   title?: string
   text: string
-  isProblem?: boolean
+  onRetry?: () => void
   children?: ReactNode
 }) {
   return (
@@ -15,20 +19,16 @@ export function ProjectMessage(props: {
       {props.title && (
         <h1 className="text-2xl font-semibold tracking-tight">{props.title}</h1>
       )}
-      <p
-        role={props.isProblem ? 'alert' : 'status'}
-        className="text-muted-foreground text-pretty"
-      >
-        {props.text}
-      </p>
-      {props.isProblem && (
-        <div className="mt-2 flex flex-wrap justify-center gap-2">
-          {props.children}
-          <Button asChild variant="secondary">
-            <Link to="/projects">{m.projects_back()}</Link>
-          </Button>
-        </div>
-      )}
+      <ErrorState message={props.text} onRetry={props.onRetry} align="center">
+        {props.children}
+        <Button
+          asChild
+          variant={props.onRetry ? 'ghost' : 'secondary'}
+          size="sm"
+        >
+          <Link to="/projects">{m.projects_back()}</Link>
+        </Button>
+      </ErrorState>
     </main>
   )
 }

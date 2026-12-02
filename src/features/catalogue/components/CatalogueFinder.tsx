@@ -106,7 +106,7 @@ export function CatalogueFinder(props: {
                 chips={finder.chips}
                 onRemove={finder.removeFilter}
               />
-              {!finder.hasProfile && <QuizNote next={finder.here} />}
+              {finder.offersQuiz && <QuizNote next={finder.here} />}
             </>
           )}
         </div>

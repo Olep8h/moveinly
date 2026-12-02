@@ -374,6 +374,107 @@ describe('project sync', () => {
     expect(await laptop.sync.pull()).toBe('done')
     expect(await onServer()).toEqual(['Good:4000'])
   })
+
+  it('tells a pull that brought the whole account in but could not send from one that could not reach it', async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    expect(await laptop.sync.push(flat.id)).toBe('synced')
+
+    const tablet = browser()
+    await tablet.local.create({ name: 'Draft', plan: withRoom(3000) })
+    // The account answers, but takes no writes now.
+    const readOnly = createProjectSync({
+      ownerId: 'ann',
+      local: tablet.local,
+      remote: {
+        ...remoteFor('ann'),
+        put: () => Promise.reject(new Error('unavailable')),
+      },
+      states: tablet.states,
+      copyName: (name) => `${name} (copy)`,
+      isOpen: () => false,
+      hasUnsavedWork: () => false,
+      forgetUnsavedWork: () => {},
+    })
+    expect(await readOnly.pull()).toBe('not-sent')
+    expect(await names(tablet.local)).toEqual(['Draft', 'Flat'])
+
+    isOnline = false
+    expect(await readOnly.pull()).toBe('offline')
+  })
+
+  it("says the account's projects are in before it starts sending", async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    expect(await laptop.sync.push(flat.id)).toBe('synced')
+
+    const tablet = browser()
+    await tablet.local.create({ name: 'Draft', plan: withRoom(3000) })
+    // A write that never gets an answer.
+    const stuck = createProjectSync({
+      ownerId: 'ann',
+      local: tablet.local,
+      remote: { ...remoteFor('ann'), put: () => new Promise(() => {}) },
+      states: tablet.states,
+      copyName: (name) => `${name} (copy)`,
+      isOpen: () => false,
+      hasUnsavedWork: () => false,
+      forgetUnsavedWork: () => {},
+    })
+    const takenIn = await new Promise<boolean>((resolve) => {
+      void stuck.pull({ onTakenIn: resolve })
+    })
+    expect(takenIn).toBe(true)
+    expect(await names(tablet.local)).toEqual(['Draft', 'Flat'])
+  })
+
+  it('does not count a project this app cannot read as taken in', async () => {
+    const tablet = browser()
+    const id = '2c1d0a52-3c1b-4d8e-9a55-0b6f1c2d3e4f'
+    // Written by a newer version of the app.
+    const newer = createProjectSync({
+      ownerId: 'ann',
+      local: tablet.local,
+      remote: {
+        list: () =>
+          Promise.resolve([
+            { id, name: 'Newer', revision: 1, updatedAt: 1, isDeleted: false },
+          ]),
+        get: () =>
+          Promise.resolve({
+            id,
+            name: 'Newer',
+            plan: { schemaVersion: 99 } as unknown as PlanDocument,
+            revision: 1,
+            createdAt: 1,
+            updatedAt: 1,
+          }),
+        put: () => Promise.reject(new Error('unavailable')),
+        remove: () => Promise.reject(new Error('unavailable')),
+      },
+      states: tablet.states,
+      copyName: (name) => `${name} (copy)`,
+      isOpen: () => false,
+      hasUnsavedWork: () => false,
+      forgetUnsavedWork: () => {},
+    })
+    expect(await newer.bringIn()).toBe(false)
+    // Not on a second try either, when the browser already holds a note of it.
+    expect(await newer.bringIn()).toBe(false)
+    let takenIn: boolean | null = null
+    await newer.pull({
+      onTakenIn: (isComplete) => {
+        takenIn = isComplete
+      },
+    })
+    expect(takenIn).toBe(false)
+  })
 })
 
 describe('project sync: what must never happen', () => {

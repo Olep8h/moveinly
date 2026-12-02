@@ -1,12 +1,10 @@
-import { m } from '#/paraglide/messages'
+import { LoadingState } from '#/components/states/LoadingState'
+import type { ReactNode } from 'react'
 
-/** What the server sends, and the browser shows, until the projects stored in the browser can be read. */
-export function PageLoading() {
-  return (
-    <main className="flex min-h-dvh items-center justify-center px-6">
-      <p role="status" className="text-muted-foreground">
-        {m.projects_loading()}
-      </p>
-    </main>
-  )
+/**
+ * What the server sends, and the browser shows, until the page's own screen runs: the page's
+ * skeleton when given (`children`), else a calm ground that says to screen readers it is loading.
+ */
+export function PageLoading(props: { children?: ReactNode }) {
+  return <main className="min-h-dvh">{props.children ?? <LoadingState />}</main>
 }

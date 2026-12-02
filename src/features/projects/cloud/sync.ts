@@ -102,6 +102,13 @@ export type SyncOutcome =
   /** The server could not be reached for some of it; the rest was done. */
   | 'offline'
 
+/**
+ * How a pull went. 'offline' means the account's projects could not all be brought in, so what
+ * this browser has may not be all the account has; 'not-sent' means they all are here, but some
+ * of this browser's changes could not be sent.
+ */
+export type PullOutcome = 'done' | 'not-sent' | 'offline'
+
 export interface ProjectSync {
   /** Sends one project if it has changed since the server last had it. */
   push: (id: string) => Promise<PushOutcome>
@@ -111,7 +118,15 @@ export interface ProjectSync {
    * Brings in what changed on the server, then sends what changed here. Projects changed on
    * both sides are marked as in conflict.
    */
-  pull: () => Promise<SyncOutcome>
+  pull: (options?: {
+    /**
+     * Told once the account's projects have been taken in, before anything is sent: true when
+     * every one of them is here (none unreachable, none this app cannot read).
+     */
+    onTakenIn?: (isComplete: boolean) => void
+  }) => Promise<PullOutcome>
+  /** Takes in the account's projects without sending anything; true when every one of them is here. */
+  bringIn: () => Promise<boolean>
   /** Deletes a project here and, as soon as the server can be reached, there. */
   remove: (id: string) => Promise<void>
   /**
@@ -410,17 +425,20 @@ export function createProjectSync(options: {
     return wasOffline ? 'offline' : 'done'
   }
 
-  /** Brings one project of the server's list in line. Throws when the server cannot be reached. */
-  const pullOne = async (summary: CloudProjectSummary) => {
+  /**
+   * Brings one project of the server's list in line. Throws when the server cannot be reached;
+   * false when the account's copy cannot be taken in by this app (a newer app wrote it).
+   */
+  const pullOne = async (summary: CloudProjectSummary): Promise<boolean> => {
     const { id } = summary
-    if (await isOthers(id)) return
+    if (await isOthers(id)) return true
     const state = await ownState(id)
-    if (state?.removed || state?.conflict) return
+    if (state?.removed || state?.conflict) return true
     const mine = await local.get(id)
 
     if (summary.isDeleted) {
       // Deleted on another device. Only a project this browser had in step is let go of.
-      if (!state || state.revision === null) return
+      if (!state || state.revision === null) return true
       if (!mine) await states.delete(id)
       else if (isDirty(mine, state) || (await isOpen(id)))
         await states.put({ ...state, conflict: { kind: 'deleted' } })
@@ -429,14 +447,14 @@ export function createProjectSync(options: {
         await states.delete(id)
         options.onChanged?.(id)
       }
-      return
+      return true
     }
-    if (state?.revision === summary.revision) return
+    if (state?.revision === summary.revision) return true
     // Local projects that are gone without a note of it are not fetched again behind the user's back.
-    if (!mine && state) return
+    if (!mine && state) return state.problem !== 'unreadable'
 
     const theirs = await remote.get(id)
-    if (!theirs) return
+    if (!theirs) return true
     const isMineDirty = mine !== null && isDirty(mine, state)
     // A plan image added before images travelled, on a project nobody has touched here since:
     // it is kept when the server's version (which has none) is taken in, and sent after it.
@@ -451,7 +469,7 @@ export function createProjectSync(options: {
         hasImage = await fetchImageOf(theirs)
     } catch {
       await states.put({ ...(state ?? blank(id)), problem: 'unreadable' })
-      return
+      return false
     }
     if (!hasImage) throw new Error('The plan image could not be fetched')
     try {
@@ -474,10 +492,36 @@ export function createProjectSync(options: {
       else if (!(await isOpen(id))) await adopt(theirs, mine, keptUnderlay)
     } catch (error) {
       // The id is held here by a project of nobody: that one is not taken over, nor claimed.
-      if (error instanceof NotThisAccountError) return
+      if (error instanceof NotThisAccountError) return true
       // The server's copy is not a plan this version of the app can read (a newer app wrote it).
       await states.put({ ...(state ?? blank(id)), problem: 'unreadable' })
+      return false
     }
+    return true
+  }
+
+  /**
+   * Takes in what the account has. 'offline' when some of it could not be reached; 'incomplete'
+   * when all was reached but a project could not be taken in (a newer app wrote it).
+   */
+  const takeIn = async (): Promise<'complete' | 'incomplete' | 'offline'> => {
+    let summaries: CloudProjectSummary[]
+    try {
+      summaries = await remote.list()
+    } catch {
+      return 'offline'
+    }
+    let wasOffline = false
+    let isComplete = true
+    for (const summary of summaries) {
+      try {
+        if (!(await pullOne(summary))) isComplete = false
+      } catch {
+        wasOffline = true
+      }
+    }
+    if (wasOffline) return 'offline'
+    return isComplete ? 'complete' : 'incomplete'
   }
 
   /** Whether a project of this account is fully in the account: nothing here that the server lacks. */
@@ -514,25 +558,16 @@ export function createProjectSync(options: {
 
     pushAll: () => exclusive(pushEverything),
 
-    pull: () =>
-      exclusive(async (): Promise<SyncOutcome> => {
-        let summaries: CloudProjectSummary[]
-        try {
-          summaries = await remote.list()
-        } catch {
-          return 'offline'
-        }
-        let wasOffline = false
-        for (const summary of summaries) {
-          try {
-            await pullOne(summary)
-          } catch {
-            wasOffline = true
-          }
-        }
+    pull: (pullOptions) =>
+      exclusive(async (): Promise<PullOutcome> => {
+        const taken = await takeIn()
+        pullOptions?.onTakenIn?.(taken === 'complete')
         const sent = await pushEverything()
-        return wasOffline ? 'offline' : sent
+        if (taken === 'offline') return 'offline'
+        return sent === 'offline' ? 'not-sent' : 'done'
       }),
+
+    bringIn: () => exclusive(async () => (await takeIn()) === 'complete'),
 
     remove: (id) =>
       exclusive(async () => {
