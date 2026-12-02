@@ -1,15 +1,19 @@
 import { PanelRight, PanelRightClose } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
+import { useSelectedThing } from './selection/useSelectedThing'
 import { useRightPanel } from './useRightPanel'
 import type { ReactNode } from 'react'
 
 /**
- * The column on the right: the selection's card and the plan-wide cards. Below 1024 px it
- * would cover most of the plan, so it waits behind "Show panel" there.
+ * The column on the right: the selection's card, and nothing at all while nothing is selected
+ * (the lists of the plan are in the left panel's "Project" tab). Below 1024 px it would cover
+ * most of the plan, so it waits behind "Show panel" there.
  */
 export function RightPanel({ children }: { children: ReactNode }) {
   const panel = useRightPanel()
+  const selected = useSelectedThing()
+  if (selected === null) return null
   return (
     <>
       <Button

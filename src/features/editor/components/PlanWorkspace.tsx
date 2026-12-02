@@ -2,28 +2,23 @@ import { ClientOnly } from '@tanstack/react-router'
 import { Suspense, lazy } from 'react'
 import { ProductDialog } from '#/features/products/components/ProductDialog'
 import { ShoppingListDialog } from '#/features/products/components/ShoppingListDialog'
-import { ShoppingPanel } from '#/features/products/components/ShoppingPanel'
 import { m } from '#/paraglide/messages'
 import { ActionToast } from './ActionToast'
 import { AlignmentGuides } from './AlignmentGuides'
 import { CalibrationPrompt } from './CalibrationPrompt'
 import { CatalogueFinderSlot } from './CatalogueFinderSlot'
-import { CataloguePanel } from './CataloguePanel'
 import { DimensionOverlay } from './DimensionOverlay'
 import { GhostLabel } from './GhostLabel'
 import { Hint } from './Hint'
 import { ItemDistances } from './ItemDistances'
 import { ItemOverlay } from './ItemOverlay'
-import { ItemsPanel } from './ItemsPanel'
+import { LeftPanel } from './LeftPanel'
 import { LockBadge } from './LockBadge'
 import { OpeningOverlay } from './OpeningOverlay'
 import { RightPanel } from './RightPanel'
 import { RoomBudgetSlot } from './RoomBudgetSlot'
-import { RoomsPanel } from './RoomsPanel'
 import { SelectionPanel } from './SelectionPanel'
-import { StructureLock } from './StructureLock'
 import { Toolbar } from './Toolbar'
-import { UnderlayPanel } from './UnderlayPanel'
 import { VertexOverlay } from './VertexOverlay'
 import { ViewControls } from './ViewControls'
 import { WallOverlay } from './WallOverlay'
@@ -51,21 +46,16 @@ export function PlanWorkspace() {
       <ItemOverlay />
       <LockBadge />
       <GhostLabel />
-      {/* The toolbar and the furniture under it, in one column: when the toolbar wraps onto a
-          second row (a narrow window), the furniture moves down with it. The column itself lets
+      {/* The toolbar and the left panel under it, in one column: when the toolbar wraps onto a
+          second row (a narrow window), the panel moves down with it. The column itself lets
           the pointer through to the plan. */}
       <div className="pointer-events-none absolute top-4 bottom-20 left-4 flex max-w-[calc(100%-19rem)] flex-col items-start gap-3">
         <Toolbar />
-        <CataloguePanel />
+        <LeftPanel />
       </div>
       <CalibrationPrompt />
       <RightPanel>
         <SelectionPanel />
-        <ShoppingPanel />
-        <RoomsPanel />
-        <StructureLock />
-        <ItemsPanel />
-        <UnderlayPanel />
       </RightPanel>
       <ViewControls />
       <Hint />

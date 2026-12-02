@@ -25,7 +25,7 @@ export function ItemsPanel() {
   return (
     <section
       aria-labelledby="items-panel-title"
-      className="bg-card flex shrink-0 flex-col rounded-xl border p-2 shadow-sm"
+      className="flex shrink-0 flex-col py-2"
     >
       <h2
         id="items-panel-title"
@@ -33,10 +33,7 @@ export function ItemsPanel() {
       >
         {m.editor_items_placed()}
       </h2>
-      <ul
-        data-wheel-scroll
-        className="flex max-h-40 flex-col gap-0.5 overflow-y-auto"
-      >
+      <ul className="flex flex-col gap-0.5">
         {items.map((item) => {
           const isSelected = item.id === selectedItemId
           const isColliding = collidingItemIds.has(item.id)
