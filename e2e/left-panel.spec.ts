@@ -158,3 +158,43 @@ test('an empty plan says where the plan image is', async ({ page }) => {
     ),
   ).toBeVisible()
 })
+
+/** Drops a file on the plan, as when it is dragged in from the desktop. */
+async function dropFile(
+  page: Page,
+  name: string,
+  mimeType: string,
+  text: string,
+) {
+  const dataTransfer = await page.evaluateHandle(
+    ([fileName, type, body]) => {
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([body], fileName, { type }))
+      return transfer
+    },
+    [name, mimeType, text] as const,
+  )
+  await page
+    .getByRole('application', { name: 'Floor plan canvas' })
+    .dispatchEvent('drop', { dataTransfer })
+}
+
+for (const width of [1280, 900]) {
+  test(`at ${width} px, a file dropped on the plan opens Project, where its message is`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await openEditor(page)
+    // The panel starts on "Furniture" (and folded under 1024 px).
+    await expect(page.getByRole('tab', { name: 'Project' })).toHaveCount(
+      width >= 1024 ? 1 : 0,
+    )
+    await dropFile(page, 'plan.pdf', 'application/pdf', '%PDF-1.7')
+    await expect(
+      page.getByRole('tab', { name: 'Project', selected: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'Plan image' }).getByRole('alert'),
+    ).toHaveText('This file type is not supported. Use PNG, JPG or WebP.')
+  })
+}

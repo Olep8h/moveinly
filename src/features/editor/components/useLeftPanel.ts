@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVisitChoice, useVisitFlag } from './useVisitFlag'
 import { PANEL_FLAGS } from './visitFlags'
+import { useRevealProjectTab } from './useRevealProjectTab'
 import type { RefObject } from 'react'
 
 export type LeftTab = 'furniture' | 'project'
@@ -9,7 +10,8 @@ export type LeftTab = 'furniture' | 'project'
  * The left panel: which tab it shows ("Furniture" until the person picks "Project") and whether it
  * is folded. Both last for the visit. Until the person folds or opens it, CSS decides: open from
  * 1024 px, folded below. The button that was pressed disappears: the focus moves to the selected
- * tab when the panel is shown and to the show button when it is folded.
+ * tab when the panel is shown and to the show button when it is folded. A plan image added or
+ * refused shows "Project", where its message and "Set scale" are (`useRevealProjectTab`).
  */
 export function useLeftPanel(): {
   tab: LeftTab
@@ -31,6 +33,11 @@ export function useLeftPanel(): {
     ;(openChoice ? selectedTabRef : showRef).current?.focus()
     setFocusAfterToggle(false)
   }, [focusAfterToggle, openChoice])
+  // The plan image's message and next step are under "Project": show it, open (without the focus).
+  useRevealProjectTab(() => {
+    setIsProject(true)
+    setOpenChoice(true)
+  })
   const toggle = (open: boolean) => {
     setOpenChoice(open)
     setFocusAfterToggle(true)
