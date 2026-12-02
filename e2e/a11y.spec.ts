@@ -12,6 +12,16 @@ import type { Page, TestInfo } from '@playwright/test'
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const BLOCKING = new Set(['serious', 'critical'])
 
+/**
+ * Playwright's Firefox crashes the page ("Page crashed") while axe runs on two screens: the
+ * editor (on the empty editor, one rule at a time, aria-allowed-attr, aria-conditional-attr,
+ * aria-prohibited-attr and nested-interactive crash it) and the signed-in catalogue with its rows
+ * and product sheet (2026-12-02: axe-core 4.14.1, Playwright 1.65). Those two tests are skipped
+ * in Firefox; the rules judge the DOM, not how an engine draws it, and Chromium and WebKit run
+ * them. Every other test runs in Firefox too. Open item in docs/reviews/2026-12-02-a11y.md.
+ */
+const FIREFOX_CRASH = 'axe crashes the page in Playwright Firefox'
+
 type Result = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number]
 
 /**
@@ -158,17 +168,12 @@ test.describe('signed out', () => {
 
 test.describe('signed in', () => {
   test.use({ account: 'signed-in' })
-  // Playwright's Firefox crashes the page ("Page crashed") while axe runs on the editor and on the
-  // catalogue with its rows (2026-12-02: axe-core 4.14.1, Playwright 1.65; on the empty editor one
-  // rule at a time, aria-allowed-attr, aria-conditional-attr, aria-prohibited-attr and
-  // nested-interactive crash). The rules judge the DOM, not how an engine draws it: Chromium and
-  // WebKit run them here. Open item in docs/reviews/2026-12-02-a11y.md.
-  test.skip(
-    ({ browserName }) => browserName === 'firefox',
-    'axe crashes the page in Playwright Firefox',
-  )
 
-  test('the catalogue page and a product', async ({ page }, testInfo) => {
+  test('the catalogue page and a product', async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    test.skip(browserName === 'firefox', FIREFOX_CRASH)
     await answerCatalogue(page)
     await answerProducts(page, {
       [SOFAS[0].id]: {
@@ -199,7 +204,9 @@ test.describe('signed in', () => {
 
   test('the editor with a room and an item selected', async ({
     page,
+    browserName,
   }, testInfo) => {
+    test.skip(browserName === 'firefox', FIREFOX_CRASH)
     await page.goto('/editor')
     const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
     await expect(page.locator('canvas').first()).toBeVisible()
@@ -221,7 +228,7 @@ test.describe('signed in', () => {
 
     await page
       .getByRole('region', { name: 'Furniture', exact: true })
-      .getByRole('button', { name: 'Add: Sofa', exact: true })
+      .getByRole('button', { name: 'Sofa', exact: true })
       .click()
     await expect(
       page.getByRole('region', { name: 'Item', exact: true }),
