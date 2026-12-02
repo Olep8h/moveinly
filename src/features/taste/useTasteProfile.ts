@@ -4,8 +4,6 @@ import { TASTE_QUERY_KEY, showSavedTaste } from './tasteCache'
 import type { TasteAnswers } from '#/domain'
 import type { StoredTaste } from '#/server/taste/store'
 
-export { TASTE_QUERY_KEY }
-
 /** The stored taste profile of the signed-in user (null: none yet), and saving a new one. */
 export function useTasteProfile(userId: string | null) {
   const queryClient = useQueryClient()

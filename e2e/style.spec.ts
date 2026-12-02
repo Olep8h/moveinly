@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import type { Page, Route } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
 
@@ -25,7 +25,11 @@ async function signedIn(
   page: Page,
   options: {
     stored?: unknown
-    put?: (route: Route, count: number) => Promise<void>
+    /** The answer to the `count`th save; a successful one is what the server holds from then on. */
+    put?: (count: number) => {
+      status?: number
+      json: { status: string; taste?: unknown }
+    }
     /** Holds the answer to a read of the profile, read as it is when the request arrives. */
     holdGet?: () => Promise<void> | undefined
   } = {},
@@ -48,7 +52,11 @@ async function signedIn(
     if (request.method() === 'PUT') {
       const body = request.postDataJSON() as (typeof sent)[number]
       sent.push(body)
-      if (options.put) return options.put(route, sent.length)
+      if (options.put) {
+        const answer = options.put(sent.length)
+        if ((answer.status ?? 200) === 200) stored = answer.json.taste ?? null
+        return route.fulfill(answer)
+      }
       stored = {
         answers: body.answers,
         profile: PROFILE,
@@ -164,26 +172,28 @@ test('a kept result whose save fails is kept, said so, and saved by a later chec
   ).toBeVisible()
 
   let isDown = true
-  let savedAnswered = () => {}
-  const isSavedAnswered = new Promise<void>((resolve) => {
-    savedAnswered = resolve
+  let releaseRead = () => {}
+  const isReadReleased = new Promise<void>((resolve) => {
+    releaseRead = resolve
   })
   const { sent } = await signedIn(page, {
-    put: async (route) => {
-      if (isDown)
-        return route.fulfill({ status: 503, json: { status: 'unavailable' } })
-      await route.fulfill({
-        json: {
-          status: 'ok',
-          taste: { answers: sent[0].answers, profile: PROFILE, updatedAt: 1 },
-        },
-      })
-      savedAnswered()
-    },
+    put: () =>
+      isDown
+        ? { status: 503, json: { status: 'unavailable' } }
+        : {
+            json: {
+              status: 'ok',
+              taste: {
+                answers: sent[0].answers,
+                profile: PROFILE,
+                updatedAt: 1,
+              },
+            },
+          },
     // CI of 2026-12-02: after the reload the page reads the profile while the retry saves it. A
-    // read that reached the server before the save says "none yet", and here it answers after the
-    // save, which used to put the saved style out of the page.
-    holdGet: () => (isDown ? undefined : isSavedAnswered),
+    // read that reached the server before the save says "none yet"; here it answers only once the
+    // saved style is shown, which used to put the saved style out of the page.
+    holdGet: () => (isDown ? undefined : isReadReleased),
   })
   await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/style$/)
@@ -192,12 +202,23 @@ test('a kept result whose save fails is kept, said so, and saved by a later chec
   ).toBeVisible()
 
   isDown = false
+  const read = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/taste') &&
+      response.request().method() === 'GET',
+  )
   await page.reload()
   await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
   await expect(
     page.getByText('Your style is not saved to your account yet.'),
   ).toBeHidden()
   expect(sent.length).toBeGreaterThanOrEqual(2)
+
+  // The late "none yet" leaves the saved style on the page.
+  releaseRead()
+  await (await read).finished()
+  await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start' })).toBeHidden()
 })
 
 test('takes the quiz and sees the result', async ({ page }) => {
@@ -296,15 +317,15 @@ test('shows the result when saving fails and saves on retry', async ({
   page,
 }) => {
   const { sent } = await signedIn(page, {
-    put: (route, count) =>
+    put: (count) =>
       count === 1
-        ? route.fulfill({ status: 503, json: { status: 'unavailable' } })
-        : route.fulfill({
+        ? { status: 503, json: { status: 'unavailable' } }
+        : {
             json: {
               status: 'ok',
               taste: { answers: sent[1].answers, profile: {}, updatedAt: 1 },
             },
-          }),
+          },
   })
   await start(page)
   await pickThrough(page)
@@ -339,8 +360,7 @@ test('a round can be done with the keyboard only', async ({
 
 test('says when another account is signed in', async ({ page }) => {
   await signedIn(page, {
-    put: (route) =>
-      route.fulfill({ status: 409, json: { status: 'other-user' } }),
+    put: () => ({ status: 409, json: { status: 'other-user' } }),
   })
   await start(page)
   await pickThrough(page)

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
 import { tasteOf } from '#/features/taste/remote'
-import { TASTE_QUERY_KEY } from '#/features/taste/useTasteProfile'
+import { TASTE_QUERY_KEY } from '#/features/taste/tasteCache'
 import { loadCatalogueFinder } from './finderModule'
 
 /**
