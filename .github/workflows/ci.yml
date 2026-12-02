@@ -37,6 +37,8 @@ jobs:
       - run: pnpm test
 
   # One job per browser, side by side: the three in one job went over 30 minutes (2026-12-01).
+  # Pushes to main and runs started by hand test all three browsers (the gate before a deploy);
+  # pushes to dev and pull requests test Chromium only (owner, 2026-12-02).
   e2e:
     name: End-to-end tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -44,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '["chromium","firefox","webkit"]' || '["chromium"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
