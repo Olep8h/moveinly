@@ -10,29 +10,17 @@ import {
   placementFor,
 } from '#/domain'
 import { CATALOGUE, templateOf } from '../items/catalogue'
+import { boxOf, standProduct } from './catalogueChoice'
 import { revealDelta } from './reveal'
 import { panelInsets } from './viewSlice'
-import type { Placement, PlanDocument, ProductBox } from '#/domain'
+import type { Placement, PlanDocument } from '#/domain'
 import type {
   CatalogueGhost,
   CatalogueSlice,
   EditorToast,
   GetState,
-  ProductInput,
   SetState,
 } from './types'
-
-/** The product's box: the sides it states, the stand-in's own for a side it does not. */
-function boxOf(
-  item: { width: number; depth: number; height: number },
-  product: ProductInput,
-): ProductBox {
-  return {
-    width: product.width ?? item.width,
-    depth: product.depth ?? item.depth,
-    height: product.height ?? item.height,
-  }
-}
 
 /** The ghost and its stand-in together, in plan millimetres; null for an unknown stand-in. */
 function ghostArea(plan: PlanDocument, ghost: CatalogueGhost) {
@@ -94,7 +82,7 @@ export function createCatalogueSlice(
         return null
       }
       const size = boxOf(item, product)
-      // The item lands where the ghost showed it.
+      // Where the item lands (`standProduct` puts it where the ghost shows it).
       const landing = ghostOf(plan, itemId, size)?.footprint ?? item
       const placement = placementFor(plan, itemId, size) ?? {
         centre: { x: landing.x, y: landing.y },
@@ -104,11 +92,7 @@ export function createCatalogueSlice(
       const state = get()
       state.beginHistoryGroup()
       try {
-        if (state.addProduct(product, itemId) === null) return null
-        get().setItemSizeFromProduct(itemId, true)
-        const now = get().plan.items.find((entry) => entry.id === itemId)
-        if (now && (now.x !== landing.x || now.y !== landing.y))
-          get().moveItem(itemId, { x: landing.x - now.x, y: landing.y - now.y })
+        if (!standProduct(get, itemId, product)) return null
       } finally {
         state.endHistoryGroup()
       }

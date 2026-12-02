@@ -14,6 +14,8 @@ export type EditorToast = {
 } & (
   | { kind: 'chosen'; name: string }
   | { kind: 'moved'; cm: number; awayFrom: Placement['awayFrom'] }
+  /** A room's set from "Furnish within a budget": how many products, and the room's name. */
+  | { kind: 'room-set'; count: number; room: string }
 )
 
 /** Products from the catalogue on the plan: the ghost of one, and choosing it (C4). */

@@ -754,6 +754,8 @@
   "catalogue_toast_moved_item": "Posunuto o {cm} cm od nábytku vedle",
   "catalogue_toast_moved_wall": "Posunuto o {cm} cm od stěny",
   "catalogue_toast_moved": "Posunuto o {cm} cm, aby se vešlo",
+  "editor_toast_room_set": "Do místnosti {room} přidáno produktů: {count}",
+  "editor_toast_room_set_unnamed": "Do místnosti přidáno produktů: {count}",
   "editor_toast_undo": "Vrátit zpět",
   "editor_toast_close": "Zavřít zprávu",
   "catalog_title": "Katalog",

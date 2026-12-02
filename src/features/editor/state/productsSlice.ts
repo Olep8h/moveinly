@@ -74,7 +74,8 @@ export function createProductsSlice(
         set({ notice: 'no-catalogue-kind' })
         return false
       }
-      set({ catalogueFinder: { itemId } })
+      // Both panels stand at the right edge: one at a time.
+      set({ catalogueFinder: { itemId }, roomBudget: null })
       return true
     },
     closeCatalogueFinder: () => set({ catalogueFinder: null }),

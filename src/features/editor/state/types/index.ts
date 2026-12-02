@@ -10,6 +10,7 @@ import type { ItemsSlice } from './items'
 import type { LocksSlice } from './locks'
 import type { OpeningsSlice } from './openings'
 import type { ProductsSlice } from './products'
+import type { RoomBudgetSlice } from './roomBudget'
 import type { RoomsSlice } from './rooms'
 import type { StructuresSlice } from './structures'
 import type { ToolsSlice } from './tools'
@@ -28,6 +29,7 @@ export type {
   ProductInput,
   ProductsSlice,
 } from './products'
+export type { RoomBudgetSlice, RoomSetRefusal } from './roomBudget'
 export type { DraftPolygon, DraftRect, RoomsSlice } from './rooms'
 export type { StructuresSlice } from './structures'
 export type { Notice, Selection, Tool, ToolsSlice } from './tools'
@@ -47,6 +49,7 @@ export type EditorState = HistorySlice &
   LocksSlice &
   AlignSlice &
   CatalogueSlice &
+  RoomBudgetSlice &
   UnderlaySlice
 
 /** What every slice gets to read and change the whole editor state. */

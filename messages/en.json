@@ -754,6 +754,8 @@
   "catalogue_toast_moved_item": "Moved {cm} cm away from the furniture beside it",
   "catalogue_toast_moved_wall": "Moved {cm} cm away from the wall",
   "catalogue_toast_moved": "Moved {cm} cm so that it fits",
+  "editor_toast_room_set": "Products added to {room}: {count}",
+  "editor_toast_room_set_unnamed": "Products added to the room: {count}",
   "editor_toast_undo": "Undo",
   "editor_toast_close": "Close the message",
   "catalog_title": "Catalogue",
