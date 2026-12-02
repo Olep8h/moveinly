@@ -183,6 +183,18 @@ describe('violatesLocks', () => {
         rooms: [{ ...locked.rooms[0], name: 'Bedroom' }],
       }),
     ).toBe(false)
+    // Its budget is not its place either.
+    expect(
+      violatesLocks(locked, {
+        ...locked,
+        rooms: [
+          {
+            ...locked.rooms[0],
+            budget: { amount: 3_000_000, currency: 'CZK' },
+          },
+        ],
+      }),
+    ).toBe(false)
     expect(violatesLocks(locked, withItem(locked, { x: 1500 }))).toBe(false)
   })
 

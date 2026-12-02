@@ -29,6 +29,8 @@ const CARD = {
   mattressWidth: null,
   affiliateUrl: 'https://ehub.cz/c?url=x',
   matchesStyle: true,
+  palette: 'light',
+  materials: ['fabric'],
   colour: 'šedá',
 }
 const PRODUCT = {
@@ -55,7 +57,8 @@ describe('fetchCatalogueProduct', () => {
     const fetchMock = answer(200, OK)
     vi.stubGlobal('fetch', fetchMock)
     const view = await fetchCatalogueProduct('user-1', 'bonami-cz:arlo/1 2')
-    expect(view.product).toEqual(PRODUCT)
+    // The product view's answer carries no taste number: it reads as none.
+    expect(view.product).toEqual({ ...PRODUCT, score: null })
     expect(view.variants.map((variant) => variant.id)).toEqual([
       'bonami-cz:arlo',
       'bonami-cz:arlo-blue',

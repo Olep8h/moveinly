@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Stage } from 'react-konva'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
@@ -29,6 +30,16 @@ export function PlanStage() {
   const calibration = useEditor((state) => state.calibration)
   const underlayImage = useEditor((state) => state.underlayImage)
   const ghost = useEditor((state) => state.catalogueGhost)
+  const proposalGhosts = useEditor((state) => state.proposalGhosts)
+  // The product in hand takes its place's faint ghost of the set.
+  const setGhosts = useMemo(
+    () =>
+      ghost === null
+        ? proposalGhosts
+        : proposalGhosts.filter((entry) => entry.itemId !== ghost.itemId),
+    [ghost, proposalGhosts],
+  )
+  const activeGhosts = useMemo(() => (ghost ? [ghost] : []), [ghost])
   /** The id of the selected thing when it is of this kind. */
   const selectedOf = (kind: NonNullable<typeof selection>['kind']) =>
     selection?.kind === kind ? selection.id : null
@@ -69,7 +80,18 @@ export function PlanStage() {
         hasUnderlay={plan.underlay !== undefined && underlayImage !== null}
         locale={getLocale()}
       />
-      {ghost && <GhostLayer plan={plan} ghost={ghost} viewport={viewport} />}
+      <GhostLayer
+        plan={plan}
+        ghosts={setGhosts}
+        tone="set"
+        viewport={viewport}
+      />
+      <GhostLayer
+        plan={plan}
+        ghosts={activeGhosts}
+        tone="active"
+        viewport={viewport}
+      />
     </Stage>
   )
 }

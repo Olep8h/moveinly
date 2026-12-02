@@ -2,6 +2,7 @@
 // through `sessionStorage` (one key, this tab only). The editor takes it once; a product left
 // there longer than ten minutes, or meant for another project, is not placed.
 import { z } from 'zod'
+import { MATERIAL_IDS, PALETTE_IDS } from '#/domain'
 import type { ShopId } from '#/server/catalogue/types'
 import type { CatalogueCardView } from './remote'
 
@@ -22,6 +23,8 @@ export type HandedOffCard = Pick<
   | 'width'
   | 'depth'
   | 'height'
+  | 'palette'
+  | 'materials'
 >
 
 const SHOPS = [
@@ -50,6 +53,9 @@ const handOffSchema = z.object({
     width: side,
     depth: side,
     height: side,
+    // Left by a page from before these fields: the product is placed without them.
+    palette: z.enum(PALETTE_IDS).nullable().catch(null),
+    materials: z.array(z.enum(MATERIAL_IDS)).max(MATERIAL_IDS.length).catch([]),
   }),
 })
 
@@ -73,7 +79,7 @@ export function handOffProduct(
   { storage = window.sessionStorage, now = Date.now() }: StorageOptions = {},
 ): void {
   const { id, name, shop, url, imageUrl, price, currency, kind } = card
-  const { width, depth, height } = card
+  const { width, depth, height, palette, materials } = card
   try {
     storage.setItem(
       HAND_OFF_KEY,
@@ -92,6 +98,8 @@ export function handOffProduct(
           width,
           depth,
           height,
+          palette,
+          materials,
         },
       }),
     )

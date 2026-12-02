@@ -119,8 +119,22 @@ describe('itemSolids', () => {
         from: 0,
         to: 750,
         color: '#e0cdbf',
+        finish: 'plain',
       })),
     )
+  })
+
+  it('builds the same model in the colour and finish of a look', () => {
+    const sofa = make('sofa')
+    const own = itemSolids(sofa)
+    const looked = itemSolids(sofa, { color: '#4a4440', finish: 'leather' })
+    expect(looked).toHaveLength(own.length)
+    looked.forEach((solid, index) => {
+      expect(solid.footprint).toEqual(own[index].footprint)
+      expect(solid.finish).toBe('leather')
+    })
+    expect(looked.map((solid) => solid.color)).toContain('#4a4440')
+    expect(sofa.color).toBe('#e0cdbf')
   })
 
   it('treats anything with room under it as a table, and anything with a seat as a chair', () => {

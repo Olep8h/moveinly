@@ -13,6 +13,10 @@ const MOVED = {
 export function toastText(toast: EditorToast): string {
   if (toast.kind === 'chosen')
     return m.catalogue_toast_chosen({ name: toast.name })
+  if (toast.kind === 'room-set')
+    return toast.room === ''
+      ? m.editor_toast_room_set_unnamed({ count: toast.count })
+      : m.editor_toast_room_set({ count: toast.count, room: toast.room })
   const say =
     toast.awayFrom === null ? m.catalogue_toast_moved : MOVED[toast.awayFrom]
   return say({ cm: toast.cm })

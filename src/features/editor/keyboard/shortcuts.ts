@@ -71,7 +71,9 @@ function runKey(event: Key, state: EditorState): boolean {
       return true
     }
     case 'k':
-      // K finds something real for the selected item in the catalogue.
+      // K finds something real for the selected item in the catalogue, or furnishes the
+      // selected room within a budget.
+      if (selection?.kind === 'room') return state.openRoomBudget(selection.id)
       if (selection?.kind !== 'item') return false
       state.openCatalogueFinder(selection.id)
       return true

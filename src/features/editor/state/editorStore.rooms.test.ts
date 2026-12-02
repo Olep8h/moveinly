@@ -281,3 +281,46 @@ describe('renameRoom', () => {
     expect(store.getState().plan.rooms[0].name).toBe('Room 1')
   })
 })
+
+describe('setRoomBudget', () => {
+  const budget = { amount: 3_000_000, currency: 'CZK' }
+
+  it('sets a budget as one undoable step, and clears it with null', () => {
+    const { store, id } = storeWithRoom()
+    expect(store.getState().setRoomBudget(id, budget)).toBe(true)
+    expect(store.getState().plan.rooms[0].budget).toEqual(budget)
+    expect(store.getState().setRoomBudget(id, null)).toBe(true)
+    expect(store.getState().plan.rooms[0]).not.toHaveProperty('budget')
+    store.getState().undo()
+    expect(store.getState().plan.rooms[0].budget).toEqual(budget)
+    store.getState().undo()
+    expect(store.getState().plan.rooms[0]).not.toHaveProperty('budget')
+    expect(store.getState().plan.rooms[0].name).toBe('Room 1')
+  })
+
+  it('works on a locked room without the locked notice', () => {
+    const { store, id } = storeWithRoom()
+    store.getState().setLocked({ kind: 'room', id }, true)
+    expect(store.getState().setRoomBudget(id, budget)).toBe(true)
+    expect(store.getState().plan.rooms[0].budget).toEqual(budget)
+    expect(store.getState().notice).toBeNull()
+    expect(store.getState().plan.rooms[0].locked).toBe(true)
+  })
+
+  it('returns false for an unknown room, and for a budget the schema refuses', () => {
+    const { store, id } = storeWithRoom()
+    const before = store.getState().plan
+    expect(store.getState().setRoomBudget('nope', budget)).toBe(false)
+    expect(
+      store.getState().setRoomBudget(id, { amount: 0, currency: 'CZK' }),
+    ).toBe(false)
+    expect(
+      store.getState().setRoomBudget(id, { amount: 10.5, currency: 'CZK' }),
+    ).toBe(false)
+    expect(
+      store.getState().setRoomBudget(id, { amount: 100, currency: 'czk' }),
+    ).toBe(false)
+    expect(store.getState().plan).toBe(before)
+    expect(planSchema.safeParse(store.getState().plan).success).toBe(true)
+  })
+})

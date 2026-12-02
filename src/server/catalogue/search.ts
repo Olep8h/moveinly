@@ -120,6 +120,9 @@ export interface CatalogueCard {
   seatsSource: 'feed' | 'size' | null
   /** A bed's mattress width, mm. */
   mattressWidth: number | null
+  /** What the product looks like (the B6 tags), kept on the plan's product for the 3D view. */
+  palette: PaletteId | null
+  materials: MaterialId[]
 }
 
 /** A search result: the card, plus what the server sorted by (not sent to the browser). */
@@ -422,38 +425,43 @@ export async function searchProducts(
   const page = rows.slice(0, query.limit)
   const last = page.at(-1)
   return {
-    results: page.map((row) => ({
-      id: row.id,
-      name: row.name,
-      shop: row.shop,
-      url: row.url,
-      imageUrl: row.image_url,
-      price: row.price,
-      oldPrice: row.old_price,
-      currency: row.currency,
-      available: row.available,
-      kind: row.kind,
-      width: row.width,
-      depth: row.depth,
-      height: row.height,
-      unknownSides: sides.filter((side) => row[side] === null),
-      tier: row.k0 === 1 || row.k0 === 2 ? row.k0 : null,
-      variantCount: row.variant_count,
-      seats: row.seats,
-      seatsSource:
-        row.seats_source === 'feed' || row.seats_source === 'size'
-          ? row.seats_source
-          : null,
-      mattressWidth: row.mattress_width,
-      tags: productTagsOf({
+    results: page.map((row) => {
+      const tags = productTagsOf({
         style: row.style,
         secondStyle: row.second_style,
         palette: row.palette,
         materials: row.tag_materials,
         styleVector: styleVectorOf(row.style_raw, scale),
-      }),
-      score: row.score,
-    })),
+      })
+      return {
+        id: row.id,
+        name: row.name,
+        shop: row.shop,
+        url: row.url,
+        imageUrl: row.image_url,
+        price: row.price,
+        oldPrice: row.old_price,
+        currency: row.currency,
+        available: row.available,
+        kind: row.kind,
+        width: row.width,
+        depth: row.depth,
+        height: row.height,
+        unknownSides: sides.filter((side) => row[side] === null),
+        tier: row.k0 === 1 || row.k0 === 2 ? row.k0 : null,
+        variantCount: row.variant_count,
+        seats: row.seats,
+        seatsSource:
+          row.seats_source === 'feed' || row.seats_source === 'size'
+            ? row.seats_source
+            : null,
+        mattressWidth: row.mattress_width,
+        palette: tags.palette,
+        materials: tags.materials,
+        tags,
+        score: row.score,
+      }
+    }),
     nextCursor:
       rows.length > query.limit && last
         ? writeCursor(query.sort, key, last)

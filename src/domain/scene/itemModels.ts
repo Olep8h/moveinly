@@ -4,13 +4,15 @@
 import { footprintParts } from '../geometry/items'
 import type { Point } from '../geometry/vec'
 import type { Item } from '../plan/schema'
+import type { ItemLook, SurfaceFinish } from './productLook'
 
-/** One solid of a model: a convex footprint in plan coordinates between two heights, in a colour. */
+/** One solid of a model: a convex footprint in plan coordinates between two heights, in a colour and a finish. */
 export interface ItemSolid {
   footprint: Point[]
   from: number
   to: number
   color: string
+  finish: SurfaceFinish
 }
 
 /** A colour made darker (factor below 1) or lighter (above 1), as #rrggbb. */
@@ -32,7 +34,7 @@ const ROUND_SIDES = 32
  * Builds solids in the item's own axes: x along its width from the left edge, y from its back
  * to its front, z up from its bottom. All in millimetres, each from 0 to the item's size.
  */
-function builder(item: Item) {
+function builder(item: Item, finish: SurfaceFinish) {
   const angle = (item.rotation * Math.PI) / 180
   const cos = Math.cos(angle)
   const sin = Math.sin(angle)
@@ -55,6 +57,7 @@ function builder(item: Item) {
       from: item.elevation + from,
       to: item.elevation + to,
       color,
+      finish,
     })
   }
   return {
@@ -416,12 +419,20 @@ const ROUND = new Set<unknown>([lamp, plant, officeChair])
  * The solids an item is shown as in 3D. A model is picked by the kind of the item; an item of
  * an unknown kind is a table when it has room under it, a chair when it has a seat height, and
  * otherwise its footprint raised to its height. Every solid lies within the item's height.
+ * `look` (see `itemLook`) gives the colour its shades are made from and the finish; without it
+ * the item is in its own colour, plain.
  */
-export function itemSolids(item: Item): ItemSolid[] {
+export function itemSolids(
+  item: Item,
+  look: ItemLook = { color: item.color, finish: 'plain' },
+): ItemSolid[] {
   const model =
     MODELS[item.kind] ??
     (item.clearanceUnder ? table : item.seatHeight ? chair : undefined)
-  const build = builder(item)
+  // The models shade `item.color`: what is built is the item in the colour of its look.
+  const shown =
+    look.color === item.color ? item : { ...item, color: look.color }
+  const build = builder(shown, look.finish)
   // A model made of boxes would fill the whole box of an item that is round, an L or a U on
   // the plan: such an item is shown as its own shape instead.
   const fitsShape =
@@ -429,7 +440,7 @@ export function itemSolids(item: Item): ItemSolid[] {
     (model !== undefined && ANY_SHAPE.has(model)) ||
     (model === sofa && item.shape.kind !== 'ellipse') ||
     (ROUND.has(model) && item.shape.kind === 'ellipse')
-  if (model && fitsShape) model(build, item)
+  if (model && fitsShape) model(build, shown)
   // A model that came out empty (an item a few millimetres high) falls back to the plain shape.
   if (build.solids.length === 0) build.outline(0, item.height)
   return build.solids

@@ -54,8 +54,8 @@ const find = (document: PlanDocument, item: Item) => {
 }
 
 describe('plan schema version 6', () => {
-  it('is the current version; a version 5 document needs nothing but the number', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(6)
+  it('upgrades a version 5 document by its number alone', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBeGreaterThanOrEqual(6)
     const old = { ...plan(table), schemaVersion: 5 }
     expect(parsePlan(old)).toEqual(plan(table))
   })

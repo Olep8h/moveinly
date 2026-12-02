@@ -15,6 +15,7 @@ import { createItemsSlice } from './itemsSlice'
 import { createLocksSlice } from './locksSlice'
 import { createOpeningsSlice } from './openingsSlice'
 import { createProductsSlice } from './productsSlice'
+import { createRoomBudgetSlice } from './roomBudgetSlice'
 import { differOnlyInUnderlay, keptSelection, sameIds } from './planEdits'
 import { createRoomsSlice } from './roomsSlice'
 import { createStructuresSlice } from './structuresSlice'
@@ -59,11 +60,13 @@ export type {
 } from './types'
 
 /**
- * The change, with "Find in catalogue" closed when it takes the finder's item off the plan
- * (deleted, or gone by undo): the panel never stays open for nothing. The product's ghost goes
- * with the panel.
+ * The change, with a panel closed when it loses what it is open for: "Find in catalogue" when its
+ * item goes off the plan, "Furnish within a budget" when its room does (deleted, or gone by undo).
+ * A panel never stays open for nothing. The ghosts go with the panels: the one under the pointer
+ * when neither is open, the set's when the room's panel is closed, and the set's ghost of an item
+ * that is gone.
  */
-function withFinderOf(
+function withPanelsOf(
   before: EditorState,
   next: Partial<EditorState>,
 ): Partial<EditorState> {
@@ -71,19 +74,36 @@ function withFinderOf(
     next.catalogueFinder === undefined
       ? before.catalogueFinder
       : next.catalogueFinder
+  const roomBudget =
+    next.roomBudget === undefined ? before.roomBudget : next.roomBudget
   const ghost =
     next.catalogueGhost === undefined
       ? before.catalogueGhost
       : next.catalogueGhost
+  const ghosts = next.proposalGhosts ?? before.proposalGhosts
   const plan = next.plan ?? before.plan
   const isFinderGone =
     finder !== null && !plan.items.some((item) => item.id === finder.itemId)
-  const isGhostLeft = ghost !== null && (finder === null || isFinderGone)
-  if (!isFinderGone && !isGhostLeft) return next
+  const isRoomGone =
+    roomBudget !== null &&
+    !plan.rooms.some((room) => room.id === roomBudget.roomId)
+  const isFinderOpen = finder !== null && !isFinderGone
+  const isRoomBudgetOpen = roomBudget !== null && !isRoomGone
+  const isGhostLeft = ghost !== null && !isFinderOpen && !isRoomBudgetOpen
+  const keptGhosts = isRoomBudgetOpen
+    ? ghosts.filter((entry) =>
+        plan.items.some((item) => item.id === entry.itemId),
+      )
+    : []
+  const areGhostsChanged = keptGhosts.length !== ghosts.length
+  if (!isFinderGone && !isRoomGone && !isGhostLeft && !areGhostsChanged)
+    return next
   return {
     ...next,
     ...(isFinderGone ? { catalogueFinder: null } : {}),
+    ...(isRoomGone ? { roomBudget: null } : {}),
     ...(isGhostLeft ? { catalogueGhost: null } : {}),
+    ...(areGhostsChanged ? { proposalGhosts: keptGhosts } : {}),
   }
 }
 
@@ -117,7 +137,7 @@ export function createEditorStore(
         rawSet({ notice: 'locked' })
         return
       }
-      rawSet(withFinderOf(before, next))
+      rawSet(withPanelsOf(before, next))
     }
     /** Puts back a plan from the history. The plan image stays as it is now. */
     const restore = (snapshot: PlanDocument | undefined) => {
@@ -165,6 +185,7 @@ export function createEditorStore(
       ...createLocksSlice(set, get),
       ...createAlignSlice(set, get),
       ...createCatalogueSlice(set, get),
+      ...createRoomBudgetSlice(set, get),
       ...createUnderlaySlice(set, get, images),
     }
   })
