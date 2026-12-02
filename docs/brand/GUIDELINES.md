@@ -20,11 +20,14 @@ A dimension line measures "in": moving in, in real centimetres. The line under "
 
 | Name | HEX | RGB | Use |
 |---|---|---|---|
-| moveinly blue | `#0075de` | 0, 117, 222 | Logo, primary actions (same as `docs/DESIGN.md`) |
+| moveinly blue | `#0075de` | 0, 117, 222 | The logo (wordmark, symbol, icons) |
+| Interface blue | `#0066c0` | 0, 102, 192 | The app's primary actions, links, blue text, selection and focus ring (`--primary` in `docs/DESIGN.md`) |
 | Ink | `#000000` at 95 % (`rgba(0,0,0,0.95)`) | | One-colour logo on light backgrounds |
 | White | `#ffffff` | 255, 255, 255 | Logo on blue or dark backgrounds |
 
-Blue on white has a contrast ratio of about 4.6:1, enough for the logo and for large text. Never put the blue logo on a blue or busy photo background: use the white version.
+The logo keeps `#0075de`: a logo is a picture, not text, and needs no 4.5:1. The interface uses `#0066c0`, a shade darker, because blue text in `#0075de` read only 4.04:1 on the sky tint `#e6f3fe` and 4.19:1 on the page ground; `#0066c0` reads 4.5:1 or more on every ground it is used on (white, the page ground, the sky tint, a muted fill). Do not use `#0075de` for text or buttons in the app, and do not recolour the logo in `#0066c0`. (Owner, 2026-12-02.)
+
+Never put the blue logo on a blue or busy photo background: use the white version.
 
 ## Type
 
