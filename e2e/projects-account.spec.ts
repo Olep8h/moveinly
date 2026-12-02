@@ -147,6 +147,23 @@ test('another account signed in on the same browser does not see it', async ({
   await expect(page.getByRole('link', { name: 'Open Karlín' })).toBeVisible()
 })
 
+for (const width of [1280, 400]) {
+  test(`the welcome's buttons are the app's ordinary 36 px ones (${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 860 })
+    await page.goto('/projects')
+    await expect(welcome(page)).toBeVisible()
+    const main = page.getByRole('main')
+    for (const name of ['Create account', 'Sign in']) {
+      const box = await main
+        .getByRole('link', { name, exact: true })
+        .boundingBox()
+      expect(box?.height, name).toBe(36)
+    }
+  })
+}
+
 test('the welcome shows the six steps, and "Create account" opens on that form', async ({
   page,
 }) => {
