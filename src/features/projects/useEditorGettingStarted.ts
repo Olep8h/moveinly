@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { focusEditorCanvas } from '#/features/editor/canvas/focus'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
+import { ensureAccountKnown } from './cloud/accountSync'
+import { knownProjects } from './knownProjects'
 import { useGettingStarted } from './useGettingStarted'
 import type { SessionUser } from '#/features/account/session'
 import type { ProjectRepository, StoredProject } from './repository'
@@ -29,14 +31,15 @@ export function useEditorGettingStarted(
   const isMounted = useRef(true)
 
   const read = useCallback(() => {
-    repository.list().then(
+    // Counted only once the account's projects are known: not from a list still on its way.
+    knownProjects(repository, () => ensureAccountKnown(user.id)).then(
       (list) => {
         if (isMounted.current) setProjects(list)
       },
       // Not readable now: the button keeps what it had (or stays away).
       () => {},
     )
-  }, [repository])
+  }, [repository, user.id])
 
   useEffect(() => {
     isMounted.current = true

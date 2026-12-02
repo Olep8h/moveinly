@@ -2,14 +2,14 @@ import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
 import { ownedBrowserRepository } from '../browserStorage'
-import { accountSync } from './accountSync'
-import type { SyncOutcome, SyncStatus } from './sync'
+import { accountSync, pullAccount } from './accountSync'
+import type { PullOutcome, SyncStatus } from './sync'
 
 export const SYNC_QUERY_KEY = ['account-sync'] as const
 
 export interface AccountSyncView {
   /** How the last sync went. */
-  outcome: SyncOutcome
+  outcome: PullOutcome
   /** Where each of the account's projects in this browser stands with it. */
   statuses: Record<string, SyncStatus>
 }
@@ -39,7 +39,8 @@ export function useAccountSync(onSynced: () => void) {
     refetchOnReconnect: true,
     queryFn: async (): Promise<AccountSyncView> => {
       if (!sync || !user) return { outcome: 'done', statuses: {} }
-      const outcome = await sync.pull()
+      // Shared with a screen that waits for the account's projects to be known.
+      const outcome = await pullAccount(user.id)
       // Not reached: perhaps nobody, or somebody else, is signed in by now. Ask again who is.
       if (outcome === 'offline')
         void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })

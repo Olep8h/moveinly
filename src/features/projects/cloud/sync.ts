@@ -102,6 +102,13 @@ export type SyncOutcome =
   /** The server could not be reached for some of it; the rest was done. */
   | 'offline'
 
+/**
+ * How a pull went. 'offline' means the account's projects could not all be brought in, so what
+ * this browser has may not be all the account has; 'not-sent' means they all are here, but some
+ * of this browser's changes could not be sent.
+ */
+export type PullOutcome = 'done' | 'not-sent' | 'offline'
+
 export interface ProjectSync {
   /** Sends one project if it has changed since the server last had it. */
   push: (id: string) => Promise<PushOutcome>
@@ -111,7 +118,7 @@ export interface ProjectSync {
    * Brings in what changed on the server, then sends what changed here. Projects changed on
    * both sides are marked as in conflict.
    */
-  pull: () => Promise<SyncOutcome>
+  pull: () => Promise<PullOutcome>
   /** Deletes a project here and, as soon as the server can be reached, there. */
   remove: (id: string) => Promise<void>
   /**
@@ -515,7 +522,7 @@ export function createProjectSync(options: {
     pushAll: () => exclusive(pushEverything),
 
     pull: () =>
-      exclusive(async (): Promise<SyncOutcome> => {
+      exclusive(async (): Promise<PullOutcome> => {
         let summaries: CloudProjectSummary[]
         try {
           summaries = await remote.list()
@@ -531,7 +538,8 @@ export function createProjectSync(options: {
           }
         }
         const sent = await pushEverything()
-        return wasOffline ? 'offline' : sent
+        if (wasOffline) return 'offline'
+        return sent === 'offline' ? 'not-sent' : 'done'
       }),
 
     remove: (id) =>

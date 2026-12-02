@@ -29,13 +29,24 @@ export function ChooseProjectDialog(props: {
         <p className="text-muted-foreground text-sm text-pretty">
           {m.catalog_choose_project_text({ name: props.card?.name ?? '' })}
         </p>
-        {projects.isPending ? (
-          <p role="status" className="text-muted-foreground text-sm">
+        {choose.listFailure ? (
+          <div className="flex flex-col items-start gap-2">
+            <p role="alert" className="text-muted-foreground text-sm">
+              {choose.listFailure === 'account'
+                ? m.projects_account_unreachable()
+                : m.projects_storage_error()}
+            </p>
+            <Button size="sm" variant="secondary" onClick={choose.retryList}>
+              {m.states_try_again()}
+            </Button>
+          </div>
+        ) : projects.data === undefined ? (
+          <p
+            role="status"
+            aria-busy="true"
+            className="text-muted-foreground text-sm"
+          >
             {m.projects_loading()}
-          </p>
-        ) : projects.isError ? (
-          <p role="alert" className="text-destructive text-sm">
-            {m.projects_storage_error()}
           </p>
         ) : projects.data.length === 0 ? (
           <p className="text-muted-foreground text-sm">

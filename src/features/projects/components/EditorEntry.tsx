@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { requestPersistentStorage } from '../browserStorage'
+import { ensureAccountKnown } from '../cloud/accountSync'
+import { AccountUnreachableError, knownProjects } from '../knownProjects'
 import { useMoveProjects } from '../useMoveProjects'
 import { useOwnedStorage } from '../useOwnedStorage'
 import { MoveProjectsDialog } from './MoveProjectsDialog'
@@ -13,7 +16,8 @@ let entry: { ownerId: string; project: Promise<string> } | null = null
 
 /**
  * The project "open the editor" leads to: the account's project changed last, or a first project
- * made on the spot.
+ * made on the spot, only once the account is known to have none (never while its projects are
+ * on their way, nor when it cannot be asked: that rejects with `AccountUnreachableError`).
  */
 function findEntryProject(
   ownerId: string,
@@ -24,9 +28,10 @@ function findEntryProject(
       ownerId,
       project: (async () => {
         // The latest project that can be opened: one whose plan cannot be read is a dead end.
-        const latest = (await repository.list()).find(
-          (project) => project.plan !== null,
+        const projects = await knownProjects(repository, () =>
+          ensureAccountKnown(ownerId),
         )
+        const latest = projects.find((project) => project.plan !== null)
         if (latest) return latest.id
         const created = await repository.create({
           name: m.projects_default_name(),
@@ -45,7 +50,9 @@ function findEntryProject(
 export function EditorEntry() {
   const navigate = useNavigate()
   const storage = useOwnedStorage()
-  const [hasFailed, setHasFailed] = useState(false)
+  const [failure, setFailure] = useState<'storage' | 'account' | null>(null)
+  /** Goes up with "Try again": the lookup runs once more. */
+  const [attempt, setAttempt] = useState(0)
   // Plain values for the effect: the storage object itself is new on every render.
   const ownerId = storage.state === 'ready' ? storage.user.id : null
   const repository = storage.state === 'ready' ? storage.repository : null
@@ -68,25 +75,43 @@ export function EditorEntry() {
             replace: true,
           })
       },
-      () => {
+      (error: unknown) => {
         entry = null
-        if (isCurrent) setHasFailed(true)
+        if (isCurrent)
+          setFailure(
+            error instanceof AccountUnreachableError ? 'account' : 'storage',
+          )
       },
     )
     return () => {
       isCurrent = false
     }
-  }, [navigate, ownerId, repository, isMoveSettled])
+  }, [navigate, ownerId, repository, isMoveSettled, attempt])
 
   if (storage.state === 'signed-out') return <SignedOutWelcome />
   return (
     <main className="flex min-h-dvh items-center justify-center px-6">
-      <p
-        role={hasFailed ? 'alert' : 'status'}
-        className="text-muted-foreground text-center text-pretty"
-      >
-        {hasFailed ? m.projects_storage_error() : m.projects_loading()}
-      </p>
+      {failure === null ? (
+        <p role="status" className="text-muted-foreground text-center">
+          {m.projects_loading()}
+        </p>
+      ) : (
+        <div className="flex max-w-md flex-col items-center gap-4 text-center">
+          <p role="alert" className="text-muted-foreground text-pretty">
+            {failure === 'account'
+              ? m.projects_account_unreachable()
+              : m.projects_storage_error()}
+          </p>
+          <Button
+            onClick={() => {
+              setFailure(null)
+              setAttempt((count) => count + 1)
+            }}
+          >
+            {m.states_try_again()}
+          </Button>
+        </div>
+      )}
       <MoveProjectsDialog move={move} />
     </main>
   )

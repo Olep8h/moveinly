@@ -374,6 +374,37 @@ describe('project sync', () => {
     expect(await laptop.sync.pull()).toBe('done')
     expect(await onServer()).toEqual(['Good:4000'])
   })
+
+  it('tells a pull that brought the whole account in but could not send from one that could not reach it', async () => {
+    const laptop = browser()
+    const flat = await laptop.local.create({
+      name: 'Flat',
+      plan: withRoom(4000),
+    })
+    expect(await laptop.sync.push(flat.id)).toBe('synced')
+
+    const tablet = browser()
+    await tablet.local.create({ name: 'Draft', plan: withRoom(3000) })
+    // The account answers, but takes no writes now.
+    const readOnly = createProjectSync({
+      ownerId: 'ann',
+      local: tablet.local,
+      remote: {
+        ...remoteFor('ann'),
+        put: () => Promise.reject(new Error('unavailable')),
+      },
+      states: tablet.states,
+      copyName: (name) => `${name} (copy)`,
+      isOpen: () => false,
+      hasUnsavedWork: () => false,
+      forgetUnsavedWork: () => {},
+    })
+    expect(await readOnly.pull()).toBe('not-sent')
+    expect(await names(tablet.local)).toEqual(['Draft', 'Flat'])
+
+    isOnline = false
+    expect(await readOnly.pull()).toBe('offline')
+  })
 })
 
 describe('project sync: what must never happen', () => {

@@ -1,4 +1,6 @@
+import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
+import { AccountUnreachableError } from '../knownProjects'
 import { useOwnedStorage } from '../useOwnedStorage'
 import { useStoredProject } from '../useStoredProject'
 import { OpenProject } from './OpenProject'
@@ -16,10 +18,19 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
   const project = useStoredProject(projectId, storage)
 
   if (storage.state === 'signed-out') return <SignedOutWelcome />
-  if (storage.state === 'pending' || project.isPending)
+  // "Try again" shows the wait again, not the old error.
+  if (storage.state === 'pending' || project.isPending || project.isRefetching)
     return <ProjectMessage text={m.projects_loading()} />
   if (project.isError)
-    return <ProjectMessage isProblem text={m.projects_storage_error()} />
+    return project.error instanceof AccountUnreachableError ? (
+      <ProjectMessage isProblem text={m.projects_account_unreachable()}>
+        <Button onClick={() => void project.refetch()}>
+          {m.states_try_again()}
+        </Button>
+      </ProjectMessage>
+    ) : (
+      <ProjectMessage isProblem text={m.projects_storage_error()} />
+    )
   if (!project.data)
     return (
       <ProjectMessage

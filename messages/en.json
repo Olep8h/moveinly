@@ -200,6 +200,8 @@
   "projects_import_error_invalid": "The plan in this file is damaged and cannot be opened.",
   "projects_import_error_size": "The file is too large to be a project.",
   "projects_storage_error": "Projects could not be read from this browser. Private browsing can block storage.",
+  "projects_account_unreachable": "Your projects could not be fetched from your account. Check the connection and try again.",
+  "states_try_again": "Try again",
   "projects_loading": "Loading…",
   "projects_not_found_title": "Project not found",
   "projects_not_found_text": "It may belong to another account, or it has been deleted.",

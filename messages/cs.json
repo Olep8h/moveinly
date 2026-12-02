@@ -200,6 +200,8 @@
   "projects_import_error_invalid": "Plán v tomto souboru je poškozený a nelze jej otevřít.",
   "projects_import_error_size": "Soubor je příliš velký na to, aby to byl projekt.",
   "projects_storage_error": "Projekty se z tohoto prohlížeče nepodařilo načíst. Anonymní režim může úložiště blokovat.",
+  "projects_account_unreachable": "Projekty se nepodařilo načíst z vašeho účtu. Zkontrolujte připojení a zkuste to znovu.",
+  "states_try_again": "Zkusit znovu",
   "projects_loading": "Načítání…",
   "projects_not_found_title": "Projekt nenalezen",
   "projects_not_found_text": "Možná patří jinému účtu, nebo byl smazán.",

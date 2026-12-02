@@ -1,3 +1,4 @@
+import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { useGettingStarted } from '../useGettingStarted'
 import { useMoveProjects } from '../useMoveProjects'
@@ -43,19 +44,26 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
               {screen.error}
             </p>
           )}
-          {screen.isOffline && (
+          {screen.isOffline && screen.listFailure !== 'account' && (
             <p role="status" className="text-muted-foreground text-sm">
               {m.sync_offline()}
             </p>
           )}
 
-          {projects.isPending ? (
-            <p role="status" className="text-muted-foreground">
+          {screen.listFailure ? (
+            <div className="flex flex-col items-start gap-3">
+              <p role="alert" className="text-muted-foreground">
+                {screen.listFailure === 'account'
+                  ? m.projects_account_unreachable()
+                  : m.projects_storage_error()}
+              </p>
+              <Button variant="secondary" onClick={screen.retryList}>
+                {m.states_try_again()}
+              </Button>
+            </div>
+          ) : projects.data === undefined ? (
+            <p role="status" aria-busy="true" className="text-muted-foreground">
               {m.projects_loading()}
-            </p>
-          ) : projects.isError ? (
-            <p role="alert" className="text-destructive">
-              {m.projects_storage_error()}
             </p>
           ) : projects.data.length === 0 ? (
             <FirstProject
