@@ -124,6 +124,29 @@ async function sofaInRoom(page: Page) {
 const finderOf = (page: Page) =>
   page.getByRole('dialog', { name: 'Find in catalogue' })
 
+test('while the first page loads, the panel shows at least eight skeleton rows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await signIn(page)
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({ json: { status: 'ok', market: null } }),
+  )
+  // The search never answers in this test: the list stays loading.
+  await page.route('**/api/catalogue', () => undefined)
+  const item = await sofaInRoom(page)
+  await item.getByRole('button', { name: 'Find in catalogue' }).click()
+  const rows = finderOf(page).getByTestId('skeleton-row')
+  await expect(rows).toHaveCount(8)
+  expect((await rows.first().boundingBox())?.height).toBe(132)
+  // Cut at the panel's bottom: no scroll bar that would go when the results come.
+  const scrolls = await rows.first().evaluate((row) => {
+    const list = row.closest('[data-wheel-scroll]')
+    return list ? list.scrollHeight > list.clientHeight : null
+  })
+  expect(scrolls).toBe(false)
+})
+
 test('lists products by how they fit the place', async ({ page }) => {
   await signIn(page)
   await answerCatalogue(page)

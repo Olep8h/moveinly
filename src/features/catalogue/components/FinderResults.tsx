@@ -100,7 +100,7 @@ export function FinderResults({
         mark={results.searchMark}
       />
       {view === 'signed-out' && <SignInInvite next={finder.here} />}
-      {view === 'loading' && <SkeletonRows />}
+      {view === 'loading' && <SkeletonRows variant="panel" />}
       {view === 'error' && error}
       {view === 'results' && (
         <>
