@@ -26,6 +26,7 @@ const variant = (over: Partial<VariantView>): VariantView => ({
   materials: [],
   affiliateUrl: 'https://www.bonami.cz/p/arlo',
   matchesStyle: false,
+  score: null,
   colour: null,
   ...over,
 })

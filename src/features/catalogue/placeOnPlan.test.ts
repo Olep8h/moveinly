@@ -25,6 +25,7 @@ const card: CatalogueCardView = {
   tier: null,
   variantCount: 1,
   matchesStyle: false,
+  score: null,
   seats: null,
   seatsSource: null,
   mattressWidth: null,

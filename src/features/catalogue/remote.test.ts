@@ -67,6 +67,19 @@ describe('cardSchema', () => {
   })
 })
 
+describe('cardSchema: the taste number', () => {
+  it('reads a card without a score as null, and keeps a score from 0 to 1', () => {
+    expect(cardSchema.parse(CARD).score).toBeNull()
+    expect(cardSchema.parse({ ...CARD, score: 0.84 }).score).toBe(0.84)
+    expect(cardSchema.parse({ ...CARD, score: null }).score).toBeNull()
+  })
+
+  it('refuses a score out of 0 to 1', () => {
+    expect(cardSchema.safeParse({ ...CARD, score: 1.5 }).success).toBe(false)
+    expect(cardSchema.safeParse({ ...CARD, score: -0.1 }).success).toBe(false)
+  })
+})
+
 describe('searchCatalogue', () => {
   it('names the account and returns the page', async () => {
     const fetchMock = answer(200, {
@@ -82,6 +95,7 @@ describe('searchCatalogue', () => {
       results: [
         {
           ...CARD,
+          score: null,
           seats: null,
           seatsSource: null,
           mattressWidth: null,
@@ -156,13 +170,14 @@ describe('searchCatalogue', () => {
       answer(200, {
         status: 'ok',
         market: 'cz',
-        results: [{ ...CARD, score: 0.9, tags: {} }],
+        results: [{ ...CARD, score: 0.9, tags: {}, styles: ['scandinavian'] }],
         nextCursor: null,
       }),
     )
     const [card] = (await searchCatalogue('user-1', body)).results
     expect(card).toEqual({
       ...CARD,
+      score: 0.9,
       seats: null,
       seatsSource: null,
       mattressWidth: null,

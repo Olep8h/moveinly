@@ -11,6 +11,8 @@ export type CatalogueCardView = CatalogueCard & {
   affiliateUrl: string
   /** The person's taste profile clearly lifts this product (`matchesStyle`); false without a profile. */
   matchesStyle: boolean
+  /** The taste match, 0-1 to two places, for the room budget's set (O4); null without a profile. */
+  score: number | null
 }
 
 const side = z.number().int().nonnegative().nullable()
@@ -53,6 +55,8 @@ export const cardSchema = z.object({
   materials: z.array(z.enum(MATERIAL_IDS)).max(MATERIAL_IDS.length).catch([]),
   affiliateUrl: z.string(),
   matchesStyle: z.boolean(),
+  // Answers from before the room budget have no score: read as "no profile".
+  score: z.number().min(0).max(1).nullable().default(null),
 }) satisfies z.ZodType<CatalogueCardView>
 
 export interface CataloguePage {
