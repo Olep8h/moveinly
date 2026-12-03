@@ -23,6 +23,15 @@ Frequencies are counted with `--retries 0` against the production build (`E2E_PO
 | `e2e/catalog-page.spec.ts:588` | WebKit | once, local, 2 workers (2026-12-01) | A next page refused for too many searches, asked again only by "Try again": timing of the refused answer. | Under watch |
 | `e2e/catalog-page.spec.ts:655` | WebKit | passed on retry in CI run 152 (2026-12-02) | The product sheet's Back and Escape: timing of the sheet's close. | Under watch |
 
+## Tests to fix (not flaky)
+
+Checks that pass whatever the page does. Not unstable, so not in the table above; kept here so they are not forgotten.
+
+| Test | What is wrong | Task | Status |
+|---|---|---|---|
+| `e2e/left-panel.spec.ts` "the left panel has Furniture and Project…": `page.getByRole('region', { name: 'Rooms' })).toBeHidden()` | `getByRole` leaves hidden elements out, so a "Rooms" region that is in the page but hidden is not found and the check passes trivially; it would also pass if the region were missing. | Assert on the element itself (`locator('[aria-labelledby]')` or a test id with `{ includeHidden: true }`): attached, and not visible. | Open (owner, 2026-12-03; from the slice 2 review) |
+| `e2e/left-panel.spec.ts` "keeps the search across a switch": `expect(search).toBeHidden()` | Same: the search box is found by role, so once its tab is hidden the locator matches nothing and the check cannot fail. | Same fix. | Open (owner, 2026-12-03) |
+
 ## Fixed
 
 | Test | Browser | Cause | Fix |

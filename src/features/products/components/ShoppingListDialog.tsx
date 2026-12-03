@@ -7,6 +7,7 @@ import { m } from '#/paraglide/messages'
 import { useReturnFocus } from '../useReturnFocus'
 import { useShoppingList } from '../useShoppingList'
 import { BudgetSummary } from './BudgetSummary'
+import { SHOPPING_TRIGGER_ATTRIBUTE } from './ShoppingButton'
 import { ShoppingRow } from './ShoppingRow'
 
 /** Everything that is to be bought for the plan, with what it costs. */
@@ -15,7 +16,9 @@ export function ShoppingListDialog() {
   const setOpen = useEditor((state) => state.setShoppingListOpen)
   const openProductEditor = useEditor((state) => state.openProductEditor)
   const { lines, budget } = useShoppingList()
-  const returnFocus = useReturnFocus()
+  const returnFocus = useReturnFocus(() =>
+    document.querySelector<HTMLElement>(`[${SHOPPING_TRIGGER_ATTRIBUTE}]`),
+  )
   return (
     // The product form opens over the list, which stays where it is: when the form closes, the
     // focus goes back to the button it was opened with. Large, and only the list scrolls

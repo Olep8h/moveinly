@@ -2,6 +2,7 @@ import { ClientOnly } from '@tanstack/react-router'
 import { Suspense, lazy } from 'react'
 import { LoadingState } from '#/components/states/LoadingState'
 import { m } from '#/paraglide/messages'
+import { useModelShortcuts } from '../hooks/useModelShortcuts'
 import { useEditor } from '../state/EditorStoreProvider'
 import { ModelErrorBoundary } from './ModelErrorBoundary'
 
@@ -11,6 +12,7 @@ const PlanView3D = lazy(() => import('#/features/viewer3d/PlanView3D'))
 /** The 3D model of the plan that is being edited, in place of the workspace. */
 export function ModelWorkspace(props: { onBack: () => void }) {
   const plan = useEditor((state) => state.plan)
+  useModelShortcuts()
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden">
       <h1 className="sr-only">{m.view3d_label()}</h1>

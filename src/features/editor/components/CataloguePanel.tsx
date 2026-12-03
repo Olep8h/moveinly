@@ -83,12 +83,12 @@ export function CataloguePanel() {
           const headingId = `catalogue-${category.id}`
           return (
             <div key={category.id}>
-              <h3
+              <h2
                 id={headingId}
                 className="text-muted-foreground bg-card sticky top-0 px-2 pt-2 pb-1 text-xs font-medium"
               >
                 {category.label()}
-              </h3>
+              </h2>
               <ul aria-labelledby={headingId} className="flex flex-col gap-0.5">
                 {entries.map((entry) => (
                   // The button's name is its visible text ("Sofa", WCAG 2.5.3); what it does and
