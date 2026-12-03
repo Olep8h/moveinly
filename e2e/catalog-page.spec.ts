@@ -1,5 +1,9 @@
 import { expect, test } from './fixtures'
-import { answerProducts, productDetail } from './support/catalogueProduct'
+import {
+  IMAGE_HOST,
+  answerProducts,
+  productDetail,
+} from './support/catalogueProduct'
 import type { Locator, Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -732,6 +736,54 @@ test('a row opens the product sheet in the address; Back and Escape close it, ba
   await page.keyboard.press('Escape')
   await expect(picker).toBeHidden()
   await expect(sheet).toBeVisible()
+})
+
+test('product pictures come through our Worker; the browser never asks a shop', async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  const picture = `${IMAGE_HOST}/arlo.jpg`
+  await page.route('**/api/catalogue', (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        market: 'cz',
+        results: SOFAS.map((sofa, at) =>
+          at === 0 ? { ...sofa, imageUrl: picture } : sofa,
+        ),
+        nextCursor: null,
+      },
+    }),
+  )
+  await answerArlo(page)
+  const toShops: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname.endsWith('bonami.cz'))
+      toShops.push(request.url())
+  })
+  await page.goto('/catalog')
+
+  const arlo = cards(page).filter({ hasText: 'Arlo 3-seat sofa' })
+  const photo = arlo.locator('img')
+  await expect(photo).toHaveAttribute(
+    'src',
+    `/api/product-image?u=${encodeURIComponent(picture)}`,
+  )
+  await expect
+    .poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0)
+
+  // The product's gallery too.
+  await arlo.getByText('Arlo 3-seat sofa').click()
+  const sheet = page.getByRole('dialog', { name: 'Product' })
+  const gallery = sheet.getByRole('group', { name: /Arlo 3-seat sofa/ })
+  await expect(gallery.locator('img')).toHaveAttribute(
+    'src',
+    /^\/api\/product-image\?u=https%3A%2F%2F1\.bonami\.cz%2Fe2e%2F/,
+  )
+  await expect(sheet.locator('button img')).toHaveCount(3)
+  expect(toShops).toEqual([])
 })
 
 /**
