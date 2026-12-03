@@ -6,6 +6,7 @@ import { useProjectsScreen } from '../useProjectsScreen'
 import { DeleteProjectDialog } from './DeleteProjectDialog'
 import { FirstProject } from './FirstProject'
 import { GettingStarted } from './GettingStarted'
+import { GettingStartedSkeleton } from './GettingStartedSkeleton'
 import { MoveProjectsDialog } from './MoveProjectsDialog'
 import { ProjectCard } from './ProjectCard'
 import { ProjectCardsSkeleton } from './ProjectCardsSkeleton'
@@ -95,6 +96,10 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
             </ul>
           )}
         </div>
+        {/* Its place is kept while it is worked out; not beside a list that could not be read. */}
+        {start.phase === 'loading' && !screen.listFailure && (
+          <GettingStartedSkeleton />
+        )}
         {start.isShown && (
           <GettingStarted
             ticks={start.ticks}

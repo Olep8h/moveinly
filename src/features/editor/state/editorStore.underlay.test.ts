@@ -384,5 +384,36 @@ describe('opening a stored plan', () => {
     expect(store.getState().underlayImage).toBeNull()
     expect(store.getState().plan.underlay).toBeUndefined()
     expect(store.getState().canUndo).toBe(false)
+    // Said, not silent: the person learns the image is no longer on the plan.
+    expect(store.getState().underlayError).toBe('missing')
+  })
+
+  it('keeps the plan image and says so when it cannot be read, and reads it on "Try again"', async () => {
+    const image = {
+      id: 'stored-image',
+      blob: new Blob(['x']),
+      name: 'plan.png',
+      width: 800,
+      height: 600,
+    }
+    let isReadable = false
+    const images = {
+      add: async () => ({ ok: false as const, reason: 'unreadable' as const }),
+      get: async () => {
+        if (!isReadable) throw new Error('IndexedDB is closing')
+        return image
+      },
+      remove: async () => {},
+    }
+    const store = createEditorStore({ plan: storedPlan(), images })
+    await expect(store.getState().loadUnderlayImage()).resolves.toBeUndefined()
+    expect(store.getState().underlayImage).toBeNull()
+    expect(store.getState().plan.underlay).toEqual(underlay)
+    expect(store.getState().underlayError).toBe('not-loaded')
+
+    isReadable = true
+    await store.getState().loadUnderlayImage()
+    expect(store.getState().underlayImage).toBe(image)
+    expect(store.getState().underlayError).toBeNull()
   })
 })

@@ -4,6 +4,7 @@ import {
   flagsToShow,
   gettingStartedCounts,
   gettingStartedCountsWithOpen,
+  gettingStartedPhase,
   gettingStartedTicks,
   isGettingStartedShown,
   mergeFlags,
@@ -255,5 +256,37 @@ describe('mergeFlags', () => {
   it('is the answer when nothing is known in this page', () => {
     const answer = { dismissed: false, choseFromCatalogue: true }
     expect(mergeFlags(undefined, answer)).toEqual(answer)
+  })
+})
+
+describe('gettingStartedPhase', () => {
+  const base = {
+    isKnown: false,
+    isWanted: false,
+    isTasteUnreadable: false,
+    isDismissedSoFar: false,
+  }
+
+  it('holds the place with a skeleton while the list is worked out', () => {
+    expect(gettingStartedPhase(base)).toBe('loading')
+  })
+
+  it('shows no skeleton for a list the last known flags say is hidden', () => {
+    expect(gettingStartedPhase({ ...base, isDismissedSoFar: true })).toBe(
+      'hidden',
+    )
+  })
+
+  it('shows the list once known and wanted, else nothing', () => {
+    expect(
+      gettingStartedPhase({ ...base, isKnown: true, isWanted: true }),
+    ).toBe('shown')
+    expect(gettingStartedPhase({ ...base, isKnown: true })).toBe('hidden')
+  })
+
+  it('waits hidden, not as a skeleton for good, while the taste profile cannot be read', () => {
+    expect(gettingStartedPhase({ ...base, isTasteUnreadable: true })).toBe(
+      'hidden',
+    )
   })
 })

@@ -9,6 +9,7 @@ import { m } from '#/paraglide/messages'
 import { GETTING_STARTED_STEPS } from '../gettingStarted'
 import { useEditorGettingStarted } from '../useEditorGettingStarted'
 import { GettingStarted } from './GettingStarted'
+import { GettingStartedButtonSkeleton } from './GettingStartedButtonSkeleton'
 import type { SessionUser } from '#/features/account/session'
 import type { ProjectRepository } from '../repository'
 
@@ -29,6 +30,7 @@ export function EditorGettingStarted(props: {
     props.projectId,
     props.afterHide,
   )
+  if (start.isLoading) return <GettingStartedButtonSkeleton />
   if (!start.isShown) return null
   const done = start.ticks.done
   const count = GETTING_STARTED_STEPS.length

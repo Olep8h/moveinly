@@ -4,6 +4,7 @@ import { m } from '#/paraglide/messages'
 import { useAccountSession } from '../useAccountSession'
 import { useReturnAfterSignIn } from '../useReturnAfterSignIn'
 import { AccountSkeleton } from './AccountSkeleton'
+import { SessionUnknown } from './SessionUnknown'
 import { SignInForm } from './SignInForm'
 import { SignedIn } from './SignedIn'
 import { LogoLink } from './LogoLink'
@@ -40,6 +41,8 @@ export function AccountScreen(props: {
         </h1>
         {session.isPending ? (
           <AccountSkeleton />
+        ) : session.isUnknown ? (
+          <SessionUnknown />
         ) : session.user ? (
           <SignedIn
             user={session.user}

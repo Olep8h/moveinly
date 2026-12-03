@@ -20,7 +20,13 @@ import { useFinderProductStep } from './useFinderProductStep'
 import { useFinderResults } from './useFinderResults'
 import type { ChoiceFlightPlan } from './choiceFlight'
 
-export type FinderView = 'signed-out' | 'loading' | 'error' | 'results'
+export type FinderView =
+  | 'signed-out'
+  /** Who is signed in could not be checked (no account remembered): not "signed out". */
+  | 'session-unknown'
+  | 'loading'
+  | 'error'
+  | 'results'
 
 /**
  * Everything "Find in catalogue" shows for one stand-in: who asks, the sort and filters, the
@@ -82,7 +88,9 @@ export function useCatalogueFinder(
     session.isPending || (ownerId !== null && taste.isPending)
       ? 'loading'
       : ownerId === null
-        ? 'signed-out'
+        ? session.isUnknown
+          ? 'session-unknown'
+          : 'signed-out'
         : results.error !== null && !results.hasResult
           ? 'error'
           : results.hasResult
