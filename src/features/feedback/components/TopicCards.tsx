@@ -5,7 +5,7 @@ import { FieldNote } from './FieldNote'
 import type { Topic } from '#/server/feedback/schema'
 
 /**
- * What the message is about: one card per topic. Radio buttons under the cards, so the group
+ * What the message is about: one card per topic. A radio button over each card, so the group
  * is one stop for Tab, the arrow keys move the choice and a screen reader says "1 of 5".
  */
 export function TopicCards(props: {
@@ -31,7 +31,7 @@ export function TopicCards(props: {
             <label
               key={topic.id}
               className={cn(
-                'flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm leading-snug font-medium transition-colors duration-200',
+                'relative flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm leading-snug font-medium transition-colors duration-200',
                 'has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2',
                 isPicked
                   ? 'border-primary bg-secondary'
@@ -44,7 +44,8 @@ export function TopicCards(props: {
                 value={topic.id}
                 checked={isPicked}
                 onChange={() => props.onChange(topic.id)}
-                className="sr-only"
+                // Over the whole card, unseen: a click anywhere on it is a click on the radio.
+                className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-xl opacity-0"
               />
               <span
                 aria-hidden="true"
