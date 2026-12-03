@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useSignedInState } from '#/features/account/useSignedInUser'
@@ -173,12 +174,22 @@ export function useFeedbackForm(initialTopic: Topic | null) {
 
   /** "Send another": a fresh message; the topic and the reply address stay. */
   const startAnother = () => {
-    setMessageState('')
-    setShopsState('')
-    setScreenshotState(null)
-    setScreenshotError(null)
-    setErrors({})
-    setPhase({ kind: 'editing' })
+    // The form is back first; then its topic takes the focus the thank-you had.
+    flushSync(() => {
+      setMessageState('')
+      setShopsState('')
+      setScreenshotState(null)
+      setScreenshotError(null)
+      setErrors({})
+      setPhase({ kind: 'editing' })
+    })
+    const radios = Array.from(
+      document.querySelectorAll<HTMLInputElement>(
+        `[name="${CSS.escape(ids.topic)}"]`,
+      ),
+    )
+    const topicRadio = radios.find((radio) => radio.checked) ?? radios.at(0)
+    topicRadio?.focus()
   }
 
   return {
