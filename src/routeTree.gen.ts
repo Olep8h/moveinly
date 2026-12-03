@@ -14,17 +14,22 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as StyleRouteImport } from './routes/style'
+import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as ApiCatalogueRouteImport } from './routes/api/catalogue'
 import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
 import { Route as ApiTasteRouteImport } from './routes/api/taste'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
 import { Route as ApiAccountGettingStartedRouteImport } from './routes/api/account_.getting-started'
+import { Route as ApiAdminFeedbackRouteImport } from './routes/api/admin.feedback'
+import { Route as ApiAdminFunnelRouteImport } from './routes/api/admin.funnel'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCatalogueMarketRouteImport } from './routes/api/catalogue_.market'
 import { Route as ApiCatalogueProductRouteImport } from './routes/api/catalogue_.product'
 import { Route as ApiFeedbackContextRouteImport } from './routes/api/feedback_.context'
 import { Route as ApiImagesImageIdRouteImport } from './routes/api/images/$imageId'
+import { Route as ApiAdminFeedbackIdDoneRouteImport } from './routes/api/admin.feedback_.$id.done'
+import { Route as ApiAdminFeedbackIdScreenshotRouteImport } from './routes/api/admin.feedback_.$id.screenshot'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -49,6 +54,11 @@ const EditorRoute = EditorRouteImport.update({
 const StyleRoute = StyleRouteImport.update({
   id: '/style',
   path: '/style',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
+  id: '/admin/feedback',
+  path: '/admin/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCatalogueRoute = ApiCatalogueRouteImport.update({
@@ -82,6 +92,16 @@ const ApiAccountGettingStartedRoute =
     path: '/api/account/getting-started',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiAdminFeedbackRoute = ApiAdminFeedbackRouteImport.update({
+  id: '/api/admin/feedback',
+  path: '/api/admin/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminFunnelRoute = ApiAdminFunnelRouteImport.update({
+  id: '/api/admin/funnel',
+  path: '/api/admin/funnel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -107,6 +127,17 @@ const ApiImagesImageIdRoute = ApiImagesImageIdRouteImport.update({
   path: '/api/images/$imageId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminFeedbackIdDoneRoute = ApiAdminFeedbackIdDoneRouteImport.update({
+  id: '/api/admin/feedback_/$id/done',
+  path: '/api/admin/feedback/$id/done',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminFeedbackIdScreenshotRoute =
+  ApiAdminFeedbackIdScreenshotRouteImport.update({
+    id: '/api/admin/feedback_/$id/screenshot',
+    path: '/api/admin/feedback/$id/screenshot',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -114,17 +145,22 @@ export interface FileRoutesByFullPath {
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
+  '/api/admin/feedback': typeof ApiAdminFeedbackRoute
+  '/api/admin/funnel': typeof ApiAdminFunnelRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue/product': typeof ApiCatalogueProductRoute
   '/api/feedback/context': typeof ApiFeedbackContextRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/admin/feedback/$id/done': typeof ApiAdminFeedbackIdDoneRoute
+  '/api/admin/feedback/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -132,17 +168,22 @@ export interface FileRoutesByTo {
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects': typeof ProjectsIndexRoute
   '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
+  '/api/admin/feedback': typeof ApiAdminFeedbackRoute
+  '/api/admin/funnel': typeof ApiAdminFunnelRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue/product': typeof ApiCatalogueProductRoute
   '/api/feedback/context': typeof ApiFeedbackContextRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/admin/feedback/$id/done': typeof ApiAdminFeedbackIdDoneRoute
+  '/api/admin/feedback/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,17 +192,22 @@ export interface FileRoutesById {
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/account_/getting-started': typeof ApiAccountGettingStartedRoute
+  '/api/admin/feedback': typeof ApiAdminFeedbackRoute
+  '/api/admin/funnel': typeof ApiAdminFunnelRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue_/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue_/product': typeof ApiCatalogueProductRoute
   '/api/feedback_/context': typeof ApiFeedbackContextRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/admin/feedback_/$id/done': typeof ApiAdminFeedbackIdDoneRoute
+  '/api/admin/feedback_/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,17 +217,22 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/editor'
     | '/style'
+    | '/admin/feedback'
     | '/api/catalogue'
     | '/api/feedback'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects/'
     | '/api/account/getting-started'
+    | '/api/admin/feedback'
+    | '/api/admin/funnel'
     | '/api/auth/$'
     | '/api/catalogue/market'
     | '/api/catalogue/product'
     | '/api/feedback/context'
     | '/api/images/$imageId'
+    | '/api/admin/feedback/$id/done'
+    | '/api/admin/feedback/$id/screenshot'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -189,17 +240,22 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/editor'
     | '/style'
+    | '/admin/feedback'
     | '/api/catalogue'
     | '/api/feedback'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects'
     | '/api/account/getting-started'
+    | '/api/admin/feedback'
+    | '/api/admin/funnel'
     | '/api/auth/$'
     | '/api/catalogue/market'
     | '/api/catalogue/product'
     | '/api/feedback/context'
     | '/api/images/$imageId'
+    | '/api/admin/feedback/$id/done'
+    | '/api/admin/feedback/$id/screenshot'
   id:
     | '__root__'
     | '/'
@@ -207,17 +263,22 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/editor'
     | '/style'
+    | '/admin/feedback'
     | '/api/catalogue'
     | '/api/feedback'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects/'
     | '/api/account_/getting-started'
+    | '/api/admin/feedback'
+    | '/api/admin/funnel'
     | '/api/auth/$'
     | '/api/catalogue_/market'
     | '/api/catalogue_/product'
     | '/api/feedback_/context'
     | '/api/images/$imageId'
+    | '/api/admin/feedback_/$id/done'
+    | '/api/admin/feedback_/$id/screenshot'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -226,17 +287,22 @@ export interface RootRouteChildren {
   CatalogRoute: typeof CatalogRoute
   EditorRoute: typeof EditorRoute
   StyleRoute: typeof StyleRoute
+  AdminFeedbackRoute: typeof AdminFeedbackRoute
   ApiCatalogueRoute: typeof ApiCatalogueRoute
   ApiFeedbackRoute: typeof ApiFeedbackRoute
   ApiTasteRoute: typeof ApiTasteRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ApiAccountGettingStartedRoute: typeof ApiAccountGettingStartedRoute
+  ApiAdminFeedbackRoute: typeof ApiAdminFeedbackRoute
+  ApiAdminFunnelRoute: typeof ApiAdminFunnelRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCatalogueMarketRoute: typeof ApiCatalogueMarketRoute
   ApiCatalogueProductRoute: typeof ApiCatalogueProductRoute
   ApiFeedbackContextRoute: typeof ApiFeedbackContextRoute
   ApiImagesImageIdRoute: typeof ApiImagesImageIdRoute
+  ApiAdminFeedbackIdDoneRoute: typeof ApiAdminFeedbackIdDoneRoute
+  ApiAdminFeedbackIdScreenshotRoute: typeof ApiAdminFeedbackIdScreenshotRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -274,6 +340,13 @@ declare module '@tanstack/react-router' {
       path: '/style'
       fullPath: '/style'
       preLoaderRoute: typeof StyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/feedback': {
+      id: '/admin/feedback'
+      path: '/admin/feedback'
+      fullPath: '/admin/feedback'
+      preLoaderRoute: typeof AdminFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/catalogue': {
@@ -318,6 +391,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAccountGettingStartedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/feedback': {
+      id: '/api/admin/feedback'
+      path: '/api/admin/feedback'
+      fullPath: '/api/admin/feedback'
+      preLoaderRoute: typeof ApiAdminFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/funnel': {
+      id: '/api/admin/funnel'
+      path: '/api/admin/funnel'
+      fullPath: '/api/admin/funnel'
+      preLoaderRoute: typeof ApiAdminFunnelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -353,6 +440,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiImagesImageIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/feedback_/$id/done': {
+      id: '/api/admin/feedback_/$id/done'
+      path: '/api/admin/feedback/$id/done'
+      fullPath: '/api/admin/feedback/$id/done'
+      preLoaderRoute: typeof ApiAdminFeedbackIdDoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/feedback_/$id/screenshot': {
+      id: '/api/admin/feedback_/$id/screenshot'
+      path: '/api/admin/feedback/$id/screenshot'
+      fullPath: '/api/admin/feedback/$id/screenshot'
+      preLoaderRoute: typeof ApiAdminFeedbackIdScreenshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -362,17 +463,22 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogRoute: CatalogRoute,
   EditorRoute: EditorRoute,
   StyleRoute: StyleRoute,
+  AdminFeedbackRoute: AdminFeedbackRoute,
   ApiCatalogueRoute: ApiCatalogueRoute,
   ApiFeedbackRoute: ApiFeedbackRoute,
   ApiTasteRoute: ApiTasteRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ApiAccountGettingStartedRoute: ApiAccountGettingStartedRoute,
+  ApiAdminFeedbackRoute: ApiAdminFeedbackRoute,
+  ApiAdminFunnelRoute: ApiAdminFunnelRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCatalogueMarketRoute: ApiCatalogueMarketRoute,
   ApiCatalogueProductRoute: ApiCatalogueProductRoute,
   ApiFeedbackContextRoute: ApiFeedbackContextRoute,
   ApiImagesImageIdRoute: ApiImagesImageIdRoute,
+  ApiAdminFeedbackIdDoneRoute: ApiAdminFeedbackIdDoneRoute,
+  ApiAdminFeedbackIdScreenshotRoute: ApiAdminFeedbackIdScreenshotRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

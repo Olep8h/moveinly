@@ -1,6 +1,8 @@
 import { test as base, expect } from '@playwright/test'
 import { answerProjects } from './support/accountProjects'
+import { answerAsNobody, answerAsOwner, sampleMessages } from './support/admin'
 import type { AccountProject } from './support/accountProjects'
+import type { AdminState } from './support/admin'
 
 /** The account the `signed-in` option signs in. */
 export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -12,17 +14,27 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * registers its own routes for `/api/auth/**` and `/api/taste`, which take precedence.
  * Nor to the account's projects: every account can be reached, Ann's holds `accountProjects`
  * (none by default, any other account none), and none takes writes (see `answerProjects`).
+ * Nor to the owner's API: `/api/admin/**` is "not found", as the server answers anyone but the
+ * owner; with `test.use({ admin: 'owner' })` it answers as the owner, from `adminState`
+ * (the sample messages; the test may read what was marked done).
  */
 export const test = base.extend<{
   account: 'signed-out' | 'signed-in'
   accountProjects: AccountProject[]
+  admin: 'nobody' | 'owner'
+  adminState: AdminState
   stubs: undefined
 }>({
   account: ['signed-out', { option: true }],
   accountProjects: [[], { option: true }],
+  admin: ['nobody', { option: true }],
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
+  adminState: async ({}, use) => {
+    await use({ messages: sampleMessages(), marked: [] })
+  },
   stubs: [
     // On the context, so that every tab of a test has them; a page's own routes come first.
-    async ({ context, account, accountProjects }, use) => {
+    async ({ context, account, accountProjects, admin, adminState }, use) => {
       const isSignedIn = account === 'signed-in'
       await context.route('**/api/auth/**', (route) =>
         route.request().url().endsWith('/get-session')
@@ -65,6 +77,12 @@ export const test = base.extend<{
         route.fulfill({
           json: { status: 'ok', market: null, visitorMarket: 'cz' },
         }),
+      )
+      // Nor to the owner's API: "not found", unless the test is the owner.
+      await context.route('**/api/admin/**', (route) =>
+        admin === 'owner'
+          ? answerAsOwner(route, adminState)
+          : answerAsNobody(route),
       )
       // Nor to Cloudflare's check that a person is at the form: the forms must work without it.
       await context.route('https://challenges.cloudflare.com/**', (route) =>
