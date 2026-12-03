@@ -4,7 +4,7 @@ import {
   answerProducts,
   productDetail,
 } from './support/catalogueProduct'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
 
@@ -656,12 +656,12 @@ test('a next page refused for too many searches is asked for again only by "Try 
   })
   await page.goto('/catalog')
   await expect(cards(page).first()).toBeVisible()
-  await page.mouse.wheel(0, 20_000)
-
   const message = page.getByText(
     'Too many searches in a minute. Try again in a moment.',
   )
-  await expect(message).toBeVisible()
+  // The list grows as its rows are measured, so one wheel can stop short of the end: wheel
+  // on until the end is reached, as a person would (a refused page must still be asked once).
+  await scrollUntilVisible(page, message)
   // A while for a loop to show itself.
   await page.waitForTimeout(1000)
   expect(nextPageAsks).toBe(1)
@@ -671,9 +671,16 @@ test('a next page refused for too many searches is asked for again only by "Try 
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(message).toBeHidden()
   expect(nextPageAsks).toBe(asked + 1)
-  await page.mouse.wheel(0, 20_000)
-  await expect(page.getByText('Last sofa')).toBeVisible()
+  await scrollUntilVisible(page, page.getByText('Last sofa'))
 })
+
+/** Wheels the window down until `target` is on screen (the virtual list measures rows as it goes). */
+async function scrollUntilVisible(page: Page, target: Locator) {
+  await expect(async () => {
+    await page.mouse.wheel(0, 20_000)
+    await expect(target).toBeVisible({ timeout: 300 })
+  }).toPass()
+}
 
 /** Arlo has a detail; any other product is gone from the catalogue. */
 async function answerArlo(page: Page) {
