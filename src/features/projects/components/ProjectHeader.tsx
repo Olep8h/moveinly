@@ -44,6 +44,9 @@ export function ProjectHeader(props: {
               </span>
             </Link>
           </Button>
+          {/* With the way back, not at the end: the end never gives way (a failed save must stay
+              whole), and this side does, by the project's name. */}
+          <FeedbackButton size="small" className="shrink-0" />
           <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
           <input
             type="text"
@@ -82,7 +85,7 @@ export function ProjectHeader(props: {
           {/* Under 1536 px only the icon (its name stays for a screen reader). */}
           <span className="sr-only 2xl:not-sr-only">{m.projects_export()}</span>
         </Button>
-        <FeedbackButton size="small" /> <LocaleSwitcher />
+        <LocaleSwitcher />
       </div>
     </>
   )

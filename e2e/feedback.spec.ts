@@ -12,12 +12,17 @@ const TITLE = "Tell us what's missing"
 
 const dialogOf = (page: Page) => page.getByRole('dialog', { name: TITLE })
 
-/** Opens the dialog from the header's icon, by the keyboard. */
+/**
+ * Opens the dialog from the header's icon, by the keyboard. The home page is a prerendered file:
+ * a key pressed before the page is hydrated does nothing, so it is pressed again until it works.
+ */
 async function openFromHeader(page: Page) {
   const button = page.getByRole('button', { name: TITLE })
-  await button.focus()
-  await page.keyboard.press('Enter')
-  await expect(dialogOf(page)).toBeVisible()
+  await expect(async () => {
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(dialogOf(page)).toBeVisible({ timeout: 1000 })
+  }).toPass()
   return button
 }
 

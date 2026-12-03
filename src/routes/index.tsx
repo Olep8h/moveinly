@@ -22,7 +22,8 @@ function Home() {
         <LogoLink />
         <div className="flex items-center gap-3">
           <ProjectsLink />
-          <FeedbackButton /> <LocaleSwitcher />
+          <FeedbackButton />
+          <LocaleSwitcher />
         </div>
       </header>
       <HomeStepper />

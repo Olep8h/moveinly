@@ -38,7 +38,8 @@ export function ProjectsScreen() {
             </Link>
           )}
           <AccountLink />
-          <FeedbackButton /> <LocaleSwitcher />
+          <FeedbackButton />
+          <LocaleSwitcher />
         </div>
       </header>
 

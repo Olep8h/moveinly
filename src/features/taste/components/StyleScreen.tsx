@@ -26,7 +26,8 @@ export function StyleScreen(props: { next: string | null }) {
         <div className="flex items-center gap-3">
           <ProjectsLink />
           <AccountLink />
-          <FeedbackButton /> <LocaleSwitcher />
+          <FeedbackButton />
+          <LocaleSwitcher />
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">

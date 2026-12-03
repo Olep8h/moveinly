@@ -24,7 +24,8 @@ export function SignedOutWelcome() {
           >
             {m.catalog_link()}
           </Link>
-          <FeedbackButton /> <LocaleSwitcher />
+          <FeedbackButton />
+          <LocaleSwitcher />
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-[760px] flex-1 flex-col items-center gap-8 pt-12 pb-20 text-center">

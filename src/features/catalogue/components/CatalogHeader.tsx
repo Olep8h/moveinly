@@ -28,7 +28,8 @@ export function CatalogHeader() {
         </nav>
         <div className="flex-1" />
         <AccountLink />
-        <FeedbackButton /> <LocaleSwitcher />
+        <FeedbackButton />
+        <LocaleSwitcher />
       </div>
     </header>
   )
