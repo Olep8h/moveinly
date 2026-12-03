@@ -1,6 +1,7 @@
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { createFileRoute } from '@tanstack/react-router'
 
+import { LegalLinks } from '#/components/layout/LegalLinks'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { LogoLink } from '#/features/account/components/LogoLink'
@@ -27,6 +28,7 @@ function Home() {
         </div>
       </header>
       <HomeStepper />
+      <LegalLinks />
     </div>
   )
 }

@@ -173,6 +173,35 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/projects (signed out)')
   })
 
+  test('the account page: creating an account', async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    await page.goto('/account?mode=sign-up')
+    // The sign-up form (the page also holds the feedback form).
+    const form = page
+      .locator('form')
+      .filter({ has: page.locator('a[href="/terms"]') })
+    await expect(form.locator('button[type="submit"]')).toHaveText(
+      'Create account',
+    )
+    await expect(
+      form.getByRole('link', { name: /^Terms of use/ }),
+    ).toBeVisible()
+    await audit(
+      page,
+      testInfo,
+      '/account?mode=sign-up',
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : [],
+    )
+  })
+
+  test('the privacy policy', async ({ page }, testInfo) => {
+    await page.goto('/privacy')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await audit(page, testInfo, '/privacy')
+  })
+
   // Signed out: the signed-in account page has an open finding of its own (the red "Delete
   // account" on the canvas, docs/reviews/2026-12-02-a11y.md); the form is the same.
   test('the account page with the feedback form', async ({

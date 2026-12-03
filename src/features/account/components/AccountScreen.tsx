@@ -1,3 +1,4 @@
+import { LegalLinks } from '#/components/layout/LegalLinks'
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
@@ -68,6 +69,7 @@ export function AccountScreen(props: {
           <FeedbackSection back={props.isForCountry ? null : props.next} />
         </div>
       </main>
+      <LegalLinks />
     </div>
   )
 }

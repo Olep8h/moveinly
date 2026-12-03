@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as EditorRouteImport } from './routes/editor'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as StyleRouteImport } from './routes/style'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as ApiCatalogueRouteImport } from './routes/api/catalogue'
 import { Route as ApiEventsRouteImport } from './routes/api/events'
@@ -55,9 +57,19 @@ const EditorRoute = EditorRouteImport.update({
   path: '/editor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StyleRoute = StyleRouteImport.update({
   id: '/style',
   path: '/style',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
@@ -168,7 +180,9 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
+  '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
+  '/terms': typeof TermsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/events': typeof ApiEventsRoute
@@ -195,7 +209,9 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
+  '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
+  '/terms': typeof TermsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/events': typeof ApiEventsRoute
@@ -223,7 +239,9 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
+  '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
+  '/terms': typeof TermsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/events': typeof ApiEventsRoute
@@ -252,7 +270,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/catalog'
     | '/editor'
+    | '/privacy'
     | '/style'
+    | '/terms'
     | '/admin/feedback'
     | '/api/catalogue'
     | '/api/events'
@@ -279,7 +299,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/catalog'
     | '/editor'
+    | '/privacy'
     | '/style'
+    | '/terms'
     | '/admin/feedback'
     | '/api/catalogue'
     | '/api/events'
@@ -306,7 +328,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/catalog'
     | '/editor'
+    | '/privacy'
     | '/style'
+    | '/terms'
     | '/admin/feedback'
     | '/api/catalogue'
     | '/api/events'
@@ -334,7 +358,9 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   CatalogRoute: typeof CatalogRoute
   EditorRoute: typeof EditorRoute
+  PrivacyRoute: typeof PrivacyRoute
   StyleRoute: typeof StyleRoute
+  TermsRoute: typeof TermsRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
   ApiCatalogueRoute: typeof ApiCatalogueRoute
   ApiEventsRoute: typeof ApiEventsRoute
@@ -387,11 +413,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EditorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/style': {
       id: '/style'
       path: '/style'
       fullPath: '/style'
       preLoaderRoute: typeof StyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/feedback': {
@@ -542,7 +582,9 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   CatalogRoute: CatalogRoute,
   EditorRoute: EditorRoute,
+  PrivacyRoute: PrivacyRoute,
   StyleRoute: StyleRoute,
+  TermsRoute: TermsRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
   ApiCatalogueRoute: ApiCatalogueRoute,
   ApiEventsRoute: ApiEventsRoute,
