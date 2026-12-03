@@ -25,7 +25,9 @@ const answer = (status: number, name: string) =>
   )
 
 /** What the file really is, by its first bytes: the stated type alone is just a claim. */
-function sniff(bytes: Uint8Array): (typeof IMAGE_TYPES)[number] | null {
+export function sniffImageType(
+  bytes: Uint8Array,
+): (typeof IMAGE_TYPES)[number] | null {
   const starts = (...signature: number[]) =>
     signature.every((byte, index) => bytes[index] === byte)
   if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png'
@@ -112,7 +114,9 @@ async function write(
   const data = await readUpTo(request, MAX_IMAGE_BYTES)
   if (data === null || data.byteLength === 0) return answer(413, 'too-large')
   // What the file is decides, not what it is called: a JPEG named ".png" is kept as a JPEG.
-  const type = sniff(new Uint8Array(data, 0, Math.min(12, data.byteLength)))
+  const type = sniffImageType(
+    new Uint8Array(data, 0, Math.min(12, data.byteLength)),
+  )
   if (!type) return answer(415, 'unsupported')
 
   if (await storage.has(key)) return answer(200, 'ok')
