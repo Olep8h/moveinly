@@ -28,6 +28,8 @@ export function StyleSummary(props: { userId: string }) {
         </div>
       </LoadingState>
     )
+  // The service says nobody is signed in: the page's own session check settles that, not this line.
+  if (error?.reason === 'signed-out') return null
   if (error)
     return (
       <ErrorState

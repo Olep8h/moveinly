@@ -413,6 +413,8 @@
   "account_unsent_try_again": "Try again",
   "account_unsent_keep": "Sign out and keep them here",
   "account_unsent_stay": "Stay signed in",
+  "account_unsent_unnamed": "They could not be read in this browser just now, so they cannot be named here.",
+  "account_unsent_more_unnamed": "Some more could not be read in this browser just now, so they are not named here.",
   "account_link_signed_out": "Sign in",
   "sync_status_synced": "In your account",
   "sync_status_pending": "Not in your account yet",

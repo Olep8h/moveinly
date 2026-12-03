@@ -10,7 +10,9 @@ const PROJECT = {
   plan: { schemaVersion: 7 },
 }
 
-function sources(over: Partial<AccountDataSources> = {}): AccountDataSources {
+function sources(
+  over: Partial<AccountDataSources<typeof PROJECT>> = {},
+): AccountDataSources<typeof PROJECT> {
   return {
     pull: async () => 'done',
     list: async () => [PROJECT],

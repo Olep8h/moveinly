@@ -8,7 +8,12 @@ import {
 import { createProjectDatabase } from '#/features/projects/database'
 import { createDexieRepository } from '#/features/projects/dexieRepository'
 import { ownedRepository } from '#/features/projects/ownedRepository'
-import { finishSignOut, signOutStep, startSignOut } from './signOutFlow'
+import {
+  finishSignOut,
+  signOutStep,
+  startSignOut,
+  unsentListOf,
+} from './signOutFlow'
 import type {
   RemoteProjects,
   SyncStateStore,
@@ -177,5 +182,25 @@ describe('signing out', () => {
     expect(await startSignOut(work())).toEqual({ kind: 'signed-out' })
     expect(await base.get(stray.id)).not.toBeNull()
     expect(await base.get(bobs.id)).not.toBeNull()
+  })
+})
+
+describe('unsentListOf', () => {
+  const flat = { id: 'a', name: 'Flat' }
+
+  it('names the projects it can read', async () => {
+    expect(
+      await unsentListOf(['a'], async (id) => (id === 'a' ? flat : null)),
+    ).toEqual({ projects: [flat], unnamed: 0 })
+  })
+
+  it('counts the ones it cannot read, gone or failing, instead of dropping them', async () => {
+    expect(
+      await unsentListOf(['a', 'b', 'c'], async (id) => {
+        if (id === 'a') return flat
+        if (id === 'b') return null
+        throw new Error('IndexedDB')
+      }),
+    ).toEqual({ projects: [flat], unnamed: 2 })
   })
 })

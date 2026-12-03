@@ -12,6 +12,7 @@ import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import type { StoredProject } from '#/features/projects/repository'
+import type { UnsentList } from '../signOutFlow'
 
 const ANSWER = 'h-11 w-full text-[15px]'
 
@@ -21,7 +22,7 @@ const ANSWER = 'h-11 w-full text-[15px]'
  * and keep them here.
  */
 export function SignOutDialog(props: {
-  unsent: StoredProject[] | null
+  unsent: UnsentList<StoredProject> | null
   /** When they were named. */
   now: number
   isBusy: boolean
@@ -42,22 +43,32 @@ export function SignOutDialog(props: {
         <AlertDialogDescription>
           {m.account_unsent_text()}
         </AlertDialogDescription>
-        <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
-          {props.unsent?.map((project) => (
-            <li
-              key={project.id}
-              className="flex items-center rounded-lg border p-2.5"
-            >
-              <ProjectSummary
-                project={project}
-                note={m.account_unsent_changed({
-                  when: timeAgo(project.updatedAt, props.now, locale),
-                })}
-                noteClassName="text-snug"
-              />
-            </li>
-          ))}
-        </ul>
+        {props.unsent !== null && props.unsent.projects.length > 0 && (
+          <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+            {props.unsent.projects.map((project) => (
+              <li
+                key={project.id}
+                className="flex items-center rounded-lg border p-2.5"
+              >
+                <ProjectSummary
+                  project={project}
+                  note={m.account_unsent_changed({
+                    when: timeAgo(project.updatedAt, props.now, locale),
+                  })}
+                  noteClassName="text-snug"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        {/* Some could not be read back to be named: said, rather than an empty or short list. */}
+        {props.unsent !== null && props.unsent.unnamed > 0 && (
+          <p className="text-muted-foreground text-sm text-pretty">
+            {props.unsent.projects.length > 0
+              ? m.account_unsent_more_unnamed()
+              : m.account_unsent_unnamed()}
+          </p>
+        )}
         <div className="mt-1 flex flex-col gap-2">
           {/* An alert dialog puts the first focus here: the safe answer. */}
           <AlertDialogCancel
