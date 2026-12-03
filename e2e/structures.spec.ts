@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -41,7 +42,10 @@ test('places a column, reshapes it, and furniture standing in it is flagged', as
   ).toHaveAttribute('aria-pressed', 'true')
 
   // A chair dropped onto the column cannot stand there.
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = page.getByRole('tabpanel', {
+    name: 'Furniture',
+    exact: true,
+  })
   await furniture
     .getByRole('button', { name: 'Chair', exact: true })
     .dragTo(editor.canvas, {
@@ -52,7 +56,9 @@ test('places a column, reshapes it, and furniture standing in it is flagged', as
       })(),
     })
   await expect(
-    page.getByRole('region', { name: 'Furniture on the plan' }),
+    (await showLeftTab(page, 'Project')).getByRole('region', {
+      name: 'Furniture on the plan',
+    }),
   ).toContainText('overlaps')
 })
 
@@ -119,7 +125,7 @@ test('reaches a column hidden under furniture with Alt + click', async ({
   // A wardrobe in the middle of the view, then a column added in the same place:
   // furniture is drawn over the building, so the wardrobe covers the column.
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Wardrobe', exact: true })
     .click()
   await page.keyboard.press('c')

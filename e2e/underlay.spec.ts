@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import { makePlanPng } from './support/png'
 import type { Page } from '@playwright/test'
 
@@ -28,20 +29,25 @@ async function addImage(page: Page, name = 'plan.png', mimeType = 'image/png') {
     mimeType,
     buffer: makePlanPng(400, 200),
   })
+  // The file input works with "Project" closed; the image's controls are under it.
+  await showLeftTab(page, 'Project')
 }
 
-const panel = (page: Page) => page.getByRole('region', { name: 'Plan image' })
+const panel = async (page: Page) =>
+  (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Plan image',
+  })
 const width = (page: Page) => page.getByTestId('underlay-width')
 
 test('adds a plan image and fits it into the view', async ({ page }) => {
   await openEditor(page)
   await expect(
-    panel(page).getByRole('button', { name: 'Add plan image' }),
+    (await panel(page)).getByRole('button', { name: 'Add plan image' }),
   ).toBeVisible()
 
   await addImage(page)
 
-  await expect(panel(page)).toContainText('plan.png')
+  await expect(await panel(page)).toContainText('plan.png')
   // The view is 12.8 m wide at the default zoom; the image takes 80% of it.
   await expect(width(page)).toHaveValue('10.24')
   await expect(page.getByText('Next: choose Set scale')).toBeVisible()
@@ -112,15 +118,15 @@ test('changes opacity, replaces and removes the image', async ({ page }) => {
   await addImage(page)
 
   await page.getByLabel('Opacity').fill('30')
-  await expect(panel(page)).toContainText('30%')
+  await expect(await panel(page)).toContainText('30%')
 
   await addImage(page, 'second.png')
-  await expect(panel(page)).toContainText('second.png')
-  await expect(panel(page)).not.toContainText('plan.png')
+  await expect(await panel(page)).toContainText('second.png')
+  await expect(await panel(page)).not.toContainText('plan.png')
 
   await page.getByRole('button', { name: 'Remove' }).click()
   await expect(
-    panel(page).getByRole('button', { name: 'Add plan image' }),
+    (await panel(page)).getByRole('button', { name: 'Add plan image' }),
   ).toBeVisible()
 })
 
@@ -131,7 +137,7 @@ test('refuses a file that is not an image', async ({ page }) => {
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.7'),
   })
-  await expect(panel(page).getByRole('alert')).toHaveText(
+  await expect((await panel(page)).getByRole('alert')).toHaveText(
     'This file type is not supported. Use PNG, JPG or WebP.',
   )
 
@@ -141,11 +147,11 @@ test('refuses a file that is not an image', async ({ page }) => {
     mimeType: 'image/png',
     buffer: Buffer.from('not a png'),
   })
-  await expect(panel(page).getByRole('alert')).toHaveText(
+  await expect((await panel(page)).getByRole('alert')).toHaveText(
     'The image could not be read.',
   )
   await addImage(page)
-  await expect(panel(page).getByRole('alert')).toHaveCount(0)
+  await expect((await panel(page)).getByRole('alert')).toHaveCount(0)
 })
 
 test('rooms can be traced over the image', async ({ page }) => {
@@ -157,9 +163,9 @@ test('rooms can be traced over the image', async ({ page }) => {
   await page.mouse.move(origin.x + 200, origin.y + 100, { steps: 5 })
   await page.mouse.up()
 
-  await expect(page.getByRole('region', { name: 'Rooms' })).toContainText(
-    '8.00 m²',
-  )
+  await expect(
+    (await showLeftTab(page, 'Project')).getByRole('region', { name: 'Rooms' }),
+  ).toContainText('8.00 m²')
 })
 
 test('sets the scale by typing the real width of the image', async ({
@@ -170,7 +176,7 @@ test('sets the scale by typing the real width of the image', async ({
 
   await width(page).fill('0,1')
   await width(page).press('Enter')
-  await expect(panel(page).getByRole('alert')).toHaveText(
+  await expect((await panel(page)).getByRole('alert')).toHaveText(
     'Enter a width from 0.5 m to 500 m.',
   )
 

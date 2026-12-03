@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 
 // Projects live in an account: the editor and the projects page need one.
 test.use({ account: 'signed-in' })
@@ -48,7 +49,9 @@ test('makes a balcony next to a room, with a railing and an open side', async ({
   ).toHaveAttribute('aria-pressed', 'true')
 
   // The areas are told apart.
-  const rooms = page.getByRole('region', { name: 'Rooms' })
+  const rooms = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Rooms',
+  })
   await expect(rooms).toContainText('Rooms12.00 m²')
   await expect(rooms).toContainText('Outdoor5.00 m²')
 

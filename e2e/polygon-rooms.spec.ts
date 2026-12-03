@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -9,10 +10,14 @@ interface Origin {
   y: number
 }
 
-/** Opens the editor and returns the screen position of the plan origin (the canvas centre). 100 px is 1 m. */
+/**
+ * Opens the editor with the left panel on "Project" and returns the screen position of the plan
+ * origin (the canvas centre). 100 px is 1 m.
+ */
 async function openEditor(page: Page): Promise<Origin> {
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
+  await showLeftTab(page, 'Project')
   const box = await page
     .getByRole('application', { name: 'Floor plan canvas' })
     .boundingBox()
@@ -55,7 +60,9 @@ test('draws an L-shaped room corner by corner', async ({ page }) => {
   // Clicking the first corner closes the shape.
   await clickAt(page, origin, [-197, -203])
 
-  const rooms = page.getByRole('region', { name: 'Rooms' })
+  const rooms = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Rooms',
+  })
   await expect(rooms).toContainText('Room 1')
   await expect(rooms).toContainText('12.00 m²')
   await expect(page.getByTestId('dimension-button')).toHaveText([
@@ -116,7 +123,9 @@ test('Escape drops the draft, then leaves the tool', async ({ page }) => {
 test('reshapes a room by adding and dragging corners', async ({ page }) => {
   const origin = await openEditor(page)
   await drawRect(page, origin, [-200, -150], [200, 150])
-  const rooms = page.getByRole('region', { name: 'Rooms' })
+  const rooms = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Rooms',
+  })
   const corners = page.getByTestId('corner-handle')
   await expect(corners).toHaveCount(4)
 
@@ -135,7 +144,9 @@ test('reshapes a room by adding and dragging corners', async ({ page }) => {
 test('moves and removes a corner with the keyboard', async ({ page }) => {
   const origin = await openEditor(page)
   await drawRect(page, origin, [-200, -150], [200, 150])
-  const rooms = page.getByRole('region', { name: 'Rooms' })
+  const rooms = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Rooms',
+  })
   const corners = page.getByTestId('corner-handle')
 
   // The top-right corner goes 10 cm to the right: 12 m² plus a 0.1 × 3 m triangle.

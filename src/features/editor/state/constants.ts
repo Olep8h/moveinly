@@ -10,7 +10,7 @@ export const DEFAULT_SCALE = 0.1
 export const MAX_FIT_SCALE = 0.15
 /** Share of the free view left empty around a plan fitted to it. */
 export const FIT_MARGIN = 0.08
-/** On a canvas at least this wide the catalogue is open on the left (see `CataloguePanel`). */
+/** On a canvas at least this wide the left panel is open (see `LeftPanel`). */
 export const WIDE_CANVAS_PX = 1024
 /** Room the panels over the canvas take, in pixels: the catalogue, the side panels, the toolbar and the hint. */
 export const PANEL_INSETS_PX = { left: 272, right: 288, top: 72, bottom: 72 }
