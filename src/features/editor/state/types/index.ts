@@ -33,7 +33,7 @@ export type { RoomBudgetSlice, RoomSetRefusal } from './roomBudget'
 export type { DraftPolygon, DraftRect, RoomsSlice } from './rooms'
 export type { StructuresSlice } from './structures'
 export type { Notice, Selection, Tool, ToolsSlice } from './tools'
-export type { Calibration, UnderlaySlice } from './underlay'
+export type { Calibration, UnderlayProblem, UnderlaySlice } from './underlay'
 export type { CanvasSize, ViewSlice } from './view'
 export type { DivideState, DraftWall, WallsSlice } from './walls'
 

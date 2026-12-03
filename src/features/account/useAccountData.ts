@@ -7,6 +7,7 @@ import { downloadText } from '#/features/projects/download'
 import { catalogueMarketOf } from '#/features/catalogue/marketRemote'
 import { gettingStartedOf } from '#/features/projects/gettingStartedRemote'
 import { tasteOf } from '#/features/taste/remote'
+import { collectAccountData } from './accountDownload'
 import { accountExportOf } from './accountExport'
 import { closeAccount, closeFailureOf } from './closeAccount'
 import { SESSION_QUERY_KEY, deleteAccount } from './session'
@@ -24,35 +25,41 @@ export function useAccountData(user: SessionUser) {
     { kind: 'unsent'; names: string[] } | { kind: 'failed' } | null
   >(null)
 
+  /** How the last "Download my data" went; `busy` while it runs. */
+  const [downloadState, setDownloadState] = useState<
+    'idle' | 'busy' | 'complete' | 'partial' | 'failed'
+  >('idle')
+
   const download = async () => {
-    // What the account has that this browser does not yet.
-    await accountSync(user.id).pull()
-    const projects = await ownedBrowserRepository(user.id).list()
-    // A profile that cannot be read now does not stop the copy of the projects.
-    const taste = await tasteOf(user.id)
-      .get()
-      .catch(() => null)
-    const market = await catalogueMarketOf(user.id)
-      .get()
-      .catch(() => null)
-    const gettingStarted = await gettingStartedOf(user.id)
-      .get()
-      .catch(() => null)
-    downloadText(
-      'moveinly-export.json',
-      JSON.stringify(
-        accountExportOf(
-          user,
-          projects,
-          taste,
-          market,
-          gettingStarted,
-          new Date(),
+    if (downloadState === 'busy') return
+    setDownloadState('busy')
+    const collected = await collectAccountData({
+      // What the account has that this browser does not yet.
+      pull: () => accountSync(user.id).pull(),
+      list: () => ownedBrowserRepository(user.id).list(),
+      taste: () => tasteOf(user.id).get(),
+      market: () => catalogueMarketOf(user.id).get(),
+      gettingStarted: () => gettingStartedOf(user.id).get(),
+    }).catch(() => ({ kind: 'failed' as const }))
+    if (collected.kind !== 'failed') {
+      const { projects, taste, market, gettingStarted } = collected.data
+      downloadText(
+        'moveinly-export.json',
+        JSON.stringify(
+          accountExportOf(
+            user,
+            projects,
+            taste,
+            market,
+            gettingStarted,
+            new Date(),
+          ),
+          null,
+          2,
         ),
-        null,
-        2,
-      ),
-    )
+      )
+    }
+    setDownloadState(collected.kind)
   }
 
   const close = async () => {
@@ -89,5 +96,12 @@ export function useAccountData(user: SessionUser) {
     }
   }
 
-  return { isBusy, failure, download, close }
+  return {
+    isBusy,
+    failure,
+    /** "Download my data": `busy`, or how the last one went. */
+    downloadState,
+    download,
+    close,
+  }
 }

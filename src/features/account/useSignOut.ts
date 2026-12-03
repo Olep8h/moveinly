@@ -3,10 +3,10 @@ import { ownedBrowserRepository } from '#/features/projects/browserStorage'
 import { accountSync } from '#/features/projects/cloud/accountSync'
 import { forgetAccount } from './rememberedAccount'
 import { signOut } from './session'
-import { finishSignOut, startSignOut } from './signOutFlow'
+import { finishSignOut, startSignOut, unsentListOf } from './signOutFlow'
 import type { StoredProject } from '#/features/projects/repository'
 import type { SessionUser } from './session'
-import type { SignOutResult, SignOutWork } from './signOutFlow'
+import type { SignOutResult, SignOutWork, UnsentList } from './signOutFlow'
 
 /** `localStorage`, or null where it is blocked. */
 function localStorageOrNull(): Storage | null {
@@ -27,8 +27,11 @@ export function useSignOut(
   onSignedOut: () => Promise<unknown>,
 ) {
   const [isBusy, setIsBusy] = useState(false)
-  /** The projects the account does not have yet, while the person is asked about them. */
-  const [unsent, setUnsent] = useState<StoredProject[] | null>(null)
+  /**
+   * The projects the account does not have yet, while the person is asked about them: those that
+   * can be read back by name, the rest counted (never an empty list for a question that stands).
+   */
+  const [unsent, setUnsent] = useState<UnsentList<StoredProject> | null>(null)
   /** When they were named: how long ago each changed is told from it. */
   const [askedAt, setAskedAt] = useState(0)
   /** The last sign-out request did not go through: still signed in. */
@@ -51,10 +54,7 @@ export function useSignOut(
       const result = await step(work())
       if (result.kind === 'ask') {
         const repository = ownedBrowserRepository(user.id)
-        const projects = await Promise.all(
-          result.unsent.map((id) => repository.get(id)),
-        )
-        setUnsent(projects.filter((project) => project !== null))
+        setUnsent(await unsentListOf(result.unsent, (id) => repository.get(id)))
         setAskedAt(Date.now())
         return
       }

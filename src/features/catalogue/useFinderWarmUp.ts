@@ -1,6 +1,10 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
+import {
+  SESSION_QUERY_KEY,
+  fetchSession,
+  retrySession,
+} from '#/features/account/session'
 import { tasteOf } from '#/features/taste/remote'
 import { TASTE_QUERY_KEY } from '#/features/taste/tasteCache'
 import { loadCatalogueFinder } from './finderModule'
@@ -19,6 +23,7 @@ export function useFinderWarmUp(isOffered: boolean) {
       const user = await queryClient.fetchQuery({
         queryKey: SESSION_QUERY_KEY,
         queryFn: fetchSession,
+        retry: retrySession,
         staleTime: 60_000,
       })
       if (user === null) return

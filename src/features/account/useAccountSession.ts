@@ -4,7 +4,7 @@ import { resetPushSession } from '#/features/projects/cloud/pushToAccount'
 import { savePendingTaste } from '#/features/taste/pendingTaste'
 import { tasteOf } from '#/features/taste/remote'
 import { showSavedTaste } from '#/features/taste/tasteCache'
-import { SESSION_QUERY_KEY, fetchSession } from './session'
+import { SESSION_QUERY_KEY, fetchSession, retrySession } from './session'
 
 /** `sessionStorage`, or null where it is blocked. */
 function sessionStorageOrNull(): Storage | null {
@@ -46,6 +46,7 @@ export function useAccountSession(keepTaste: boolean) {
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
     queryFn: fetchSession,
+    retry: retrySession,
   })
   const signedIn = session.data ?? null
 
@@ -76,6 +77,8 @@ export function useAccountSession(keepTaste: boolean) {
 
   return {
     isPending: session.isPending || isClaiming,
+    /** Who is signed in could not be checked, and no account is remembered: not "signed out". */
+    isUnknown: session.isError && session.data === undefined,
     user: isClaiming ? null : signedIn,
     refresh,
   }
