@@ -151,12 +151,54 @@ test("below 1024 px the left panel's button says which tab it opens", async ({
 })
 
 test('an empty plan says where the plan image is', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
   await openEditor(page)
+  const hint = page.getByRole('status').filter({ hasText: 'plan image' })
+  await expect(hint).toHaveText(
+    'Add a plan image under Project on the left or drop one on the plan, or choose Room to draw your first room.',
+    { useInnerText: true },
+  )
+})
+
+test('below 1024 px the empty plan names the button that is in sight', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 800 })
+  await openEditor(page)
+  const hint = page.getByRole('status').filter({ hasText: 'plan image' })
   await expect(
-    page.getByText(
-      'Add a plan image under Project on the left or drop one on the plan, or choose Room to draw your first room.',
-    ),
+    page.getByRole('button', { name: 'Show furniture' }),
   ).toBeVisible()
+  await expect(hint).toHaveText(
+    'Open Show furniture on the left, then Project, to add a plan image, or drop one on the plan, or choose Room to draw your first room.',
+    { useInnerText: true },
+  )
+
+  // Project picked and the panel folded again: the button says "Show project", and so does the hint.
+  await page.getByRole('button', { name: 'Show furniture' }).click()
+  await page.getByRole('tab', { name: 'Project', exact: true }).click()
+  await expect(hint).toHaveText(
+    'Add a plan image under Project on the left or drop one on the plan, or choose Room to draw your first room.',
+    { useInnerText: true },
+  )
+  await page.getByRole('button', { name: 'Hide project' }).click()
+  await expect(page.getByRole('button', { name: 'Show project' })).toBeVisible()
+  await expect(hint).toHaveText(
+    'Open Show project on the left to add a plan image, or drop one on the plan, or choose Room to draw your first room.',
+    { useInnerText: true },
+  )
+})
+
+test('the furniture list is under headings of level 2, as the lists under Project', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openEditor(page)
+  const furniture = await showLeftTab(page, 'Furniture')
+  await expect(
+    furniture.getByRole('heading', { level: 2 }).first(),
+  ).toBeVisible()
+  await expect(furniture.getByRole('heading', { level: 3 })).toHaveCount(0)
 })
 
 /** Drops a file on the plan, as when it is dragged in from the desktop. */

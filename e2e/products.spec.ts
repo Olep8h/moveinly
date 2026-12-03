@@ -316,6 +316,33 @@ test('the shopping button opens the list in the 3D view too', async ({
   await expect(button).toBeFocused()
 })
 
+test('in the 3D view Shift+B opens the list, and a list opened by a click gives the focus back to the cart', async ({
+  page,
+}) => {
+  await openEditorWithSofa(page)
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: '3D', exact: true })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: '3D view of the plan' }),
+  ).toBeAttached()
+  // The button says Shift+B in 3D as well, so the key works there too.
+  await page.keyboard.press('Shift+B')
+  await expect(list(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toBeHidden()
+
+  // By the mouse: Safari does not focus a clicked button, and with no plan to take the focus
+  // it goes back to the cart, not to the page.
+  const button = page.getByTestId('shopping-open')
+  await button.click()
+  await expect(list(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toBeHidden()
+  await expect(button).toBeFocused()
+})
+
 test.describe('the editor page', () => {
   test('no code comment shows as text in the editor (2026-12-01)', async ({
     page,

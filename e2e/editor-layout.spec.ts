@@ -227,6 +227,12 @@ for (const width of [768, 900, 1024, 1280]) {
     await expect(
       failed.getByRole('button', { name: 'Zkusit znovu' }),
     ).toBeVisible()
+    // The failure is in sight in the save status itself at every width (owner, 2026-12-03: the
+    // cart alone is fine only so): its mark, its title, and its words from 1024 px.
+    await expect(failed.locator('svg').first()).toBeVisible()
+    await expect(failed).toHaveAttribute('title', 'Neuloženo')
+    if (width >= 1024)
+      await expect(failed.getByText('Neuloženo', { exact: true })).toBeVisible()
     // Under 1280 px the failed save takes the room of the sum: the cart alone, named by its words;
     // the exact sums stay in the title.
     await expect(shopping).toHaveAccessibleName(

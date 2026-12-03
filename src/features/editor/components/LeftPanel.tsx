@@ -4,8 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { m } from '#/paraglide/messages'
 import { CataloguePanel } from './CataloguePanel'
 import { ProjectTab } from './ProjectTab'
-import { useLeftPanel } from './useLeftPanel'
-import type { LeftTab } from './useLeftPanel'
+import type { LeftPanelState, LeftTab } from './useLeftPanel'
 
 /**
  * The left panel, under the toolbar (in the same column, so it moves down when the toolbar takes
@@ -15,8 +14,7 @@ import type { LeftTab } from './useLeftPanel'
  * plan more room; until the person decides, it is open on wide screens and folded on narrow ones
  * (a tablet held upright), where it would cover too much of the plan.
  */
-export function LeftPanel() {
-  const panel = useLeftPanel()
+export function LeftPanel({ panel }: { panel: LeftPanelState }) {
   const isProject = panel.tab === 'project'
   const showButtonClass =
     panel.openChoice === null ? 'lg:hidden' : panel.openChoice ? 'hidden' : ''
