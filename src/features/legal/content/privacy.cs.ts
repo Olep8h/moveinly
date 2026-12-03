@@ -168,7 +168,7 @@ export const privacyCs: LegalDocument = {
       blocks: [
         'Některé odkazy do obchodů jsou partnerské a označené „Partnerský odkaz“. Vedou přes affiliate síť eHUB (ehub.cz) do obchodu. Když nakoupíte, obchod nám přes eHUB zaplatí provizi. Vy zaplatíte stejnou cenu.',
         'Když partnerský odkaz otevřete, eHUB a obchod se dozvědí, že přicházíte z moveinly, a mohou si uložit vlastní cookies, aby nákup započítali. Nic o vás jim neposíláme: ani jméno, ani e-mail, nic z vašich projektů. Na jejich webech platí jejich vlastní zásady ochrany osobních údajů.',
-        'Fotografie zboží načítáme sami: náš server si je vyžádá od obchodu a předá je vašemu prohlížeči. Obchod vás neuvidí, dokud neotevřete odkaz „Obchod“.',
+        'Fotografie zboží z katalogu načítáme sami: náš server si je vyžádá od obchodu a předá je vašemu prohlížeči. Obchod vás neuvidí, dokud neotevřete odkaz „Obchod“. Fotografie zboží, které jste sami přidali odkazem, se načítají z webu daného obchodu.',
         'To, že jste otevřeli odkaz „Obchod“, je jeden z kroků používání, které zaznamenáváme (viz „Jak zjišťujeme, zda moveinly funguje“).',
         'Odkaz na porovnání cen otevře hledání názvu zboží na Heurece nebo v Google Shopping. Nic se neposílá, dokud ho neotevřete.',
       ],

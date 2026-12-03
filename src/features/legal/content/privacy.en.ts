@@ -170,7 +170,7 @@ export const privacyEn: LegalDocument = {
       blocks: [
         'Some links to shops are partner links, marked “Partner link”. They lead through the affiliate network eHUB (ehub.cz) to the shop. If you buy, the shop pays us a commission through eHUB. You pay the same price.',
         'When you follow a partner link, eHUB and the shop learn that you came from moveinly and may set their own cookies to count the sale. We send them nothing about you: not your name, not your e-mail, nothing from your projects. Their websites are governed by their own privacy policies.',
-        'We load product pictures ourselves: our server fetches them from the shop and passes them on to your browser. The shop does not see you until you follow a “Shop” link.',
+        'We load the catalogue’s product pictures ourselves: our server fetches them from the shop and passes them on to your browser. The shop does not see you until you follow a “Shop” link. Pictures of products you added yourself by a link are loaded from that shop’s website.',
         'That you followed a “Shop” link is one of the steps of use we note (see “How we see whether moveinly works”).',
         'The price comparison link opens a search for the product’s name on Heureka or Google Shopping. Nothing is sent unless you follow it.',
       ],
