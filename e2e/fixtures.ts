@@ -1,8 +1,10 @@
 import { test as base, expect } from '@playwright/test'
 import { answerProjects } from './support/accountProjects'
+import { answerAsNobody, answerAsOwner, sampleMessages } from './support/admin'
 import { answerFeedback } from './support/feedback'
 import { makePlanPng } from './support/png'
 import type { AccountProject } from './support/accountProjects'
+import type { AdminState } from './support/admin'
 import type { FeedbackAnswer, SentFeedback } from './support/feedback'
 
 /** The account the `signed-in` option signs in. */
@@ -17,6 +19,9 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * (none by default, any other account none), and none takes writes (see `answerProjects`).
  * Nor to the feedback form's server: the visitor is in `visitorCountry`, a message is answered
  * with `feedbackAnswer` (taken by default), and every message sent is kept in `feedbackSent`.
+ * Nor to the owner's API: `/api/admin/**` is "not found", as the server answers anyone but the
+ * owner; with `test.use({ admin: 'owner' })` it answers as the owner, from `adminState`
+ * (the sample messages; the test may read what was marked done).
  */
 export const test = base.extend<{
   account: 'signed-out' | 'signed-in'
@@ -24,6 +29,8 @@ export const test = base.extend<{
   visitorCountry: string | null
   feedbackAnswer: FeedbackAnswer
   feedbackSent: SentFeedback[]
+  admin: 'nobody' | 'owner'
+  adminState: AdminState
   stubs: undefined
 }>({
   account: ['signed-out', { option: true }],
@@ -33,6 +40,11 @@ export const test = base.extend<{
   // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern.
   feedbackSent: async ({}, use) => {
     await use([])
+  },
+  admin: ['nobody', { option: true }],
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
+  adminState: async ({}, use) => {
+    await use({ messages: sampleMessages(), marked: [] })
   },
   stubs: [
     // On the context, so that every tab of a test has them; a page's own routes come first.
@@ -44,6 +56,8 @@ export const test = base.extend<{
         visitorCountry,
         feedbackAnswer,
         feedbackSent,
+        admin,
+        adminState,
       },
       use,
     ) => {
@@ -97,6 +111,12 @@ export const test = base.extend<{
           answer: feedbackAnswer,
           sent: feedbackSent,
         }),
+      )
+      // Nor to the owner's API: "not found", unless the test is the owner.
+      await context.route('**/api/admin/**', (route) =>
+        admin === 'owner'
+          ? answerAsOwner(route, adminState)
+          : answerAsNobody(route),
       )
       // Nor to the shops' picture servers: our Worker's copy of a product picture is a small PNG.
       const picture = makePlanPng(80, 60)
