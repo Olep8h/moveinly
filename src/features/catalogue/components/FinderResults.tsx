@@ -15,6 +15,7 @@ import { ProductRow } from './ProductRow'
 import { ResultsAnnouncer } from './ResultsAnnouncer'
 import { ResultsList } from './ResultsList'
 import { SignInInvite } from './SignInInvite'
+import { SessionUnknown } from '#/features/account/components/SessionUnknown'
 import { SkeletonRows } from './SkeletonRows'
 import { VirtualResults } from './VirtualResults'
 import type { CatalogueFinderState } from '../useCatalogueFinder'
@@ -100,6 +101,7 @@ export function FinderResults({
         mark={results.searchMark}
       />
       {view === 'signed-out' && <SignInInvite next={finder.here} />}
+      {view === 'session-unknown' && <SessionUnknown className="px-2 py-4" />}
       {view === 'loading' && <SkeletonRows variant="panel" />}
       {view === 'error' && error}
       {view === 'results' && (

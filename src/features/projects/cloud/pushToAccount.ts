@@ -13,7 +13,12 @@ export function resetPushSession(): void {
 
 /** Sends a project to the account of whoever is signed in. Resolves to null when nobody is. */
 export async function pushToAccount(id: string): Promise<PushOutcome | null> {
-  if (!session || Date.now() - session.at > SESSION_TTL_MS)
-    session = { at: Date.now(), userId: (await fetchSession())?.id ?? null }
+  if (!session || Date.now() - session.at > SESSION_TTL_MS) {
+    // Not known who is signed in (and no account remembered): nothing is sent, and not
+    // remembered either, so the next save asks again.
+    const user = await fetchSession().catch(() => undefined)
+    if (user === undefined) return null
+    session = { at: Date.now(), userId: user?.id ?? null }
+  }
   return session.userId ? accountSync(session.userId).push(id) : null
 }

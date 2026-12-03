@@ -1,19 +1,22 @@
 import { useId, useRef } from 'react'
 import { ImagePlus } from 'lucide-react'
+import { ErrorState } from '#/components/states/ErrorState'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../canvas/focus'
 import { useEditor } from '../state/EditorStoreProvider'
 import { UNDERLAY_IMAGE_TYPES } from '../underlay/imageStore'
 import { UnderlayControls } from './underlay/UnderlayControls'
-import type { ImageRejection } from '../underlay/imageStore'
+import type { UnderlayProblem } from '../state/types'
 
-const ERROR_TEXT: Record<ImageRejection, () => string> = {
+const ERROR_TEXT: Record<UnderlayProblem, () => string> = {
   'unsupported-type': m.editor_underlay_error_type,
   'too-large': m.editor_underlay_error_size,
   unreadable: m.editor_underlay_error_unreadable,
   'not-stored': m.editor_underlay_error_storage,
   'not-shown': m.editor_underlay_error_not_shown,
+  'not-loaded': m.editor_underlay_error_not_loaded,
+  missing: m.editor_underlay_error_missing,
 }
 
 /** The plan image to trace: add it, set its scale, adjust how it shows, remove it. */
@@ -24,6 +27,7 @@ export function UnderlayPanel() {
   const image = useEditor((state) => state.underlayImage)
   const error = useEditor((state) => state.underlayError)
   const addUnderlayFile = useEditor((state) => state.addUnderlayFile)
+  const loadUnderlayImage = useEditor((state) => state.loadUnderlayImage)
   const pickFile = () => fileInputRef.current?.click()
 
   return (
@@ -73,9 +77,14 @@ export function UnderlayPanel() {
       )}
 
       {error && (
-        <p role="alert" className="text-destructive px-2 pb-1 text-xs">
-          {ERROR_TEXT[error]()}
-        </p>
+        <ErrorState
+          message={ERROR_TEXT[error]()}
+          // Only a read that failed can go better by asking again.
+          onRetry={
+            error === 'not-loaded' ? () => void loadUnderlayImage() : undefined
+          }
+          className="px-2 pb-1"
+        />
       )}
     </section>
   )

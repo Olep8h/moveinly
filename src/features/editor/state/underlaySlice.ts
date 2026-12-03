@@ -9,7 +9,11 @@ import {
 import { EMPTY_CALIBRATION } from './constants'
 import type { Underlay } from '#/domain'
 import { fittedViewport } from './viewSlice'
-import type { AddImageResult, UnderlayImageStore } from '../underlay/imageStore'
+import type {
+  AddImageResult,
+  StoredImage,
+  UnderlayImageStore,
+} from '../underlay/imageStore'
 import type { GetState, SetState, UnderlaySlice } from './types'
 
 /** A newly added plan image fills this share of the view. */
@@ -209,13 +213,25 @@ export function createUnderlaySlice(
     loadUnderlayImage: async () => {
       const { underlay } = get().plan
       if (!underlay) return
-      const image = await images.get(underlay.imageId)
+      let image: StoredImage | null
+      try {
+        image = await images.get(underlay.imageId)
+      } catch {
+        // The browser's storage did not answer: the image is kept on the plan, and said to be unread.
+        set((state) =>
+          state.plan.underlay?.imageId === underlay.imageId
+            ? { underlayError: 'not-loaded' }
+            : state,
+        )
+        return
+      }
       set((state) => {
         // The plan may have changed while the image was being read.
         if (state.plan.underlay?.imageId !== underlay.imageId) return state
         if (image) {
           return {
             underlayImage: image,
+            underlayError: null,
             // A plan that is only an image so far opened on empty space: show the image.
             ...(planBounds(state.plan) === null
               ? {
@@ -229,9 +245,10 @@ export function createUnderlaySlice(
               : {}),
           }
         }
-        // The file is gone (site data cleared, or the plan came from elsewhere): no image to show.
+        // The file is gone (site data cleared, or the plan came from elsewhere): no image to show,
+        // and the person is told why the image left the plan.
         const { underlay: _missing, ...plan } = state.plan
-        return { plan }
+        return { plan, underlayError: 'missing' }
       })
     },
 

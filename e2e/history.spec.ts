@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { showLeftTab } from './support/editorPanels'
+import { openFurnitureRoom, showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -63,6 +63,7 @@ test('a whole drag is one step to undo', async ({ page }) => {
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Dining')
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   const panel = page.getByRole('region', { name: 'Item' })
 
@@ -103,6 +104,7 @@ test('two arrow keys held together are one step, and Alt does not split a drag',
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Dining')
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await expect(editor.canvas).toBeFocused()
 

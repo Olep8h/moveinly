@@ -163,9 +163,24 @@ function tabStorage(): Storage | null {
   }
 }
 
+/** The auth service could not be asked, and this browser remembers no account to go on with. */
+export class SessionUnknownError extends Error {
+  constructor() {
+    super('Who is signed in is not known: the auth service did not answer')
+    this.name = 'SessionUnknownError'
+  }
+}
+
+/**
+ * The `retry` of every query of `SESSION_QUERY_KEY`: an unknown session is asked once more (a
+ * second later) before the page says it could not be checked; nothing else is retried.
+ */
+export const retrySession = (failureCount: number, error: unknown) =>
+  error instanceof SessionUnknownError && failureCount < 1
+
 /**
  * The signed-in user, or null for nobody. When the service cannot be asked, the account this
- * browser last saw (or null when there is none): an offline person keeps their plans.
+ * browser last saw: an offline person keeps their plans; with none, `SessionUnknownError`.
  * Back from Google, the one-time token in the address becomes the session first, and a question
  * asked while that exchange is under way waits for it (else it would hear "nobody" and could take
  * the remembered account's projects away just before the same person is signed in). This is the
@@ -183,7 +198,12 @@ export async function fetchSession(): Promise<SessionUser | null> {
     return answer.user
   }
   const remembered = storage ? rememberedAccount(storage) : null
-  if (answer.kind === 'unknown') return remembered
+  if (answer.kind === 'unknown') {
+    if (remembered) return remembered
+    // Nobody to fall back on: not known is not "nobody", so the question fails (bug 8 of the
+    // states audit of 2026-12-02): pages show a skeleton, then an error, never the signed-out views.
+    throw new SessionUnknownError()
+  }
   if (remembered && storage) {
     // Forgotten before the handler runs, so two questions at once tell the end only once.
     forgetAccount(storage)

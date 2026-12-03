@@ -9,7 +9,9 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 
 import { getLocale } from '#/paraglide/runtime'
+import { beaconScript, isAnalyticsBuild } from '#/lib/analytics'
 import { registerSessionEndedHandler } from '#/features/account/sessionEndedHandler'
+import { FeedbackDialog } from '#/features/feedback/components/FeedbackDialog'
 
 import appCss from '../styles.css?url'
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
@@ -71,9 +73,16 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       { rel: 'manifest', href: '/site.webmanifest' },
     ],
+    scripts: analyticsScripts(),
   }),
   shellComponent: RootDocument,
 })
+
+/** Cloudflare Web Analytics' beacon, in the production build only (no cookies, no consent needed). */
+function analyticsScripts() {
+  const beacon = beaconScript(isAnalyticsBuild())
+  return beacon ? [beacon] : []
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
@@ -84,6 +93,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        {/* "Tell us what's missing", opened in place from any page's header (closed: nothing). */}
+        <FeedbackDialog />
         <TanStackDevtools
           config={{
             position: 'bottom-right',

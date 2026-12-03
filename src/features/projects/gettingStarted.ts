@@ -124,3 +124,23 @@ export function flagsToShow(
   if (read.status === 'ok') return read.flags
   return lastKnown ?? NO_FLAGS
 }
+
+/**
+ * What the place of "Getting started" shows: a skeleton of its size while the list is worked out
+ * (so it does not appear late and push the page), the list, or nothing. No skeleton for a list
+ * the flags heard last say is hidden, nor while the taste profile cannot be read (the list waits
+ * hidden then, rather than tick wrong or shimmer for good).
+ */
+export function gettingStartedPhase(input: {
+  /** Projects, taste profile and flags are all known. */
+  isKnown: boolean
+  /** Known and wanted: not hidden, not all five done. */
+  isWanted: boolean
+  isTasteUnreadable: boolean
+  /** The flags so far (the last ones this browser heard, while the account is asked) say hidden. */
+  isDismissedSoFar: boolean
+}): 'loading' | 'shown' | 'hidden' {
+  if (input.isKnown) return input.isWanted ? 'shown' : 'hidden'
+  if (input.isTasteUnreadable || input.isDismissedSoFar) return 'hidden'
+  return 'loading'
+}

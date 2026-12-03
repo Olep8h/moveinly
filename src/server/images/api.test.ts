@@ -9,6 +9,7 @@ import {
   MAX_IMAGE_BYTES,
   answerImageRequest,
   imageKey,
+  sniffImageType,
 } from './api'
 import type { ImageStorage } from './storage'
 
@@ -245,5 +246,19 @@ describe('answerImageRequest', () => {
     const answer = await ask('GET')
     expect(answer.status).toBe(503)
     expect(await answer.text()).not.toContain('secret')
+  })
+})
+
+describe('sniffImageType', () => {
+  it('names a picture by its first bytes, whatever it is called', () => {
+    expect(sniffImageType(PNG)).toBe('image/png')
+    expect(sniffImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe(
+      'image/jpeg',
+    )
+    expect(
+      sniffImageType(new TextEncoder().encode('RIFF\x1a\0\0\0WEBPVP8L')),
+    ).toBe('image/webp')
+    expect(sniffImageType(new TextEncoder().encode('%PDF-1.7'))).toBeNull()
+    expect(sniffImageType(new Uint8Array(0))).toBeNull()
   })
 })

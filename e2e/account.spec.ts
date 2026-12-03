@@ -303,23 +303,22 @@ test('keeps the page it was sent from through the trip to Google', async ({
   await expect(page).toHaveURL(/\/projects$/)
 })
 
-test('works in Czech, and without the service the planner is not affected', async ({
+test('works in Czech, and without the service no page says nobody is signed in', async ({
   page,
 }) => {
   await page.route('**/api/auth/**', (route) => route.abort())
+  const unknown =
+    'Nepodařilo se ověřit, zda jste přihlášeni. Zkontrolujte připojení a zkuste to znovu.'
   await page.goto('/cs/account')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Účet')
-  await page.getByLabel('E-mail').fill('ann@example.com')
-  await page.getByLabel('Heslo').fill('cokoliv')
-  await page.getByLabel('Heslo').press('Enter')
-  await expect(page.getByRole('alert')).toContainText(
-    'Přihlášení teď není dostupné',
-  )
-  // Without the service and with no account remembered here, nobody is signed in.
+  // Not known who is there (no account remembered here): said, not the sign-in form (bug 8).
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(unknown)
+  await expect(page.getByLabel('E-mail')).toHaveCount(0)
   await page.goto('/cs/projects')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Vaše projekty jsou ve vašem účtu',
-  )
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(unknown)
+  await expect(
+    page.getByRole('heading', { name: 'Vaše projekty jsou ve vašem účtu' }),
+  ).toHaveCount(0)
 })
 
 test('sets a new password with a code, then signs in with it', async ({

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { showLeftTab } from './support/editorPanels'
+import { openFurnitureRoom, showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -74,6 +74,7 @@ test('moves, rotates and deletes an item from the keyboard', async ({
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Bedroom')
   await furniture
     .getByRole('button', { name: 'Double bed', exact: true })
     .focus()
@@ -125,6 +126,7 @@ test('drags an item, and warns when it overlaps a wall', async ({ page }) => {
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Dining')
   await furniture
     .getByRole('button', { name: 'Dining table', exact: true })
     .click()
@@ -174,6 +176,7 @@ test('duplicates an item beside the original', async ({ page }) => {
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Dining')
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await page
     .getByRole('region', { name: 'Item' })
@@ -191,6 +194,7 @@ test('resizes an item by its handles and shows the size', async ({ page }) => {
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Dining')
   await furniture
     .getByRole('button', { name: 'Dining table', exact: true })
     .click()
@@ -248,6 +252,7 @@ test('offers the actions for an item in a context menu', async ({ page }) => {
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Dining')
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await page.keyboard.press('Escape')
   const panel = page.getByRole('region', { name: 'Item' })
@@ -304,6 +309,7 @@ test('duplicates with Ctrl+D', async ({ page }) => {
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Dining')
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await expect(editor.canvas).toBeFocused()
   await page.keyboard.press('ControlOrMeta+d')
@@ -336,6 +342,7 @@ test('searches the catalogue in both languages and drops an item on the plan', a
   await search.fill('wardrobe')
 
   // Drag the wardrobe onto the plan, two metres right of and one metre above the origin.
+  await openFurnitureRoom(page, 'Bedroom')
   await furniture
     .getByRole('button', { name: 'Wardrobe', exact: true })
     .dragTo(editor.canvas, {
@@ -360,6 +367,7 @@ test('searches the catalogue in both languages and drops an item on the plan', a
   // Let go over a panel instead of the plan (the selected wardrobe's card): nothing is added.
   await page.mouse.click(editor.originX + 200, editor.originY - 100)
   await showLeftTab(page, 'Furniture')
+  await openFurnitureRoom(page, 'Bedroom')
   await furniture
     .getByRole('button', { name: 'Wardrobe', exact: true })
     .dragTo(page.getByRole('region', { name: 'Item' }))
@@ -442,6 +450,7 @@ test('warns when an item stands where a door opens', async ({ page }) => {
 
   const box = await editor.canvas.boundingBox()
   if (!box) throw new Error('canvas has no size')
+  await openFurnitureRoom(page, 'Dining')
   await page
     .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Chair', exact: true })
@@ -477,6 +486,7 @@ test('a table lamp dragged over a table stands on it and moves with it', async (
   await furniture
     .getByRole('button', { name: 'Coffee table', exact: true })
     .click()
+  await openFurnitureRoom(page, 'Lighting')
   await furniture
     .getByRole('button', { name: 'Table lamp', exact: true })
     .click()

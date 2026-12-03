@@ -1,6 +1,9 @@
 import { sql } from 'drizzle-orm'
 import {
+  bigserial,
   boolean,
+  char,
+  date,
   index,
   integer,
   jsonb,
@@ -10,6 +13,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core'
 import type { PlanDocument, TasteAnswers, TasteProfile } from '#/domain'
@@ -261,3 +265,69 @@ export const catalogueStyleStats = pgTable('catalogue_style_stats', {
     .notNull()
     .default(sql`now()`),
 })
+
+/**
+ * A message from the feedback form (milestone "first users", 2026-12-03): from an account, or from
+ * a guest (`owner_id` null, passed Turnstile). What the browser sent with it (page, locale, screen,
+ * build) is kept beside it. A screenshot is a file in the object storage under `screenshot_key`.
+ * Kept until marked done plus 365 days; a screenshot 90 days (the nightly retention job).
+ */
+export const feedback = pgTable(
+  'feedback',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .default(sql`now()`),
+    /** One of `FEEDBACK_TOPICS` (`src/server/feedback/schema.ts`). */
+    topic: text('topic').notNull(),
+    /** ISO 3166-1 alpha-2, topic `country` only. */
+    country: char('country', { length: 2 }),
+    shops: text('shops'),
+    message: text('message').notNull(),
+    replyEmail: text('reply_email'),
+    page: text('page').notNull(),
+    locale: text('locale').notNull(),
+    viewportW: integer('viewport_w').notNull(),
+    viewportH: integer('viewport_h').notNull(),
+    dpr: real('dpr').notNull(),
+    build: text('build').notNull(),
+    screenshotKey: text('screenshot_key'),
+    screenshotAt: timestamp('screenshot_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    doneAt: timestamp('done_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [
+    index('feedback_done_at_idx').on(table.doneAt),
+    index('feedback_created_at_idx').on(table.createdAt),
+  ],
+)
+
+/**
+ * The funnel's events (`src/server/events/names.ts`): an account did something, by name only. One
+ * row the first time, or (`returned`, `shop_opened`) once a day; `day` is the UTC day of
+ * `created_at`. Kept 13 months (the nightly retention job).
+ */
+export const productEvents = pgTable(
+  'product_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    ownerId: text('owner_id').notNull(),
+    name: text('name').notNull(),
+    day: date('day', { mode: 'string' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => [
+    unique('product_events_owner_name_day_key').on(
+      table.ownerId,
+      table.name,
+      table.day,
+    ),
+    index('product_events_name_created_idx').on(table.name, table.createdAt),
+  ],
+)

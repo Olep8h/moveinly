@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import { productImageSrc } from '#/features/catalogue/productImage'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
@@ -15,6 +16,7 @@ export function ShoppingRow({ line }: { line: ShoppingLine }) {
   const deleteProduct = useEditor((state) => state.deleteProduct)
   const locale = getLocale()
   const shopLink = usePartnerLink(product.url)
+  const photo = productImageSrc(product.imageUrl ?? null)
   const price =
     product.price !== undefined && product.currency !== undefined
       ? formatPrice(product.price, product.currency, locale)
@@ -33,9 +35,9 @@ export function ShoppingRow({ line }: { line: ShoppingLine }) {
           setProductBought(product.id, event.currentTarget.checked)
         }
       />
-      {product.imageUrl ? (
+      {photo ? (
         <img
-          src={product.imageUrl}
+          src={photo}
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"

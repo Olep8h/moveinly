@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Download, Trash2 } from 'lucide-react'
+import { Download, LoaderCircle, Trash2 } from 'lucide-react'
+import { ErrorState } from '#/components/states/ErrorState'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { useAccountData } from '../useAccountData'
@@ -10,6 +11,7 @@ import type { SessionUser } from '../session'
 export function AccountManage({ user }: { user: SessionUser }) {
   const data = useAccountData(user)
   const [isConfirming, setIsConfirming] = useState(false)
+  const isDownloading = data.downloadState === 'busy'
 
   return (
     <section
@@ -21,11 +23,33 @@ export function AccountManage({ user }: { user: SessionUser }) {
         <Button
           variant="outline"
           size="sm"
+          disabled={isDownloading}
           onClick={() => void data.download()}
         >
-          <Download />
+          {isDownloading ? (
+            <LoaderCircle className="animate-spin motion-reduce:animate-none" />
+          ) : (
+            <Download />
+          )}
           {m.account_download()}
         </Button>
+        {/* Always there, so what it says is read out when it changes. */}
+        <p
+          role="status"
+          className="text-muted-foreground text-sm text-pretty empty:hidden"
+        >
+          {isDownloading
+            ? m.account_download_busy()
+            : data.downloadState === 'partial'
+              ? m.account_download_partial()
+              : ''}
+        </p>
+        {data.downloadState === 'failed' && (
+          <ErrorState
+            message={m.account_download_failed()}
+            onRetry={() => void data.download()}
+          />
+        )}
         <Button
           variant="outline"
           size="sm"

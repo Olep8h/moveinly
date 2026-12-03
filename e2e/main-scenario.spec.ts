@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { showLeftTab } from './support/editorPanels'
+import { openFurnitureRoom, showLeftTab } from './support/editorPanels'
 import { makePlanPng } from './support/png'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -74,6 +74,7 @@ test('plans a flat from the developer plan and finds it saved', async ({
   await furniture.getByRole('searchbox').fill('sofa')
   await furniture.getByRole('button', { name: 'Sofa', exact: true }).click()
   await furniture.getByRole('searchbox').fill('bed')
+  await openFurnitureRoom(page, 'Bedroom')
   await furniture
     .getByRole('button', { name: 'Double bed', exact: true })
     .dragTo(canvas, {

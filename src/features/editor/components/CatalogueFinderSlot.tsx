@@ -2,6 +2,7 @@ import { ClientOnly } from '@tanstack/react-router'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { focusFinderTrigger } from '#/features/catalogue/finderFocus'
 import { useCatalogueFinderComponent } from '#/features/catalogue/finderModule'
+import { FinderLoadError } from '#/features/catalogue/components/FinderLoadError'
 import { markCatalogueOpen } from '#/features/catalogue/timing'
 import { useEditor } from '../state/EditorStoreProvider'
 import type { ChoiceFlightPlan } from '#/features/catalogue/choiceFlight'
@@ -22,8 +23,10 @@ export function CatalogueFinderSlot() {
   const close = useEditor((state) => state.closeCatalogueFinder)
   const [flight, setFlight] = useState<ChoiceFlightPlan | null>(null)
   const openItemId = finder?.itemId ?? null
-  // The panel's own chunk (`finderModule.ts`): rendered once it is there, without `Suspense`.
-  const CatalogueFinder = useCatalogueFinderComponent(finder !== null)
+  // The panel's own chunk (`finderModule.ts`): rendered once it is there, without `Suspense`;
+  // a chunk that could not be loaded (offline) is said, with "Try again".
+  const chunk = useCatalogueFinderComponent(finder !== null)
+  const CatalogueFinder = chunk.component
   // The start of "open to the first rows" (`catalogue/timing.ts`): before the chunk is loaded.
   useEffect(() => {
     if (openItemId !== null) markCatalogueOpen()
@@ -45,6 +48,15 @@ export function CatalogueFinderSlot() {
               // The item's panel shows its product once this is drawn: its button is focused then.
               const { itemId } = finder
               requestAnimationFrame(() => focusFinderTrigger(itemId))
+            }}
+          />
+        )}
+        {finder !== null && chunk.view === 'failed' && (
+          <FinderLoadError
+            onRetry={chunk.retry}
+            onClose={() => {
+              focusFinderTrigger(finder.itemId)
+              close()
             }}
           />
         )}

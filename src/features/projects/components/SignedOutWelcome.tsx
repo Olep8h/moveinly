@@ -1,5 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { LogoLink } from '#/features/account/components/LogoLink'
@@ -23,6 +24,7 @@ export function SignedOutWelcome() {
           >
             {m.catalog_link()}
           </Link>
+          <FeedbackButton />
           <LocaleSwitcher />
         </div>
       </header>

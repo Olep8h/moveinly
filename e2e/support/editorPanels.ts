@@ -20,3 +20,13 @@ export async function showLeftTab(page: Page, name: string): Promise<Locator> {
   await expect(panel).toBeVisible()
   return panel
 }
+
+/** Opens a room of the furniture list (the "Furniture" tab) when it is folded. */
+export async function openFurnitureRoom(page: Page, room: string) {
+  const heading = page
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: room, exact: true })
+  if ((await heading.getAttribute('aria-expanded')) !== 'true')
+    await heading.click()
+  await expect(heading).toHaveAttribute('aria-expanded', 'true')
+}

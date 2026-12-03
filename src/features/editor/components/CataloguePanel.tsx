@@ -1,33 +1,30 @@
 import { useId, useState } from 'react'
 import { Search } from 'lucide-react'
-import { formatLength } from '#/domain'
+import { RoomGroup } from '#/components/groups/RoomGroup'
 import { m } from '#/paraglide/messages'
-import { getLocale } from '#/paraglide/runtime'
-import { focusEditorCanvas } from '../canvas/focus'
-import {
-  CATALOGUE,
-  ITEM_CATEGORIES,
-  searchCatalogue,
-  templateOf,
-} from '../items/catalogue'
-import { useEditor } from '../state/EditorStoreProvider'
-
-/** Drag data type of a catalogue entry dragged onto the plan; the data is the entry's `kind`. */
-export const CATALOGUE_DRAG_TYPE = 'application/x-moveinly-item'
+import { CATALOGUE, ITEM_CATEGORIES, searchCatalogue } from '../items/catalogue'
+import { FurnitureEntry } from './FurnitureEntry'
+import { useFurnitureGroups } from './useFurnitureGroups'
 
 /**
- * The furniture catalogue, the "Furniture" tab of the left panel (`LeftPanel`): search, then
- * entries by category. Clicking an entry adds it to the middle of the view; dragging it onto the
- * plan puts it where it is dropped.
+ * The furniture catalogue, the "Furniture" tab of the left panel (`LeftPanel`): search, then the
+ * pieces by room (`RoomGroup`, as on `/catalog`), each room open or folded (`useFurnitureGroups`:
+ * the living room alone at first; a search opens the rooms with a match and hides the rest).
  */
 export function CataloguePanel() {
   const searchId = useId()
+  const groupId = useId()
   const [query, setQuery] = useState('')
-  const addItem = useEditor((state) => state.addItem)
-  const locale = getLocale()
-  const size = (mm: number) => formatLength(mm, { unit: 'cm', locale })
 
   const found = searchCatalogue(CATALOGUE, query)
+  const rooms = ITEM_CATEGORIES.map((category) => ({
+    id: category.id,
+    entries: found.filter((entry) => entry.category === category.id),
+  })).filter((room) => room.entries.length > 0)
+  const { openGroups, toggle } = useFurnitureGroups(
+    query,
+    rooms.map((room) => room.id),
+  )
 
   return (
     <>
@@ -58,7 +55,7 @@ export function CataloguePanel() {
 
       <div
         data-wheel-scroll
-        className="mt-1 flex min-h-0 flex-1 flex-col overflow-y-auto"
+        className="mt-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2"
       >
         {/* Always mounted, so that a screen reader announces what a search found. */}
         <p
@@ -75,66 +72,25 @@ export function CataloguePanel() {
               ? ''
               : m.editor_catalogue_found({ count: found.length })}
         </p>
-        {ITEM_CATEGORIES.map((category) => {
-          const entries = found.filter(
-            (entry) => entry.category === category.id,
-          )
-          if (entries.length === 0) return null
-          const headingId = `catalogue-${category.id}`
+        {rooms.map((room, index) => {
+          const id = `${groupId}-${room.id}`
           return (
-            <div key={category.id}>
-              <h2
-                id={headingId}
-                className="text-muted-foreground bg-card sticky top-0 px-2 pt-2 pb-1 text-xs font-medium"
-              >
-                {category.label()}
-              </h2>
-              <ul aria-labelledby={headingId} className="flex flex-col gap-0.5">
-                {entries.map((entry) => (
-                  // The button's name is its visible text ("Sofa", WCAG 2.5.3); what it does and
-                  // the size, which sits beside it, are its description ("Add to the plan, 220 × 95").
-                  // The button's ::after covers the row, so the whole row is the target.
-                  <li
-                    key={entry.kind}
-                    className="hover:bg-accent has-[:focus-visible]:ring-ring relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm has-[:focus-visible]:ring-2"
-                  >
-                    <button
-                      type="button"
-                      draggable
-                      aria-describedby={`catalogue-add-hint ${headingId}-${entry.kind}-size`}
-                      className="flex min-w-0 flex-1 cursor-grab items-center gap-2 text-left outline-hidden after:absolute after:inset-0 after:rounded-md after:content-[''] active:cursor-grabbing"
-                      onClick={() => {
-                        addItem(templateOf(entry))
-                        // The new item is selected: arrows and Q/E act on it from the canvas.
-                        focusEditorCanvas()
-                      }}
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData(
-                          CATALOGUE_DRAG_TYPE,
-                          entry.kind,
-                        )
-                        event.dataTransfer.effectAllowed = 'copy'
-                      }}
-                    >
-                      <span
-                        className="size-3.5 shrink-0 rounded-[3px] border"
-                        style={{ backgroundColor: entry.color }}
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 leading-tight text-pretty">
-                        {entry.label()}
-                      </span>
-                    </button>
-                    <span
-                      id={`${headingId}-${entry.kind}-size`}
-                      className="text-muted-foreground pointer-events-none relative ml-auto shrink-0 text-xs tabular-nums"
-                    >
-                      {size(entry.width)} × {size(entry.depth)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <RoomGroup
+              key={room.id}
+              id={id}
+              room={room.id}
+              count={room.entries.length}
+              isFirst={index === 0}
+              isOpen={openGroups.includes(room.id)}
+              onToggle={() => toggle(room.id)}
+              heading="h2"
+              headingClassName="bg-card sticky top-0 z-10"
+              listClassName="flex flex-col gap-0.5"
+            >
+              {room.entries.map((entry) => (
+                <FurnitureEntry key={entry.kind} entry={entry} idPrefix={id} />
+              ))}
+            </RoomGroup>
           )
         })}
       </div>
