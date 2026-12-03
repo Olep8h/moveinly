@@ -859,6 +859,7 @@
   "welcome_step_catalogue": "Catalogue",
   "projects_first_project": "Create your first project",
   "getting_started_title": "Getting started",
+  "getting_started_loading": "Loading “Getting started”…",
   "getting_started_hide": "Hide getting started",
   "getting_started_progress": "Steps done",
   "getting_started_progress_value": "{done} of {count}",

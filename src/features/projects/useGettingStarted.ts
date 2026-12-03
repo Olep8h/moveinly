@@ -3,6 +3,7 @@ import { useTasteProfile } from '#/features/taste/useTasteProfile'
 import {
   gettingStartedCounts,
   gettingStartedCountsWithOpen,
+  gettingStartedPhase,
   gettingStartedTicks,
   isGettingStartedShown,
   nextGettingStartedStep,
@@ -52,10 +53,20 @@ export function useGettingStarted(
     taste.error === null &&
     !flags.isPending
 
+  const phase = gettingStartedPhase({
+    isKnown,
+    isWanted: isGettingStartedShown(ticks, flags.flags.dismissed),
+    isTasteUnreadable: taste.error !== null,
+    // While the account is asked, `flags` are the ones this browser heard last.
+    isDismissedSoFar: flags.flags.dismissed,
+  })
+
   return {
     ticks,
     next: nextGettingStartedStep(ticks),
-    isShown: isKnown && isGettingStartedShown(ticks, flags.flags.dismissed),
+    /** A skeleton of its size, the list, or nothing (see `gettingStartedPhase`). */
+    phase,
+    isShown: phase === 'shown',
     /** Hides the list here at once, and for the account when the server can be told. */
     dismiss: flags.dismiss,
   }
