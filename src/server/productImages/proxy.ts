@@ -2,15 +2,16 @@
 // never asks a shop's server (the privacy text promises it: a shop sees the visitor only once they
 // follow a Shop link). Only the shops' picture hosts are fetched (`hosts.ts`): the proxy is never
 // a way to fetch the web. Nothing of the visitor goes along (no address, cookie, referrer or user
-// agent), only a fixed user agent of ours. The bytes are passed on as they come, never decoded or
-// resized (a Worker on the free plan has 10 ms of CPU per request), and kept in the cache a week.
-import { readPictureBody } from '../catalogue/pictureBody'
+// agent), only a fixed user agent of ours. The body is passed on as the shop sent it, never read,
+// counted, decoded or resized (a Worker on the free plan has 10 ms of CPU per request), and
+// Cloudflare's own cache keeps the shop's answer a week (`cf.cacheEverything` on the fetch).
 import { productImageAddress } from './hosts'
 
 /** The most a picture may weigh. */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-/** How long a browser and our cache keep a picture: a week. */
-export const IMAGE_CACHE_CONTROL = 'public, max-age=604800'
+/** How long Cloudflare's cache and a browser keep a picture: a week. */
+export const CACHE_SECONDS = 604_800
+export const IMAGE_CACHE_CONTROL = `public, max-age=${CACHE_SECONDS}`
 /** Who we are to a shop's picture server; the same for every visitor. */
 export const PROXY_USER_AGENT =
   'Mozilla/5.0 (compatible; moveinly-images/1.0; +https://moveinly.moveinly.workers.dev)'
@@ -26,26 +27,8 @@ const MAX_REDIRECTS = 3
 /** For the whole fetch: every redirect and the body. */
 const TIMEOUT_MS = 10_000
 
-/** The part of the Workers cache (`caches.default`) the proxy uses. */
-export interface ProductImageCache {
-  match: (key: Request) => Promise<Response | undefined>
-  put: (key: Request, response: Response) => Promise<void>
-}
-
 export interface ProductImageContext {
-  /** `caches.default` in a Worker; null where there is none. */
-  cache: ProductImageCache | null
   fetch: typeof fetch
-  /** Keeps the cache write going after the answer is sent (`waitUntil` of the Worker). */
-  waitUntil?: (promise: Promise<unknown>) => void
-}
-
-/** A picture as the shop's server answered it, checked but not yet read. */
-interface Fetched {
-  response: Response
-  type: string
-  /** The length the server stated; null when it stated none. */
-  length: number | null
 }
 
 /** `GET /api/product-image?u=<a picture's address>`. Never throws. */
@@ -56,48 +39,11 @@ export async function answerProductImage(
   const address = new URL(request.url).searchParams.get('u')
   const target = address === null ? null : productImageAddress(address)
   if (!target) return refuse(404)
-  // One entry per picture, whatever else the request's address carries.
-  const key = new Request(
-    new URL(
-      `/api/product-image?u=${encodeURIComponent(target.href)}`,
-      request.url,
-    ),
-  )
-  const cached = await ctx.cache?.match(key).catch(() => undefined)
-  if (cached) return cached
-
   const fetched = await fetchPicture(target, ctx.fetch)
   if (!fetched) return refuse(502)
-  const { response, type, length } = fetched
-
-  if (length === null) {
-    // No stated length: read it whole, up to the limit, so a picture that is too large is
-    // refused with a 502 rather than cut in the middle of an answer.
-    const bytes = await readPictureBody(response, MAX_IMAGE_BYTES).catch(
-      () => null,
-    )
-    if (!bytes) return refuse(502)
-    store(
-      ctx,
-      key,
-      new Response(bytes, { headers: pictureHeaders(type, bytes.byteLength) }),
-    )
-    return new Response(bytes, {
-      headers: pictureHeaders(type, bytes.byteLength),
-    })
-  }
-
-  // A stated length: passed on as it comes. A server that sends more than it said is cut at the
-  // limit; the answer then breaks and the cache refuses it (a stream that fails is not stored).
-  const body = response.body?.pipeThrough(limitTo(MAX_IMAGE_BYTES))
-  if (!body) return refuse(502)
-  const [toVisitor, toCache] = body.tee()
-  store(
-    ctx,
-    key,
-    new Response(toCache, { headers: pictureHeaders(type, length) }),
-  )
-  return new Response(toVisitor, { headers: pictureHeaders(type, length) })
+  return new Response(fetched.response.body, {
+    headers: pictureHeaders(fetched.type, fetched.length),
+  })
 }
 
 function refuse(status: 404 | 502): Response {
@@ -118,20 +64,6 @@ function pictureHeaders(type: string, length: number): Headers {
   })
 }
 
-function store(ctx: ProductImageContext, key: Request, response: Response) {
-  if (!ctx.cache) {
-    void response.body?.cancel().catch(() => undefined)
-    return
-  }
-  let writing: Promise<unknown>
-  try {
-    writing = ctx.cache.put(key, response).catch(() => undefined)
-  } catch {
-    return
-  }
-  if (ctx.waitUntil) ctx.waitUntil(writing)
-}
-
 /**
  * Fetches the picture, following at most three redirects and only to the shops' picture hosts.
  * Null when the server refuses, is not reached in time, or answers with no picture of a taken
@@ -140,7 +72,7 @@ function store(ctx: ProductImageContext, key: Request, response: Response) {
 async function fetchPicture(
   first: URL,
   fetcher: typeof fetch,
-): Promise<Fetched | null> {
+): Promise<{ response: Response; type: string; length: number } | null> {
   const signal = AbortSignal.timeout(TIMEOUT_MS)
   // Made here, never copied from the visitor's request.
   const headers = {
@@ -150,11 +82,15 @@ async function fetchPicture(
   let url = first
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      const response = await fetcher(url.href, {
+      const init: RequestInit & {
+        cf: { cacheEverything: boolean; cacheTtl: number }
+      } = {
         headers,
         redirect: 'manual',
         signal,
-      })
+        cf: { cacheEverything: true, cacheTtl: CACHE_SECONDS },
+      }
+      const response = await fetcher(url.href, init)
       if (response.status >= 300 && response.status < 400) {
         await discard(response)
         const location = response.headers.get('location')
@@ -173,7 +109,10 @@ async function fetchPicture(
       if (
         !response.ok ||
         !IMAGE_TYPES.has(type) ||
-        (length !== null && (length === 0 || length > MAX_IMAGE_BYTES))
+        // No stated length: refused, so nothing is read or counted here.
+        length === null ||
+        length === 0 ||
+        length > MAX_IMAGE_BYTES
       ) {
         await discard(response)
         return null
@@ -194,16 +133,4 @@ function statedLength(response: Response): number | null {
 
 async function discard(response: Response) {
   await response.body?.cancel().catch(() => undefined)
-}
-
-/** Passes bytes on until there are more than `limit`, then fails the stream. */
-function limitTo(limit: number): TransformStream<Uint8Array, Uint8Array> {
-  let length = 0
-  return new TransformStream({
-    transform(chunk, controller) {
-      length += chunk.byteLength
-      if (length > limit) controller.error(new Error('picture-too-large'))
-      else controller.enqueue(chunk)
-    },
-  })
 }

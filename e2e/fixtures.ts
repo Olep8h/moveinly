@@ -1,9 +1,11 @@
 import { test as base, expect } from '@playwright/test'
 import { answerProjects } from './support/accountProjects'
 import { answerAsNobody, answerAsOwner, sampleMessages } from './support/admin'
+import { answerFeedback } from './support/feedback'
 import { makePlanPng } from './support/png'
 import type { AccountProject } from './support/accountProjects'
 import type { AdminState } from './support/admin'
+import type { FeedbackAnswer, SentFeedback } from './support/feedback'
 
 /** The account the `signed-in` option signs in. */
 export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -15,6 +17,8 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * registers its own routes for `/api/auth/**` and `/api/taste`, which take precedence.
  * Nor to the account's projects: every account can be reached, Ann's holds `accountProjects`
  * (none by default, any other account none), and none takes writes (see `answerProjects`).
+ * Nor to the feedback form's server: the visitor is in `visitorCountry`, a message is answered
+ * with `feedbackAnswer` (taken by default), and every message sent is kept in `feedbackSent`.
  * Nor to the owner's API: `/api/admin/**` is "not found", as the server answers anyone but the
  * owner; with `test.use({ admin: 'owner' })` it answers as the owner, from `adminState`
  * (the sample messages; the test may read what was marked done).
@@ -24,6 +28,9 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
 export const test = base.extend<{
   account: 'signed-out' | 'signed-in'
   accountProjects: AccountProject[]
+  visitorCountry: string | null
+  feedbackAnswer: FeedbackAnswer
+  feedbackSent: SentFeedback[]
   admin: 'nobody' | 'owner'
   adminState: AdminState
   trackedEvents: string[]
@@ -31,6 +38,12 @@ export const test = base.extend<{
 }>({
   account: ['signed-out', { option: true }],
   accountProjects: [[], { option: true }],
+  visitorCountry: ['PL', { option: true }],
+  feedbackAnswer: [{ status: 201, name: 'ok' }, { option: true }],
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern.
+  feedbackSent: async ({}, use) => {
+    await use([])
+  },
   admin: ['nobody', { option: true }],
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
   adminState: async ({}, use) => {
@@ -43,7 +56,17 @@ export const test = base.extend<{
   stubs: [
     // On the context, so that every tab of a test has them; a page's own routes come first.
     async (
-      { context, account, accountProjects, admin, adminState, trackedEvents },
+      {
+        context,
+        account,
+        accountProjects,
+        visitorCountry,
+        feedbackAnswer,
+        feedbackSent,
+        admin,
+        adminState,
+        trackedEvents,
+      },
       use,
     ) => {
       const isSignedIn = account === 'signed-in'
@@ -87,6 +110,14 @@ export const test = base.extend<{
       await context.route('**/api/catalogue/market', (route) =>
         route.fulfill({
           json: { status: 'ok', market: null, visitorMarket: 'cz' },
+        }),
+      )
+      // Nor to the feedback form's server (the message and the visitor's country).
+      await context.route('**/api/feedback**', (route) =>
+        answerFeedback(route, {
+          country: visitorCountry,
+          answer: feedbackAnswer,
+          sent: feedbackSent,
         }),
       )
       // Nor to the owner's API: "not found", unless the test is the owner.

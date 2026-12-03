@@ -1,0 +1,159 @@
+import { PGlite } from '@electric-sql/pglite'
+import { drizzle } from 'drizzle-orm/pglite'
+import { migrate } from 'drizzle-orm/pglite/migrator'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { feedback, productEvents } from '#/db/schema'
+import { runRetention, runRetentionJob } from './retention'
+import type { ImageStorage } from '#/server/images/storage'
+import type { NewFeedback } from '#/server/feedback/store'
+import type { ProjectsDb } from '#/server/projects/store'
+
+let db: ProjectsDb
+
+beforeEach(async () => {
+  const database = drizzle(new PGlite())
+  await migrate(database, { migrationsFolder: './drizzle' })
+  db = database
+})
+
+const NOW = new Date('2026-12-03T02:17:00Z')
+const daysAgo = (days: number) =>
+  new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000)
+
+const base: NewFeedback = {
+  ownerId: 'ann',
+  topic: 'bug',
+  message: 'The wall does not move.',
+  page: '/editor',
+  locale: 'en',
+  viewportW: 1440,
+  viewportH: 900,
+  dpr: 2,
+  build: 'abc1234',
+}
+
+async function message(row: Partial<NewFeedback>): Promise<string> {
+  const [saved] = await db
+    .insert(feedback)
+    .values({ ...base, ...row })
+    .returning({ id: feedback.id })
+  return saved.id
+}
+
+/** Storage in memory; `failing` makes every delete reject. */
+function memoryStorage(keys: string[], failing = false) {
+  const files = new Set(keys)
+  const remove = vi.fn(async (gone: string[]) => {
+    if (failing) throw new Error('storage down')
+    for (const key of gone) files.delete(key)
+  })
+  const storage = { remove } as unknown as ImageStorage
+  return { storage, files, remove }
+}
+
+const rows = () => db.select().from(feedback)
+
+describe('runRetention', () => {
+  it('removes messages done more than 365 days ago and keeps open and recent ones', async () => {
+    const old = await message({ doneAt: daysAgo(366), createdAt: daysAgo(400) })
+    const recent = await message({ doneAt: daysAgo(364) })
+    const open = await message({ createdAt: daysAgo(900) })
+    const { storage } = memoryStorage([])
+    const result = await runRetention(db, storage, NOW)
+    expect(result.feedback).toBe(1)
+    const left = (await rows()).map((row) => row.id).sort()
+    expect(left).toEqual([recent, open].sort())
+    expect(left).not.toContain(old)
+  })
+
+  it('removes a screenshot older than 90 days, then clears its key; the message stays', async () => {
+    const old = await message({
+      screenshotKey: 'feedback/old',
+      screenshotAt: daysAgo(91),
+    })
+    await message({ screenshotKey: 'feedback/new', screenshotAt: daysAgo(89) })
+    const { storage, files, remove } = memoryStorage([
+      'feedback/old',
+      'feedback/new',
+    ])
+    const result = await runRetention(db, storage, NOW)
+    expect(result.screenshots).toBe(1)
+    expect(remove).toHaveBeenCalledWith(['feedback/old'])
+    expect([...files]).toEqual(['feedback/new'])
+    const byId = new Map((await rows()).map((row) => [row.id, row]))
+    expect(byId.get(old)?.screenshotKey).toBeNull()
+    expect(byId.get(old)?.screenshotAt).toBeNull()
+    expect(byId.size).toBe(2)
+  })
+
+  it('keeps the key when the file could not be deleted', async () => {
+    const id = await message({
+      screenshotKey: 'feedback/old',
+      screenshotAt: daysAgo(400),
+      doneAt: daysAgo(380),
+    })
+    const { storage } = memoryStorage(['feedback/old'], true)
+    const result = await runRetention(db, storage, NOW)
+    expect(result).toMatchObject({ screenshots: 0, feedback: 0 })
+    // The row and its key stay, so the next night tries the file again before the row goes.
+    const [row] = await rows()
+    expect(row).toMatchObject({ id, screenshotKey: 'feedback/old' })
+  })
+
+  it('leaves screenshots alone without a storage, and their messages too', async () => {
+    await message({
+      screenshotKey: 'feedback/old',
+      screenshotAt: daysAgo(400),
+      doneAt: daysAgo(380),
+    })
+    const result = await runRetention(db, null, NOW)
+    expect(result).toMatchObject({ screenshots: 0, feedback: 0 })
+    expect(await rows()).toHaveLength(1)
+  })
+
+  it('removes an old done message together with its old screenshot in one run', async () => {
+    await message({
+      screenshotKey: 'feedback/old',
+      screenshotAt: daysAgo(400),
+      doneAt: daysAgo(380),
+    })
+    const { storage, files } = memoryStorage(['feedback/old'])
+    const result = await runRetention(db, storage, NOW)
+    expect(result).toMatchObject({ screenshots: 1, feedback: 1 })
+    expect(files.size).toBe(0)
+    expect(await rows()).toHaveLength(0)
+  })
+
+  it('removes events older than 13 months and keeps the rest', async () => {
+    await db.insert(productEvents).values([
+      { ownerId: 'ann', name: 'item_added', day: '2025-11-02' },
+      { ownerId: 'ann', name: 'returned', day: '2025-11-03' },
+      { ownerId: 'bob', name: 'returned', day: '2026-12-02' },
+    ])
+    const result = await runRetention(db, null, NOW)
+    expect(result.events).toBe(1)
+    const left = await db.select().from(productEvents)
+    expect(left.map((row) => row.day).sort()).toEqual([
+      '2025-11-03',
+      '2026-12-02',
+    ])
+  })
+})
+
+describe('runRetentionJob', () => {
+  it('runs with the database and storage it is given and logs its counts', async () => {
+    const log = vi.fn()
+    await runRetentionJob({ db, storage: null, now: NOW, log })
+    expect(log).toHaveBeenCalledWith('retention', {
+      feedback: 0,
+      screenshots: 0,
+      events: 0,
+    })
+  })
+
+  it('logs and does nothing without a database', async () => {
+    const log = vi.fn()
+    await runRetentionJob({ db: null, storage: null, now: NOW, log })
+    expect(log).toHaveBeenCalledWith('retention', { skipped: 'no-database' })
+  })
+})

@@ -1,0 +1,120 @@
+// The nightly removal of what is kept no longer (owner, 2026-12-03; the privacy text promises it):
+// screenshots of the feedback form after 90 days, messages a year after they were marked done, the
+// funnel's events after 13 months. Run by the Worker's cron (`scheduled` in `src/server.ts`).
+// A screenshot's file goes first and its key only after it: when the storage cannot delete the
+// file, the key stays and the next night tries again; a message with a key left is not removed.
+import { and, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm'
+import { feedback, productEvents } from '#/db/schema'
+import { EVENTS_KEPT_MONTHS } from '#/server/events/store'
+import {
+  FEEDBACK_KEPT_DAYS_AFTER_DONE,
+  SCREENSHOT_KEPT_DAYS,
+} from '#/server/feedback/store'
+import type { ImageStorage } from '#/server/images/storage'
+import type { ProjectsDb } from '#/server/projects/store'
+
+/** The storage deletes at most this many files in one request. */
+const SCREENSHOTS_PER_RUN = 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export interface RetentionResult {
+  feedback: number
+  screenshots: number
+  events: number
+}
+
+export async function runRetention(
+  db: ProjectsDb,
+  storage: Pick<ImageStorage, 'remove'> | null,
+  now: Date,
+): Promise<RetentionResult> {
+  const screenshots = await removeOldScreenshots(db, storage, now)
+  const gone = await db
+    .delete(feedback)
+    .where(
+      and(
+        lt(
+          feedback.doneAt,
+          new Date(now.getTime() - FEEDBACK_KEPT_DAYS_AFTER_DONE * DAY_MS),
+        ),
+        isNull(feedback.screenshotKey),
+      ),
+    )
+    .returning({ id: feedback.id })
+  const events = await db
+    .delete(productEvents)
+    .where(lt(productEvents.day, utcDay(monthsBefore(now, EVENTS_KEPT_MONTHS))))
+    .returning({ id: sql`1` })
+  return { feedback: gone.length, screenshots, events: events.length }
+}
+
+async function removeOldScreenshots(
+  db: ProjectsDb,
+  storage: Pick<ImageStorage, 'remove'> | null,
+  now: Date,
+): Promise<number> {
+  if (!storage) return 0
+  const old = await db
+    .select({ id: feedback.id, key: feedback.screenshotKey })
+    .from(feedback)
+    .where(
+      and(
+        isNotNull(feedback.screenshotKey),
+        lt(
+          feedback.screenshotAt,
+          new Date(now.getTime() - SCREENSHOT_KEPT_DAYS * DAY_MS),
+        ),
+      ),
+    )
+    .limit(SCREENSHOTS_PER_RUN)
+  const keys = old.flatMap((row) => (row.key === null ? [] : [row.key]))
+  if (keys.length === 0) return 0
+  try {
+    await storage.remove(keys)
+  } catch {
+    return 0
+  }
+  const cleared = await db
+    .update(feedback)
+    .set({ screenshotKey: null, screenshotAt: null })
+    .where(
+      inArray(
+        feedback.id,
+        old.map((row) => row.id),
+      ),
+    )
+    .returning({ id: feedback.id })
+  return cleared.length
+}
+
+/** The same moment `months` earlier, on the last day of a shorter month when the day is not in it. */
+function monthsBefore(now: Date, months: number): Date {
+  const result = new Date(now)
+  const day = result.getUTCDate()
+  result.setUTCDate(1)
+  result.setUTCMonth(result.getUTCMonth() - months)
+  const lastDay = new Date(
+    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
+  ).getUTCDate()
+  result.setUTCDate(Math.min(day, lastDay))
+  return result
+}
+
+const utcDay = (time: Date) => time.toISOString().slice(0, 10)
+
+export interface RetentionJobDeps {
+  db: ProjectsDb | null
+  storage: Pick<ImageStorage, 'remove'> | null
+  now: Date
+  /** Workers Logs keep what is written here. */
+  log: (message: string, details: object) => void
+}
+
+/** The cron's run: nothing without a database, else `runRetention`, with its counts logged. */
+export async function runRetentionJob(deps: RetentionJobDeps): Promise<void> {
+  if (!deps.db) {
+    deps.log('retention', { skipped: 'no-database' })
+    return
+  }
+  deps.log('retention', await runRetention(deps.db, deps.storage, deps.now))
+}

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, Download } from 'lucide-react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { Button } from '#/components/ui/button'
 import { LogoLink } from '#/features/account/components/LogoLink'
 import { ShoppingButton } from '#/features/products/components/ShoppingButton'
@@ -43,6 +44,12 @@ export function ProjectHeader(props: {
               </span>
             </Link>
           </Button>
+          {/* From 1280 px only: under it the bar is full in Czech (a failed save, a sum in two
+              currencies), and the form is in the "Project" tab instead (`ProjectTab`). */}
+          <FeedbackButton
+            size="small"
+            className="hidden shrink-0 xl:inline-flex"
+          />
           <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
           <input
             type="text"
