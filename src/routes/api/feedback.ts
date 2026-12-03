@@ -3,6 +3,7 @@ import { env, waitUntil } from 'cloudflare:workers'
 import { userIdFromCookies } from '#/server/auth'
 import { getDb } from '#/server/db'
 import { answerFeedbackRequest } from '#/server/feedback/api'
+import { notifyOwner } from '#/server/feedback/notify'
 import { imageStorage } from '#/server/images/storage'
 import { limiterOf } from '#/server/products/guard'
 import { checkTurnstile } from '#/server/turnstile'
@@ -14,11 +15,18 @@ const handle = async (request: Request) =>
     storage: imageStorage(),
     limiter: limiterOf(env.FEEDBACK_LIMITER),
     checkPerson: checkTurnstile,
-    // No mail yet: telling the owner through Resend comes with `notifyOwner`
-    // (src/server/feedback/notify.ts, Task 6 of docs/superpowers/plans/2026-12-03-first-users.md).
-    notify: () => Promise.resolve(),
+    // A mail to the owner through Resend; without the two Worker secrets nothing is sent.
+    notify: (row) =>
+      notifyOwner(row, {
+        apiKey: secretOf(env.RESEND_API_KEY),
+        to: secretOf(env.FEEDBACK_NOTIFY_TO),
+        fetch: (input, init) => fetch(input, init),
+        origin: new URL(request.url).origin,
+      }),
     waitUntil,
   })
+
+const secretOf = (value: unknown) => (typeof value === 'string' ? value : null)
 
 /** A message from the feedback form: from the signed-in account, or from a guest who passed Turnstile. */
 export const Route = createFileRoute('/api/feedback')({
