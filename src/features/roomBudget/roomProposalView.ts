@@ -83,7 +83,9 @@ export function roomProposalView(input: RoomProposalInput): RoomProposalView {
                     status: blocked.has(place.itemId) ? 'blocked' : pick.status,
                     isPinned: pins[place.itemId] === choice.card.id,
                   }
-                : { kind: 'no-pick' }
+                : input.isRecalculating
+                  ? { kind: 'loading' }
+                  : { kind: 'no-pick' }
     return [
       {
         itemId: place.itemId,

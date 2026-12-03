@@ -3,7 +3,7 @@
 // real CLIP embedder (downloads as polite as the nightly job), and the search's "By taste" order
 // is compared for one account's stored taste profile, before (no statistics: the style part
 // neutral) and after. Nothing is written to the catalogue's database.
-// Run: pnpm tsx --env-file=.env scripts/catalogue/style/scores-demo.ts <account e-mail> [count]
+// Run: pnpm tsx --env-file=.env.production.local scripts/catalogue/style/scores-demo.ts <account e-mail> [count]
 // Writes the result to .cache/b6/scores-demo.json (git-ignored): it holds the account's profile.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'

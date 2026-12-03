@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { openFurnitureRoom } from './support/editorPanels'
 import { answerProducts, productDetail } from './support/catalogueProduct'
 import type { Page } from '@playwright/test'
 
@@ -244,6 +245,7 @@ test('the menu offers "Find in catalogue" only for kinds the catalogue has', asy
   await signIn(page)
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
+  await openFurnitureRoom(page, 'Other')
   await page
     .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Plant', exact: true })
@@ -442,6 +444,7 @@ test("the kind's own filter: seats for a dining table", async ({ page }) => {
   })
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
+  await openFurnitureRoom(page, 'Dining')
   await page
     .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Dining table', exact: true })

@@ -226,7 +226,7 @@ test("the kinds by room: only the current kind's room is open, and opened rooms 
   await expect(kinds.locator('[aria-current="page"]')).toHaveCount(1)
   await expect(room(page, 'Bedroom')).toHaveAttribute('aria-expanded', 'true')
   await expect(room(page, 'Bedroom')).toHaveAccessibleDescription('Kinds: 5')
-  for (const name of ['Living room', 'Dining', 'Study', 'Lighting'])
+  for (const name of ['Living room', 'Kitchen', 'Dining', 'Work', 'Lighting'])
     await expect(room(page, name)).toHaveAttribute('aria-expanded', 'false')
   // A line between rooms, none above the first.
   const divider = (name: string) =>
@@ -271,9 +271,9 @@ test("the kinds by room: only the current kind's room is open, and opened rooms 
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await page.keyboard.press(tab)
   await expect(room(page, 'Bedroom')).toBeFocused()
-  await room(page, 'Study').focus()
+  await room(page, 'Work').focus()
   await page.keyboard.press(tab)
-  await expect(room(page, 'Hall and bath')).toBeFocused()
+  await expect(room(page, 'Hallway')).toBeFocused()
 })
 
 /** Every room of the kinds list was opened earlier in the visit (so the list is long). */
@@ -281,7 +281,15 @@ const rememberRoomsOpen = (page: Page) =>
   page.addInitScript(() =>
     sessionStorage.setItem(
       'moveinly:catalog-open-groups',
-      JSON.stringify(['living', 'bedroom', 'dining', 'study', 'hall-bath']),
+      JSON.stringify([
+        'living',
+        'bedroom',
+        'kitchen',
+        'dining',
+        'work',
+        'hall',
+        'bathroom',
+      ]),
     ),
   )
 

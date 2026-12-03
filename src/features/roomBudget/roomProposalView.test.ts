@@ -221,6 +221,19 @@ describe('roomProposalView', () => {
     expect(view.canApply).toBe(false)
   })
 
+  it('shows a place with no pick as loading while a typed budget is still worked out', () => {
+    const view = roomProposalView(
+      input({ budget: null, isRecalculating: true }),
+    )
+    expect(view.rows.map((row) => row.state.kind)).toEqual([
+      'loading',
+      'loading',
+      'loading',
+    ])
+    const settled = roomProposalView(input({ isRecalculating: true }))
+    expect(settled.rows.some((row) => row.state.kind === 'pick')).toBe(true)
+  })
+
   it('names the rows a refused apply was about', () => {
     const view = roomProposalView(
       input({ refusal: { itemIds: [table.id], reason: 'locked' } }),
