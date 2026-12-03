@@ -19,6 +19,8 @@
   "editor_room_default_name": "Místnost {number}",
   "editor_rooms_label": "Místnosti",
   "editor_hint_empty": "Přidejte obrázek půdorysu v záložce Projekt vlevo nebo ho přetáhněte na plochu, nebo zvolte Místnost a nakreslete první místnost.",
+  "editor_hint_empty_folded_furniture": "Otevřete vlevo Zobrazit nábytek, pak Projekt, a přidejte obrázek půdorysu, nebo ho přetáhněte na plochu, nebo zvolte Místnost a nakreslete první místnost.",
+  "editor_hint_empty_folded_project": "Otevřete vlevo Zobrazit projekt a přidejte obrázek půdorysu, nebo ho přetáhněte na plochu, nebo zvolte Místnost a nakreslete první místnost.",
   "editor_hint_rect": "Tažením na půdorysu nakreslíte místnost. Enter přidá místnost 4 × 3 m.",
   "editor_hint_selected": "Přesuňte místnost, její stěnu nebo rohy. Kliknutím na rozměr zadáte přesnou délku; je-li rozměr vybrán, šipky posouvají stěnu.",
   "editor_edit_length": "Stěna {number}, {length}. Enter upraví délku, šipky stěnu posunou",

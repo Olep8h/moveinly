@@ -3,9 +3,19 @@ import { m } from '#/paraglide/messages'
 import { useSelectionLock } from '../hooks/useSelectionLock'
 import { useEditor } from '../state/EditorStoreProvider'
 import { isSelectionLocked } from '../state/locksSlice'
+import { EmptyPlanHint } from './EmptyPlanHint'
+import type { ReactNode } from 'react'
+import type { LeftPanelState } from './useLeftPanel'
 
-/** One line of guidance for the current step, at the bottom of the canvas. */
-export function Hint() {
+/**
+ * One line of guidance for the current step, at the bottom of the canvas. `leftPanel` is the left
+ * panel's state: the empty plan's hint names what is in sight there.
+ */
+export function Hint({
+  leftPanel,
+}: {
+  leftPanel: Pick<LeftPanelState, 'tab' | 'openChoice'>
+}) {
   const tool = useEditor((state) => state.tool)
   const hasRooms = useEditor((state) => state.plan.rooms.length > 0)
   const hasWalls = useEditor(
@@ -59,7 +69,7 @@ export function Hint() {
 
   const text = pickHint()
 
-  function pickHint(): string | null {
+  function pickHint(): ReactNode {
     // Why the last action did nothing comes before everything else.
     if (notice === 'opening-in-the-way')
       return m.editor_notice_opening_in_the_way()
@@ -121,7 +131,7 @@ export function Hint() {
     }
     // An image that has just been added is unlocked; calibrating locks it.
     if (hasUncalibratedImage && !hasRooms) return m.editor_hint_underlay_new()
-    if (!hasRooms) return m.editor_hint_empty()
+    if (!hasRooms) return <EmptyPlanHint leftPanel={leftPanel} />
     return null
   }
 

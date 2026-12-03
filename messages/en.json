@@ -19,6 +19,8 @@
   "editor_room_default_name": "Room {number}",
   "editor_rooms_label": "Rooms",
   "editor_hint_empty": "Add a plan image under Project on the left or drop one on the plan, or choose Room to draw your first room.",
+  "editor_hint_empty_folded_furniture": "Open Show furniture on the left, then Project, to add a plan image, or drop one on the plan, or choose Room to draw your first room.",
+  "editor_hint_empty_folded_project": "Open Show project on the left to add a plan image, or drop one on the plan, or choose Room to draw your first room.",
   "editor_hint_rect": "Drag on the plan to draw a room. Enter adds a 4 × 3 m room.",
   "editor_hint_selected": "Drag the room, a wall of it or its corners. Click a dimension to type an exact length; with the focus on it, the arrow keys move that wall.",
   "editor_edit_length": "Wall {number}, {length}. Enter to edit the length, arrow keys to move the wall",
