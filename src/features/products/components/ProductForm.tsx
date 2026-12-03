@@ -47,8 +47,6 @@ export function ProductForm(props: {
         <img
           src={photo}
           alt=""
-          // The shop is not told which page of ours shows its picture.
-          referrerPolicy="no-referrer"
           className="bg-muted h-28 w-28 rounded-md border object-contain"
         />
       )}
