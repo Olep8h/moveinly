@@ -43,9 +43,9 @@
 - Modify: `src/routes/__root.tsx` (head scripts), `vite.config.ts` only if the token has to be compiled in for prerendered pages
 
 **Interfaces:**
-- Produces: `beaconScript(token: string | null): { src: string; defer: true; 'data-cf-beacon': string } | null`
+- Produces: `beaconScript(token: string | null): { src: string; type: 'module'; 'data-cf-beacon': string } | null`
 
-- [ ] Test: `beaconScript(null)` and `beaconScript('')` are null; `beaconScript('abc')` gives `src` `https://static.cloudflareinsights.com/beacon.min.js` and `data-cf-beacon` `{"token":"abc"}`.
+- [ ] Test: `beaconScript(null)` and `beaconScript('')` are null; `beaconScript('abc')` gives `type` `module` (as Cloudflare's snippet of 2026-12-03), `src` `https://static.cloudflareinsights.com/beacon.min.js` and `data-cf-beacon` `{"token":"abc"}`.
 - [ ] Run, see it fail; implement; run, see it pass.
 - [ ] The root head adds the script when the token is set at build time (`define` like the build commit); the prerendered home page carries it. Check `pnpm build` output for the tag with a dummy token, and its absence with none.
 - [ ] Commit `feat(analytics): Cloudflare Web Analytics beacon and Workers Logs`.
