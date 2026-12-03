@@ -124,13 +124,14 @@ test('"Find in catalogue" says when its panel cannot be loaded, and loads it on 
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
-  // Offline for the panel's own code (its chunk in a build, its module in development).
-  const panelCode = /\/CatalogueFinder(\.tsx|-[\w-]+\.js)(\?|$)/
-  await page.route(panelCode, (route) => route.abort('internetdisconnected'))
-  await page.route('**/api/catalogue', () => undefined)
   await page.goto('/editor')
   const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
   await expect(page.locator('canvas').first()).toBeVisible()
+  // Offline for the panel's own code (its chunk in a build, its module in development),
+  // from the moment the editor is open: nothing asks for it before an item is selected.
+  const panelCode = /\/CatalogueFinder(\.tsx|-[\w-]+\.js)(\?|$)/
+  await page.route(panelCode, (route) => route.abort('internetdisconnected'))
+  await page.route('**/api/catalogue', () => undefined)
   const box = await canvas.boundingBox()
   if (!box) throw new Error('canvas has no size')
   const x = box.x + box.width / 2
