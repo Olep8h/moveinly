@@ -25,6 +25,12 @@
       "namespace_id": "1003",
       "simple": { "limit": 5, "period": 60 },
     },
+    // How many funnel events one account may send (src/server/events/api.ts): 30 a minute.
+    {
+      "name": "EVENTS_LIMITER",
+      "namespace_id": "1004",
+      "simple": { "limit": 30, "period": 60 },
+    },
   ],
   // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
   "vars": {
@@ -55,6 +61,11 @@
           "name": "FEEDBACK_LIMITER",
           "namespace_id": "2003",
           "simple": { "limit": 5, "period": 60 },
+        },
+        {
+          "name": "EVENTS_LIMITER",
+          "namespace_id": "2004",
+          "simple": { "limit": 30, "period": 60 },
         },
       ],
       "vars": {

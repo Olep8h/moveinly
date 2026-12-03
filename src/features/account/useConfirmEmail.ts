@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { track } from '#/features/events/track'
 import { useAuthAction } from './useAuthAction'
 import { sendVerificationCode, verifyEmail } from './session'
 import type { TurnstileHandle } from './useTurnstile'
@@ -13,8 +14,15 @@ export function useConfirmEmail(email: string, onDone: () => Promise<unknown>) {
   const submit = async () => {
     const result = await run(() => verifyEmail(email, code))
     if (!result.ran) return
-    if (result.failure) setFailure(result.failure)
-    else await onDone()
+    if (result.failure) {
+      setFailure(result.failure)
+      return
+    }
+    // Signed in now (`onDone` asks the session again, which remembers the account): the account
+    // could not be named before its address was confirmed, so both steps are counted here.
+    await onDone()
+    track('signed_up')
+    track('email_confirmed')
   }
 
   const resend = async () => {

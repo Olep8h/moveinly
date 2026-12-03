@@ -11,6 +11,7 @@ import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 import { getLocale } from '#/paraglide/runtime'
 import { beaconScript, isAnalyticsBuild } from '#/lib/analytics'
 import { registerSessionEndedHandler } from '#/features/account/sessionEndedHandler'
+import { ReturnedEvent } from '#/features/events/components/ReturnedEvent'
 
 import appCss from '../styles.css?url'
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
@@ -92,6 +93,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        <ReturnedEvent />
         <TanStackDevtools
           config={{
             position: 'bottom-right',

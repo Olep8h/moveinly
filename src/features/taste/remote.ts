@@ -1,4 +1,5 @@
 // The taste profile of one account, over the app's own server (`/api/taste`).
+import { track } from '#/features/events/track'
 import type { TasteAnswers } from '#/domain'
 import type { StoredTaste } from '#/server/taste/store'
 
@@ -64,6 +65,8 @@ export function tasteOf(ownerId: string) {
     ): Promise<StoredTaste> {
       const { taste } = await ask('PUT', { answers }, signal)
       if (!taste) throw new TasteUnavailableError('unavailable')
+      // Every way a quiz reaches the account (the quiz itself, a result kept through a sign-in).
+      track('quiz_done')
       return taste
     },
     async remove(): Promise<void> {

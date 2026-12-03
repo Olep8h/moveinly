@@ -16,6 +16,7 @@ import { Route as EditorRouteImport } from './routes/editor'
 import { Route as StyleRouteImport } from './routes/style'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as ApiCatalogueRouteImport } from './routes/api/catalogue'
+import { Route as ApiEventsRouteImport } from './routes/api/events'
 import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
 import { Route as ApiProductImageRouteImport } from './routes/api/product-image'
 import { Route as ApiTasteRouteImport } from './routes/api/taste'
@@ -28,7 +29,9 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCatalogueMarketRouteImport } from './routes/api/catalogue_.market'
 import { Route as ApiCatalogueProductRouteImport } from './routes/api/catalogue_.product'
 import { Route as ApiFeedbackContextRouteImport } from './routes/api/feedback_.context'
+import { Route as ApiFeedbackMineRouteImport } from './routes/api/feedback_.mine'
 import { Route as ApiImagesImageIdRouteImport } from './routes/api/images/$imageId'
+import { Route as ApiAdminEventsRemoveRouteImport } from './routes/api/admin.events.remove'
 import { Route as ApiAdminFeedbackIdDoneRouteImport } from './routes/api/admin.feedback_.$id.done'
 import { Route as ApiAdminFeedbackIdScreenshotRouteImport } from './routes/api/admin.feedback_.$id.screenshot'
 
@@ -65,6 +68,11 @@ const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
 const ApiCatalogueRoute = ApiCatalogueRouteImport.update({
   id: '/api/catalogue',
   path: '/api/catalogue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEventsRoute = ApiEventsRouteImport.update({
+  id: '/api/events',
+  path: '/api/events',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiFeedbackRoute = ApiFeedbackRouteImport.update({
@@ -128,9 +136,19 @@ const ApiFeedbackContextRoute = ApiFeedbackContextRouteImport.update({
   path: '/api/feedback/context',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFeedbackMineRoute = ApiFeedbackMineRouteImport.update({
+  id: '/api/feedback_/mine',
+  path: '/api/feedback/mine',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiImagesImageIdRoute = ApiImagesImageIdRouteImport.update({
   id: '/api/images/$imageId',
   path: '/api/images/$imageId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminEventsRemoveRoute = ApiAdminEventsRemoveRouteImport.update({
+  id: '/api/admin/events/remove',
+  path: '/api/admin/events/remove',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminFeedbackIdDoneRoute = ApiAdminFeedbackIdDoneRouteImport.update({
@@ -153,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/style': typeof StyleRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/events': typeof ApiEventsRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
@@ -165,7 +184,9 @@ export interface FileRoutesByFullPath {
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue/product': typeof ApiCatalogueProductRoute
   '/api/feedback/context': typeof ApiFeedbackContextRoute
+  '/api/feedback/mine': typeof ApiFeedbackMineRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
   '/api/admin/feedback/$id/done': typeof ApiAdminFeedbackIdDoneRoute
   '/api/admin/feedback/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
 }
@@ -177,6 +198,7 @@ export interface FileRoutesByTo {
   '/style': typeof StyleRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/events': typeof ApiEventsRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
@@ -189,7 +211,9 @@ export interface FileRoutesByTo {
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue/product': typeof ApiCatalogueProductRoute
   '/api/feedback/context': typeof ApiFeedbackContextRoute
+  '/api/feedback/mine': typeof ApiFeedbackMineRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
   '/api/admin/feedback/$id/done': typeof ApiAdminFeedbackIdDoneRoute
   '/api/admin/feedback/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
 }
@@ -202,6 +226,7 @@ export interface FileRoutesById {
   '/style': typeof StyleRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/events': typeof ApiEventsRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
@@ -214,7 +239,9 @@ export interface FileRoutesById {
   '/api/catalogue_/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue_/product': typeof ApiCatalogueProductRoute
   '/api/feedback_/context': typeof ApiFeedbackContextRoute
+  '/api/feedback_/mine': typeof ApiFeedbackMineRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
   '/api/admin/feedback_/$id/done': typeof ApiAdminFeedbackIdDoneRoute
   '/api/admin/feedback_/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
 }
@@ -228,6 +255,7 @@ export interface FileRouteTypes {
     | '/style'
     | '/admin/feedback'
     | '/api/catalogue'
+    | '/api/events'
     | '/api/feedback'
     | '/api/product-image'
     | '/api/taste'
@@ -240,7 +268,9 @@ export interface FileRouteTypes {
     | '/api/catalogue/market'
     | '/api/catalogue/product'
     | '/api/feedback/context'
+    | '/api/feedback/mine'
     | '/api/images/$imageId'
+    | '/api/admin/events/remove'
     | '/api/admin/feedback/$id/done'
     | '/api/admin/feedback/$id/screenshot'
   fileRoutesByTo: FileRoutesByTo
@@ -252,6 +282,7 @@ export interface FileRouteTypes {
     | '/style'
     | '/admin/feedback'
     | '/api/catalogue'
+    | '/api/events'
     | '/api/feedback'
     | '/api/product-image'
     | '/api/taste'
@@ -264,7 +295,9 @@ export interface FileRouteTypes {
     | '/api/catalogue/market'
     | '/api/catalogue/product'
     | '/api/feedback/context'
+    | '/api/feedback/mine'
     | '/api/images/$imageId'
+    | '/api/admin/events/remove'
     | '/api/admin/feedback/$id/done'
     | '/api/admin/feedback/$id/screenshot'
   id:
@@ -276,6 +309,7 @@ export interface FileRouteTypes {
     | '/style'
     | '/admin/feedback'
     | '/api/catalogue'
+    | '/api/events'
     | '/api/feedback'
     | '/api/product-image'
     | '/api/taste'
@@ -288,7 +322,9 @@ export interface FileRouteTypes {
     | '/api/catalogue_/market'
     | '/api/catalogue_/product'
     | '/api/feedback_/context'
+    | '/api/feedback_/mine'
     | '/api/images/$imageId'
+    | '/api/admin/events/remove'
     | '/api/admin/feedback_/$id/done'
     | '/api/admin/feedback_/$id/screenshot'
   fileRoutesById: FileRoutesById
@@ -301,6 +337,7 @@ export interface RootRouteChildren {
   StyleRoute: typeof StyleRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
   ApiCatalogueRoute: typeof ApiCatalogueRoute
+  ApiEventsRoute: typeof ApiEventsRoute
   ApiFeedbackRoute: typeof ApiFeedbackRoute
   ApiProductImageRoute: typeof ApiProductImageRoute
   ApiTasteRoute: typeof ApiTasteRoute
@@ -313,7 +350,9 @@ export interface RootRouteChildren {
   ApiCatalogueMarketRoute: typeof ApiCatalogueMarketRoute
   ApiCatalogueProductRoute: typeof ApiCatalogueProductRoute
   ApiFeedbackContextRoute: typeof ApiFeedbackContextRoute
+  ApiFeedbackMineRoute: typeof ApiFeedbackMineRoute
   ApiImagesImageIdRoute: typeof ApiImagesImageIdRoute
+  ApiAdminEventsRemoveRoute: typeof ApiAdminEventsRemoveRoute
   ApiAdminFeedbackIdDoneRoute: typeof ApiAdminFeedbackIdDoneRoute
   ApiAdminFeedbackIdScreenshotRoute: typeof ApiAdminFeedbackIdScreenshotRoute
 }
@@ -367,6 +406,13 @@ declare module '@tanstack/react-router' {
       path: '/api/catalogue'
       fullPath: '/api/catalogue'
       preLoaderRoute: typeof ApiCatalogueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/events': {
+      id: '/api/events'
+      path: '/api/events'
+      fullPath: '/api/events'
+      preLoaderRoute: typeof ApiEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/feedback': {
@@ -453,11 +499,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFeedbackContextRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/feedback_/mine': {
+      id: '/api/feedback_/mine'
+      path: '/api/feedback/mine'
+      fullPath: '/api/feedback/mine'
+      preLoaderRoute: typeof ApiFeedbackMineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/images/$imageId': {
       id: '/api/images/$imageId'
       path: '/api/images/$imageId'
       fullPath: '/api/images/$imageId'
       preLoaderRoute: typeof ApiImagesImageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/events/remove': {
+      id: '/api/admin/events/remove'
+      path: '/api/admin/events/remove'
+      fullPath: '/api/admin/events/remove'
+      preLoaderRoute: typeof ApiAdminEventsRemoveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/feedback_/$id/done': {
@@ -485,6 +545,7 @@ const rootRouteChildren: RootRouteChildren = {
   StyleRoute: StyleRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
   ApiCatalogueRoute: ApiCatalogueRoute,
+  ApiEventsRoute: ApiEventsRoute,
   ApiFeedbackRoute: ApiFeedbackRoute,
   ApiProductImageRoute: ApiProductImageRoute,
   ApiTasteRoute: ApiTasteRoute,
@@ -497,7 +558,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCatalogueMarketRoute: ApiCatalogueMarketRoute,
   ApiCatalogueProductRoute: ApiCatalogueProductRoute,
   ApiFeedbackContextRoute: ApiFeedbackContextRoute,
+  ApiFeedbackMineRoute: ApiFeedbackMineRoute,
   ApiImagesImageIdRoute: ApiImagesImageIdRoute,
+  ApiAdminEventsRemoveRoute: ApiAdminEventsRemoveRoute,
   ApiAdminFeedbackIdDoneRoute: ApiAdminFeedbackIdDoneRoute,
   ApiAdminFeedbackIdScreenshotRoute: ApiAdminFeedbackIdScreenshotRoute,
 }

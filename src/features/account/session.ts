@@ -1,6 +1,7 @@
 // Who is signed in, and signing in and out. The browser talks to the app's own `/api/auth/*`,
 // which passes everything on to the auth service (see src/server/auth.ts).
 import { z } from 'zod'
+import { track } from '#/features/events/track'
 import {
   GOOGLE_STATE_PARAM,
   dropGoogleSignIn,
@@ -195,6 +196,13 @@ export async function fetchSession(): Promise<SessionUser | null> {
   if (answer.kind === 'user') {
     exchangeFailed = false
     if (storage) rememberAccount(storage, answer.user)
+    if (exchanged) {
+      // Back from Google signed in: a new account's first sign-in (Google has confirmed its
+      // address). For an account that was there already, the server keeps the first time only.
+      exchanged = false
+      track('signed_up')
+      track('email_confirmed')
+    }
     return answer.user
   }
   const remembered = storage ? rememberedAccount(storage) : null
@@ -204,6 +212,8 @@ export async function fetchSession(): Promise<SessionUser | null> {
     // states audit of 2026-12-02): pages show a skeleton, then an error, never the signed-out views.
     throw new SessionUnknownError()
   }
+  // The exchange made no session after all: nothing to count later.
+  exchanged = false
   if (remembered && storage) {
     // Forgotten before the handler runs, so two questions at once tell the end only once.
     forgetAccount(storage)
@@ -317,6 +327,8 @@ export async function signInWithGoogle(returnTo: string): Promise<AuthFailure> {
 let exchanging: Promise<void> | null = null
 /** The last exchange did not work, and nobody has been signed in since: the form says so once. */
 let exchangeFailed = false
+/** The last exchange worked, and the session it made has not been read yet. */
+let exchanged = false
 
 /**
  * Starts finishing a sign-in that went through another site: the auth service sends the user back
@@ -353,6 +365,7 @@ async function exchangeToken(verifier: string): Promise<void> {
       `/api/auth/get-session?${VERIFIER_PARAM}=${encodeURIComponent(verifier)}`,
     )
     exchangeFailed = !answer.ok
+    exchanged = answer.ok
   } catch {
     // The question that follows shows whether anyone is signed in; the form says what happened.
     exchangeFailed = true

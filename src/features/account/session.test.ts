@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { track } from '#/features/events/track'
 import {
   authFailureOf,
   fetchSession,
@@ -9,6 +10,8 @@ import {
   signInWithGoogle,
   takeRedirectFailure,
 } from './session'
+
+vi.mock('#/features/events/track', () => ({ track: vi.fn() }))
 
 describe('sessionAnswerOf', () => {
   it('reads a user', () => {
@@ -62,6 +65,7 @@ describe('fetchSession', () => {
     tabData.clear()
     fetchMock.mockReset()
     ended.mockClear()
+    vi.mocked(track).mockClear()
     vi.stubGlobal('window', {
       localStorage: storage,
       sessionStorage: tabStorage,
@@ -174,11 +178,17 @@ describe('fetchSession', () => {
     expect(location.href).toBe('https://moveinly.test/account?next=%2Fprojects')
     // The mark of the started sign-in is spent with the token.
     expect(tabData.size).toBe(0)
+    // The funnel's first steps, once the account is remembered (the server keeps the first time).
+    expect(vi.mocked(track).mock.calls).toEqual([
+      ['signed_up'],
+      ['email_confirmed'],
+    ])
 
     answer(200, { user, session: {} })
     await fetchSession()
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/auth/get-session')
+    expect(track).toHaveBeenCalledTimes(2)
   })
 
   // Security review of 2026-12-02, M2: a link with someone else's token must sign nobody in.
@@ -283,6 +293,13 @@ describe('fetchSession', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       '/api/auth/get-session',
     ])
+  })
+
+  it('counts no sign-up for a session read without a trip to Google', async () => {
+    data.clear()
+    answer(200, { user: { id: 'u1', email: 'a@b', name: 'A' }, session: {} })
+    await fetchSession()
+    expect(track).not.toHaveBeenCalled()
   })
 
   it('makes a question asked while the token is being exchanged wait for it', async () => {
