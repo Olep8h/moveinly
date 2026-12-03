@@ -1,5 +1,5 @@
 // Locks. A locked thing stays where it is and as it is: it cannot be moved, resized, turned
-// or deleted until it is unlocked. Its name, colour and product are not its place on the plan
+// or deleted until it is unlocked. Its name, colour, product and budget are not its place on the plan
 // and can still change. A door or window is locked with the room or wall it is in.
 import { openingHostLine, pointOnHost, sameHost } from './openings'
 import { facingEdges } from './roomEdges'
@@ -21,7 +21,7 @@ const LISTS = {
 
 /** What may change on a locked thing of each kind: everything else is its place and shape. */
 const FREE_FIELDS: Record<LockTarget['kind'], ReadonlyArray<string>> = {
-  room: ['locked', 'name'],
+  room: ['locked', 'name', 'budget'],
   wall: ['locked'],
   structure: ['locked'],
   // Where a door is on the plan is compared on its own (`placeOf`): its host and offset are

@@ -115,7 +115,7 @@ async function sofaInRoom(page: Page) {
   await page.mouse.move(x + 250, y + 150, { steps: 5 })
   await page.mouse.up()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   return page.getByRole('region', { name: 'Item' })
@@ -221,7 +221,7 @@ test('K and the menu open it', async ({ page }) => {
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .focus()
   await page.keyboard.press('Enter')
@@ -245,7 +245,7 @@ test('the menu offers "Find in catalogue" only for kinds the catalogue has', asy
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Plant', exact: true })
     .focus()
   await page.keyboard.press('Enter')
@@ -443,7 +443,7 @@ test("the kind's own filter: seats for a dining table", async ({ page }) => {
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Dining table', exact: true })
     .focus()
   await page.keyboard.press('Enter')

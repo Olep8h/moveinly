@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -84,7 +85,10 @@ test('a window can reach the floor, and tall furniture in front of a window is p
   )
 
   // A wardrobe dropped right under the window, against the wall.
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = page.getByRole('tabpanel', {
+    name: 'Furniture',
+    exact: true,
+  })
   await furniture
     .getByRole('button', { name: 'Wardrobe', exact: true })
     .dragTo(editor.canvas, {
@@ -93,7 +97,9 @@ test('a window can reach the floor, and tall furniture in front of a window is p
         y: editor.originY - 115 - (await editor.canvas.boundingBox())!.y,
       },
     })
-  const placed = page.getByRole('region', { name: 'Furniture on the plan' })
+  const placed = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Furniture on the plan',
+  })
   await expect(placed.getByRole('button')).toContainText('covers a window')
   await expect(
     page.getByText('This item covers most of a window.'),
@@ -112,7 +118,10 @@ test('a chair goes under a table, a lamp onto it, and a sofa can be a U', async 
 }) => {
   await openEditorWithRoom(page)
   await page.keyboard.press('Escape')
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = page.getByRole('tabpanel', {
+    name: 'Furniture',
+    exact: true,
+  })
   const placed = page.getByRole('region', { name: 'Furniture on the plan' })
   const item = page.getByRole('region', { name: 'Item', exact: true })
 
@@ -142,5 +151,6 @@ test('a chair goes under a table, a lamp onto it, and a sofa can be a U', async 
   await item.getByLabel('Arm width, cm').fill('50')
   await item.getByLabel('Arm width, cm').press('Enter')
   await expect(item.getByLabel('Arm width, cm')).toHaveValue('50')
+  await showLeftTab(page, 'Project')
   await expect(placed.getByRole('button')).toHaveCount(3)
 })

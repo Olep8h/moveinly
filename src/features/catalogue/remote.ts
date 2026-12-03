@@ -2,6 +2,7 @@
 // the account it is for (`x-owner-id`): when someone else has signed in meanwhile, the server
 // does nothing and the call rejects with `other-user`.
 import { z } from 'zod'
+import { MATERIAL_IDS, PALETTE_IDS } from '#/domain'
 import type { CatalogueCard } from '#/server/catalogue/search'
 import type { CatalogueMarket, CatalogueSearchBody } from './catalogueQuery'
 
@@ -10,6 +11,8 @@ export type CatalogueCardView = CatalogueCard & {
   affiliateUrl: string
   /** The person's taste profile clearly lifts this product (`matchesStyle`); false without a profile. */
   matchesStyle: boolean
+  /** The taste match, 0-1 to two places, for the room budget's set (O4); null without a profile. */
+  score: number | null
 }
 
 const side = z.number().int().nonnegative().nullable()
@@ -46,8 +49,14 @@ export const cardSchema = z.object({
   seats: z.number().int().positive().nullable().default(null),
   seatsSource: z.enum(['feed', 'size']).nullable().default(null),
   mattressWidth: side.default(null),
+  // What the product looks like, for the 3D view. A tag this page does not know costs the tag,
+  // not the card.
+  palette: z.enum(PALETTE_IDS).nullable().catch(null),
+  materials: z.array(z.enum(MATERIAL_IDS)).max(MATERIAL_IDS.length).catch([]),
   affiliateUrl: z.string(),
   matchesStyle: z.boolean(),
+  // Answers from before the room budget have no score: read as "no profile".
+  score: z.number().min(0).max(1).nullable().default(null),
 }) satisfies z.ZodType<CatalogueCardView>
 
 export interface CataloguePage {

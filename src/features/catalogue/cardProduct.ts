@@ -10,7 +10,8 @@ const MAX_NAME = 200
 
 /**
  * The product the plan gets when a card is chosen: the shop's own address (the partner link is
- * built whenever a link is shown, never stored), the shop's name, the price, the photo, the sizes.
+ * built whenever a link is shown, never stored), the shop's name, the price, the photo, the sizes,
+ * the palette and materials.
  * What the plan cannot hold is left out (a side not stated or 0, a photo not on https).
  */
 export function productInputOf(
@@ -25,6 +26,8 @@ export function productInputOf(
     | 'width'
     | 'depth'
     | 'height'
+    | 'palette'
+    | 'materials'
   >,
 ): ProductInput {
   const { width, depth, height } = cardSides(card)
@@ -38,6 +41,11 @@ export function productInputOf(
     ...(width === null ? {} : { width }),
     ...(depth === null ? {} : { depth }),
     ...(height === null ? {} : { height }),
+    // What it looks like, for the 3D view (schema v7); a material named twice is named once.
+    ...(card.palette === null ? {} : { palette: card.palette }),
+    ...(card.materials.length === 0
+      ? {}
+      : { materials: [...new Set(card.materials)] }),
   }
 }
 

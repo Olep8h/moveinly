@@ -4,6 +4,7 @@ import { ChevronLeft, Download } from 'lucide-react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { Button } from '#/components/ui/button'
 import { LogoLink } from '#/features/account/components/LogoLink'
+import { ShoppingButton } from '#/features/products/components/ShoppingButton'
 import { m } from '#/paraglide/messages'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { EditorGettingStarted } from './EditorGettingStarted'
@@ -14,7 +15,7 @@ import type { ProjectRepository } from '../repository'
 
 /**
  * The top bar of an open project: the logo, the way back, its name, "Getting started", whether it is saved,
- * export.
+ * the shopping list with its sum, export. It is rendered inside the editor's store (`EditorScreen`).
  */
 export function ProjectHeader(props: {
   user: SessionUser
@@ -67,6 +68,8 @@ export function ProjectHeader(props: {
           afterHide={() => backRef.current?.focus()}
         />
         <SaveIndicator status={props.saveStatus} onRetry={props.onRetrySave} />
+        {/* Under 1280 px a failed save takes the room of the sum. */}
+        <ShoppingButton compact={props.saveStatus === 'error'} />
         <Button
           variant="ghost"
           size="sm"

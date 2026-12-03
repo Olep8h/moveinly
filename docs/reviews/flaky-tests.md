@@ -23,10 +23,20 @@ Frequencies are counted with `--retries 0` against the production build (`E2E_PO
 | `e2e/catalog-page.spec.ts:588` | WebKit | once, local, 2 workers (2026-12-01) | A next page refused for too many searches, asked again only by "Try again": timing of the refused answer. | Under watch |
 | `e2e/catalog-page.spec.ts:655` | WebKit | passed on retry in CI run 152 (2026-12-02) | The product sheet's Back and Escape: timing of the sheet's close. | Under watch |
 
+## Tests to fix (not flaky)
+
+Checks that pass whatever the page does. Not unstable, so not in the table above; kept here so they are not forgotten.
+
+| Test | What is wrong | Task | Status |
+|---|---|---|---|
+| `e2e/left-panel.spec.ts` "the left panel has Furniture and Project…": `page.getByRole('region', { name: 'Rooms' })).toBeHidden()` | `getByRole` leaves hidden elements out, so a "Rooms" region that is in the page but hidden is not found and the check passes trivially; it would also pass if the region were missing. | Assert on the element itself (`locator('[aria-labelledby]')` or a test id with `{ includeHidden: true }`): attached, and not visible. | Open (owner, 2026-12-03; from the slice 2 review) |
+| `e2e/left-panel.spec.ts` "keeps the search across a switch": `expect(search).toBeHidden()` | Same: the search box is found by role, so once its tab is hidden the locator matches nothing and the check cannot fail. | Same fix. | Open (owner, 2026-12-03) |
+
 ## Fixed
 
 | Test | Browser | Cause | Fix |
 |---|---|---|---|
+| `e2e/brand.spec.ts:98` "the logo's box is there before the app runs" | WebKit | 3 of 20 alone (2026-12-02): the test held the page's script requests forever; after `unrouteAll` they stayed pending and WebKit's `page.reload()` never reached "load". | 2026-12-02, `fix/brand-test-webkit`: the scripts are refused (`route.abort()`), not held; 20 of 20 in WebKit, 90 of 90 in Chromium and Firefox |
 | `e2e/getting-started.spec.ts:211` | Chromium | A real bug (1 of 10 alone, 7 of 10 on some runs): a step picked before the editor's canvas had loaded lost the focus to the page. | 2026-12-01, `fix/getting-started-flake` (deployed 2026-12-01): the focus is owed to the canvas until it appears |
 | `e2e/style.spec.ts:152` "a kept result whose save fails is kept, said so, and saved by a later check" | Chromium | A real bug (2 of 40 alone; 17 of 20 once the test answers the read last): after the reload the page read the profile while the retry saved the kept result; the read, answered "none yet" and later than the save, replaced the saved profile, so the page showed "Start". | 2026-12-02, `16defde`: `showSavedTaste` calls off a read under way before it shows a saved profile; a unit test, and the test's stand-in now answers the read after the save (40/40 Chromium, also with 4 workers under CPU load; 10/10 Firefox, WebKit) |
 | `e2e/main-scenario.spec.ts:11`, `e2e/products.spec.ts:110`, `e2e/align.spec.ts:43` | WebKit (CI only) | Two workers on the private repository's 2-vCPU runner (5752afe) starved WebKit, which draws the 2x canvas in software on Linux: every click took seconds and the editor tests ran out of their 30 s. | 2026-12-01, `6313768`: one worker in CI; confirmed by CI runs 145-155 (none of the three failed) |

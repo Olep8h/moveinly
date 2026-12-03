@@ -44,6 +44,22 @@ Decided 2026-12-02: option A, the Neon console only, no code. The owner changes 
 | 6 | Sender of e-mails | Settings → Better Auth → Email provider | stays the shared Neon sender for now | the shared sender is rate-limited by Neon: today that limit is the cap on mail bombing. A custom SMTP sender (needed before launch, PLAN.md 2026-11-14) removes that cap, so it comes together with the `send.otp` webhook below, not before | - |
 | 7 | Webhooks | Settings → Better Auth → Webhooks | nothing now | `send.otp` (Neon stops sending codes and calls our Worker, which can limit per address and per IP) and `user.before_create` (blocking: can refuse sign-ups that did not pass the gate) are the only way to close M1 fully. Both are code and, for `send.otp`, an e-mail provider: a separate decision (options in the report) | - |
 
+#### M1: state on 2026-12-02 (night; the owner let me change the settings of this list, row 1 without removing anything, row 4 untouched)
+
+Production branch (`production`, auth `ep-fragrant-dew-b99iks39`), read in the console before any change:
+
+| # | Was | Now | Check |
+| --- | --- | --- | --- |
+| 1 | trusted domains: only `https://moveinly.moveinly.workers.dev` | unchanged: already exactly the target, nothing to remove | `sign-in/social` with `callbackURL` `https://evil.example/account` and our `Origin`: 403 `INVALID_CALLBACKURL`. With our `callbackURL` and `Origin: https://evil.example`: 200 with a Google address (Neon checks the return address, not the `Origin`, on this endpoint; the token still goes only to our domain) |
+| 2 | Allow Localhost: on | unchanged (owner decides in the morning) | `callbackURL` `http://localhost:3000/account`, and `Origin: http://localhost:3000`: both 200. Localhost **is** needed today for signing in on `pnpm dev` / `pnpm start` against production's auth (`wrangler.jsonc` top level). It stops being needed if local development signs in through the branch `preview-d1` instead (`CLOUDFLARE_ENV=preview pnpm dev`, `docs/preview.md`, where Allow Localhost stays on) |
+| 3 | Verify at Sign-up: on, Verification code | unchanged (already the target) | read in the console |
+| 4 | not shown in the console (CLI flags only) | untouched (owner, 2026-12-02) | - |
+| 5 | Revoke sessions on password reset: **off** | **on** (way back: switch it off in Settings → Better Auth) | read back from the console after a reload: on |
+| 6 | Email provider: Shared | unchanged | - |
+| 7 | Webhooks: none | unchanged | - |
+
+Google sign-in uses Neon's shared keys on both branches. Branch `preview-d1`: trusted domains `https://moveinly.moveinly.workers.dev` (copied) and `https://moveinly-preview.moveinly.workers.dev` (added), Allow Localhost on, Revoke sessions off (as copied).
+
 Not in the console (Neon's documentation names no setting for them): rate limits and how Neon tells clients apart (`x-forwarded-for` or the TCP peer), and a captcha on the service itself. Question for Neon support, to send as is: "Managed Better Auth: are the rate limits on `sign-in/email`, `sign-up/email`, `email-otp/send-verification-otp` and `forget-password/email-otp` keyed by the TCP peer address or by `X-Forwarded-For`, what are the limits, and can a captcha plugin (Cloudflare Turnstile) be enabled on the service?" Until the answer: accepted risk, watch the number of codes sent.
 
 ### M2 (Medium, verify) Google return token: login CSRF and token capture depend on Neon properties nobody has checked

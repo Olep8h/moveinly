@@ -1,4 +1,6 @@
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { ProductDialog } from '#/features/products/components/ProductDialog'
+import { ShoppingListDialog } from '#/features/products/components/ShoppingListDialog'
 import { LogoLink } from '#/features/account/components/LogoLink'
 import { useForgetOwedFocusOnLeave } from './canvas/useOwedFocus'
 import { ModelWorkspace } from './components/ModelWorkspace'
@@ -45,6 +47,9 @@ export function EditorScreen(props: {
         ) : (
           <PlanWorkspace />
         )}
+        {/* For both views: the header's shopping button opens the list in 3D too. */}
+        <ShoppingListDialog />
+        <ProductDialog />
       </div>
     </EditorStoreProvider>
   )

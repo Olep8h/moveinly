@@ -22,8 +22,11 @@ const variant = (over: Partial<VariantView>): VariantView => ({
   seats: null,
   seatsSource: null,
   mattressWidth: null,
+  palette: null,
+  materials: [],
   affiliateUrl: 'https://www.bonami.cz/p/arlo',
   matchesStyle: false,
+  score: null,
   colour: null,
   ...over,
 })

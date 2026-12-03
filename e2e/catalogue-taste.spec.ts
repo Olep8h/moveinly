@@ -85,7 +85,7 @@ async function openFinder(page: Page) {
   await page.mouse.move(x + 250, y + 150, { steps: 5 })
   await page.mouse.up()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   await page

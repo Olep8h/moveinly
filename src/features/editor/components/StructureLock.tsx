@@ -15,7 +15,7 @@ export function StructureLock() {
     ? m.editor_unlock_structure()
     : m.editor_lock_structure()
   return (
-    <div className="bg-card shrink-0 rounded-xl border p-2 shadow-sm">
+    <div className="shrink-0 py-2">
       <Button
         variant="ghost"
         size="sm"

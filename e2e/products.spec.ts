@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -21,7 +22,7 @@ async function openEditorWithSofa(page: Page) {
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   return page.getByRole('region', { name: 'Item' })
@@ -140,15 +141,18 @@ test('keeps products with the project, and lets them be changed and removed', as
   // Saved with the project: still there after a reload.
   // The list is closed, and the keyboard is back on the button that opened it.
   await expect(page.getByTestId('shopping-open')).toBeFocused()
-  await expect(page.getByTestId('shopping-open')).toContainText('Products: 1')
+  await expect(page.getByTestId('shopping-open')).toHaveAccessibleName(
+    'Shopping list €4.50',
+  )
   await page.waitForTimeout(1500)
   await page.reload()
-  await expect(page.getByTestId('shopping-open')).toContainText(
-    'Products: 1 · €4.50',
+  await expect(page.getByTestId('shopping-open')).toHaveAccessibleName(
+    'Shopping list €4.50',
   )
 
   // The sofa can be said to be that product, by choosing it.
-  await page.getByRole('button', { name: /Sofa 220 × 95/ }).click()
+  const project = await showLeftTab(page, 'Project')
+  await project.getByRole('button', { name: /Sofa 220 × 95/ }).click()
   const panel = page.getByRole('region', { name: 'Item' })
   await panel
     .getByTestId('item-choose-product')
@@ -180,7 +184,9 @@ test('keeps products with the project, and lets them be changed and removed', as
   // One step back brings it back.
   await page.keyboard.press('Escape')
   await page.keyboard.press('ControlOrMeta+z')
-  await expect(page.getByTestId('shopping-open')).toContainText('Products: 1')
+  await expect(page.getByTestId('shopping-open')).toHaveAccessibleName(
+    'Shopping list €6',
+  )
 })
 
 test('opens the product form and the shopping list from the keyboard, in Czech too', async ({
@@ -189,7 +195,7 @@ test('opens the product form and the shopping list from the keyboard, in Czech t
   await page.goto('/cs/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Nábytek', exact: true })
+    .getByRole('tabpanel', { name: 'Nábytek', exact: true })
     .getByRole('button', { name: /Pohovka/ })
     .first()
     .click()
@@ -254,9 +260,6 @@ test('the shopping list is large, and only its list scrolls: the title and Close
   ]) {
     await page.setViewportSize({ width, height })
     if (width === 1280) await openEditorWithSofa(page)
-    // Below 1024 px the panel with the list's button waits behind "Show panel".
-    if (width === 820)
-      await page.getByRole('button', { name: 'Show panel' }).click()
     // From the keyboard, so that the focus has a button to go back to in every browser.
     await page.getByTestId('shopping-open').focus()
     await page.keyboard.press('Enter')
@@ -284,6 +287,60 @@ test('the shopping list is large, and only its list scrolls: the title and Close
     await expect(dialog).toBeHidden()
     await expect(page.getByTestId('shopping-open')).toBeFocused()
   }
+})
+
+test('the shopping button opens the list in the 3D view too', async ({
+  page,
+}) => {
+  const panel = await openEditorWithSofa(page)
+  await panel.getByTestId('item-add-product').click()
+  await form(page).getByLabel('Name').fill('KIVIK sofa')
+  await form(page).getByLabel('Price').fill('4.5')
+  await form(page).getByLabel('Currency').selectOption('EUR')
+  await form(page).getByTestId('product-submit').click()
+  await expect(form(page)).toBeHidden()
+
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: '3D', exact: true })
+    .click()
+  const button = page.getByTestId('shopping-open')
+  await expect(button).toHaveAccessibleName('Shopping list €4.50')
+  // From the keyboard, so that the focus has a button to go back to in every browser.
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(list(page)).toBeVisible()
+  await expect(list(page).getByTestId('budget')).toContainText('€4.50')
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toBeHidden()
+  await expect(button).toBeFocused()
+})
+
+test('in the 3D view Shift+B opens the list, and a list opened by a click gives the focus back to the cart', async ({
+  page,
+}) => {
+  await openEditorWithSofa(page)
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: '3D', exact: true })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: '3D view of the plan' }),
+  ).toBeAttached()
+  // The button says Shift+B in 3D as well, so the key works there too.
+  await page.keyboard.press('Shift+B')
+  await expect(list(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toBeHidden()
+
+  // By the mouse: Safari does not focus a clicked button, and with no plan to take the focus
+  // it goes back to the cart, not to the page.
+  const button = page.getByTestId('shopping-open')
+  await button.click()
+  await expect(list(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toBeHidden()
+  await expect(button).toBeFocused()
 })
 
 test.describe('the editor page', () => {

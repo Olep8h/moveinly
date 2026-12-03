@@ -128,6 +128,7 @@ for (const width of [768, 900, 1024, 1280, 1536]) {
         view: header.getByRole('group', { name: words.view }),
         gettingStarted,
         saveStatus,
+        shopping: header.getByTestId('shopping-open'),
         export: header.getByRole('button', { name: words.exportFile }),
         language: header.getByRole('navigation', { name: words.language }),
       })
@@ -152,7 +153,7 @@ for (const width of [768, 900, 1024, 1280, 1536]) {
       // The furniture is folded under 1024 px and open from there on: under the toolbar either way,
       // and once opened as well.
       const tools = page.getByRole('group', { name: words.tools, exact: true })
-      const furniture = page.getByRole('region', {
+      const furniture = page.getByRole('tabpanel', {
         name: words.furniture,
         exact: true,
       })
@@ -166,6 +167,82 @@ for (const width of [768, 900, 1024, 1280, 1536]) {
       await expectApart(page, { tools, furniture })
     })
   }
+}
+
+for (const width of [768, 900, 1024, 1280]) {
+  test(`at ${width} px in Czech, a long sum in two currencies leaves the header apart`, async ({
+    page,
+  }) => {
+    const setSaves = await controlSaves(page)
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/cs/editor')
+    await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+    const header = page.getByRole('banner')
+    const shopping = header.getByTestId('shopping-open')
+    const parts = (saveStatus: Locator) => ({
+      logo: header.getByRole('link', { name: 'moveinly', exact: true }),
+      back: header.getByRole('link', { name: 'Všechny projekty' }),
+      name: page.getByTestId('project-name'),
+      view: header.getByRole('group', { name: 'Zobrazení' }),
+      gettingStarted: header.getByRole('button', { name: /^Začínáme/ }),
+      saveStatus,
+      shopping,
+      export: header.getByRole('button', { name: 'Exportovat do souboru' }),
+      language: header.getByRole('navigation', { name: 'Jazyk' }),
+    })
+    await shopping.click()
+    const list = page.getByRole('dialog', { name: 'Nákupní seznam' })
+    const form = page.getByRole('dialog', { name: /zboží/i })
+    for (const [name, price, currency] of [
+      ['Pohovka', '125999.80', 'CZK'],
+      ['Lampa', '4.5', 'EUR'],
+    ]) {
+      await list.getByTestId('shopping-add').click()
+      await form.getByLabel('Název').fill(name)
+      await form.getByLabel('Cena').fill(price)
+      await form.getByLabel('Měna').selectOption(currency)
+      await form.getByTestId('product-submit').click()
+      await expect(form).toBeHidden()
+    }
+    await page.keyboard.press('Escape')
+    await expect(list).toBeHidden()
+    // The whole sum and "+1" from 1280 px; under it the short sum.
+    await expect(shopping).toHaveText(
+      width >= 1280 ? /\s125\s999,80\s?Kč \+1$/ : /\s126\stis\.\sKč$/,
+      { useInnerText: true },
+    )
+    // The name is what is in sight (WCAG 2.5.3); the title keeps the exact sums.
+    await expect(shopping).toHaveAccessibleName(
+      width >= 1280
+        ? /^Nákupní seznam 125\s999,80\s?Kč \+1$/
+        : /^Nákupní seznam 126\stis\.\sKč$/,
+    )
+    await expect(shopping).toHaveAttribute('title', /125\s999,80\s?Kč/)
+    await expectApart(page, parts(page.getByTestId('save-status')))
+
+    await setSaves('fail')
+    await page.getByTestId('project-name').fill('Byt')
+    await page.getByTestId('project-name').press('Enter')
+    const failed = header.getByRole('alert')
+    await expect(
+      failed.getByRole('button', { name: 'Zkusit znovu' }),
+    ).toBeVisible()
+    // The failure is in sight in the save status itself at every width (owner, 2026-12-03: the
+    // cart alone is fine only so): its mark, its title, and its words from 1024 px.
+    await expect(failed.locator('svg').first()).toBeVisible()
+    await expect(failed).toHaveAttribute('title', 'Neuloženo')
+    if (width >= 1024)
+      await expect(failed.getByText('Neuloženo', { exact: true })).toBeVisible()
+    // Under 1280 px the failed save takes the room of the sum: the cart alone, named by its words;
+    // the exact sums stay in the title.
+    await expect(shopping).toHaveAccessibleName(
+      width >= 1280
+        ? /^Nákupní seznam 125\s999,80\s?Kč \+1$/
+        : 'Nákupní seznam',
+    )
+    await expect(shopping).toHaveAttribute('title', /125\s999,80\s?Kč/)
+    await expectApart(page, parts(failed))
+  })
 }
 
 test('under 1024 px, what is shown as a mark alone keeps its words in its name and its title', async ({

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import { makePlanPng } from './support/png'
 import type { Page } from '@playwright/test'
 
@@ -24,23 +25,26 @@ async function startProjectWithRoom(page: Page) {
   return { canvas, originX, originY }
 }
 
-const rooms = (page: Page) => page.getByRole('region', { name: 'Rooms' })
+const rooms = async (page: Page) =>
+  (await showLeftTab(page, 'Project')).getByRole('region', { name: 'Rooms' })
 
 test('keeps the plan across a reload, and comes back to it from the home page', async ({
   page,
 }) => {
   await startProjectWithRoom(page)
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   await expect(page.getByTestId('save-status')).toHaveText('Saved')
   const url = page.url()
 
   await page.reload()
-  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(await rooms(page)).toContainText('12.00 m²')
   await expect(
-    page.getByRole('region', { name: 'Furniture on the plan' }),
+    (await showLeftTab(page, 'Project')).getByRole('region', {
+      name: 'Furniture on the plan',
+    }),
   ).toContainText('Sofa')
   // A reload is a new session: there is nothing to undo.
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveAttribute(
@@ -56,7 +60,7 @@ test('keeps the plan across a reload, and comes back to it from the home page', 
   }).toPass()
   await page.getByRole('article').getByRole('link').first().click()
   await expect(page).toHaveURL(url)
-  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(await rooms(page)).toContainText('12.00 m²')
 })
 
 test('keeps the plan image across a reload', async ({ page }) => {
@@ -67,7 +71,9 @@ test('keeps the plan image across a reload', async ({ page }) => {
     mimeType: 'image/png',
     buffer: makePlanPng(400, 200),
   })
-  const panel = page.getByRole('region', { name: 'Plan image' })
+  const panel = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Plan image',
+  })
   await expect(panel.getByText('plan.png')).toBeVisible()
   await expect(page.getByTestId('save-status')).toHaveText('Saved')
 
@@ -94,7 +100,7 @@ test('renames a project in the editor and lists it with its plan', async ({
   await expect(card).toContainText('12.00 m²')
 
   await card.getByRole('link', { name: 'Open Flat in Karlín' }).click()
-  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(await rooms(page)).toContainText('12.00 m²')
   await expect(name).toHaveValue('Flat in Karlín')
 })
 
@@ -160,7 +166,7 @@ test('exports a project to a file and imports it back', async ({ page }) => {
     buffer: Buffer.from(text.replace('My apartment', 'Holiday house')),
   })
   // The imported project opens straight away, with its room.
-  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(await rooms(page)).toContainText('12.00 m²')
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue(
     'Holiday house',
   )
@@ -248,7 +254,7 @@ test('does not lose a change made just before the page is reloaded', async ({
   await name.press('Enter')
   await page.reload()
 
-  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(await rooms(page)).toContainText('12.00 m²')
   await expect(name).toHaveValue('Quick flat')
 })
 
@@ -394,12 +400,12 @@ test('says what was removed from a plan that held something impossible, and save
   await page.goto('/projects/odd')
   const notice = page.getByText(/could not be where they were.*removed: 1/)
   await expect(notice).toBeVisible()
-  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(await rooms(page)).toContainText('12.00 m²')
   await expect(page.getByTestId('save-status')).toHaveText('Saved')
 
   // The repaired plan is what is stored now: the next visit has nothing to say.
   await page.reload()
-  await expect(rooms(page)).toContainText('12.00 m²')
+  await expect(await rooms(page)).toContainText('12.00 m²')
   await expect(notice).toBeHidden()
 })
 
@@ -413,7 +419,9 @@ test('exports a project together with its plan image and imports both back', asy
     mimeType: 'image/png',
     buffer: makePlanPng(400, 200),
   })
-  const image = page.getByRole('region', { name: 'Plan image' })
+  const image = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Plan image',
+  })
   await image.getByLabel('Width on plan, m').fill('8')
   await image.getByLabel('Width on plan, m').press('Enter')
   await expect(page.getByTestId('save-status')).toHaveText('Saved')

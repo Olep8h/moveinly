@@ -18,7 +18,7 @@ export interface Placement {
 }
 
 /** The stand-in's shape when the product's box can hold it (a corner or U sofa), else a rectangle. */
-function shapeFor(item: Item, size: ProductBox): ItemShape {
+export function shapeFor(item: Item, size: ProductBox): ItemShape {
   const { shape } = item
   if (shape.kind === 'l')
     return shape.cutWidth < size.width && shape.cutDepth < size.depth

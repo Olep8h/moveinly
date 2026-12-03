@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -98,9 +99,9 @@ test('places a window from the keyboard and moves it with the arrows', async ({
   await page.keyboard.press('Delete')
   await expect(panel).toBeHidden()
   // The room is still there.
-  await expect(page.getByRole('region', { name: 'Rooms' })).toContainText(
-    '15.00 m²',
-  )
+  await expect(
+    (await showLeftTab(page, 'Project')).getByRole('region', { name: 'Rooms' }),
+  ).toContainText('15.00 m²')
 })
 
 test('drags a door along its wall and onto another wall', async ({ page }) => {

@@ -39,6 +39,19 @@ describe('cardSchema', () => {
     })
   })
 
+  it("takes the product's palette and materials; without them, or with a tag it does not know, it keeps the card", () => {
+    expect(cardSchema.parse(CARD)).toMatchObject({
+      palette: null,
+      materials: [],
+    })
+    expect(
+      cardSchema.parse({ ...CARD, palette: 'warm', materials: ['wood'] }),
+    ).toMatchObject({ palette: 'warm', materials: ['wood'] })
+    expect(
+      cardSchema.parse({ ...CARD, palette: 'pink', materials: ['velvet'] }),
+    ).toMatchObject({ id: CARD.id, palette: null, materials: [] })
+  })
+
   it('takes seats and the mattress width when given', () => {
     expect(
       cardSchema.parse({
@@ -51,6 +64,19 @@ describe('cardSchema', () => {
     expect(
       cardSchema.safeParse({ ...CARD, seatsSource: 'guess' }).success,
     ).toBe(false)
+  })
+})
+
+describe('cardSchema: the taste number', () => {
+  it('reads a card without a score as null, and keeps a score from 0 to 1', () => {
+    expect(cardSchema.parse(CARD).score).toBeNull()
+    expect(cardSchema.parse({ ...CARD, score: 0.84 }).score).toBe(0.84)
+    expect(cardSchema.parse({ ...CARD, score: null }).score).toBeNull()
+  })
+
+  it('refuses a score out of 0 to 1', () => {
+    expect(cardSchema.safeParse({ ...CARD, score: 1.5 }).success).toBe(false)
+    expect(cardSchema.safeParse({ ...CARD, score: -0.1 }).success).toBe(false)
   })
 })
 
@@ -67,7 +93,15 @@ describe('searchCatalogue', () => {
     expect(page).toEqual({
       market: 'cz',
       results: [
-        { ...CARD, seats: null, seatsSource: null, mattressWidth: null },
+        {
+          ...CARD,
+          score: null,
+          seats: null,
+          seatsSource: null,
+          mattressWidth: null,
+          palette: null,
+          materials: [],
+        },
       ],
       nextCursor: null,
     })
@@ -136,16 +170,19 @@ describe('searchCatalogue', () => {
       answer(200, {
         status: 'ok',
         market: 'cz',
-        results: [{ ...CARD, score: 0.9, tags: {} }],
+        results: [{ ...CARD, score: 0.9, tags: {}, styles: ['scandinavian'] }],
         nextCursor: null,
       }),
     )
     const [card] = (await searchCatalogue('user-1', body)).results
     expect(card).toEqual({
       ...CARD,
+      score: 0.9,
       seats: null,
       seatsSource: null,
       mattressWidth: null,
+      palette: null,
+      materials: [],
     })
   })
 })

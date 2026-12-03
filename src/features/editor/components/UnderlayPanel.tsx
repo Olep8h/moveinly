@@ -29,7 +29,7 @@ export function UnderlayPanel() {
   return (
     <section
       aria-labelledby={titleId}
-      className="bg-card flex shrink-0 flex-col gap-2 rounded-xl border p-2 shadow-sm"
+      className="flex shrink-0 flex-col gap-2 py-2"
     >
       <h2
         id={titleId}

@@ -219,7 +219,12 @@ export function createUnderlaySlice(
             // A plan that is only an image so far opened on empty space: show the image.
             ...(planBounds(state.plan) === null
               ? {
-                  viewport: fittedViewport(state.plan, state.canvasSize, image),
+                  viewport: fittedViewport(
+                    state.plan,
+                    state.canvasSize,
+                    image,
+                    state.selection !== null,
+                  ),
                 }
               : {}),
           }

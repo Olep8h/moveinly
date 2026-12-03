@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -29,6 +30,7 @@ test('undoes and redoes with the keyboard and the toolbar', async ({
   page,
 }) => {
   const editor = await openEditorWithRoom(page)
+  await showLeftTab(page, 'Project')
   const rooms = page.getByRole('region', { name: 'Rooms' })
   const undo = page.getByRole('button', { name: 'Undo' })
   const redo = page.getByRole('button', { name: 'Redo' })
@@ -57,7 +59,10 @@ test('undoes and redoes with the keyboard and the toolbar', async ({
 
 test('a whole drag is one step to undo', async ({ page }) => {
   const editor = await openEditorWithRoom(page)
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = page.getByRole('tabpanel', {
+    name: 'Furniture',
+    exact: true,
+  })
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   const panel = page.getByRole('region', { name: 'Item' })
 
@@ -86,6 +91,7 @@ test('a whole drag is one step to undo', async ({ page }) => {
   // Another step removes the chair itself.
   await page.keyboard.press('ControlOrMeta+z')
   await expect(panel).toBeHidden()
+  await showLeftTab(page, 'Project')
   await expect(placedIn(page)).toBeHidden()
 })
 
@@ -93,7 +99,10 @@ test('two arrow keys held together are one step, and Alt does not split a drag',
   page,
 }) => {
   const editor = await openEditorWithRoom(page)
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = page.getByRole('tabpanel', {
+    name: 'Furniture',
+    exact: true,
+  })
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await expect(editor.canvas).toBeFocused()
 
@@ -126,18 +135,20 @@ test('two arrow keys held together are one step, and Alt does not split a drag',
   await expect(panel).toBeVisible()
   // A third step removes the chair.
   await page.keyboard.press('ControlOrMeta+z')
+  await showLeftTab(page, 'Project')
   await expect(placedIn(page)).toBeHidden()
 })
 
 test('an undone rename stays undone', async ({ page }) => {
   const editor = await openEditorWithRoom(page)
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   const panel = page.getByRole('region', { name: 'Item' })
   await panel.getByLabel('Name').fill('Couch')
   await panel.getByLabel('Name').press('Enter')
+  await showLeftTab(page, 'Project')
   await expect(placedIn(page).getByRole('button')).toHaveText(/Couch/)
 
   await editor.canvas.focus()

@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -35,10 +36,8 @@ async function roomWithSofa(page: Page) {
 }
 
 async function addFromCatalogue(page: Page, name: string) {
-  await page
-    .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name, exact: true })
-    .click()
+  const furniture = await showLeftTab(page, 'Furniture')
+  await furniture.getByRole('button', { name, exact: true }).click()
 }
 
 /** Gives the selected item a product by the form. */
@@ -53,8 +52,10 @@ async function addProduct(page: Page, name: string) {
   await expect(form).toBeHidden()
 }
 
-const placed = (page: Page) =>
-  page.getByRole('region', { name: 'Furniture on the plan' })
+const placed = async (page: Page) =>
+  (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Furniture on the plan',
+  })
 
 async function top(locator: ReturnType<Page['locator']>) {
   const box = await locator.boundingBox()
@@ -123,9 +124,9 @@ test('the item card shows the product right after the sizes, and its actions as 
   await panel.getByRole('button', { name: 'Rotate 90°', exact: true }).click()
   await expect(panel.getByLabel('Rotation, °')).toHaveValue('90')
   await panel.getByRole('button', { name: 'Duplicate', exact: true }).click()
-  await expect(placed(page).getByRole('button', { name: /^Sofa/ })).toHaveCount(
-    2,
-  )
+  await expect(
+    (await placed(page)).getByRole('button', { name: /^Sofa/ }),
+  ).toHaveCount(2)
 
   // Locked, Delete stays in reach and says why it does nothing.
   await panel.getByRole('button', { name: 'Lock', exact: true }).click()
@@ -141,9 +142,9 @@ test('the item card shows the product right after the sizes, and its actions as 
   await expect(page.getByText(/This is locked/)).toBeVisible()
   await unlock.click()
   await remove.click()
-  await expect(placed(page).getByRole('button', { name: /^Sofa/ })).toHaveCount(
-    1,
-  )
+  await expect(
+    (await placed(page)).getByRole('button', { name: /^Sofa/ }),
+  ).toHaveCount(1)
   await expect(canvas).toBeFocused()
 })
 
@@ -226,9 +227,7 @@ test('"More" folds the rare fields away, says what is unusual, and stays as it w
   await expect(panel.getByLabel('Line up with')).toBeVisible()
   await expect(page.getByTestId('save-status')).toHaveText('Saved')
   await page.reload()
-  await placed(page)
-    .getByRole('button', { name: /^Armchair/ })
-    .click()
+  await (await placed(page)).getByRole('button', { name: /^Armchair/ }).click()
   await expect(
     page
       .getByRole('region', { name: 'Item' })
@@ -243,6 +242,7 @@ test('the new keys and menu items: Shift+L, and the menu offers what moved out o
   await addProduct(page, 'KIVIK sofa')
 
   // Shift+L locks the rooms, walls, doors and windows, and unlocks them.
+  await showLeftTab(page, 'Project')
   const structureLock = page.getByTestId('structure-lock')
   await canvas.focus()
   await page.keyboard.press('Shift+L')
@@ -300,7 +300,9 @@ test('the new keys and menu items: Shift+L, and the menu offers what moved out o
   await expect(panel.getByTestId('align-distance-left')).toHaveValue('0')
 
   // A room's menu has the building's lock, with its key.
-  await page
+  await (
+    await showLeftTab(page, 'Project')
+  )
     .getByRole('region', { name: 'Rooms' })
     .getByRole('button')
     .first()
@@ -356,22 +358,21 @@ test('below 1024 px the panel waits behind "Show panel", and stays as it was lef
   await expect(hide).toBeInViewport({ ratio: 1 })
   await page.setViewportSize({ width: 900, height: 800 })
 
-  // Remembered for the visit.
+  // Remembered for the visit: once something is selected, the panel is there without asking.
   await page.reload()
+  const project = await showLeftTab(page, 'Project')
+  await project
+    .getByRole('region', { name: 'Furniture on the plan' })
+    .getByRole('button', { name: /^Sofa/ })
+    .click()
   await expect(page.getByRole('button', { name: 'Hide panel' })).toBeVisible()
-  await expect(
-    page.getByRole('region', { name: 'Furniture on the plan' }),
-  ).toBeVisible()
+  await expect(panel).toBeVisible()
   await page.getByRole('button', { name: 'Hide panel' }).click()
   await expect(page.getByRole('button', { name: 'Show panel' })).toBeFocused()
-  await expect(
-    page.getByRole('region', { name: 'Furniture on the plan' }),
-  ).toBeHidden()
+  await expect(panel).toBeHidden()
 
   // On a wide screen the panel is simply there.
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect(page.getByRole('button', { name: 'Show panel' })).toBeHidden()
-  await expect(
-    page.getByRole('region', { name: 'Furniture on the plan' }),
-  ).toBeVisible()
+  await expect(panel).toBeVisible()
 })

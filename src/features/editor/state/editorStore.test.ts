@@ -116,12 +116,12 @@ describe('editor store', () => {
     })
     store.getState().setCanvasSize({ width: 1400, height: 800 })
     const { viewport } = store.getState()
-    // The catalogue takes 272 px on the left, the side panels 288 px on the right.
+    // The left panel takes 272 px; nothing is selected, so there is no right panel.
     const left = mmToPx({ x: 20_000 - 150, y: 30_000 }, viewport).x
     const right = mmToPx({ x: 28_000 + 150, y: 30_000 }, viewport).x
     expect(left).toBeGreaterThanOrEqual(272)
-    expect(right).toBeLessThanOrEqual(1400 - 288)
-    expect((left + right) / 2).toBeCloseTo((272 + 1400 - 288) / 2)
+    expect(right).toBeLessThanOrEqual(1400)
+    expect((left + right) / 2).toBeCloseTo((272 + 1400) / 2)
   })
 
   it('goes back to the whole plan on reset, and to the origin when the plan is empty', () => {
