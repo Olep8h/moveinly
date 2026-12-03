@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Textarea } from '#/components/ui/textarea'
+import { productImageSrc } from '#/features/catalogue/productImage'
 import { m } from '#/paraglide/messages'
 import { useProductForm } from '../useProductForm'
 import { CurrencySelect } from './CurrencySelect'
@@ -18,6 +19,7 @@ export function ProductForm(props: {
   const form = useProductForm(props.target, props.onDone)
   const { values, setField, invalid } = form
   const noteId = useId()
+  const photo = productImageSrc(values.imageUrl)
 
   return (
     <form
@@ -41,9 +43,9 @@ export function ProductForm(props: {
         lookupState={form.lookupState}
       />
 
-      {values.imageUrl !== '' && (
+      {photo !== null && (
         <img
-          src={values.imageUrl}
+          src={photo}
           alt=""
           // The shop is not told which page of ours shows its picture.
           referrerPolicy="no-referrer"
