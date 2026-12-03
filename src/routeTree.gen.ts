@@ -17,6 +17,7 @@ import { Route as StyleRouteImport } from './routes/style'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as ApiCatalogueRouteImport } from './routes/api/catalogue'
 import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
+import { Route as ApiProductImageRouteImport } from './routes/api/product-image'
 import { Route as ApiTasteRouteImport } from './routes/api/taste'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
@@ -69,6 +70,11 @@ const ApiCatalogueRoute = ApiCatalogueRouteImport.update({
 const ApiFeedbackRoute = ApiFeedbackRouteImport.update({
   id: '/api/feedback',
   path: '/api/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProductImageRoute = ApiProductImageRouteImport.update({
+  id: '/api/product-image',
+  path: '/api/product-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTasteRoute = ApiTasteRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/feedback': typeof ApiFeedbackRoute
+  '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/feedback': typeof ApiFeedbackRoute
+  '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects': typeof ProjectsIndexRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/feedback': typeof ApiFeedbackRoute
+  '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/admin/feedback'
     | '/api/catalogue'
     | '/api/feedback'
+    | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects/'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/admin/feedback'
     | '/api/catalogue'
     | '/api/feedback'
+    | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/admin/feedback'
     | '/api/catalogue'
     | '/api/feedback'
+    | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects/'
@@ -290,6 +302,7 @@ export interface RootRouteChildren {
   AdminFeedbackRoute: typeof AdminFeedbackRoute
   ApiCatalogueRoute: typeof ApiCatalogueRoute
   ApiFeedbackRoute: typeof ApiFeedbackRoute
+  ApiProductImageRoute: typeof ApiProductImageRoute
   ApiTasteRoute: typeof ApiTasteRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: '/api/feedback'
       fullPath: '/api/feedback'
       preLoaderRoute: typeof ApiFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/product-image': {
+      id: '/api/product-image'
+      path: '/api/product-image'
+      fullPath: '/api/product-image'
+      preLoaderRoute: typeof ApiProductImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/taste': {
@@ -466,6 +486,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminFeedbackRoute: AdminFeedbackRoute,
   ApiCatalogueRoute: ApiCatalogueRoute,
   ApiFeedbackRoute: ApiFeedbackRoute,
+  ApiProductImageRoute: ApiProductImageRoute,
   ApiTasteRoute: ApiTasteRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,

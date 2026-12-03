@@ -2,6 +2,7 @@
 import { m as animated } from 'motion/react'
 import { CatalogueMotion } from '../CatalogueMotion'
 import { MOTION } from '../motion'
+import { productImageSrc } from '../productImage'
 import type { ChoiceFlightPlan } from '../choiceFlight'
 
 /**
@@ -16,6 +17,7 @@ export function ChoiceFlight(props: {
   const { from, to, outline } = props.flight
   const dx = to.x - (from.left + from.width / 2)
   const dy = to.y - (from.top + from.height / 2)
+  const photo = productImageSrc(props.flight.imageUrl)
   return (
     <CatalogueMotion>
       <div
@@ -38,12 +40,8 @@ export function ChoiceFlight(props: {
             opacity: { duration: MOTION.fast, delay: MOTION.base },
           }}
         >
-          {props.flight.imageUrl !== null && (
-            <img
-              src={props.flight.imageUrl}
-              alt=""
-              className="size-full object-cover"
-            />
+          {photo !== null && (
+            <img src={photo} alt="" className="size-full object-cover" />
           )}
         </animated.div>
         <animated.div

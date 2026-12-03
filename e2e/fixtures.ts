@@ -1,6 +1,7 @@
 import { test as base, expect } from '@playwright/test'
 import { answerProjects } from './support/accountProjects'
 import { answerAsNobody, answerAsOwner, sampleMessages } from './support/admin'
+import { makePlanPng } from './support/png'
 import type { AccountProject } from './support/accountProjects'
 import type { AdminState } from './support/admin'
 
@@ -83,6 +84,15 @@ export const test = base.extend<{
         admin === 'owner'
           ? answerAsOwner(route, adminState)
           : answerAsNobody(route),
+      )
+      // Nor to the shops' picture servers: our Worker's copy of a product picture is a small PNG.
+      const picture = makePlanPng(80, 60)
+      await context.route('**/api/product-image?**', (route) =>
+        route.fulfill({
+          contentType: 'image/png',
+          headers: { 'cache-control': 'public, max-age=604800' },
+          body: picture,
+        }),
       )
       // Nor to Cloudflare's check that a person is at the form: the forms must work without it.
       await context.route('https://challenges.cloudflare.com/**', (route) =>

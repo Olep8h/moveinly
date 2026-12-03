@@ -1,5 +1,6 @@
 import { cn } from '#/lib/utils'
 import { PHOTO_ATTRIBUTE } from '../choiceFlight'
+import { productImageSrc } from '../productImage'
 
 /** The first rows' photos load at once; the rest when they come near the screen. */
 export const EAGER_PHOTOS = 6
@@ -14,6 +15,7 @@ export function ProductPhoto(props: {
   className?: string
 }) {
   const isEager = props.index < EAGER_PHOTOS
+  const src = productImageSrc(props.src)
   return (
     <div
       {...{ [PHOTO_ATTRIBUTE]: '' }}
@@ -22,9 +24,9 @@ export function ProductPhoto(props: {
         props.className,
       )}
     >
-      {props.src !== null && (
+      {src !== null && (
         <img
-          src={props.src}
+          src={src}
           alt=""
           width={96}
           height={96}
