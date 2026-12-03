@@ -41,6 +41,8 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
   const [withUnknown, setWithUnknown] = useState(false)
   const [round, setRound] = useState(0)
   const [draft, setDraft] = useState<number | null>(null)
+  // A budget is being typed and not drafted yet (the field waits for a pause, `useBudgetField`).
+  const [isTyping, setTyping] = useState(false)
   const [refusal, setRefusal] = useState<{
     itemIds: string[]
     reason: RoomSetRefusal
@@ -65,6 +67,7 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
   // Solving takes tens of milliseconds on a large plan (`roomProposal.timing.test.ts`): the set
   // follows the slider at low priority, so the slider and the field never wait for it.
   const shown = useDeferredValue(draft ?? budget)
+  const isRecalculating = isTyping || shown !== (draft ?? budget)
 
   // Solved again only when what it is solved from changes; a pin alone changes nothing else.
   const key = solveKey(candidates.places, leftOut, shown, round)
@@ -94,6 +97,7 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
         pins,
         solved: proposal,
         refusal,
+        isRecalculating,
       }),
     [
       plan,
@@ -105,6 +109,7 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
       pins,
       proposal,
       refusal,
+      isRecalculating,
     ],
   )
 
@@ -123,6 +128,7 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
 
   const commitBudget = (amount: number) => {
     setDraft(null)
+    setTyping(false)
     setRefusal(null)
     if (knownCurrency === null || amount === budget) return
     store.getState().setRoomBudget(roomId, { amount, currency: knownCurrency })
@@ -148,6 +154,7 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
     withUnknown,
     retry: asked.retry,
     setDraft,
+    setTyping,
     commitBudget,
     setWithUnknown: (value: boolean) => {
       setRefusal(null)
