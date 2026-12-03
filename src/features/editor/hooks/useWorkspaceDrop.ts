@@ -1,6 +1,6 @@
 import { pxToMm } from '#/domain'
 import { EDITOR_CANVAS_ID, focusEditorCanvas } from '../canvas/focus'
-import { CATALOGUE_DRAG_TYPE } from '../components/CataloguePanel'
+import { CATALOGUE_DRAG_TYPE } from '../components/FurnitureEntry'
 import { CATALOGUE, templateOf } from '../items/catalogue'
 import { isOnCanvas } from '../keyboard/eventTargets'
 import { useEditorStore } from '../state/EditorStoreProvider'
