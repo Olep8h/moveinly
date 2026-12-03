@@ -6,6 +6,8 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The nightly retention job (src/server/retention.ts), 02:17 UTC.
+  "triggers": { "crons": ["17 2 * * *"] },
   // How often one visitor may have a shop's page read (see src/server/products/guard.ts): 10 times a minute.
   "ratelimits": [
     {
@@ -39,6 +41,8 @@
   // by `pnpm run deploy:preview`; production is not touched. Secrets: `scripts/preview/put-secrets.sh`.
   "env": {
     "preview": {
+      // No nightly job on the preview: `triggers` would be inherited.
+      "triggers": { "crons": [] },
       // Rate limits and variables are not inherited by an environment.
       "ratelimits": [
         {
