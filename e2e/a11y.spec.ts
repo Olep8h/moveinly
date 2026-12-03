@@ -24,6 +24,22 @@ const BLOCKING = new Set(['serious', 'critical'])
  */
 const FIREFOX_CRASH = 'axe crashes the page in Playwright Firefox'
 
+/**
+ * The rules that crash Playwright's Firefox on the feedback form's fields (the textarea, the
+ * file input, the address, the details, the Send button; 2026-12-03): the same four as on the
+ * editor and three more. The rest of `/account` passes them in Firefox, and the form passes them
+ * in Chromium and WebKit; Firefox audits the page with every other rule.
+ */
+const FIREFOX_FORM_CRASH = [
+  'aria-allowed-attr',
+  'aria-conditional-attr',
+  'aria-prohibited-attr',
+  'label',
+  'label-content-name-mismatch',
+  'nested-interactive',
+  'target-size',
+]
+
 type Result = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number]
 
 /**
@@ -58,9 +74,17 @@ function summaryOf(results: Result[]) {
  * it found, and what it could not judge (`incomplete`: text over the canvas or a picture), is
  * attached to the report.
  */
-async function audit(page: Page, testInfo: TestInfo, label: string) {
+async function audit(
+  page: Page,
+  testInfo: TestInfo,
+  label: string,
+  skipRules: string[] = [],
+) {
   await settle(page)
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze()
+  const results = await new AxeBuilder({ page })
+    .withTags(TAGS)
+    .disableRules(skipRules)
+    .analyze()
   const violations = summaryOf(results.violations)
   await testInfo.attach(`axe: ${label}`, {
     body: JSON.stringify(
@@ -149,6 +173,23 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/projects (signed out)')
   })
 
+  // Signed out: the signed-in account page has an open finding of its own (the red "Delete
+  // account" on the canvas, docs/reviews/2026-12-02-a11y.md); the form is the same.
+  test('the account page with the feedback form', async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    await page.goto('/account')
+    const section = page.getByRole('region', { name: "Tell us what's missing" })
+    await expect(section.getByRole('button', { name: 'Send' })).toBeVisible()
+    await audit(
+      page,
+      testInfo,
+      '/account (sign-in and feedback section)',
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : [],
+    )
+  })
+
   test('the style quiz: the start and one round', async ({
     page,
   }, testInfo) => {
@@ -202,6 +243,19 @@ test.describe('signed in', () => {
     await page.goto('/projects')
     await expect(page.getByText('Getting started').first()).toBeVisible()
     await audit(page, testInfo, '/projects (signed in)')
+  })
+
+  test('the feedback dialog', async ({ page }, testInfo) => {
+    await page.goto('/style')
+    await page.getByRole('button', { name: "Tell us what's missing" }).click()
+    const dialog = page.getByRole('dialog', { name: "Tell us what's missing" })
+    await dialog
+      .getByRole('radio', { name: 'No products or shops from my country' })
+      .check()
+    await expect(
+      dialog.getByRole('combobox', { name: /Your country/ }),
+    ).toHaveValue('PL')
+    await audit(page, testInfo, 'feedback dialog (topic country)')
   })
 
   test('the editor with a room and an item selected', async ({

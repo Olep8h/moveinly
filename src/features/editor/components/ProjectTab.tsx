@@ -1,3 +1,4 @@
+import { TellUsLink } from '#/features/feedback/components/TellUsLink'
 import { m } from '#/paraglide/messages'
 import { useEditor } from '../state/EditorStoreProvider'
 import { ItemsPanel } from './ItemsPanel'
@@ -29,6 +30,10 @@ export function ProjectTab() {
       <StructureLock />
       <ItemsPanel />
       <UnderlayPanel />
+      {/* Under 1280 px the header has no room for its feedback icon: the form opens from here. */}
+      <div className="px-1 py-2 xl:hidden">
+        <TellUsLink label={m.feedback_open()} className="px-1" />
+      </div>
     </div>
   )
 }
