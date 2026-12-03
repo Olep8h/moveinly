@@ -529,7 +529,7 @@
   "account_download_failed": "Data se nepodařilo načíst z tohoto prohlížeče. Nic se nestáhlo.",
   "account_delete": "Smazat můj účet",
   "account_delete_title": "Smazat váš účet?",
-  "account_delete_text": "Účet {email} a projekty v něm uložené se natrvalo odstraní z našich serverů i z tohoto prohlížeče. Pokud některý projekt zde ještě není ve vašem účtu, nic se nesmaže a řekneme vám, který to je. Na ostatních zařízeních zůstanou projekty jen tam, kde byly otevřené.",
+  "account_delete_text": "Účet {email} a vše, co je s ním uložené (jeho projekty, výsledek vašeho kvízu stylu, vaše zprávy nám a záznam kroků, které jste v moveinly udělali), se natrvalo odstraní z našich serverů a projekty i z tohoto prohlížeče. Pokud některý projekt zde ještě není ve vašem účtu, nic se nesmaže a řekneme vám, který to je. Na ostatních zařízeních zůstanou projekty jen tam, kde byly otevřené.",
   "account_delete_unsent": "Nic se nesmazalo: {names} jsou jen v tomto prohlížeči, ve vašem účtu ještě nejsou. Stáhněte si všechny moje projekty jako kopii, pak je pošlete do účtu nebo je smažte na stránce projektů a zkuste to znovu.",
   "account_delete_confirm": "Smazat účet",
   "account_delete_failed": "Účet se teď nepodařilo smazat. Z tohoto prohlížeče se nic neodstranilo. Zkuste to za chvíli.",
