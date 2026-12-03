@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { showLeftTab } from './support/editorPanels'
+import { openFurnitureRoom, showLeftTab } from './support/editorPanels'
 
 // Projects live in an account: the editor and the projects page need one.
 test.use({ account: 'signed-in' })
@@ -98,6 +98,7 @@ test('switching views leaves nothing half done behind', async ({ page }) => {
 
   // Two things added after coming back are two steps to undo, not one.
   const furniture = await showLeftTab(page, 'Furniture')
+  await openFurnitureRoom(page, 'Dining')
   await furniture.getByRole('button', { name: 'Chair', exact: true }).click()
   await furniture.getByRole('button', { name: 'Sofa', exact: true }).click()
   const placed = (await showLeftTab(page, 'Project')).getByRole('region', {

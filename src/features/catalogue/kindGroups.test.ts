@@ -9,20 +9,26 @@ describe('the kinds by room', () => {
     expect([...listed].sort()).toEqual([...CATALOGUE_KINDS].sort())
   })
 
-  it("keeps the spec's order of rooms", () => {
+  it("keeps the editor's rooms and order, leaving out the rooms no shop sells for", () => {
     expect(KIND_GROUPS.map((group) => group.id)).toEqual([
       'living',
       'bedroom',
+      'kitchen',
       'dining',
-      'study',
-      'hall-bath',
+      'work',
+      'hall',
+      'bathroom',
       'lighting',
     ])
-    expect(KIND_GROUPS[0].kinds.slice(0, 2)).toEqual(['sofa', 'sofa_corner'])
+    expect(KIND_GROUPS[0].kinds.slice(0, 2)).toEqual(['sofa', 'sofa_bed'])
+    expect(groupOfKind('sideboard')).toBe('dining')
+    expect(groupOfKind('bar_stool')).toBe('kitchen')
   })
 
-  it('names the rooms and the kinds', () => {
-    expect(groupName('hall-bath')).toBe('Hall and bath')
+  it('names the rooms as the furniture list does, and the kinds', () => {
+    expect(groupName('hall')).toBe('Hallway')
+    expect(groupName('work')).toBe('Work')
+    expect(groupName('lighting')).toBe('Lighting')
     expect(kindLabel('bed')).toBe('Double bed')
     for (const kind of CATALOGUE_KINDS) expect(kindLabel(kind)).not.toBe('')
   })

@@ -15,6 +15,7 @@ export type ItemCategory =
   | 'work'
   | 'hall'
   | 'bathroom'
+  | 'lighting'
   | 'other'
 
 /**
@@ -28,6 +29,10 @@ export interface CatalogueEntry extends Omit<ItemTemplate, 'name'> {
   keywords?: string
 }
 
+/**
+ * The rooms the furniture is listed by, in the editor and on `/catalog` alike (owner, 2026-12-03:
+ * one list; `/catalog` shows the rooms its shops sell for, `kindGroups.ts`).
+ */
 export const ITEM_CATEGORIES: ReadonlyArray<{
   id: ItemCategory
   label: Label
@@ -39,6 +44,7 @@ export const ITEM_CATEGORIES: ReadonlyArray<{
   { id: 'work', label: m.editor_category_work },
   { id: 'hall', label: m.editor_category_hall },
   { id: 'bathroom', label: m.editor_category_bathroom },
+  { id: 'lighting', label: m.editor_category_lighting },
   { id: 'other', label: m.editor_category_other },
 ]
 
@@ -199,7 +205,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   {
     kind: 'sideboard',
     keywords: 'buffet credenza komoda skříňka',
-    category: 'living',
+    category: 'dining',
     label: m.editor_item_sideboard,
     width: 1600,
     depth: 450,
@@ -340,7 +346,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   {
     kind: 'shelf',
     keywords: 'police bookcase',
-    category: 'work',
+    category: 'living',
     label: m.editor_item_shelf,
     width: 800,
     depth: 400,
@@ -545,7 +551,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   {
     kind: 'floor_lamp',
     keywords: 'light světlo',
-    category: 'living',
+    category: 'lighting',
     label: m.editor_item_floor_lamp,
     width: 400,
     depth: 400,
@@ -556,7 +562,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   {
     kind: 'table_lamp',
     keywords: 'light světlo lampička',
-    category: 'living',
+    category: 'lighting',
     label: m.editor_item_table_lamp,
     width: 250,
     depth: 250,
@@ -692,7 +698,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   {
     kind: 'ceiling_lamp',
     keywords: 'lamp light světlo lustr',
-    category: 'other',
+    category: 'lighting',
     label: m.editor_item_ceiling_lamp,
     width: 500,
     depth: 500,
@@ -704,7 +710,7 @@ export const CATALOGUE: ReadonlyArray<CatalogueEntry> = [
   {
     kind: 'pendant_lamp',
     keywords: 'lamp light hanging světlo lustr',
-    category: 'other',
+    category: 'lighting',
     label: m.editor_item_pendant_lamp,
     width: 400,
     depth: 400,
