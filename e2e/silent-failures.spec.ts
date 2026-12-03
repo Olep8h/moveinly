@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import { showLeftTab } from './support/editorPanels'
 import { makePlanPng } from './support/png'
+import { answer, projectsRequestOf } from './support/accountProjects'
 import type { Page } from '@playwright/test'
 
 /**
@@ -188,5 +189,37 @@ test.describe('/account', () => {
       main.getByRole('link', { name: 'Take the style quiz' }),
     ).toBeVisible()
     await expect(main.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('"Download my data" is busy while it runs, and says when the account could not be asked', async ({
+    page,
+  }) => {
+    let release: () => void = () => {}
+    const released = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/_serverFn/**', async (route) => {
+      if (!projectsRequestOf(route.request())) return route.fallback()
+      await released
+      return answer(route, { status: 'unavailable' })
+    })
+    await page.goto('/account')
+    const main = page.getByRole('main')
+    const button = main.getByRole('button', {
+      name: 'Download all my projects',
+    })
+    await button.click()
+    await expect(button).toBeDisabled()
+    await expect(main.getByRole('status')).toContainText([
+      'Gathering your data…',
+    ])
+
+    const download = page.waitForEvent('download')
+    release()
+    expect((await download).suggestedFilename()).toBe('moveinly-export.json')
+    await expect(button).toBeEnabled()
+    await expect(main.getByRole('status')).toContainText([
+      'Your account could not be reached, so the file holds what this browser has: some projects or settings may be missing.',
+    ])
   })
 })
