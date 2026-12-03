@@ -2,7 +2,15 @@ import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { listFeedback, markFeedbackDone, saveFeedback } from './store'
+import { eq } from 'drizzle-orm'
+import { feedback } from '#/db/schema'
+import {
+  listFeedback,
+  markFeedbackDone,
+  removeFeedbackOf,
+  saveFeedback,
+} from './store'
+import type { ImageStorage } from '#/server/images/storage'
 import type { NewFeedback } from './store'
 import type { ProjectsDb } from '#/server/projects/store'
 
@@ -105,5 +113,80 @@ describe('feedback store', () => {
       await markFeedbackDone(db, '00000000-0000-4000-8000-000000000000'),
     ).toBe(false)
     expect(await markFeedbackDone(db, 'not-an-id')).toBe(false)
+  })
+})
+
+describe('removeFeedbackOf', () => {
+  /** A storage that holds `keys` and records what it was asked to delete; `failing` keys cannot be deleted. */
+  function storageWith(keys: string[], failing: string[] = []) {
+    const files = new Set(keys)
+    const calls: string[] = []
+    const storage: ImageStorage = {
+      put: () => Promise.reject(new Error('not used')),
+      get: () => Promise.resolve(null),
+      has: (key) => Promise.resolve(files.has(key)),
+      list: () => Promise.resolve([]),
+      remove: (removed) => {
+        calls.push(...removed)
+        if (removed.some((key) => failing.includes(key)))
+          return Promise.reject(new Error('storage down'))
+        for (const key of removed) files.delete(key)
+        return Promise.resolve()
+      },
+      removeAll: () => Promise.resolve(0),
+    }
+    return { storage, files, calls }
+  }
+
+  const withScreenshot = async (ownerId: string | null, key: string) => {
+    const { id } = await saveFeedback(db, { ...base, ownerId })
+    await db
+      .update(feedback)
+      .set({ screenshotKey: key, screenshotAt: new Date() })
+      .where(eq(feedback.id, id))
+    return id
+  }
+
+  it("removes an account's messages and their screenshot files, and nobody else's", async () => {
+    await saveFeedback(db, base)
+    await withScreenshot('ann', 'feedback/a')
+    await withScreenshot('bob', 'feedback/b')
+    await saveFeedback(db, { ...base, ownerId: null })
+    const { storage, files, calls } = storageWith(['feedback/a', 'feedback/b'])
+    expect(await removeFeedbackOf(db, storage, 'ann')).toEqual({
+      removed: 2,
+      kept: 0,
+    })
+    expect(calls).toEqual(['feedback/a'])
+    expect([...files]).toEqual(['feedback/b'])
+    const left = await listFeedback(db, { state: 'all' })
+    expect(left.map((row) => row.ownerId).sort()).toEqual(['bob', null].sort())
+  })
+
+  it('deletes the file before the row, and keeps a row whose file could not be deleted', async () => {
+    const kept = await withScreenshot('ann', 'feedback/stuck')
+    await withScreenshot('ann', 'feedback/ok')
+    await saveFeedback(db, base)
+    const { storage, files } = storageWith(
+      ['feedback/stuck', 'feedback/ok'],
+      ['feedback/stuck'],
+    )
+    expect(await removeFeedbackOf(db, storage, 'ann')).toEqual({
+      removed: 2,
+      kept: 1,
+    })
+    expect([...files]).toEqual(['feedback/stuck'])
+    const left = await listFeedback(db, { state: 'all' })
+    expect(left.map((row) => row.id)).toEqual([kept])
+  })
+
+  it('keeps the messages with a screenshot when there is no storage', async () => {
+    await withScreenshot('ann', 'feedback/a')
+    await saveFeedback(db, base)
+    expect(await removeFeedbackOf(db, null, 'ann')).toEqual({
+      removed: 1,
+      kept: 1,
+    })
+    expect(await listFeedback(db, { state: 'all' })).toHaveLength(1)
   })
 })
