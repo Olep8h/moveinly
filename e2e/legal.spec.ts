@@ -84,7 +84,10 @@ test('the sign-up form links to the terms and the privacy policy', async ({
   page,
 }) => {
   await page.goto('/account?mode=sign-up')
-  const form = page.locator('form')
+  // The sign-up form (the page also holds the feedback form).
+  const form = page
+    .locator('form')
+    .filter({ has: page.locator('a[href="/terms"]') })
   await expect(form).toContainText(
     'By creating an account or continuing with Google, you agree to the Terms of use',
   )

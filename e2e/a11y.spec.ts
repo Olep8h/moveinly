@@ -173,15 +173,27 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/projects (signed out)')
   })
 
-  test('the account page: creating an account', async ({ page }, testInfo) => {
+  test('the account page: creating an account', async ({
+    page,
+    browserName,
+  }, testInfo) => {
     await page.goto('/account?mode=sign-up')
-    await expect(page.locator('form button[type="submit"]')).toHaveText(
+    // The sign-up form (the page also holds the feedback form).
+    const form = page
+      .locator('form')
+      .filter({ has: page.locator('a[href="/terms"]') })
+    await expect(form.locator('button[type="submit"]')).toHaveText(
       'Create account',
     )
     await expect(
-      page.locator('form').getByRole('link', { name: /^Terms of use/ }),
+      form.getByRole('link', { name: /^Terms of use/ }),
     ).toBeVisible()
-    await audit(page, testInfo, '/account?mode=sign-up')
+    await audit(
+      page,
+      testInfo,
+      '/account?mode=sign-up',
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : [],
+    )
   })
 
   test('the privacy policy', async ({ page }, testInfo) => {
