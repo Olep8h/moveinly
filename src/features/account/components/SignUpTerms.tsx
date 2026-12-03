@@ -5,8 +5,10 @@ const LINK =
   'text-foreground focus-visible:ring-ring rounded-sm underline underline-offset-2 outline-none focus-visible:ring-2'
 
 /**
- * "By creating an account you agree to the Terms of use…", under the sign-in form (continuing
- * with Google creates an account too). The texts open in a new tab, so the form keeps what was typed.
+ * "By creating an account or continuing with Google, you agree to the Terms of use…": no checkbox
+ * (owner, 2026-12-03). In "Create account" it sits right above that button; in "Sign in" under
+ * "Continue with Google", which creates an account for a new address too. The texts open in a
+ * new tab, so the form keeps what was typed.
  */
 export function SignUpTerms() {
   return (

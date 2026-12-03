@@ -85,6 +85,11 @@ test('the sign-up form links to the terms and the privacy policy', async ({
   await expect(
     form.getByRole('link', { name: /^Privacy policy/ }),
   ).toHaveAttribute('href', '/privacy')
+  // The line sits right above "Create account", with no checkbox to tick.
+  await expect(
+    form.locator('p:has(a[href="/terms"]) + button[type="submit"]'),
+  ).toHaveText('Create account')
+  await expect(form.getByRole('checkbox')).toHaveCount(0)
 
   // A new tab with the text; the form keeps what was typed.
   const [tab] = await Promise.all([
@@ -105,4 +110,7 @@ test('the sign-up form links to the texts in Czech', async ({ page }) => {
   await expect(
     form.getByRole('link', { name: /^zásadami ochrany osobních údajů/ }),
   ).toHaveAttribute('href', '/cs/privacy')
+  await expect(
+    form.locator('p:has(a[href="/cs/terms"]) + button[type="submit"]'),
+  ).toHaveText('Vytvořit účet')
 })

@@ -122,6 +122,7 @@ export function SignInForm(props: {
         </p>
       )}
       <Turnstile ref={form.turnstileRef} />
+      {isSignUp && <SignUpTerms />}
       <Button type="submit" disabled={isBusy}>
         {isSignUp ? m.account_sign_up_submit() : m.account_sign_in()}
       </Button>
@@ -150,7 +151,7 @@ export function SignInForm(props: {
       >
         {m.account_google()}
       </Button>
-      <SignUpTerms />
+      {!isSignUp && <SignUpTerms />}
     </form>
   )
 }

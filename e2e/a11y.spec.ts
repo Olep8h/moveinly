@@ -148,6 +148,23 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/projects (signed out)')
   })
 
+  test('the account page: creating an account', async ({ page }, testInfo) => {
+    await page.goto('/account?mode=sign-up')
+    await expect(page.locator('form button[type="submit"]')).toHaveText(
+      'Create account',
+    )
+    await expect(
+      page.locator('form').getByRole('link', { name: /^Terms of use/ }),
+    ).toBeVisible()
+    await audit(page, testInfo, '/account?mode=sign-up')
+  })
+
+  test('the privacy policy', async ({ page }, testInfo) => {
+    await page.goto('/privacy')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await audit(page, testInfo, '/privacy')
+  })
+
   test('the style quiz: the start and one round', async ({
     page,
   }, testInfo) => {
