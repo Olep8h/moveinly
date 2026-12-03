@@ -1,4 +1,5 @@
-import { Plus } from 'lucide-react'
+import { Plus, ShoppingCart } from 'lucide-react'
+import { EmptyState } from '#/components/states/EmptyState'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
@@ -6,6 +7,7 @@ import { m } from '#/paraglide/messages'
 import { useReturnFocus } from '../useReturnFocus'
 import { useShoppingList } from '../useShoppingList'
 import { BudgetSummary } from './BudgetSummary'
+import { SHOPPING_TRIGGER_ATTRIBUTE } from './ShoppingButton'
 import { ShoppingRow } from './ShoppingRow'
 
 /** Everything that is to be bought for the plan, with what it costs. */
@@ -14,7 +16,9 @@ export function ShoppingListDialog() {
   const setOpen = useEditor((state) => state.setShoppingListOpen)
   const openProductEditor = useEditor((state) => state.openProductEditor)
   const { lines, budget } = useShoppingList()
-  const returnFocus = useReturnFocus()
+  const returnFocus = useReturnFocus(() =>
+    document.querySelector<HTMLElement>(`[${SHOPPING_TRIGGER_ATTRIBUTE}]`),
+  )
   return (
     // The product form opens over the list, which stays where it is: when the form closes, the
     // focus goes back to the button it was opened with. Large, and only the list scrolls
@@ -32,9 +36,7 @@ export function ShoppingListDialog() {
           className="-mx-2 min-h-0 flex-1 overflow-auto px-2"
         >
           {lines.length === 0 ? (
-            <p className="text-muted-foreground text-sm text-pretty">
-              {m.shopping_empty()}
-            </p>
+            <EmptyState icon={ShoppingCart} text={m.shopping_empty()} />
           ) : (
             <ul className="flex min-w-max flex-col">
               {lines.map((line) => (

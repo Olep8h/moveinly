@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { isPendingTasteWaiting, retryPendingTaste } from './pendingTaste'
 import { tasteOf } from './remote'
-import { TASTE_QUERY_KEY } from './useTasteProfile'
+import { showSavedTaste } from './tasteCache'
 
 /** `sessionStorage`, or null where it is blocked. */
 function sessionStorageOrNull(): Storage | null {
@@ -25,7 +25,7 @@ export function usePendingTasteRetry(
   const retry = useQuery({
     queryKey: ['pending-taste', userId, checkedAt],
     enabled: userId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const storage = sessionStorageOrNull()
       if (
         userId === null ||
@@ -33,11 +33,14 @@ export function usePendingTasteRetry(
         !isPendingTasteWaiting(storage, userId)
       )
         return 'none' as const
-      const outcome = await retryPendingTaste(storage, userId, (answers) =>
-        tasteOf(userId).save(answers),
+      const outcome = await retryPendingTaste(
+        storage,
+        userId,
+        (answers, stop) => tasteOf(userId).save(answers, stop),
+        signal,
       )
       if (outcome.kind === 'saved')
-        queryClient.setQueryData(TASTE_QUERY_KEY(userId), outcome.taste)
+        await showSavedTaste(queryClient, userId, outcome.taste)
       return outcome.kind
     },
     // Each check of the session is one try; nothing is asked again by itself.

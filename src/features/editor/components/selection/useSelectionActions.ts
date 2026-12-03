@@ -1,0 +1,62 @@
+import { m } from '#/paraglide/messages'
+import { focusEditorCanvas } from '../../canvas/focus'
+import { useSelectionLock } from '../../hooks/useSelectionLock'
+import { useEditor, useEditorStore } from '../../state/EditorStoreProvider'
+import { deletableKind } from '../selectionKind'
+import {
+  ACTION_KEYS,
+  PANEL_ACTIONS,
+  isActionDisabled,
+  currentPlatform,
+  shownKey,
+} from './panelActions'
+import type { SelectionAction } from './panelActions'
+
+export interface PanelAction {
+  id: SelectionAction
+  label: string
+  /** The key, as the tooltip writes it and as `aria-keyshortcuts` names it. */
+  keys: { shown: string; aria: string }
+  /** It would do nothing now (a locked thing is not deleted); the button stays focusable. */
+  isDisabled: boolean
+  /** The lock's button while the thing is locked: it unlocks. */
+  isUnlock: boolean
+  run: () => void
+}
+
+/**
+ * The actions in the title line of the selection's card: the same as their keys and the
+ * context menu.
+ */
+export function useSelectionActions(): ReadonlyArray<PanelAction> {
+  const store = useEditorStore()
+  const kind = useEditor(deletableKind)
+  const lock = useSelectionLock()
+  if (kind === null) return []
+  const platform = currentPlatform()
+
+  const runners: Record<SelectionAction, () => void> = {
+    duplicate: () => void store.getState().duplicateSelection(),
+    rotate: () => void store.getState().rotateSelection(90),
+    lock: () => lock.toggle(),
+    delete: () => {
+      store.getState().deleteSelection()
+      // The card goes with the selection (unless it is locked: then nothing goes).
+      if (!lock.isLocked) focusEditorCanvas()
+    },
+  }
+  const labels: Record<SelectionAction, string> = {
+    duplicate: m.editor_item_duplicate(),
+    rotate: m.editor_item_rotate_90(),
+    lock: lock.isOwnLocked ? m.editor_unlock() : m.editor_lock(),
+    delete: m.editor_delete(),
+  }
+  return PANEL_ACTIONS[kind].map((id) => ({
+    id,
+    label: labels[id],
+    keys: { shown: shownKey(id, platform), aria: ACTION_KEYS[id].aria },
+    isDisabled: isActionDisabled(id, lock),
+    isUnlock: id === 'lock' && lock.isOwnLocked,
+    run: runners[id],
+  }))
+}

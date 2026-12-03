@@ -42,7 +42,7 @@ This step gives every product with a picture its 8 style numbers, every night fo
 
 ### Data
 
-- `catalogue_products.picture_key text` (the image address's path; the import writes it; an index on it).
+- `catalogue_products.picture_key text` (the image address's path; the import writes it; no index: every lookup goes from a product to the scores' primary key).
 - `catalogue_style_scores`: `picture_key`, `kind`, `model` (a version string: model id, revision, dtype, library version, prompt version), `status` (`scored`, `skipped`: a stain swatch, never tried again for this model; `failed`: the picture could not be fetched or decoded), `raw` (`real[]`, 8 numbers in `STYLE_IDS` order, the raw cosines minus their mean; null unless scored), `attempts`, `next_attempt_at`, `scored_at`; primary key (`picture_key`, `kind`, `model`). A failed picture is tried again after 1, 2 and 4 days, at most 4 times, as page reading does; only `scored` rows join the search and the statistics.
 - `catalogue_style_stats`: `model` (primary key), `mean real[8]`, `sd real[8]`, `k real`, `products int`, `updated_at`. One row per model version.
 - The `catalogue_writer` role gets SELECT, INSERT, UPDATE, DELETE on the two new tables **in the migration itself**, guarded so it does nothing where the role does not exist (PGlite tests, development branches); `scripts/catalogue/role.sql` lists them too for a fresh setup (my call: the owner runs nothing by hand).
@@ -52,7 +52,7 @@ This step gives every product with a picture its 8 style numbers, every night fo
 
 - `scripts/catalogue/style-scores.ts` in its own workflow, after the import (a schedule an hour later; it also runs by hand). `CATALOGUE_STYLE_SCORES=off` stops it, like page reading.
 - It takes (picture key, kind) pairs of products that can be ordered and are not removed, with no row for the current model (or a failed row due again), **in random order** (my call: the first nights score a random part of the catalogue, so the statistics worked out from it are not skewed toward some kinds).
-- It downloads in a temporary folder (deleted at the end), embeds in batches of 16, writes the scores, and stops at a time budget (100 minutes), leaving the rest for the next night.
+- It downloads in a temporary folder (deleted at the end), embeds in batches of 16, writes the scores, and stops at a time budget (90 minutes, inside the job's 110-minute timeout), leaving the rest for the next night.
 - After the run: recompute `catalogue_style_stats` for the model from all its `scored` rows, each (picture, kind) once.
 - The model is cached between runs (`actions/cache`); the library version is pinned exactly (`@huggingface/transformers` 4.3.2), as the review of step 2 asked.
 - Stain swatches (a picture that is a square of wood texture: no white border and "moření" / "morenie" in the name) are recorded as `skipped` and get no score: the style part stays neutral for them.

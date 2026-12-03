@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router'
 import { ChevronLeft, Download } from 'lucide-react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { Button } from '#/components/ui/button'
+import { LogoLink } from '#/features/account/components/LogoLink'
+import { ShoppingButton } from '#/features/products/components/ShoppingButton'
 import { m } from '#/paraglide/messages'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { EditorGettingStarted } from './EditorGettingStarted'
@@ -12,8 +14,8 @@ import type { SessionUser } from '#/features/account/session'
 import type { ProjectRepository } from '../repository'
 
 /**
- * The top bar of an open project: the way back, its name, "Getting started", whether it is saved,
- * export.
+ * The top bar of an open project: the logo, the way back, its name, "Getting started", whether it is saved,
+ * the shopping list with its sum, export. It is rendered inside the editor's store (`EditorScreen`).
  */
 export function ProjectHeader(props: {
   user: SessionUser
@@ -29,29 +31,35 @@ export function ProjectHeader(props: {
   const backRef = useRef<HTMLAnchorElement>(null)
   return (
     <>
-      <div className="flex min-w-0 items-center gap-1">
-        <Button asChild variant="ghost" size="sm" className="-ml-2 shrink-0">
-          <Link ref={backRef} to="/projects">
-            <ChevronLeft />
-            {m.projects_back()}
-          </Link>
-        </Button>
-        <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
-        <input
-          type="text"
-          value={props.name}
-          maxLength={MAX_PROJECT_NAME_LENGTH}
-          aria-label={m.projects_name_label()}
-          data-testid="project-name"
-          className="hover:border-input focus-visible:border-input focus-visible:ring-ring h-8 w-56 min-w-0 rounded-md border border-transparent px-2 text-sm font-semibold outline-none focus-visible:ring-2"
-          onChange={(event) => props.onTypeName(event.currentTarget.value)}
-          onBlur={(event) => props.onCommitName(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') event.currentTarget.blur()
-          }}
-        />
+      <div className="flex min-w-0 items-center gap-3">
+        <LogoLink variant="compact" />
+        <div className="flex min-w-0 items-center gap-1">
+          <Button asChild variant="ghost" size="sm" className="shrink-0">
+            <Link ref={backRef} to="/projects" title={m.projects_back()}>
+              <ChevronLeft />
+              {/* Under 1024 px only the arrow: the project's name needs the room. */}
+              <span className="sr-only lg:not-sr-only">
+                {m.projects_back()}
+              </span>
+            </Link>
+          </Button>
+          <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
+          <input
+            type="text"
+            value={props.name}
+            maxLength={MAX_PROJECT_NAME_LENGTH}
+            aria-label={m.projects_name_label()}
+            data-testid="project-name"
+            className="hover:border-input focus-visible:border-input focus-visible:ring-ring h-8 w-56 min-w-0 rounded-md border border-transparent px-2 text-sm font-semibold outline-none focus-visible:ring-2"
+            onChange={(event) => props.onTypeName(event.currentTarget.value)}
+            onBlur={(event) => props.onCommitName(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur()
+            }}
+          />
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex items-center justify-self-end gap-2">
         <EditorGettingStarted
           user={props.user}
           repository={props.repository}
@@ -60,14 +68,18 @@ export function ProjectHeader(props: {
           afterHide={() => backRef.current?.focus()}
         />
         <SaveIndicator status={props.saveStatus} onRetry={props.onRetrySave} />
+        {/* Under 1280 px a failed save takes the room of the sum. */}
+        <ShoppingButton compact={props.saveStatus === 'error'} />
         <Button
           variant="ghost"
           size="sm"
-          title={m.projects_export_note()}
+          // Its name first: under 1536 px the button is only an icon.
+          title={`${m.projects_export()}. ${m.projects_export_note()}`}
           onClick={props.onExport}
         >
           <Download />
-          {m.projects_export()}
+          {/* Under 1536 px only the icon (its name stays for a screen reader). */}
+          <span className="sr-only 2xl:not-sr-only">{m.projects_export()}</span>
         </Button>
         <LocaleSwitcher />
       </div>

@@ -8,4 +8,6 @@ export interface LocksSlice {
   toggleSelectionLock: () => boolean
   /** Locks or unlocks the building itself: every room, wall, column, door and window. */
   setStructureLocked: (locked: boolean) => void
+  /** Locks the building when it is not wholly locked, unlocks it when it is. False when nothing is built yet. */
+  toggleStructureLock: () => boolean
 }

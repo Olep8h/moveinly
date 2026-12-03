@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -21,8 +22,8 @@ async function openEditorWithSofa(page: Page) {
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   return page.getByRole('region', { name: 'Item' })
 }
@@ -57,15 +58,20 @@ test('adds a product to a piece of furniture and finds it in the shopping list',
   await expect(
     panel.getByRole('link', { name: 'Open in the shop' }),
   ).toHaveAttribute('href', 'https://shop.example/kivik')
-  // Other shops are a search away, on a price comparison site.
-  await expect(panel.getByTestId('item-compare-prices')).toHaveAttribute(
+  // Other shops are a search away, on a price comparison site: under ⋯ by the product.
+  await panel
+    .getByRole('button', { name: 'More actions for the product' })
+    .click()
+  const compare = page.getByRole('menuitem', { name: 'Compare prices' })
+  await expect(compare).toHaveAttribute(
     'href',
     'https://www.google.com/search?tbm=shop&q=KIVIK+sofa',
   )
-  await expect(panel.getByTestId('item-compare-prices')).toHaveAttribute(
+  await expect(compare).toHaveAttribute(
     'title',
     'Search for this product on Google Shopping',
   )
+  await page.keyboard.press('Escape')
 
   // "Size as the product": the sofa on the plan takes the shop's width and keeps to it.
   const sizeLink = panel.getByTestId('item-size-from-product')
@@ -76,14 +82,20 @@ test('adds a product to a piece of furniture and finds it in the shopping list',
   await sizeLink.check()
   await expect(panel.getByLabel('Width, cm')).toHaveValue('228')
   await expect(panel.getByLabel('Width, cm')).toHaveAttribute('readonly', '')
-  await expect(panel.getByTestId('item-size-held')).toBeVisible()
+  // The field says why it cannot be typed: to a screen reader, and as its tooltip.
+  await expect(panel.getByLabel('Width, cm')).toHaveAccessibleDescription(
+    /This size follows the product/,
+  )
   await expect(page.getByTestId('item-resize-handle')).toHaveCount(0)
   // The depth is not from the shop: it stays the sofa's own.
   await expect(panel.getByLabel('Depth, cm')).not.toHaveAttribute('readonly')
-  // The shop wrote the sides the other way round: one press turns them.
-  await panel.getByTestId('item-swap-product-sides').click()
+  // The shop wrote the sides the other way round: one choice under ⋯ turns them.
+  const productMenu = panel.getByTestId('item-product-menu')
+  await productMenu.click()
+  await page.getByTestId('item-swap-product-sides').click()
   await expect(panel.getByLabel('Depth, cm')).toHaveValue('228')
-  await panel.getByTestId('item-swap-product-sides').click()
+  await productMenu.click()
+  await page.getByTestId('item-swap-product-sides').click()
   await expect(panel.getByLabel('Width, cm')).toHaveValue('228')
   // Switched off, the sofa keeps the size and is free again.
   await sizeLink.uncheck()
@@ -129,21 +141,25 @@ test('keeps products with the project, and lets them be changed and removed', as
   // Saved with the project: still there after a reload.
   // The list is closed, and the keyboard is back on the button that opened it.
   await expect(page.getByTestId('shopping-open')).toBeFocused()
-  await expect(page.getByTestId('shopping-open')).toContainText('Products: 1')
+  await expect(page.getByTestId('shopping-open')).toHaveAccessibleName(
+    'Shopping list €4.50',
+  )
   await page.waitForTimeout(1500)
   await page.reload()
-  await expect(page.getByTestId('shopping-open')).toContainText(
-    'Products: 1 · €4.50',
+  await expect(page.getByTestId('shopping-open')).toHaveAccessibleName(
+    'Shopping list €4.50',
   )
 
   // The sofa can be said to be that product, by choosing it.
-  await page.getByRole('button', { name: /Sofa 220 × 95/ }).click()
+  const project = await showLeftTab(page, 'Project')
+  await project.getByRole('button', { name: /Sofa 220 × 95/ }).click()
   const panel = page.getByRole('region', { name: 'Item' })
   await panel
     .getByTestId('item-choose-product')
     .selectOption({ label: 'Light bulbs' })
   await expect(panel.getByTestId('item-product-name')).toHaveText('Light bulbs')
-  await panel.getByTestId('item-unlink-product').click()
+  await panel.getByTestId('item-product-menu').click()
+  await page.getByTestId('item-unlink-product').click()
   await expect(panel.getByTestId('item-add-product')).toBeVisible()
 
   // Changed, then removed.
@@ -168,7 +184,9 @@ test('keeps products with the project, and lets them be changed and removed', as
   // One step back brings it back.
   await page.keyboard.press('Escape')
   await page.keyboard.press('ControlOrMeta+z')
-  await expect(page.getByTestId('shopping-open')).toContainText('Products: 1')
+  await expect(page.getByTestId('shopping-open')).toHaveAccessibleName(
+    'Shopping list €6',
+  )
 })
 
 test('opens the product form and the shopping list from the keyboard, in Czech too', async ({
@@ -177,7 +195,7 @@ test('opens the product form and the shopping list from the keyboard, in Czech t
   await page.goto('/cs/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Nábytek', exact: true })
+    .getByRole('tabpanel', { name: 'Nábytek', exact: true })
     .getByRole('button', { name: /Pohovka/ })
     .first()
     .click()
@@ -269,6 +287,60 @@ test('the shopping list is large, and only its list scrolls: the title and Close
     await expect(dialog).toBeHidden()
     await expect(page.getByTestId('shopping-open')).toBeFocused()
   }
+})
+
+test('the shopping button opens the list in the 3D view too', async ({
+  page,
+}) => {
+  const panel = await openEditorWithSofa(page)
+  await panel.getByTestId('item-add-product').click()
+  await form(page).getByLabel('Name').fill('KIVIK sofa')
+  await form(page).getByLabel('Price').fill('4.5')
+  await form(page).getByLabel('Currency').selectOption('EUR')
+  await form(page).getByTestId('product-submit').click()
+  await expect(form(page)).toBeHidden()
+
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: '3D', exact: true })
+    .click()
+  const button = page.getByTestId('shopping-open')
+  await expect(button).toHaveAccessibleName('Shopping list €4.50')
+  // From the keyboard, so that the focus has a button to go back to in every browser.
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(list(page)).toBeVisible()
+  await expect(list(page).getByTestId('budget')).toContainText('€4.50')
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toBeHidden()
+  await expect(button).toBeFocused()
+})
+
+test('in the 3D view Shift+B opens the list, and a list opened by a click gives the focus back to the cart', async ({
+  page,
+}) => {
+  await openEditorWithSofa(page)
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: '3D', exact: true })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: '3D view of the plan' }),
+  ).toBeAttached()
+  // The button says Shift+B in 3D as well, so the key works there too.
+  await page.keyboard.press('Shift+B')
+  await expect(list(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toBeHidden()
+
+  // By the mouse: Safari does not focus a clicked button, and with no plan to take the focus
+  // it goes back to the cart, not to the page.
+  const button = page.getByTestId('shopping-open')
+  await button.click()
+  await expect(list(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toBeHidden()
+  await expect(button).toBeFocused()
 })
 
 test.describe('the editor page', () => {

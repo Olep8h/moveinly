@@ -1,4 +1,4 @@
-import type { EdgeBoundary, Point, RoomKind } from '#/domain'
+import type { EdgeBoundary, Point, RoomBudget, RoomKind } from '#/domain'
 
 /** A rectangle being drawn, as two opposite corners in plan millimetres. */
 export interface DraftRect {
@@ -32,6 +32,11 @@ export interface RoomsSlice {
   addRectRoom: (a: Point, b: Point, name: string) => string | null
   moveRoom: (roomId: string, delta: Point) => void
   renameRoom: (roomId: string, name: string) => void
+  /**
+   * Sets what the owner means to spend on the room's furniture, or clears it (null). Allowed on
+   * a locked room, like its name. False for an unknown room or a budget the schema refuses.
+   */
+  setRoomBudget: (roomId: string, budget: RoomBudget | null) => boolean
   /**
    * Says what the space is. A balcony or terrace gets railings on the sides that have no door
    * or window; a room gets its walls back. A loggia keeps what it has.

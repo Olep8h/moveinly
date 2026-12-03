@@ -115,14 +115,37 @@ async function sofaInRoom(page: Page) {
   await page.mouse.move(x + 250, y + 150, { steps: 5 })
   await page.mouse.up()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .click()
   return page.getByRole('region', { name: 'Item' })
 }
 
 const finderOf = (page: Page) =>
   page.getByRole('dialog', { name: 'Find in catalogue' })
+
+test('while the first page loads, the panel shows at least eight skeleton rows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await signIn(page)
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({ json: { status: 'ok', market: null } }),
+  )
+  // The search never answers in this test: the list stays loading.
+  await page.route('**/api/catalogue', () => undefined)
+  const item = await sofaInRoom(page)
+  await item.getByRole('button', { name: 'Find in catalogue' }).click()
+  const rows = finderOf(page).getByTestId('skeleton-row')
+  await expect(rows).toHaveCount(8)
+  expect((await rows.first().boundingBox())?.height).toBe(132)
+  // Cut at the panel's bottom: no scroll bar that would go when the results come.
+  const scrolls = await rows.first().evaluate((row) => {
+    const list = row.closest('[data-wheel-scroll]')
+    return list ? list.scrollHeight > list.clientHeight : null
+  })
+  expect(scrolls).toBe(false)
+})
 
 test('lists products by how they fit the place', async ({ page }) => {
   await signIn(page)
@@ -144,6 +167,12 @@ test('lists products by how they fit the place', async ({ page }) => {
   await expect(finder.getByRole('status')).toContainText(
     'Products: 5. Fit: 3, snug: 1',
   )
+  // The country is not switched here: the header says whose prices, and leads to the account page.
+  await expect(finder.getByRole('group', { name: 'Country' })).toHaveCount(0)
+  await expect(finder.getByText('Prices for Czechia')).toBeVisible()
+  await expect(
+    finder.getByRole('link', { name: 'Change the country for prices' }),
+  ).toHaveAttribute('href', /^\/account\?next=%2F.+&focus=country$/)
 
   // What does not fit waits behind the switch.
   await expect(finder.getByText('Giant corner sofa')).toBeHidden()
@@ -192,8 +221,8 @@ test('K and the menu open it', async ({ page }) => {
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
     .focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('k')
@@ -216,8 +245,8 @@ test('the menu offers "Find in catalogue" only for kinds the catalogue has', asy
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Plant', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Plant', exact: true })
     .focus()
   await page.keyboard.press('Enter')
 
@@ -414,8 +443,8 @@ test("the kind's own filter: seats for a dining table", async ({ page }) => {
   await page.goto('/editor')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
-    .getByRole('region', { name: 'Furniture', exact: true })
-    .getByRole('button', { name: 'Add: Dining table', exact: true })
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Dining table', exact: true })
     .focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('k')

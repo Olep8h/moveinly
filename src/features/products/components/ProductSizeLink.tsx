@@ -1,6 +1,4 @@
 import { useId } from 'react'
-import { ArrowLeftRight } from 'lucide-react'
-import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { useProductSizeLink } from '../useProductSizeLink'
 import type { Item, Product } from '#/domain'
@@ -63,18 +61,6 @@ export function ProductSizeLink({
         <p role="status" className="text-destructive text-xs text-pretty">
           {m.product_item_too_tall()}
         </p>
-      )}
-      {link.isOn && link.canSwap && !link.isLocked && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-mx-2 justify-start"
-          data-testid="item-swap-product-sides"
-          onClick={() => link.swap()}
-        >
-          <ArrowLeftRight />
-          {m.product_item_swap_sides()}
-        </Button>
       )}
     </div>
   )

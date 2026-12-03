@@ -79,6 +79,7 @@ export async function answerCatalogueRequest(
       results: results.map((result) => ({
         ...cardOf(result),
         matchesStyle: profile !== null && matchesStyle(profile, result.score),
+        score: tasteNumber(result.score, profile !== null),
         affiliateUrl: affiliateUrl(result.url, result.shop, templates),
       })),
       nextCursor,
@@ -90,7 +91,19 @@ export async function answerCatalogueRequest(
   }
 }
 
-/** What a card shows: the result without what it was sorted by (`matchesStyle` is added beside it). */
+/**
+ * The taste match a card carries (room budget, O4): 0-1 rounded to two places, so the room's
+ * set can weigh it; null without a profile, where every product scores the same.
+ */
+export function tasteNumber(
+  score: number | null,
+  hasProfile: boolean,
+): number | null {
+  if (!hasProfile || score === null || !Number.isFinite(score)) return null
+  return Math.round(Math.min(1, Math.max(0, score)) * 100) / 100
+}
+
+/** What a card shows: the result without what it was sorted by (`matchesStyle` and `score` are added beside it). */
 function cardOf(result: SearchResult): CatalogueCard {
   const { tags: _tags, score: _score, ...card } = result
   return card

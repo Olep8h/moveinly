@@ -12,8 +12,11 @@ import {
 } from './catalogSearch'
 import { INITIAL_CHOICE, changedFilterCount, filtersOf } from './finderChoice'
 import { useCatalogPageResults } from './useCatalogPageResults'
+import { marketCurrency } from './marketLine'
+import { returnAddress } from './returnAddress'
 import { useCatalogueMarket } from './useCatalogueMarket'
 import { FILTER_WAIT_MS } from './useFinderChoice'
+import { useKindGroups } from './useKindGroups'
 import { useProductSheet } from './useProductSheet'
 import type { CatalogSearch, CatalogueKind } from './catalogSearch'
 import type { FinderChoice } from './finderChoice'
@@ -36,6 +39,7 @@ export function useCatalogPage(search: CatalogSearch) {
   const hasProfile = taste.taste !== null
   const market = useCatalogueMarket(ownerId)
   const kind = kindOf(search)
+  const kindGroups = useKindGroups(kind)
   const asked = useMemo(() => choiceOf(search), [search])
   // A filter being changed, not yet in the address.
   const [draft, setDraft] = useState<FinderChoice | null>(null)
@@ -69,12 +73,16 @@ export function useCatalogPage(search: CatalogSearch) {
     // The default sort depends on the profile: no search before it is known.
     enabled: ownerId !== null && !taste.isPending,
   })
-  const here = useRouterState({ select: (state) => state.location.href })
+  // The way back here (sign-in, the country): the list, without the product view.
+  const here = returnAddress(
+    useRouterState({ select: (state) => state.location.href }),
+  )
   const [isFiltersSheetOpen, setFiltersSheetOpen] = useState(false)
   const [placing, setPlacing] = useState<HandedOffCard | null>(null)
 
-  const shownMarket = market.market ?? results.market
-  const currency = shownMarket === 'sk' ? 'EUR' : 'CZK'
+  // The account's choice, else the market the server searched, else the visitor's.
+  const shownMarket = market.market ?? results.market ?? market.visitorMarket
+  const currency = marketCurrency(shownMarket ?? 'cz')
   const view: CatalogView =
     session.isPending || (ownerId !== null && taste.isPending)
       ? 'loading'
@@ -92,9 +100,14 @@ export function useCatalogPage(search: CatalogSearch) {
     ownerId,
     isSignedIn: ownerId !== null,
     hasProfile,
+    /** "Take the quiz" only to someone surely without a profile: not when it could not be read. */
+    offersQuiz: !hasProfile && !taste.isPending && taste.error === null,
     kind,
     /** The address of another kind, with the same sort and filters (`KindList`'s links). */
     searchFor: (next: CatalogueKind): CatalogSearch => searchOf(next, choice),
+    /** The room groups of the kinds list that are open (the sidebar and the sheet share them). */
+    openKindGroups: kindGroups.openGroups,
+    toggleKindGroup: kindGroups.toggleGroup,
     sort,
     setSort: (next: SearchSort) => {
       setDraft(null)
@@ -112,7 +125,6 @@ export function useCatalogPage(search: CatalogSearch) {
     setFiltersSheetOpen,
     currency,
     market: shownMarket,
-    chooseMarket: market.choose,
     results,
     headingRef,
     /** The product whose sheet is open (`?product=`). */

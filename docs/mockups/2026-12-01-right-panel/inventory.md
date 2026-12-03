@@ -1,5 +1,7 @@
 # Right panel of the editor: inventory (2026-12-01, branch feat/first-visit-polish)
 
+> Slice 2 built (2026-12-02, `feat/panel-slice-2`): see `docs/superpowers/plans/2026-12-02-right-panel-slice-2.md`. The inventory below is the state before it.
+
 Where: `PlanWorkspace.tsx` renders one `<aside>` at the top right, `w-64` (256 px), `max-h: 100% - 6rem`
 (756 px at a 1440×900 window), scrolling. In it, top to bottom:
 `SelectionPanel` → `ShoppingPanel` → `RoomsPanel` → `StructureLock` → `ItemsPanel` → `UnderlayPanel`.

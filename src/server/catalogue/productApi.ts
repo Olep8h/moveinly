@@ -42,10 +42,13 @@ export async function answerProductRequest(
     const templates = deeplinkTemplates(context.deeplinks)
     const { score, ...product } = found.product
     const matches = profile !== null && matchesStyle(profile, score)
+    // The style vector is what the server sorted by, not something the view shows.
+    const { styleVector: _styleVector, ...tags } = product.tags
     return answer(200, {
       status: 'ok',
       product: {
         ...product,
+        tags,
         matchesStyle: matches,
         styleMatch:
           profile !== null && matches

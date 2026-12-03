@@ -5,6 +5,7 @@ import { productFromGoogle } from './googleFeed'
 import { productFromHeureka } from './heurekaFeed'
 import { mattressWidthOf, seatsOf } from './kindFacts'
 import { bedKindBySize, kindOf } from './kinds'
+import { pictureKey } from './pictureKey'
 import { galleryOf, paramsOf, plainDescription } from './productDetails'
 import { mergeSizes } from './productSizes'
 import { materialsOf, paletteOf } from './productTags'
@@ -70,6 +71,8 @@ export function catalogueRowOf(
       name: product.name.slice(0, MAX_NAME),
       url: product.url,
       imageUrl: product.imageUrl,
+      pictureKey:
+        product.imageUrl === null ? null : pictureKey(product.imageUrl),
       price: product.price,
       oldPrice: product.oldPrice,
       currency: product.currency,

@@ -1,4 +1,6 @@
 import { test as base, expect } from '@playwright/test'
+import { answerProjects } from './support/accountProjects'
+import type { AccountProject } from './support/accountProjects'
 
 /** The account the `signed-in` option signs in. */
 export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -8,15 +10,19 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * `test.use({ account: 'signed-in' })` Ann is, without a taste profile (projects live in an
  * account: the editor and the projects page need one). A test that needs another session
  * registers its own routes for `/api/auth/**` and `/api/taste`, which take precedence.
+ * Nor to the account's projects: every account can be reached, Ann's holds `accountProjects`
+ * (none by default, any other account none), and none takes writes (see `answerProjects`).
  */
 export const test = base.extend<{
   account: 'signed-out' | 'signed-in'
+  accountProjects: AccountProject[]
   stubs: undefined
 }>({
   account: ['signed-out', { option: true }],
+  accountProjects: [[], { option: true }],
   stubs: [
     // On the context, so that every tab of a test has them; a page's own routes come first.
-    async ({ context, account }, use) => {
+    async ({ context, account, accountProjects }, use) => {
       const isSignedIn = account === 'signed-in'
       await context.route('**/api/auth/**', (route) =>
         route.request().url().endsWith('/get-session')
@@ -24,6 +30,12 @@ export const test = base.extend<{
               json: isSignedIn ? { user: ANN, session: {} } : null,
             })
           : route.fulfill({ status: 503, json: { code: 'AUTH_UNAVAILABLE' } }),
+      )
+      // Nor to the account's projects (the server function; any other one goes on).
+      await context.route('**/_serverFn/**', (route) =>
+        answerProjects(route, (ownerId) =>
+          ownerId === ANN.id ? accountProjects : [],
+        ),
       )
       // Nor to the storage of plan images.
       await context.route('**/api/images/**', (route) =>
@@ -46,6 +58,13 @@ export const test = base.extend<{
               },
             })
           : route.fulfill({ status: 401, json: { status: 'signed-out' } }),
+      )
+      // Nor to the catalogue's country: none chosen, the visitor is in Czechia. Only a signed-in
+      // page asks (the account page of a test with its own sign-in too), so it always answers.
+      await context.route('**/api/catalogue/market', (route) =>
+        route.fulfill({
+          json: { status: 'ok', market: null, visitorMarket: 'cz' },
+        }),
       )
       // Nor to Cloudflare's check that a person is at the form: the forms must work without it.
       await context.route('https://challenges.cloudflare.com/**', (route) =>

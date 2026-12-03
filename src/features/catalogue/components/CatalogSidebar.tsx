@@ -2,12 +2,12 @@ import { useId } from 'react'
 import { m } from '#/paraglide/messages'
 import { FilterMenu } from './FilterMenu'
 import { KindList } from './KindList'
-import { MarketSwitch } from './MarketSwitch'
+import { MarketLine } from './MarketLine'
 import type { CatalogPageState } from '../useCatalogPage'
 
 /**
- * The page's sidebar (mockup B): the kinds by room, then the filters, always open, and the
- * country of the shops. Signed out, only the kinds.
+ * The page's sidebar (mockup B): the kinds by room, then the filters, always open, and whose
+ * prices they are (the country is changed on the account page). Signed out, only the kinds.
  */
 export function CatalogSidebar(props: {
   page: CatalogPageState
@@ -22,6 +22,9 @@ export function CatalogSidebar(props: {
       <KindList
         kind={page.kind}
         searchFor={page.searchFor}
+        openGroups={page.openKindGroups}
+        onToggleGroup={page.toggleKindGroup}
+        hasFilters={page.isSignedIn}
         onChoose={props.onChooseKind}
       />
       {page.isSignedIn && (
@@ -39,12 +42,7 @@ export function CatalogSidebar(props: {
               className="border-0 p-0"
             />
           </section>
-          <div className="flex flex-col items-start gap-1.5">
-            <p aria-hidden="true" className="text-xs font-medium">
-              {m.catalogue_market_label()}
-            </p>
-            <MarketSwitch market={page.market} onChoose={page.chooseMarket} />
-          </div>
+          <MarketLine market={page.market} next={page.here} />
         </>
       )}
     </div>

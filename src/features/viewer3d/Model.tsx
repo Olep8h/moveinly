@@ -1,6 +1,7 @@
 import { FloorMesh } from './FloorMesh'
 import { PrismMesh } from './PrismMesh'
 import { cutAt } from './geometry'
+import { SURFACES } from './surfaces'
 import { viewerTheme } from './theme'
 import type { PlanScene, Prism } from '#/domain'
 
@@ -46,8 +47,14 @@ export function Model(props: { scene: PlanScene; wallLimit: number }) {
           opacity={0.35}
         />
       ))}
-      {scene.items.map((prism, index) => (
-        <PrismMesh key={index} prism={prism} color={prism.color} hasEdges />
+      {scene.items.map((solid, index) => (
+        <PrismMesh
+          key={index}
+          prism={solid}
+          color={solid.color}
+          surface={SURFACES[solid.finish]}
+          hasEdges
+        />
       ))}
     </>
   )

@@ -1,14 +1,19 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
 test.use({ account: 'signed-in' })
 
-/** Opens the editor and returns the screen position of the plan origin (the canvas centre). */
+/**
+ * Opens the editor with the left panel on "Project" (where the list of rooms is) and returns the
+ * screen position of the plan origin (the canvas centre).
+ */
 async function openEditor(page: Page) {
   await page.goto('/editor')
   const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
   await expect(page.locator('canvas').first()).toBeVisible()
+  await showLeftTab(page, 'Project')
   const box = await canvas.boundingBox()
   if (!box) throw new Error('canvas has no size')
   return {
@@ -37,12 +42,17 @@ async function drawRoom(
 test('draws a room by dragging and shows its size', async ({ page }) => {
   const editor = await openEditor(page)
   await expect(
-    page.getByText('Choose Room to draw your first room.'),
+    // The empty plan's hint carries a variant for a folded left panel too: the one in sight.
+    page
+      .getByText('Choose Room to draw your first room.')
+      .filter({ visible: true }),
   ).toBeVisible()
 
   await drawRoom(page, editor, [-200, -150], [200, 150])
 
-  const rooms = page.getByRole('region', { name: 'Rooms' })
+  const rooms = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Rooms',
+  })
   await expect(rooms.getByRole('button', { name: /Room 1/ })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -100,7 +110,10 @@ test('moves a room by dragging and deletes it', async ({ page }) => {
   await page.getByRole('button', { name: 'Delete room' }).click()
   await expect(page.getByRole('region', { name: 'Rooms' })).toHaveCount(0)
   await expect(
-    page.getByText('Choose Room to draw your first room.'),
+    // The empty plan's hint carries a variant for a folded left panel too: the one in sight.
+    page
+      .getByText('Choose Room to draw your first room.')
+      .filter({ visible: true }),
   ).toBeVisible()
 })
 

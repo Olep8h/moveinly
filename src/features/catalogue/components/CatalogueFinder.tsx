@@ -62,8 +62,8 @@ export function CatalogueFinder(props: {
           <FinderHeader
             titleId={titleId}
             item={finder.item}
-            market={finder.market}
-            onChooseMarket={finder.isSignedIn ? finder.chooseMarket : null}
+            market={finder.isSignedIn ? finder.market : null}
+            here={finder.here}
             onClose={props.onClose}
           />
           <PlaceSummary limits={finder.results.limits} />
@@ -106,7 +106,7 @@ export function CatalogueFinder(props: {
                 chips={finder.chips}
                 onRemove={finder.removeFilter}
               />
-              {!finder.hasProfile && <QuizNote next={finder.here} />}
+              {finder.offersQuiz && <QuizNote next={finder.here} />}
             </>
           )}
         </div>

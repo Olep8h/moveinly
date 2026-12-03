@@ -1,0 +1,242 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
+import { answerProducts, productDetail } from './support/catalogueProduct'
+import type { Page, TestInfo } from '@playwright/test'
+
+/**
+ * Automated accessibility checks (axe-core) on the main screens: WCAG 2.0, 2.1 and 2.2 at A and AA.
+ * A `serious` or `critical` violation fails the test; `moderate` and `minor` ones are attached
+ * to the report and listed in `docs/reviews/2026-12-02-a11y.md`, without failing it.
+ */
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+const BLOCKING = new Set(['serious', 'critical'])
+
+/**
+ * Playwright's Firefox crashes the page ("Page crashed") while axe runs on two screens: the
+ * editor (on the empty editor, one rule at a time, aria-allowed-attr, aria-conditional-attr,
+ * aria-prohibited-attr and nested-interactive crash it) and the signed-in catalogue with its rows
+ * and product sheet (2026-12-02: axe-core 4.14.1, Playwright 1.65). Those two tests are skipped
+ * in Firefox; the rules judge the DOM, not how an engine draws it, and Chromium and WebKit run
+ * them. Every other test runs in Firefox too. Open item in docs/reviews/2026-12-02-a11y.md.
+ */
+const FIREFOX_CRASH = 'axe crashes the page in Playwright Firefox'
+
+type Result = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number]
+
+/**
+ * Waits until nothing on the page is being animated (a row fading in, a button's colour
+ * transition): axe would read the colours half-way. Endless animations (a spinner) are left out.
+ */
+async function settle(page: Page) {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== 'running' ||
+          animation.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  )
+}
+
+/** What a list of axe results comes to: rule, impact, how many elements, the first few of them. */
+function summaryOf(results: Result[]) {
+  return results.map((result) => ({
+    id: result.id,
+    impact: result.impact,
+    count: result.nodes.length,
+    help: result.help,
+    targets: result.nodes.slice(0, 5).map((node) => node.target.join(' ')),
+  }))
+}
+
+/**
+ * Runs axe on the page once it is still and fails on serious or critical violations. Everything
+ * it found, and what it could not judge (`incomplete`: text over the canvas or a picture), is
+ * attached to the report.
+ */
+async function audit(page: Page, testInfo: TestInfo, label: string) {
+  await settle(page)
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze()
+  const violations = summaryOf(results.violations)
+  await testInfo.attach(`axe: ${label}`, {
+    body: JSON.stringify(
+      { violations, incomplete: summaryOf(results.incomplete) },
+      null,
+      2,
+    ),
+    contentType: 'application/json',
+  })
+  if (violations.length > 0)
+    console.log(`[axe] ${label}\n${JSON.stringify(violations, null, 2)}`)
+  const blocking = violations.filter((violation) =>
+    BLOCKING.has(violation.impact ?? ''),
+  )
+  expect(blocking, `serious or critical violations on ${label}`).toEqual([])
+}
+
+/** A catalogue card as `/api/catalogue` sends it. */
+function card(id: string, name: string, oldPrice: number | null = null) {
+  const url = `https://www.bonami.cz/p/${id}`
+  return {
+    id: `bonami-cz:${id}`,
+    name,
+    shop: 'bonami-cz',
+    url,
+    imageUrl: null,
+    price: 1899000,
+    oldPrice,
+    currency: 'CZK',
+    available: true,
+    kind: 'sofa',
+    width: 2180,
+    depth: 920,
+    height: 840,
+    unknownSides: [],
+    tier: null,
+    variantCount: 1,
+    matchesStyle: false,
+    affiliateUrl: `https://partner.example/?url=${encodeURIComponent(url)}`,
+  }
+}
+
+const SOFAS = [
+  card('arlo', 'Arlo 3-seat sofa', 2449000),
+  card('malmo', 'Malmö sofa'),
+]
+
+async function answerCatalogue(page: Page) {
+  await page.route('**/api/catalogue', (route) =>
+    route.fulfill({
+      json: { status: 'ok', market: 'cz', results: SOFAS, nextCursor: null },
+    }),
+  )
+}
+
+test.describe('signed out', () => {
+  test('the home page in English', async ({ page }, testInfo) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Start with your style' }),
+    ).toBeVisible()
+    await audit(page, testInfo, 'home /')
+  })
+
+  test('the home page in Czech', async ({ page }, testInfo) => {
+    await page.goto('/cs')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
+    await audit(page, testInfo, 'home /cs')
+  })
+
+  test('the catalogue invites to sign in', async ({ page }, testInfo) => {
+    await page.goto('/catalog')
+    await expect(
+      page.getByRole('main').getByRole('link', { name: /Sign in/ }),
+    ).toBeVisible()
+    await audit(page, testInfo, '/catalog (guest)')
+  })
+
+  test('the projects page welcomes', async ({ page }, testInfo) => {
+    await page.goto('/projects')
+    await expect(
+      page.getByRole('link', { name: 'Create account' }).first(),
+    ).toBeVisible()
+    await audit(page, testInfo, '/projects (signed out)')
+  })
+
+  test('the style quiz: the start and one round', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/style')
+    await expect(page.getByRole('button', { name: 'Start' })).toBeVisible()
+    await audit(page, testInfo, '/style (start)')
+
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Start' }).click()
+      await expect(page.getByRole('status')).toContainText('Round 1 of 8', {
+        timeout: 2000,
+      })
+    }).toPass()
+    await page.getByRole('checkbox').first().check()
+    await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
+    await audit(page, testInfo, '/style (round 1, one photo picked)')
+  })
+})
+
+test.describe('signed in', () => {
+  test.use({ account: 'signed-in' })
+
+  test('the catalogue page and a product', async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    test.skip(browserName === 'firefox', FIREFOX_CRASH)
+    await answerCatalogue(page)
+    await answerProducts(page, {
+      [SOFAS[0].id]: {
+        product: productDetail(SOFAS[0]),
+        variants: [{ ...SOFAS[0], colour: null }],
+      },
+    })
+    await page.goto('/catalog')
+    await expect(
+      page.getByRole('heading', { name: 'Sofa', level: 1 }),
+    ).toBeVisible()
+    await expect(page.getByTestId('catalog-row')).toHaveCount(2)
+    await audit(page, testInfo, '/catalog (signed in)')
+
+    await page.getByTestId('catalog-row').getByText(SOFAS[0].name).click()
+    const sheet = page.getByRole('dialog', { name: 'Product' })
+    await expect(
+      sheet.getByText('Solid frame, removable covers.'),
+    ).toBeVisible()
+    await audit(page, testInfo, '/catalog (product sheet)')
+  })
+
+  test('the projects page with no project', async ({ page }, testInfo) => {
+    await page.goto('/projects')
+    await expect(page.getByText('Getting started').first()).toBeVisible()
+    await audit(page, testInfo, '/projects (signed in)')
+  })
+
+  test('the editor with a room and an item selected', async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    test.skip(browserName === 'firefox', FIREFOX_CRASH)
+    await page.goto('/editor')
+    const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
+    await expect(page.locator('canvas').first()).toBeVisible()
+    const box = await canvas.boundingBox()
+    if (!box) throw new Error('canvas has no size')
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await audit(page, testInfo, '/editor (empty)')
+
+    await page.getByRole('button', { name: 'Room', exact: true }).click()
+    await page.mouse.move(x - 200, y - 150)
+    await page.mouse.down()
+    await page.mouse.move(x + 200, y + 150, { steps: 5 })
+    await page.mouse.up()
+    await expect(
+      page.getByRole('region', { name: 'Room', exact: true }),
+    ).toBeVisible()
+    await audit(page, testInfo, '/editor (room selected)')
+
+    await page
+      .getByRole('tabpanel', { name: 'Furniture', exact: true })
+      .getByRole('button', { name: 'Sofa', exact: true })
+      .click()
+    await expect(
+      page.getByRole('region', { name: 'Item', exact: true }),
+    ).toBeVisible()
+    await audit(page, testInfo, '/editor (item selected)')
+
+    await showLeftTab(page, 'Project')
+    await audit(page, testInfo, '/editor (project tab)')
+  })
+})

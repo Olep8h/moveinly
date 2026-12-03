@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -84,21 +85,30 @@ test('a window can reach the floor, and tall furniture in front of a window is p
   )
 
   // A wardrobe dropped right under the window, against the wall.
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = page.getByRole('tabpanel', {
+    name: 'Furniture',
+    exact: true,
+  })
   await furniture
-    .getByRole('button', { name: 'Add: Wardrobe', exact: true })
+    .getByRole('button', { name: 'Wardrobe', exact: true })
     .dragTo(editor.canvas, {
       targetPosition: {
         x: editor.originX - (await editor.canvas.boundingBox())!.x,
         y: editor.originY - 115 - (await editor.canvas.boundingBox())!.y,
       },
     })
-  const placed = page.getByRole('region', { name: 'Furniture on the plan' })
+  const placed = (await showLeftTab(page, 'Project')).getByRole('region', {
+    name: 'Furniture on the plan',
+  })
   await expect(placed.getByRole('button')).toContainText('covers a window')
   await expect(
     page.getByText('This item covers most of a window.'),
   ).toBeVisible()
 
+  await page
+    .getByRole('region', { name: 'Item', exact: true })
+    .getByRole('button', { name: 'More', exact: true })
+    .click()
   await page.getByTestId('item-ignore-overlap').check()
   await expect(placed.getByRole('button')).not.toContainText('covers a window')
 })
@@ -108,31 +118,31 @@ test('a chair goes under a table, a lamp onto it, and a sofa can be a U', async 
 }) => {
   await openEditorWithRoom(page)
   await page.keyboard.press('Escape')
-  const furniture = page.getByRole('region', { name: 'Furniture', exact: true })
+  const furniture = page.getByRole('tabpanel', {
+    name: 'Furniture',
+    exact: true,
+  })
   const placed = page.getByRole('region', { name: 'Furniture on the plan' })
   const item = page.getByRole('region', { name: 'Item', exact: true })
 
   await furniture
-    .getByRole('button', { name: 'Add: Dining table', exact: true })
+    .getByRole('button', { name: 'Dining table', exact: true })
     .click()
   const tableX = await item.getByLabel('Width, cm').inputValue()
   expect(tableX).not.toBe('')
-  // The table has room under it: the panel shows how much.
+  // The table has room under it: the panel shows how much, under "More".
+  await item.getByRole('button', { name: 'More', exact: true }).click()
   await expect(item.getByLabel('Free under it, cm')).not.toHaveValue('0')
 
   // A new item lands beside the table, not on it: there is nothing under it to stand on.
-  await furniture
-    .getByRole('button', { name: 'Add: Plant', exact: true })
-    .click()
+  await furniture.getByRole('button', { name: 'Plant', exact: true }).click()
   await item.getByRole('button', { name: 'Stand on what is under it' }).click()
   await expect(
     page.getByText('Nothing stands under the middle of this item'),
   ).toBeVisible()
 
   // A sofa made into a U has arms and a back to set.
-  await furniture
-    .getByRole('button', { name: 'Add: Sofa', exact: true })
-    .click()
+  await furniture.getByRole('button', { name: 'Sofa', exact: true }).click()
   await item
     .getByRole('group', { name: 'Shape' })
     .getByRole('button', { name: 'U shape' })
@@ -141,5 +151,6 @@ test('a chair goes under a table, a lamp onto it, and a sofa can be a U', async 
   await item.getByLabel('Arm width, cm').fill('50')
   await item.getByLabel('Arm width, cm').press('Enter')
   await expect(item.getByLabel('Arm width, cm')).toHaveValue('50')
+  await showLeftTab(page, 'Project')
   await expect(placed.getByRole('button')).toHaveCount(3)
 })

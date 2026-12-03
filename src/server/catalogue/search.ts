@@ -4,21 +4,17 @@
 // some are not known ("check the depth"); one with no limited side known is left out, and one
 // with a known side over a limit is only in the "does not fit" list (`outside`). One result per
 // group of variants: the variant first by the active sort. The taste score is worked out in SQL
-// and must equal `tasteMatch` (a test checks it).
+// (`tasteSql.ts`) and must equal `tasteMatch` (tests check it).
 // See docs/superpowers/specs/2026-11-27-catalogue-data-design.md and 2026-11-30-catalogue-ui-design.md.
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   MATERIAL_IDS,
   MATTRESS_WIDTHS,
-  NEUTRAL_STYLE,
   PALETTE_IDS,
   STYLE_IDS,
-  TASTE_WEIGHTS,
   WIDTH_BANDS,
   WIDTH_BAND_IDS,
-  materialsMean,
-  paletteMean,
 } from '#/domain'
 import type { SQL } from 'drizzle-orm'
 import type {
@@ -30,6 +26,12 @@ import type {
 } from '#/domain'
 import type { ProjectsDb } from '#/server/projects/store'
 import { SHOPS, hidesOldPrice } from './shops'
+import {
+  readStyleScale,
+  styleRawOf,
+  styleVectorOf,
+  tasteScoreOf,
+} from './tasteSql'
 import type { Side } from './productSizes'
 import type { Currency, Market, ShopId } from './types'
 
@@ -118,6 +120,9 @@ export interface CatalogueCard {
   seatsSource: 'feed' | 'size' | null
   /** A bed's mattress width, mm. */
   mattressWidth: number | null
+  /** What the product looks like (the B6 tags), kept on the plan's product for the 3D view. */
+  palette: PaletteId | null
+  materials: MaterialId[]
 }
 
 /** A search result: the card, plus what the server sorted by (not sent to the browser). */
@@ -148,48 +153,12 @@ interface Row {
   palette: string | null
   tag_materials: string[]
   score: number | null
+  style_raw: number[] | null
   k0: number
   k1: number
   k2: number
   k3: number
   variant_count: number
-}
-
-/** `case <column> when 'id' then <value> … else <otherwise> end`, from a profile's numbers. */
-function caseOf<T extends string>(
-  column: SQL,
-  ids: readonly T[],
-  value: (id: T) => number,
-  otherwise: SQL,
-): SQL {
-  const whens = ids.map((id) => sql`when ${id} then ${value(id)}::float8`)
-  return sql`(case ${column} ${sql.join(whens, sql` `)} else ${otherwise} end)`
-}
-
-/** `tasteMatch` in SQL, for each row; it must give the same number (a test checks it). */
-function scoreOf(profile: TasteProfile | null): SQL {
-  if (!profile) return sql`null::float8`
-  const palette = caseOf(
-    sql`palette`,
-    PALETTE_IDS,
-    (id) => profile.palettes[id],
-    sql`${paletteMean(profile)}::float8`,
-  )
-  const known = MATERIAL_IDS.filter((id) => profile.materials[id] !== undefined)
-  const material =
-    known.length === 0
-      ? sql`null::float8`
-      : caseOf(
-          sql`m`,
-          known,
-          (id) => profile.materials[id] ?? 0,
-          sql`null::float8`,
-        )
-  const materials = sql`coalesce((select max(${material}) from unnest(tag_materials) as m), ${materialsMean(profile)}::float8)`
-  const total = sql`${TASTE_WEIGHTS.style}::float8 * ${NEUTRAL_STYLE}::float8
-    + ${TASTE_WEIGHTS.palette}::float8 * ${palette}
-    + ${TASTE_WEIGHTS.materials}::float8 * ${materials}`
-  return sql`round((${total})::numeric, 6)::float8`
 }
 
 type Limit = [Side, number]
@@ -291,8 +260,10 @@ export function productTagsOf(stored: {
   secondStyle: string | null
   palette: string | null
   materials: readonly string[]
+  styleVector?: number[] | null
 }): ProductTags {
   return {
+    styleVector: stored.styleVector ?? null,
     style: oneOf<StyleId>(STYLE_IDS, stored.style),
     secondStyle: oneOf<StyleId>(STYLE_IDS, stored.secondStyle),
     palette: oneOf<PaletteId>(PALETTE_IDS, stored.palette),
@@ -412,12 +383,18 @@ export async function searchProducts(
     ? sql`and (tier, k1, k2, k3, id) > (${cursor[2]}::int, ${cursor[3]}::float8, ${cursor[4]}::float8, ${cursor[5]}::float8, ${cursor[6]})`
     : sql``
 
+  // The style part needs the model's statistics: one small row, read only with a profile.
+  const scale = profile === null ? null : await readStyleScale(db)
   const result: unknown = await db.execute(sql`
-    with filtered as (
-      select *, ${scoreOf(profile)} as score, ${tier} as tier,
-        coalesce('g:' || group_id, 'p:' || id) as grp
+    with base as (
+      select *, ${styleRawOf(sql`catalogue_products`, scale)} as style_raw
       from catalogue_products
       where ${sql.join(where, sql` and `)}
+    ),
+    filtered as (
+      select *, ${tasteScoreOf(profile, scale)} as score, ${tier} as tier,
+        coalesce('g:' || group_id, 'p:' || id) as grp
+      from base
     ),
     keyed as (
       select *, ${oldPrice} as shown_old_price,
@@ -437,7 +414,7 @@ export async function searchProducts(
       case when shown_old_price > price then shown_old_price end as old_price,
       currency, available, kind, width, depth, height,
       seats, seats_source, mattress_width, style, second_style,
-      palette, tag_materials, score, tier as k0, k1, k2, k3,
+      palette, tag_materials, score, style_raw, tier as k0, k1, k2, k3,
       variant_count::int as variant_count
     from ranked
     where rank = 1 ${after}
@@ -448,37 +425,43 @@ export async function searchProducts(
   const page = rows.slice(0, query.limit)
   const last = page.at(-1)
   return {
-    results: page.map((row) => ({
-      id: row.id,
-      name: row.name,
-      shop: row.shop,
-      url: row.url,
-      imageUrl: row.image_url,
-      price: row.price,
-      oldPrice: row.old_price,
-      currency: row.currency,
-      available: row.available,
-      kind: row.kind,
-      width: row.width,
-      depth: row.depth,
-      height: row.height,
-      unknownSides: sides.filter((side) => row[side] === null),
-      tier: row.k0 === 1 || row.k0 === 2 ? row.k0 : null,
-      variantCount: row.variant_count,
-      seats: row.seats,
-      seatsSource:
-        row.seats_source === 'feed' || row.seats_source === 'size'
-          ? row.seats_source
-          : null,
-      mattressWidth: row.mattress_width,
-      tags: productTagsOf({
+    results: page.map((row) => {
+      const tags = productTagsOf({
         style: row.style,
         secondStyle: row.second_style,
         palette: row.palette,
         materials: row.tag_materials,
-      }),
-      score: row.score,
-    })),
+        styleVector: styleVectorOf(row.style_raw, scale),
+      })
+      return {
+        id: row.id,
+        name: row.name,
+        shop: row.shop,
+        url: row.url,
+        imageUrl: row.image_url,
+        price: row.price,
+        oldPrice: row.old_price,
+        currency: row.currency,
+        available: row.available,
+        kind: row.kind,
+        width: row.width,
+        depth: row.depth,
+        height: row.height,
+        unknownSides: sides.filter((side) => row[side] === null),
+        tier: row.k0 === 1 || row.k0 === 2 ? row.k0 : null,
+        variantCount: row.variant_count,
+        seats: row.seats,
+        seatsSource:
+          row.seats_source === 'feed' || row.seats_source === 'size'
+            ? row.seats_source
+            : null,
+        mattressWidth: row.mattress_width,
+        palette: tags.palette,
+        materials: tags.materials,
+        tags,
+        score: row.score,
+      }
+    }),
     nextCursor:
       rows.length > query.limit && last
         ? writeCursor(query.sort, key, last)

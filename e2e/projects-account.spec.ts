@@ -2,9 +2,9 @@ import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 /**
- * Projects belong to an account in this browser. The server function for projects cannot be
- * reached here (the dev server sees no session), so nothing reaches the account: signing out
- * keeps the project here, hidden, for that account alone.
+ * Projects belong to an account in this browser. The account's projects are stood in for by the
+ * fixture (`answerProjects`): it answers, holds nothing, and takes no writes, so nothing reaches
+ * the account: signing out keeps the project here, hidden, for that account alone.
  */
 
 const ACCOUNTS = {
@@ -146,6 +146,23 @@ test('another account signed in on the same browser does not see it', async ({
   await signInFromWelcome(page, 'ann@example.com')
   await expect(page.getByRole('link', { name: 'Open Karlín' })).toBeVisible()
 })
+
+for (const width of [1280, 400]) {
+  test(`the welcome's buttons are the app's ordinary 36 px ones (${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 860 })
+    await page.goto('/projects')
+    await expect(welcome(page)).toBeVisible()
+    const main = page.getByRole('main')
+    for (const name of ['Create account', 'Sign in']) {
+      const box = await main
+        .getByRole('link', { name, exact: true })
+        .boundingBox()
+      expect(box?.height, name).toBe(36)
+    }
+  })
+}
 
 test('the welcome shows the six steps, and "Create account" opens on that form', async ({
   page,

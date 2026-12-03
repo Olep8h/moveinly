@@ -4,6 +4,7 @@ import { getLocale } from '#/paraglide/runtime'
 import { useEditor } from '../../state/EditorStoreProvider'
 import type { Room } from '#/domain'
 import { PanelFrame } from './PanelFrame'
+import { RoomBudget } from './RoomBudget'
 import { RoomNeighbours } from './RoomNeighbours'
 import { RoomSides } from './RoomSides'
 import { NameField } from './NameField'
@@ -25,6 +26,7 @@ export function RoomProperties({ room }: { room: Room }) {
           {formatArea(polygonArea(room.points), getLocale())}
         </span>
       </div>
+      <RoomBudget room={room} />
       <Choice
         label={m.editor_field_kind()}
         value={room.kind}

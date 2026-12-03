@@ -30,12 +30,16 @@ function defaultViewport(size: CanvasSize | null): Viewport {
   }
 }
 
-/** Room the panels take at each side of a canvas of this size. On a narrow one the side panels are folded or overlap the plan anyway. */
-export function panelInsets(size: CanvasSize): ViewInsets {
+/**
+ * Room the panels take at each side of a canvas of this size. On a narrow one the side panels are
+ * folded or overlap the plan anyway. The right panel is there only while something is selected:
+ * `rightPanel` false leaves its side free (a new item is selected, so placing one keeps it).
+ */
+export function panelInsets(size: CanvasSize, rightPanel = true): ViewInsets {
   const isWide = size.width >= WIDE_CANVAS_PX
   return {
     left: isWide ? PANEL_INSETS_PX.left : 0,
-    right: isWide ? PANEL_INSETS_PX.right : 0,
+    right: isWide && rightPanel ? PANEL_INSETS_PX.right : 0,
     top: PANEL_INSETS_PX.top,
     bottom: PANEL_INSETS_PX.bottom,
   }
@@ -47,6 +51,8 @@ export function fittedViewport(
   size: CanvasSize | null,
   /** The plan image, when it is loaded: it is part of what the user wants to see. */
   image: ImageSize | null = null,
+  /** Whether the right panel is open (something is selected): the plan keeps clear of it. */
+  rightPanel = false,
 ): Viewport {
   const drawn = planBounds(plan)
   const picture =
@@ -76,7 +82,7 @@ export function fittedViewport(
       maxY: box.maxY + pad,
     },
     size,
-    panelInsets(size),
+    panelInsets(size, rightPanel),
     { maxScale: MAX_FIT_SCALE },
   )
 }
@@ -99,7 +105,15 @@ export function createViewSlice(set: SetState): ViewSlice {
         // Set the view on first layout only (on the plan that was opened, if there is one);
         // later resizes must not move the plan.
         return state.canvasSize === null
-          ? { canvasSize: size, viewport: fittedViewport(state.plan, size) }
+          ? {
+              canvasSize: size,
+              viewport: fittedViewport(
+                state.plan,
+                size,
+                null,
+                state.selection !== null,
+              ),
+            }
           : { canvasSize: size }
       }),
 
@@ -127,6 +141,7 @@ export function createViewSlice(set: SetState): ViewSlice {
           state.plan,
           state.canvasSize,
           state.underlayImage,
+          state.selection !== null,
         ),
       })),
   }

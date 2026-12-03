@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { catalogueProducts } from '#/db/schema'
 import { PICKS_A } from '#/server/taste/answers.fixture'
 import { saveTaste } from '#/server/taste/store'
-import { answerCatalogueRequest } from './api'
+import { answerCatalogueRequest, tasteNumber } from './api'
 import { setCatalogueMarket } from './settings'
 import { upsertProducts } from './store'
 import type { CatalogueRow } from './store'
@@ -168,6 +168,29 @@ describe('answerCatalogueRequest', () => {
         (result) => result.matchesStyle,
       ),
     ).toEqual([false, false])
+    // The taste number goes along, rounded to two places (room budget, O4); null without a profile.
+    for (const result of tasted.json.results as Array<{ score: unknown }>) {
+      expect(typeof result.score).toBe('number')
+      const score = result.score as number
+      expect(score).toBeGreaterThanOrEqual(0)
+      expect(score).toBeLessThanOrEqual(1)
+      expect(Math.round(score * 100) / 100).toBe(score)
+    }
+    expect(
+      (plain.json.results as Array<{ score: unknown }>).map(
+        (result) => result.score,
+      ),
+    ).toEqual([null, null])
+  })
+
+  it('rounds the taste number to two places, and gives null without a profile', () => {
+    expect(tasteNumber(0.8371, true)).toBe(0.84)
+    expect(tasteNumber(0.005, true)).toBe(0.01)
+    expect(tasteNumber(1.2, true)).toBe(1)
+    expect(tasteNumber(-0.3, true)).toBe(0)
+    expect(tasteNumber(0.8371, false)).toBeNull()
+    expect(tasteNumber(null, true)).toBeNull()
+    expect(tasteNumber(Number.NaN, true)).toBeNull()
   })
 
   it('builds the affiliate link', async () => {
@@ -212,8 +235,14 @@ describe('answerCatalogueRequest', () => {
   it('cards carry what a card shows, and not the taste details', async () => {
     const { json } = await send(request())
     const [first] = json.results as Array<Record<string, unknown>>
+    // The palette and materials go along for the plan's 3D view, and the taste number for the
+    // room budget (O4); the tags and styles do not.
+    expect(first).not.toHaveProperty('tags')
+    expect(first.score).toBeNull()
     expect(Object.keys(first).sort()).toEqual(
       [
+        'palette',
+        'materials',
         'affiliateUrl',
         'available',
         'currency',
@@ -227,6 +256,7 @@ describe('answerCatalogueRequest', () => {
         'name',
         'oldPrice',
         'price',
+        'score',
         'seats',
         'seatsSource',
         'shop',

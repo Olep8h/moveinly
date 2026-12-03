@@ -4,8 +4,11 @@ import { m } from '#/paraglide/messages'
 import { ITEM_ROTATION_STEP_DEG } from '../state/constants'
 import type { Footprint, Point, ResizeHandle } from '#/domain'
 
-/** A side shorter than this on screen has no handle in its middle: the corner handles would crowd it. */
-const MIN_SIDE_FOR_HANDLE_PX = 44
+/**
+ * A side shorter than this on screen has no handle in its middle: the corner handles would crowd
+ * it. Half of it is 24 px, so the small handles stay 24 px apart (WCAG 2.5.8, target spacing).
+ */
+const MIN_SIDE_FOR_HANDLE_PX = 48
 
 /** The eight places an item can be resized from, in its own axes (x along the width, y from back to front). */
 export const RESIZE_HANDLES: ReadonlyArray<

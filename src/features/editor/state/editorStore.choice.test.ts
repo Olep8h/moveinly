@@ -9,6 +9,7 @@ import {
 } from '#/domain'
 import type { Item, Opening, PlanDocument } from '#/domain'
 import { toastText } from '../components/toastText'
+import { DEFAULT_SCALE } from './constants'
 import { createEditorStore } from './editorStore'
 import type { ProductInput } from './types'
 
@@ -256,6 +257,8 @@ describe('the ghost of a product', () => {
   it('pans the view when the stand-in is under the panel', () => {
     const { get } = setup()
     get().openCatalogueFinder(sofa.id)
+    // At 1 m per 100 px the ghost (2.4 m) fits between the left panel and the finder.
+    get().zoomBy(DEFAULT_SCALE / get().viewport.scale)
     // The sofa's right end (x 3150 with the product) at 1000 px: under a panel 448 px wide.
     get().panBy(
       1000 - (3150 * get().viewport.scale + get().viewport.offsetX),

@@ -33,6 +33,7 @@ export function createHistorySlice(
       if (state.draftPolygon || state.draftRect || state.draftWall) return
       restore(history.redo(state.plan))
     },
+    discardLastStep: () => restore(history.discard()),
     beginHistoryGroup: () => {
       history.beginGroup()
       if (!get().isHistoryGroupOpen) set({ isHistoryGroupOpen: true })

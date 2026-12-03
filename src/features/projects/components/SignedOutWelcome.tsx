@@ -2,23 +2,20 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
+import { LogoLink } from '#/features/account/components/LogoLink'
 import { WelcomeSteps } from './WelcomeSteps'
 
 /**
  * What `/projects`, a project's page and `/editor` show to nobody: projects live in an account,
- * and the six steps in small. Every way out comes back here (`next`).
+ * and the six steps in small. Every way out comes back here (`next`). Its buttons are the app's
+ * ordinary ones (36 px, as on the home page): the main one stands out by its colour, not its size.
  */
 export function SignedOutWelcome() {
   const here = useRouterState({ select: (state) => state.location.href })
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <header className="flex items-center justify-between gap-4 py-5">
-        <Link
-          to="/"
-          className="focus-visible:ring-ring rounded-sm text-lg font-semibold tracking-tight outline-none focus-visible:ring-2"
-        >
-          {m.app_name()}
-        </Link>
+        <LogoLink />
         <div className="flex items-center gap-3">
           <Link
             to="/catalog"
@@ -40,17 +37,12 @@ export function SignedOutWelcome() {
         </div>
         <WelcomeSteps />
         <div className="flex w-full max-w-[360px] flex-col gap-3">
-          <Button asChild size="lg" className="h-12 text-base">
+          <Button asChild>
             <Link to="/account" search={{ next: here, mode: 'sign-up' }}>
               {m.welcome_create_account()}
             </Link>
           </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="secondary"
-            className="text-foreground h-12 text-base"
-          >
+          <Button asChild variant="secondary" className="text-foreground">
             <Link to="/account" search={{ next: here }}>
               {m.welcome_sign_in()}
             </Link>

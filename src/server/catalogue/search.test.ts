@@ -185,7 +185,7 @@ describe('searchProducts', () => {
     )
     expect(ids(results)).toEqual(['japandi', 'cheap', 'dear', 'industrial'])
     expect(results[1].score).toBeCloseTo(
-      0.5 * 0.3 + 0.5 * ((0.9 + 0.6 + 0.1) / 3),
+      0.15 * 0.5 + 0.425 * 0.3 + 0.425 * ((0.9 + 0.6 + 0.1) / 3),
       6,
     )
   })
@@ -301,8 +301,12 @@ describe('searchProducts', () => {
         someone,
       )
       expect(results).toHaveLength(4)
-      for (const result of results)
+      for (const result of results) {
         expect(result.score).toBeCloseTo(tasteMatch(someone, result.tags), 6)
+        // The card carries the palette and materials, for the plan's 3D view.
+        expect(result.palette).toBe(result.tags.palette)
+        expect(result.materials).toEqual(result.tags.materials)
+      }
     }
   })
 

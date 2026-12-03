@@ -1,35 +1,32 @@
 import { Lock, LockOpen } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { isStructureLocked } from '#/domain'
 import { m } from '#/paraglide/messages'
-import { useEditor } from '../state/EditorStoreProvider'
+import { useStructureLock } from '../hooks/useStructureLock'
 
 /**
  * One switch for the whole building: "the walls are final, now the furniture". Locks every
- * room, wall, column, door and window, or unlocks them. Nothing while there is nothing to lock.
+ * room, wall, column, door and window, or unlocks them (also Shift+L and the context menu).
+ * Nothing while there is nothing to lock.
  */
 export function StructureLock() {
-  const hasStructure = useEditor(
-    (state) =>
-      state.plan.rooms.length +
-        state.plan.walls.length +
-        state.plan.structures.length >
-      0,
-  )
-  const isHeld = useEditor((state) => isStructureLocked(state.plan))
-  const setStructureLocked = useEditor((state) => state.setStructureLocked)
-  if (!hasStructure) return null
+  const lock = useStructureLock()
+  if (!lock.hasStructure) return null
+  const label = lock.isLocked
+    ? m.editor_unlock_structure()
+    : m.editor_lock_structure()
   return (
-    <div className="bg-card shrink-0 rounded-xl border p-2 shadow-sm">
+    <div className="shrink-0 py-2">
       <Button
         variant="ghost"
         size="sm"
         className="h-auto w-full justify-start py-1.5 text-left text-xs whitespace-normal"
         data-testid="structure-lock"
-        onClick={() => setStructureLocked(!isHeld)}
+        aria-keyshortcuts="Shift+L"
+        title={`${label} (Shift+L)`}
+        onClick={() => lock.toggle()}
       >
-        {isHeld ? <LockOpen /> : <Lock />}
-        {isHeld ? m.editor_unlock_structure() : m.editor_lock_structure()}
+        {lock.isLocked ? <LockOpen /> : <Lock />}
+        {label}
       </Button>
     </div>
   )

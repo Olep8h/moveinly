@@ -58,3 +58,10 @@ export const groupName = (id: KindGroupId): string => GROUP_NAMES[id]()
 /** The kind's name in the current language. */
 export const kindLabel = (kind: CatalogueKind): string =>
   CATALOGUE.find((entry) => entry.kind === kind)?.label() ?? kind
+
+/** The room group a kind is listed in. */
+export function groupOfKind(kind: CatalogueKind): KindGroupId {
+  const group = KIND_GROUPS.find((entry) => entry.kinds.includes(kind))
+  // Every kind is in a group (kindGroups.test.ts).
+  return group?.id ?? KIND_GROUPS[0].id
+}

@@ -1,12 +1,15 @@
-import { Link } from '@tanstack/react-router'
+import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { Button } from '#/components/ui/button'
 import { AccountLink } from '#/features/account/components/AccountLink'
 import { m } from '#/paraglide/messages'
 import { useStyleScreen } from '../useStyleScreen'
+import { ErrorState } from '#/components/states/ErrorState'
 import { QuizIntro } from './QuizIntro'
 import { QuizResult } from './QuizResult'
+import { LogoLink } from '#/features/account/components/LogoLink'
 import { QuizRound } from './QuizRound'
+import { StyleSkeleton } from './StyleSkeleton'
 
 /**
  * The style quiz, open to everyone: the intro, a round, or the profile. Browser only (it reads the session).
@@ -18,13 +21,9 @@ export function StyleScreen(props: { next: string | null }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <Link
-          to="/"
-          className="focus-visible:ring-ring rounded-sm text-lg font-semibold tracking-tight outline-none focus-visible:ring-2"
-        >
-          {m.app_name()}
-        </Link>
+        <LogoLink />
         <div className="flex items-center gap-3">
+          <ProjectsLink />
           <AccountLink />
           <LocaleSwitcher />
         </div>
@@ -42,29 +41,20 @@ export function StyleScreen(props: { next: string | null }) {
             {m.style_kept_not_saved()}
           </p>
         )}
-        {view.kind === 'loading' && (
-          <p role="status" className="text-muted-foreground text-sm">
-            {m.style_loading()}
-          </p>
-        )}
-        {view.kind === 'error' && (
-          <div role="alert" className="flex flex-col items-start gap-3">
-            <p className="text-destructive text-sm">
-              {view.reason === 'other-user'
-                ? m.style_other_user()
-                : m.style_load_failed()}
-            </p>
-            {view.reason === 'other-user' ? (
-              <Button variant="secondary" onClick={screen.reload}>
+        {view.kind === 'loading' && <StyleSkeleton />}
+        {view.kind === 'error' &&
+          (view.reason === 'other-user' ? (
+            <ErrorState message={m.style_other_user()}>
+              <Button variant="secondary" size="sm" onClick={screen.reload}>
                 {m.style_reload()}
               </Button>
-            ) : (
-              <Button variant="secondary" onClick={screen.refetch}>
-                {m.style_try_again()}
-              </Button>
-            )}
-          </div>
-        )}
+            </ErrorState>
+          ) : (
+            <ErrorState
+              message={m.style_load_failed()}
+              onRetry={screen.refetch}
+            />
+          ))}
         {view.kind === 'intro' && <QuizIntro onStart={screen.start} />}
         {view.kind === 'round' && (
           <QuizRound

@@ -13,6 +13,8 @@ export interface HistorySlice {
    */
   undo: () => void
   redo: () => void
+  /** Takes back the last step and forgets it, for an action that failed half-way: nothing to redo. */
+  discardLastStep: () => void
   /** Everything changed until `endHistoryGroup` is one undo step: a drag, a held arrow key. */
   beginHistoryGroup: () => void
   /** True between `beginHistoryGroup` and `endHistoryGroup`: views that cost much may wait for the end. */

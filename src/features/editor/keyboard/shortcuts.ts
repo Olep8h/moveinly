@@ -33,12 +33,7 @@ function runCommand(event: Key, state: EditorState): boolean {
   if (isTyping(event.target)) return false
   if (key === 'd') {
     // Also when nothing can be duplicated: the browser's bookmark dialog must not open over the plan.
-    if (state.selection?.kind === 'item')
-      state.duplicateItem(state.selection.id)
-    else if (state.selection?.kind === 'structure')
-      state.duplicateStructure(state.selection.id)
-    else if (state.selection?.kind === 'opening')
-      state.duplicateOpening(state.selection.id)
+    state.duplicateSelection()
   } else if (key === 'z' && event.shiftKey) state.redo()
   else if (key === 'z') state.undo()
   else if (key === 'y' && !event.shiftKey) state.redo()
@@ -76,7 +71,9 @@ function runKey(event: Key, state: EditorState): boolean {
       return true
     }
     case 'k':
-      // K finds something real for the selected item in the catalogue.
+      // K finds something real for the selected item in the catalogue, or furnishes the
+      // selected room within a budget.
+      if (selection?.kind === 'room') return state.openRoomBudget(selection.id)
       if (selection?.kind !== 'item') return false
       state.openCatalogueFinder(selection.id)
       return true
@@ -87,8 +84,10 @@ function runKey(event: Key, state: EditorState): boolean {
       state.alignItem(selection.id, { kind: 'centre', axis: key })
       return true
     case 'l':
-      // L locks what is selected, or unlocks it.
-      return state.toggleSelectionLock()
+      // L locks what is selected, or unlocks it; Shift+L the rooms, walls, doors and windows.
+      return event.shiftKey
+        ? state.toggleStructureLock()
+        : state.toggleSelectionLock()
     case 'h':
     case 'f':
       // H moves the hinges of the selected door to its other side, F makes it open the other way.
@@ -100,15 +99,7 @@ function runKey(event: Key, state: EditorState): boolean {
       // Q and E turn the selected item: 15 degrees, a quarter turn with Shift.
       const direction = key === 'q' ? -1 : 1
       const turn = direction * (event.shiftKey ? 90 : ITEM_ROTATION_STEP_DEG)
-      if (selection?.kind === 'item') state.rotateItem(selection.id, turn)
-      else if (selection?.kind === 'structure') {
-        const column = state.plan.structures.find(
-          (entry) => entry.id === selection.id,
-        )
-        if (column)
-          state.setStructureRotation(column.id, column.rotation + turn)
-      } else return false
-      return true
+      return state.rotateSelection(turn)
     }
     case ' ':
       // Space + drag pans. On a button Space keeps its usual meaning.
