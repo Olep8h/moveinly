@@ -40,6 +40,7 @@ export function ShoppingRow({ line }: { line: ShoppingLine }) {
           src={photo}
           alt=""
           loading="lazy"
+          referrerPolicy="no-referrer"
           className="bg-muted size-12 shrink-0 rounded-md border object-contain"
         />
       ) : (
