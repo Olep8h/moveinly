@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './fixtures'
 import { showLeftTab } from './support/editorPanels'
+import { openAdminPage } from './support/admin'
 import { answerProducts, productDetail } from './support/catalogueProduct'
 import type { Page, TestInfo } from '@playwright/test'
 
@@ -238,5 +239,22 @@ test.describe('signed in', () => {
 
     await showLeftTab(page, 'Project')
     await audit(page, testInfo, '/editor (project tab)')
+  })
+})
+
+test.describe('the owner', () => {
+  test.use({ account: 'signed-in', admin: 'owner' })
+
+  test('the feedback list and the funnel', async ({ page }, testInfo) => {
+    await openAdminPage(page)
+    await expect(
+      page.getByRole('heading', { name: 'Funnel by week' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Mark done' }).first(),
+    ).toBeVisible()
+    await audit(page, testInfo, '/admin/feedback (owner)')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await audit(page, testInfo, '/admin/feedback (owner, phone)')
   })
 })
