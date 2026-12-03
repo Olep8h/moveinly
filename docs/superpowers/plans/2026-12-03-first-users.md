@@ -132,6 +132,13 @@
 - [ ] Tests: unknown names are 400; a guest is 401 and `track` sends nothing for one; each call site has a unit or e2e check that the request is made once (the e2e fixture records `/api/events` bodies).
 - [ ] Commit `feat(events): funnel events`.
 
+### Task 8b: An account's events and messages go with it (the privacy text promises this)
+
+**Files:** Modify `src/server/events/store.ts` (`removeEventsOf(db, ownerId: string): Promise<number>`), `src/server/feedback/store.ts` (`removeFeedbackOf(db, storage, ownerId: string): Promise<number>`: rows and their screenshot files), `src/server/events/api.ts` (`DELETE /api/events`: the signed-in account's own events, origin and `x-owner-id` checked); `src/features/account/closeAccount.ts` (after the taste profile: events, then feedback; a failure stops the rest, as the other steps); `src/server/admin/api.ts` (the owner can remove one account's events on a written objection: `POST /api/admin/events/remove { ownerId }`).
+
+- [ ] Tests: `removeEventsOf` leaves other accounts' rows; `removeFeedbackOf` deletes files before rows and keeps a row whose file could not be deleted; closing an account calls both in order and stops on a failure (`closeAccount.test.ts`); `DELETE /api/events` of another account is 409; the admin remove is 404 for a non-owner.
+- [ ] Commit `feat(privacy): an account's events and messages are removed with it`.
+
 ### Task 9: Nightly retention
 
 **Files:** Create `src/server/retention.ts` (+ test); modify `src/server.ts` (export `scheduled`), `wrangler.jsonc` (`triggers.crons: ["17 2 * * *"]`, production only).
@@ -156,4 +163,4 @@
 ### Task 11: Docs and rollout
 
 - [ ] `CLAUDE.md` (the feedback, admin, events, retention, proxy lines; Commands if a script is added), `docs/PLAN.md` status, `.env.example` (`RESEND_API_KEY`, `FEEDBACK_NOTIFY_TO`, `OWNER_USER_IDS`).
-- [ ] Rollout, in order, each step only with the owner: the legal texts merged; a Neon snapshot; `pnpm db:migrate:production` (0007); Worker secrets `RESEND_API_KEY`, `FEEDBACK_NOTIFY_TO`, `OWNER_USER_IDS` (`wrangler secret put`, by the owner); `CF_BEACON_TOKEN` from the owner's Web Analytics site; merge to `main`, green CI in three browsers, deploy; check on the site: send a message signed in and as a guest, the mail arrives, `/admin/feedback` shows it, the funnel has this week's row, a product picture comes from `/api/product-image`.
+- [ ] Rollout, in order, each step only with the owner: every feature the privacy text describes is on `dev` (the picture proxy, the form with metadata stripping and the nightly job, the funnel with removal, the mail); then the legal texts merged; a Neon snapshot; `pnpm db:migrate:production` (0007); Worker secrets `RESEND_API_KEY`, `FEEDBACK_NOTIFY_TO`, `OWNER_USER_IDS` (`wrangler secret put`, by the owner); `CF_BEACON_TOKEN` from the owner's Web Analytics site; merge to `main`, green CI in three browsers, deploy; check on the site: send a message signed in and as a guest, the mail arrives, `/admin/feedback` shows it, the funnel has this week's row, a product picture comes from `/api/product-image`.
