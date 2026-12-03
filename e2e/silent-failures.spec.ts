@@ -158,3 +158,35 @@ test('"Find in catalogue" says when its panel cannot be loaded, and loads it on 
   await page.keyboard.press('Escape')
   await expect(finder).toHaveCount(0)
 })
+
+test.describe('/account', () => {
+  test('the style line shows a skeleton while it loads, and an error with "Try again"', async ({
+    page,
+  }) => {
+    let answer: 'hold' | 'fail' | 'none' = 'hold'
+    await page.route('**/api/taste**', async (route) => {
+      if (answer === 'hold') return
+      if (answer === 'fail')
+        return route.fulfill({ status: 503, json: { status: 'unavailable' } })
+      return route.fulfill({ json: { status: 'ok', taste: null } })
+    })
+    await page.goto('/account')
+    const main = page.getByRole('main')
+    await expect(
+      main.getByRole('status').filter({ hasText: 'Loading your style' }),
+    ).toBeAttached()
+    await expect(main.getByTestId('style-summary-skeleton')).toBeVisible()
+
+    answer = 'fail'
+    await page.reload()
+    await expect(main.getByRole('alert')).toHaveText(
+      'Your style could not be loaded.',
+    )
+    answer = 'none'
+    await main.getByRole('button', { name: 'Try again' }).click()
+    await expect(
+      main.getByRole('link', { name: 'Take the style quiz' }),
+    ).toBeVisible()
+    await expect(main.getByRole('alert')).toHaveCount(0)
+  })
+})

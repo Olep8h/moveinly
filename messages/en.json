@@ -647,6 +647,8 @@
   "style_summary": "Your style: {styles}",
   "style_summary_retake": "Retake the style quiz",
   "style_summary_take": "Take the style quiz",
+  "style_summary_loading": "Loading your style…",
+  "style_summary_error": "Your style could not be loaded.",
   "style_projects_link": "Your style",
   "catalogue_status_fits_width": "Fits · {cm} cm to spare in width",
   "catalogue_status_fits_depth": "Fits · {cm} cm to spare in depth",

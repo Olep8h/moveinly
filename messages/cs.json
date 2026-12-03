@@ -647,6 +647,8 @@
   "style_summary": "Váš styl: {styles}",
   "style_summary_retake": "Udělat kvíz stylu znovu",
   "style_summary_take": "Udělejte kvíz stylu",
+  "style_summary_loading": "Načítá se váš styl…",
+  "style_summary_error": "Váš styl se nepodařilo načíst.",
   "style_projects_link": "Váš styl",
   "catalogue_status_fits_width": "Vejde se · na šířku zbývá {cm} cm",
   "catalogue_status_fits_depth": "Vejde se · na hloubku zbývá {cm} cm",
