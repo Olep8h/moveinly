@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '#/components/ui/button'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 
 /**
@@ -12,6 +13,8 @@ export function FeedbackThanks(props: {
   /** "Back to where you were"; absent where there is nowhere to go back to. */
   onBack: (() => void) | null
   onAnother: () => void
+  /** On a page it is a card of its own; in the dialog it sits on the dialog's white. */
+  place: 'dialog' | 'page'
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -22,7 +25,10 @@ export function FeedbackThanks(props: {
       ref={ref}
       role="status"
       tabIndex={-1}
-      className="bg-card motion-safe:animate-feedback-thanks flex flex-col items-start gap-3 rounded-xl border p-8 outline-none"
+      className={cn(
+        'motion-safe:animate-feedback-thanks flex flex-col items-start gap-3 outline-none',
+        props.place === 'page' ? 'bg-card rounded-xl border p-8' : 'py-2',
+      )}
     >
       <span className="bg-secondary flex size-12 items-center justify-center rounded-full">
         <svg

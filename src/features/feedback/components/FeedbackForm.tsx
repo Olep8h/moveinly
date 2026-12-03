@@ -47,6 +47,7 @@ export function FeedbackForm(props: {
         replyTo={phase.replyTo}
         onBack={props.onBack}
         onAnother={form.startAnother}
+        place={props.place}
       />
     )
 
