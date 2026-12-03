@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "deploy": "CLOUDFLARE_ENV= vite build && wrangler deploy",
+    "deploy": "CLOUDFLARE_ENV= MOVEINLY_ANALYTICS=on vite build && wrangler deploy",
     "deploy:preview": "node scripts/preview/check-config.mjs config && CLOUDFLARE_ENV=preview vite build && node scripts/preview/check-config.mjs build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
     "catalogue:import": "tsx scripts/catalogue/import.ts",
