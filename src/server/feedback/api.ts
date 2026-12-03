@@ -188,12 +188,7 @@ async function store(
   const key = row.screenshotKey
   try {
     if (screenshot !== null && storage !== null && key !== null)
-      await storage.put(
-        key,
-        new Uint8Array(screenshot.data).buffer,
-        screenshot.type,
-        '',
-      )
+      await storage.put(key, bufferOf(screenshot.data), screenshot.type, '')
   } catch {
     // A failing storage is "not now"; its message (addresses, keys) stays here.
     return false
@@ -206,6 +201,16 @@ async function store(
       await storage.remove([key]).catch(() => undefined)
     return false
   }
+}
+
+/** The bytes as an ArrayBuffer of their own, copied only when they are a part of a larger one. */
+function bufferOf(bytes: Uint8Array): ArrayBuffer {
+  const { buffer } = bytes
+  return buffer instanceof ArrayBuffer &&
+    bytes.byteOffset === 0 &&
+    bytes.byteLength === buffer.byteLength
+    ? buffer
+    : new Uint8Array(bytes).buffer
 }
 
 /** Two capital letters, and not Cloudflare's "unknown" (XX) or "Tor" (T1). */

@@ -82,17 +82,17 @@ function stripJpeg(bytes: Uint8Array): Uint8Array | null {
   return null
 }
 
-/** Where the entropy-coded data that starts at `from` ends: the FF of the next marker. */
+/**
+ * Where the entropy-coded data that starts at `from` ends: the FF of the next marker. FF is
+ * looked for with `indexOf` (native, so a 5 MB scan costs well under a Worker's CPU limit).
+ */
 function endOfScan(bytes: Uint8Array, from: number): number | null {
-  for (let at = from; at + 1 < bytes.length; at++) {
-    if (bytes[at] !== 0xff) continue
+  let at = bytes.indexOf(0xff, from)
+  while (at !== -1 && at + 1 < bytes.length) {
     const next = bytes[at + 1]
-    if (next === 0x00 || (next >= 0xd0 && next <= 0xd7)) {
-      at++
-      continue
-    }
     // FF FF: fill bytes before a marker; the marker walk skips them.
-    return at
+    if (next !== 0x00 && (next < 0xd0 || next > 0xd7)) return at
+    at = bytes.indexOf(0xff, at + 2)
   }
   return null
 }
