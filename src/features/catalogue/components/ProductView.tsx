@@ -9,7 +9,9 @@ import { CatalogueError } from './CatalogueError'
 import { ProductDescription } from './ProductDescription'
 import { ProductFacts } from './ProductFacts'
 import { ProductGallery } from './ProductGallery'
+import { ProductViewSkeleton } from './ProductViewSkeleton'
 import { ProductVariants } from './ProductVariants'
+import { shopLinkEvents } from '#/features/events/shopLink'
 import type { RefObject } from 'react'
 import type { CardStatus } from '../cardStatus'
 import type { CatalogueCardView } from '../remote'
@@ -57,11 +59,7 @@ export function ProductView(props: ProductViewProps) {
         view.error !== null ? (
           <CatalogueError reason={view.error} onRetry={view.retry} />
         ) : (
-          <div className="flex flex-col gap-3" aria-hidden="true">
-            <div className="bg-accent mx-auto aspect-square w-full max-w-80 rounded-xl" />
-            <div className="bg-accent h-5 w-3/4 rounded" />
-            <div className="bg-accent h-4 w-1/3 rounded" />
-          </div>
+          <ProductViewSkeleton />
         )
       ) : (
         <>
@@ -104,6 +102,7 @@ export function ProductView(props: ProductViewProps) {
             </Button>
             <a
               href={card.affiliateUrl}
+              {...shopLinkEvents}
               target="_blank"
               rel={
                 isPartnerLink(card)

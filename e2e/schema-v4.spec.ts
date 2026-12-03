@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { showLeftTab } from './support/editorPanels'
+import { openFurnitureRoom, showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -89,6 +89,7 @@ test('a window can reach the floor, and tall furniture in front of a window is p
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Bedroom')
   await furniture
     .getByRole('button', { name: 'Wardrobe', exact: true })
     .dragTo(editor.canvas, {
@@ -125,6 +126,7 @@ test('a chair goes under a table, a lamp onto it, and a sofa can be a U', async 
   const placed = page.getByRole('region', { name: 'Furniture on the plan' })
   const item = page.getByRole('region', { name: 'Item', exact: true })
 
+  await openFurnitureRoom(page, 'Dining')
   await furniture
     .getByRole('button', { name: 'Dining table', exact: true })
     .click()
@@ -135,6 +137,7 @@ test('a chair goes under a table, a lamp onto it, and a sofa can be a U', async 
   await expect(item.getByLabel('Free under it, cm')).not.toHaveValue('0')
 
   // A new item lands beside the table, not on it: there is nothing under it to stand on.
+  await openFurnitureRoom(page, 'Other')
   await furniture.getByRole('button', { name: 'Plant', exact: true }).click()
   await item.getByRole('button', { name: 'Stand on what is under it' }).click()
   await expect(

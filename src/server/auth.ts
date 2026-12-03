@@ -3,6 +3,7 @@
 // its own address (`/api/auth/*`, see the route), so the session cookie belongs to the app.
 // This file is the gate: what the browser may ask of the service, and what comes back.
 import { env } from 'cloudflare:workers'
+import { checkTurnstile } from './turnstile'
 
 /** The base address of the auth service; null while it is not configured. */
 export function authUrl(): string | null {
@@ -35,33 +36,6 @@ const GUARDED_PATHS = new Set([
   'email-otp/send-verification-otp',
   'forget-password/email-otp',
 ])
-const TURNSTILE_VERIFY_URL =
-  'https://challenges.cloudflare.com/turnstile/v0/siteverify'
-
-/** True when Turnstile confirms the token, or when no secret is set (local development, tests). */
-async function isPerson(request: Request): Promise<boolean> {
-  const secret = env.TURNSTILE_SECRET
-  if (typeof secret !== 'string' || secret === '') return true
-  const token = request.headers.get('x-turnstile-token')
-  if (!token || token.length > 2048) return false
-  try {
-    const answer = await fetch(TURNSTILE_VERIFY_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        secret,
-        response: token,
-        remoteip: request.headers.get('cf-connecting-ip') ?? undefined,
-      }),
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    })
-    const result: unknown = await answer.json()
-    return (result as { success?: unknown } | null)?.success === true
-  } catch {
-    return false
-  }
-}
-
 /** Sign-in requests are a few hundred bytes. */
 const MAX_BODY_BYTES = 16_384
 /** The service answers in well under a second; a hanging request must not hold a sync up. */
@@ -134,7 +108,7 @@ export async function forwardToAuth(
     body = await request.arrayBuffer()
     if (body.byteLength > MAX_BODY_BYTES) return refuse(413, 'TOO_LARGE')
   }
-  if (GUARDED_PATHS.has(path) && !(await isPerson(request)))
+  if (GUARDED_PATHS.has(path) && !(await checkTurnstile(request)))
     return refuse(403, 'CAPTCHA_FAILED')
 
   const headers = new Headers()

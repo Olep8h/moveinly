@@ -8,6 +8,7 @@ import { FindInCatalogue } from './FindInCatalogue'
 import { ProductMenu } from './ProductMenu'
 import { ProductSizeLink } from './ProductSizeLink'
 import { usePartnerLink } from '../usePartnerLink'
+import { shopLinkEvents } from '#/features/events/shopLink'
 import type { Item, Product } from '#/domain'
 
 /** The product an item is: what it costs, the way to the shop, and what can be done with the link between the two (the rarer under ⋯). */
@@ -42,6 +43,7 @@ export function LinkedProduct({
           <Button variant="ghost" size="sm" className="justify-start" asChild>
             <a
               href={shopLink.href}
+              {...shopLinkEvents}
               target="_blank"
               rel={
                 shopLink.partner

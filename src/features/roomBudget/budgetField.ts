@@ -25,3 +25,13 @@ export function sliderCommit(
 ): number | null {
   return currency === null || value === budget ? null : value
 }
+
+/** The amount a typed budget is proposed for after the pause; null: the text is not a budget yet. */
+export function typedDraft(
+  text: string,
+  budget: number | null,
+  currency: BudgetCurrency | null,
+): number | null {
+  if (currency === null) return null
+  return readBudget(text, currency, budget)
+}

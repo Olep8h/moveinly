@@ -3,6 +3,7 @@
 // account). Whoever is signed in sees, opens and changes their own projects only, so a project
 // can never be shown to, or sent into, the wrong account.
 // Design: docs/superpowers/specs/2026-11-30-projects-under-account-design.md
+import { track } from '#/features/events/track'
 import type { SyncState, SyncStateStore } from './cloud/sync'
 import type { ProjectRepository, StoredProject } from './repository'
 
@@ -64,6 +65,8 @@ export function ownedRepository(
     create: async (input) => {
       const project = await base.create(input)
       await states.put(ownerState(project.id, ownerId))
+      // Every way a person makes one: "New project", the first at /editor, an import, "Put on a plan".
+      track('project_created')
       return project
     },
 

@@ -10,6 +10,7 @@ import { FiltersSheet } from './FiltersSheet'
 import { ProductSheet } from './ProductSheet'
 import { QuizNote } from './QuizNote'
 import { SignInInvite } from './SignInInvite'
+import { SessionUnknown } from '#/features/account/components/SessionUnknown'
 import type { CatalogSearch } from '../catalogSearch'
 
 /**
@@ -38,6 +39,11 @@ export function CatalogScreen(props: { search: CatalogSearch }) {
             <CatalogHeading page={page} />
             {page.view === 'signed-out' ? (
               <SignInInvite next={page.here} text={m.catalog_sign_in_text()} />
+            ) : page.view === 'session-unknown' ? (
+              <SessionUnknown
+                align="center"
+                className="bg-card rounded-xl border px-6 py-8"
+              />
             ) : (
               <>
                 {page.isSignedIn &&

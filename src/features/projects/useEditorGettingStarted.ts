@@ -23,6 +23,8 @@ export function useEditorGettingStarted(
   afterHide: () => void,
 ) {
   const [projects, setProjects] = useState<StoredProject[]>()
+  /** The first read failed: no skeleton waits for a list that is not coming. */
+  const [hasReadFailed, setHasReadFailed] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const isHiding = useRef(false)
   /** A step done on the plan was picked: on close the focus goes to the plan. */
@@ -37,7 +39,9 @@ export function useEditorGettingStarted(
         if (isMounted.current) setProjects(list)
       },
       // Not readable now: the button keeps what it had (or stays away).
-      () => {},
+      () => {
+        if (isMounted.current) setHasReadFailed(true)
+      },
     )
   }, [repository, user.id])
 
@@ -67,6 +71,11 @@ export function useEditorGettingStarted(
     next: start.next,
     /** The button: while the list is wanted, and while it is open. */
     isShown: start.isShown || isOpen,
+    /** A skeleton of the button while the list is worked out (none for one known to be hidden). */
+    isLoading:
+      !isOpen &&
+      start.phase === 'loading' &&
+      !(hasReadFailed && projects === undefined),
     isOpen,
     setOpen: (open: boolean) => {
       setIsOpen(open)

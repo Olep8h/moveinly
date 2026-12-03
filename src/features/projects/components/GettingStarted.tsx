@@ -5,16 +5,9 @@ import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { GETTING_STARTED_STEPS } from '../gettingStarted'
+import { GETTING_STARTED_LABELS } from '../gettingStartedLabels'
 import { StepCircle } from './StepCircle'
 import type { GettingStartedStep, GettingStartedTicks } from '../gettingStarted'
-
-const LABEL: Record<GettingStartedStep, () => string> = {
-  style: m.getting_started_style,
-  project: m.getting_started_project,
-  item: m.getting_started_item,
-  product: m.getting_started_product,
-  catalogue: m.getting_started_catalogue,
-}
 
 const NEXT_LINK =
   'bg-secondary hover:bg-secondary/80 focus-visible:ring-ring flex min-h-11 items-center gap-3 rounded-lg p-2 outline-none focus-visible:ring-2'
@@ -90,7 +83,7 @@ export function GettingStarted(props: {
       <ul className="flex flex-col gap-1">
         {GETTING_STARTED_STEPS.map((step) => {
           const done = ticks[step]
-          const label = LABEL[step]()
+          const label = GETTING_STARTED_LABELS[step]()
           if (step === props.next)
             return (
               <li key={step}>

@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { PHOTO_ATTRIBUTE } from '../choiceFlight'
+import { productImageSrc } from '../productImage'
 import type { KeyboardEvent } from 'react'
 
 /**
@@ -9,7 +10,8 @@ import type { KeyboardEvent } from 'react'
  * arrives), the others as buttons under it. Left and Right on the picture show the next one.
  */
 export function ProductGallery(props: { images: string[]; name: string }) {
-  const { images } = props
+  // Only pictures the browser may load (a shop's, through our Worker).
+  const images = props.images.flatMap((image) => productImageSrc(image) ?? [])
   const [at, setAt] = useState(0)
   const hintId = useId()
   const count = images.length

@@ -26,6 +26,7 @@ export function useRoomBudgetPanel(props: {
     currency: budget.knownCurrency,
     minimum: note?.kind === 'too-small' ? note.minimum : null,
     onDraft: budget.setDraft,
+    onTyping: budget.setTyping,
     onCommit: budget.commitBudget,
   })
   const ghosts = useProposalGhosts(panelRef, budget.view.choices)

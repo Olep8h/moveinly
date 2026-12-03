@@ -1,7 +1,9 @@
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { createFileRoute } from '@tanstack/react-router'
 
+import { LegalLinks } from '#/components/layout/LegalLinks'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { LogoLink } from '#/features/account/components/LogoLink'
 import { HomeStepper } from '#/features/home/HomeStepper'
 import { GUEST_MARK_SCRIPT } from '#/features/home/guestMark'
@@ -16,15 +18,21 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1180px] flex-col px-6">
-      <header className="flex items-center justify-between py-5">
-        <LogoLink />
-        <div className="flex items-center gap-3">
-          <ProjectsLink />
-          <LocaleSwitcher />
-        </div>
-      </header>
-      <HomeStepper />
+    <div className="mx-auto max-w-[1180px] px-6">
+      {/* The stage fills the first screen; the legal links start below it, so the text above them
+          settling when Inter arrives never moves them in view (e2e/font-swap.spec.ts). */}
+      <div className="flex min-h-dvh flex-col">
+        <header className="flex items-center justify-between py-5">
+          <LogoLink />
+          <div className="flex items-center gap-3">
+            <ProjectsLink />
+            <FeedbackButton />
+            <LocaleSwitcher />
+          </div>
+        </header>
+        <HomeStepper />
+      </div>
+      <LegalLinks />
     </div>
   )
 }

@@ -59,6 +59,32 @@ describe('catalogue', () => {
     ).toEqual({ kind: 'ellipse' })
   })
 
+  it('lists the rooms once for the editor and /catalog, with the disputed kinds settled (owner, 2026-12-03)', () => {
+    expect(ITEM_CATEGORIES.map((category) => category.id)).toEqual([
+      'living',
+      'bedroom',
+      'kitchen',
+      'dining',
+      'work',
+      'hall',
+      'bathroom',
+      'lighting',
+      'other',
+    ])
+    const categoryOf = (kind: string) =>
+      CATALOGUE.find((entry) => entry.kind === kind)?.category
+    expect(categoryOf('sideboard')).toBe('dining')
+    expect(categoryOf('bar_stool')).toBe('kitchen')
+    expect(categoryOf('shelf')).toBe('living')
+    for (const lamp of [
+      'floor_lamp',
+      'table_lamp',
+      'ceiling_lamp',
+      'pendant_lamp',
+    ])
+      expect(categoryOf(lamp)).toBe('lighting')
+  })
+
   it('has something in every category', () => {
     for (const category of ITEM_CATEGORIES)
       expect(CATALOGUE.some((entry) => entry.category === category.id)).toBe(

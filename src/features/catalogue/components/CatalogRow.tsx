@@ -7,6 +7,7 @@ import { detailsText, isPartnerLink, priceOf } from '../cardText'
 import { MOTION } from '../motion'
 import { ProductPhoto } from './ProductPhoto'
 import { StyleMark } from './StyleMark'
+import { shopLinkEvents } from '#/features/events/shopLink'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import type { CatalogueCardView } from '../remote'
 
@@ -93,6 +94,7 @@ export function CatalogRow(props: {
         <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-1">
           <a
             href={card.affiliateUrl}
+            {...shopLinkEvents}
             target="_blank"
             rel={
               isPartner

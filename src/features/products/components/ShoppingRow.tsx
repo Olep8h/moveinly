@@ -1,10 +1,12 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import { productImageSrc } from '#/features/catalogue/productImage'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { formatPrice } from '../price'
 import { usePartnerLink } from '../usePartnerLink'
+import { shopLinkEvents } from '#/features/events/shopLink'
 import type { ShoppingLine } from '#/domain'
 
 /** One product of the shopping list: tick it off, open it in the shop, change or remove it. */
@@ -15,6 +17,7 @@ export function ShoppingRow({ line }: { line: ShoppingLine }) {
   const deleteProduct = useEditor((state) => state.deleteProduct)
   const locale = getLocale()
   const shopLink = usePartnerLink(product.url)
+  const photo = productImageSrc(product.imageUrl ?? null)
   const price =
     product.price !== undefined && product.currency !== undefined
       ? formatPrice(product.price, product.currency, locale)
@@ -33,9 +36,9 @@ export function ShoppingRow({ line }: { line: ShoppingLine }) {
           setProductBought(product.id, event.currentTarget.checked)
         }
       />
-      {product.imageUrl ? (
+      {photo ? (
         <img
-          src={product.imageUrl}
+          src={photo}
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
@@ -48,6 +51,7 @@ export function ShoppingRow({ line }: { line: ShoppingLine }) {
         {shopLink ? (
           <a
             href={shopLink.href}
+            {...shopLinkEvents}
             target="_blank"
             rel={
               shopLink.partner

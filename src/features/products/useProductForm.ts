@@ -3,6 +3,7 @@ import {
   useEditor,
   useEditorStore,
 } from '#/features/editor/state/EditorStoreProvider'
+import { track } from '#/features/events/track'
 import { getLocale } from '#/paraglide/runtime'
 import { defaultCurrency } from './price'
 import {
@@ -87,8 +88,11 @@ export function useProductForm(
       target.productId !== undefined
         ? updateProduct(target.productId, result.input)
         : addProduct(result.input, target.itemId) !== null
-    if (isSaved) onDone()
-    else setHasFailed(true)
+    if (!isSaved) return setHasFailed(true)
+    // A new product with a shop's address: the funnel's "added by link".
+    if (target.productId === undefined && result.input.url !== undefined)
+      track('product_added_by_link')
+    onDone()
   }
 
   return {

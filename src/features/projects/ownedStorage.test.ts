@@ -22,6 +22,17 @@ describe('ownedStorageOf', () => {
     expect(repositoryOf).not.toHaveBeenCalled()
   })
 
+  it('is unknown, not signed out, when the session could not be asked', () => {
+    const repositoryOf = vi.fn(() => repository)
+    expect(
+      ownedStorageOf(
+        { isPending: false, isUnknown: true, user: null },
+        repositoryOf,
+      ),
+    ).toEqual({ state: 'unknown' })
+    expect(repositoryOf).not.toHaveBeenCalled()
+  })
+
   it("gives the signed-in account's own projects", () => {
     const repositoryOf = vi.fn(() => repository)
     expect(ownedStorageOf({ isPending: false, user }, repositoryOf)).toEqual({

@@ -26,6 +26,8 @@ const config = defineConfig({
   define: {
     __BUILD_COMMIT__: JSON.stringify(buildCommit()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    // Cloudflare Web Analytics only in the build `pnpm run deploy` makes (src/lib/analytics.ts).
+    __ANALYTICS__: JSON.stringify(process.env.MOVEINLY_ANALYTICS === 'on'),
   },
   resolve: { tsconfigPaths: true },
   plugins: [
@@ -39,7 +41,7 @@ const config = defineConfig({
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tailwindcss(),
     tanstackStart({
-      // The home page is the same for everyone: it is built once, as a file, and served
+      // The home page and the legal texts are the same for everyone: built once, as files, and served
       // without running the Worker (which has 10 ms of CPU per request on the free plan).
       prerender: {
         enabled: true,
@@ -49,7 +51,15 @@ const config = defineConfig({
         autoSubfolderIndex: false,
         failOnError: true,
       },
-      pages: [{ path: '/' }, { path: '/cs' }],
+      // Each language is its own file ("/privacy.html", "/cs/privacy.html").
+      pages: [
+        { path: '/' },
+        { path: '/cs' },
+        { path: '/privacy' },
+        { path: '/cs/privacy' },
+        { path: '/terms' },
+        { path: '/cs/terms' },
+      ],
     }),
     viteReact(),
   ],
