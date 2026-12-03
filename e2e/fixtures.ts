@@ -18,12 +18,15 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * Nor to the owner's API: `/api/admin/**` is "not found", as the server answers anyone but the
  * owner; with `test.use({ admin: 'owner' })` it answers as the owner, from `adminState`
  * (the sample messages; the test may read what was marked done).
+ * Nor to the funnel's events: `trackedEvents` holds the name of every event the pages sent, in
+ * order (a spec checks that a step is sent once), and closing an account removes nothing real.
  */
 export const test = base.extend<{
   account: 'signed-out' | 'signed-in'
   accountProjects: AccountProject[]
   admin: 'nobody' | 'owner'
   adminState: AdminState
+  trackedEvents: string[]
   stubs: undefined
 }>({
   account: ['signed-out', { option: true }],
@@ -33,9 +36,16 @@ export const test = base.extend<{
   adminState: async ({}, use) => {
     await use({ messages: sampleMessages(), marked: [] })
   },
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
+  trackedEvents: async ({}, use) => {
+    await use([])
+  },
   stubs: [
     // On the context, so that every tab of a test has them; a page's own routes come first.
-    async ({ context, account, accountProjects, admin, adminState }, use) => {
+    async (
+      { context, account, accountProjects, admin, adminState, trackedEvents },
+      use,
+    ) => {
       const isSignedIn = account === 'signed-in'
       await context.route('**/api/auth/**', (route) =>
         route.request().url().endsWith('/get-session')
@@ -84,6 +94,19 @@ export const test = base.extend<{
         admin === 'owner'
           ? answerAsOwner(route, adminState)
           : answerAsNobody(route),
+      )
+      // Nor to the funnel's events: each one sent is noted by name; removing them always works.
+      await context.route('**/api/events', (route) => {
+        const request = route.request()
+        if (request.method() === 'POST') {
+          const body = request.postDataJSON() as { name?: unknown } | null
+          trackedEvents.push(String(body?.name))
+        }
+        return route.fulfill({ json: { status: 'ok' } })
+      })
+      // Nor to the removal of the account's feedback messages.
+      await context.route('**/api/feedback/mine', (route) =>
+        route.fulfill({ json: { status: 'ok', removed: 0 } }),
       )
       // Nor to the shops' picture servers: our Worker's copy of a product picture is a small PNG.
       const picture = makePlanPng(80, 60)

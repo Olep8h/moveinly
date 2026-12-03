@@ -1,6 +1,7 @@
 // Who is signed in, and signing in and out. The browser talks to the app's own `/api/auth/*`,
 // which passes everything on to the auth service (see src/server/auth.ts).
 import { z } from 'zod'
+import { noteReturned } from '#/features/events/returned'
 import { track } from '#/features/events/track'
 import {
   GOOGLE_STATE_PARAM,
@@ -196,6 +197,8 @@ export async function fetchSession(): Promise<SessionUser | null> {
   if (answer.kind === 'user') {
     exchangeFailed = false
     if (storage) rememberAccount(storage, answer.user)
+    // A signed-in visit, for the funnel: once per tab session, on whichever page first asks.
+    noteReturned(tabStorage(), answer.user.id, track)
     if (exchanged) {
       // Back from Google signed in: a new account's first sign-in (Google has confirmed its
       // address). For an account that was there already, the server keeps the first time only.

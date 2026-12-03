@@ -1,5 +1,6 @@
 // The funnel's `returned`: a signed-in visit, once per tab session (a new tab, or the browser
-// opened again, is a new visit). The server keeps one a day per account.
+// opened again, is a new visit), counted when a page first hears from the auth service that
+// someone is signed in (`fetchSession`). The server keeps one a day per account.
 import type { EventName } from './track'
 
 /** The accounts this tab has counted a visit of (`sessionStorage`). */

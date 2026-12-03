@@ -261,6 +261,7 @@ test('a budget being typed is proposed for after a pause, with no "Nothing…" m
 
 test('proposes a product for every place within the budget, and applies them as one step', async ({
   page,
+  trackedEvents,
 }) => {
   await openLivingRoom(page, 30_000)
   const roomCard = page.getByRole('region', { name: 'Room' })
@@ -281,6 +282,15 @@ test('proposes a product for every place within the budget, and applies them as 
 
   await expect(panel).toHaveCount(0)
   await expect(page.getByText('Products added to Living room: 3')).toBeVisible()
+  // The funnel's steps: the set applied, its products chosen from the catalogue, each once.
+  await expect
+    .poll(() =>
+      trackedEvents.filter(
+        (name) =>
+          name === 'budget_applied' || name === 'product_chosen_from_catalogue',
+      ),
+    )
+    .toEqual(['budget_applied', 'product_chosen_from_catalogue'])
   await page.getByRole('button', { name: 'Shopping list' }).click()
   const list = page.getByRole('dialog', { name: 'Shopping list' })
   for (const name of ['Arlo sofa', 'Oak coffee table', 'Arc floor lamp'])
@@ -451,6 +461,7 @@ test('a budget in another currency than the market is not used, and passing thro
 
 test('the slider writes the budget once let go, and a field only passed through keeps it', async ({
   page,
+  trackedEvents,
 }) => {
   await openLivingRoom(page, 30_000)
   await page.keyboard.press('k')
@@ -470,4 +481,8 @@ test('the slider writes the budget once let go, and a field only passed through 
   await expect(roomCard.getByTestId('room-budget')).toContainText(
     /Budget CZK\s30,100/,
   )
+  // The funnel's step: the budget changed once (the plan opened with one, which is no step).
+  await expect
+    .poll(() => trackedEvents.filter((name) => name === 'budget_set'))
+    .toEqual(['budget_set'])
 })

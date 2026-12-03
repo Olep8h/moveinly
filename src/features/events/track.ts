@@ -51,8 +51,7 @@ export function createTracker(deps: TrackerDeps): (name: EventName) => void {
   }
 }
 
-/** The account this browser has signed in (remembered by the session's reading), or null. */
-export function browserAccount(): string | null {
+function browserAccount(): string | null {
   if (typeof window === 'undefined') return null
   return rememberedAccount(window.localStorage)?.id ?? null
 }
