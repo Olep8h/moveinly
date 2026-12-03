@@ -674,6 +674,7 @@
   "shortcuts_catalogue": "Find the selected item in the catalogue",
   "shortcuts_room_budget": "Furnish the selected room within a budget",
   "catalogue_find": "Find in catalogue",
+  "catalogue_finder_load_error": "The catalogue could not be opened. Check your connection and try again.",
   "catalogue_find_another": "Find another in the catalogue",
   "catalogue_no_kind": "Nothing of this kind in the catalogue yet",
   "catalogue_place_of": "{name} · {size}",

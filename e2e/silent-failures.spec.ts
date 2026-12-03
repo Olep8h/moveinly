@@ -118,3 +118,43 @@ test.describe('the plan image of an opened project', () => {
     await expect(panel.getByRole('alert')).toHaveCount(0)
   })
 })
+
+test('"Find in catalogue" says when its panel cannot be loaded, and loads it on "Try again"', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  // Offline for the panel's own code (its chunk in a build, its module in development).
+  const panelCode = /\/CatalogueFinder(\.tsx|-[\w-]+\.js)(\?|$)/
+  await page.route(panelCode, (route) => route.abort('internetdisconnected'))
+  await page.route('**/api/catalogue', () => undefined)
+  await page.goto('/editor')
+  const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
+  await expect(page.locator('canvas').first()).toBeVisible()
+  const box = await canvas.boundingBox()
+  if (!box) throw new Error('canvas has no size')
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.getByRole('button', { name: 'Room', exact: true }).click()
+  await page.mouse.move(x - 250, y - 150)
+  await page.mouse.down()
+  await page.mouse.move(x + 250, y + 150, { steps: 5 })
+  await page.mouse.up()
+  await page
+    .getByRole('tabpanel', { name: 'Furniture', exact: true })
+    .getByRole('button', { name: 'Sofa', exact: true })
+    .click()
+  const item = page.getByRole('region', { name: 'Item' })
+  await item.getByRole('button', { name: 'Find in catalogue' }).click()
+
+  const finder = page.getByRole('dialog', { name: 'Find in catalogue' })
+  await expect(finder.getByRole('alert')).toHaveText(
+    'The catalogue could not be opened. Check your connection and try again.',
+  )
+  await page.unroute(panelCode)
+  await finder.getByRole('button', { name: 'Try again' }).click()
+  await expect(finder.getByRole('alert')).toHaveCount(0)
+  await expect(finder.getByTestId('skeleton-row').first()).toBeAttached()
+
+  await page.keyboard.press('Escape')
+  await expect(finder).toHaveCount(0)
+})
