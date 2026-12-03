@@ -44,9 +44,12 @@ export function ProjectHeader(props: {
               </span>
             </Link>
           </Button>
-          {/* With the way back, not at the end: the end never gives way (a failed save must stay
-              whole), and this side does, by the project's name. */}
-          <FeedbackButton size="small" className="shrink-0" />
+          {/* From 1280 px only: under it the bar is full in Czech (a failed save, a sum in two
+              currencies), and the form is in the "Project" tab instead (`ProjectTab`). */}
+          <FeedbackButton
+            size="small"
+            className="hidden shrink-0 xl:inline-flex"
+          />
           <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
           <input
             type="text"

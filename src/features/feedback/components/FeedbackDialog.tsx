@@ -42,7 +42,9 @@ export function FeedbackDialog() {
           const opener = takeOpener()
           const target = opener?.isConnected
             ? opener
-            : document.querySelector<HTMLElement>(FALLBACK_SELECTOR)
+            : Array.from(
+                document.querySelectorAll<HTMLElement>(FALLBACK_SELECTOR),
+              ).find((button) => button.offsetParent !== null)
           target?.focus()
         }}
       >
