@@ -111,6 +111,10 @@ test.describe('signed in', () => {
     await page.goto('/projects')
     await expect.poll(() => trackedEvents).toEqual(['returned'])
     await page.goto('/catalog')
+    // The catalogue settles its own address after it loads; leaving before that aborts the next page.
+    await expect(
+      page.getByRole('heading', { name: 'Sofa', level: 1 }),
+    ).toBeVisible()
     await page.goto('/account')
     await expect(page.getByText('You are signed in as')).toBeVisible()
     expect(trackedEvents).toEqual(['returned'])
