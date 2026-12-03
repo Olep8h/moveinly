@@ -15,6 +15,7 @@ import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as StyleRouteImport } from './routes/style'
 import { Route as ApiCatalogueRouteImport } from './routes/api/catalogue'
+import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
 import { Route as ApiProductImageRouteImport } from './routes/api/product-image'
 import { Route as ApiTasteRouteImport } from './routes/api/taste'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
@@ -23,6 +24,7 @@ import { Route as ApiAccountGettingStartedRouteImport } from './routes/api/accou
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCatalogueMarketRouteImport } from './routes/api/catalogue_.market'
 import { Route as ApiCatalogueProductRouteImport } from './routes/api/catalogue_.product'
+import { Route as ApiFeedbackContextRouteImport } from './routes/api/feedback_.context'
 import { Route as ApiImagesImageIdRouteImport } from './routes/api/images/$imageId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +55,11 @@ const StyleRoute = StyleRouteImport.update({
 const ApiCatalogueRoute = ApiCatalogueRouteImport.update({
   id: '/api/catalogue',
   path: '/api/catalogue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFeedbackRoute = ApiFeedbackRouteImport.update({
+  id: '/api/feedback',
+  path: '/api/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProductImageRoute = ApiProductImageRouteImport.update({
@@ -96,6 +103,11 @@ const ApiCatalogueProductRoute = ApiCatalogueProductRouteImport.update({
   path: '/api/catalogue/product',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFeedbackContextRoute = ApiFeedbackContextRouteImport.update({
+  id: '/api/feedback_/context',
+  path: '/api/feedback/context',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiImagesImageIdRoute = ApiImagesImageIdRouteImport.update({
   id: '/api/images/$imageId',
   path: '/api/images/$imageId',
@@ -109,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/feedback': typeof ApiFeedbackRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
@@ -117,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue/product': typeof ApiCatalogueProductRoute
+  '/api/feedback/context': typeof ApiFeedbackContextRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRoutesByTo {
@@ -126,6 +140,7 @@ export interface FileRoutesByTo {
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/feedback': typeof ApiFeedbackRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
@@ -134,6 +149,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue/product': typeof ApiCatalogueProductRoute
+  '/api/feedback/context': typeof ApiFeedbackContextRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRoutesById {
@@ -144,6 +160,7 @@ export interface FileRoutesById {
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/feedback': typeof ApiFeedbackRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
@@ -152,6 +169,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalogue_/market': typeof ApiCatalogueMarketRoute
   '/api/catalogue_/product': typeof ApiCatalogueProductRoute
+  '/api/feedback_/context': typeof ApiFeedbackContextRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
 }
 export interface FileRouteTypes {
@@ -163,6 +181,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/style'
     | '/api/catalogue'
+    | '/api/feedback'
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
@@ -171,6 +190,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/catalogue/market'
     | '/api/catalogue/product'
+    | '/api/feedback/context'
     | '/api/images/$imageId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -180,6 +200,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/style'
     | '/api/catalogue'
+    | '/api/feedback'
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
@@ -188,6 +209,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/catalogue/market'
     | '/api/catalogue/product'
+    | '/api/feedback/context'
     | '/api/images/$imageId'
   id:
     | '__root__'
@@ -197,6 +219,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/style'
     | '/api/catalogue'
+    | '/api/feedback'
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
@@ -205,6 +228,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/catalogue_/market'
     | '/api/catalogue_/product'
+    | '/api/feedback_/context'
     | '/api/images/$imageId'
   fileRoutesById: FileRoutesById
 }
@@ -215,6 +239,7 @@ export interface RootRouteChildren {
   EditorRoute: typeof EditorRoute
   StyleRoute: typeof StyleRoute
   ApiCatalogueRoute: typeof ApiCatalogueRoute
+  ApiFeedbackRoute: typeof ApiFeedbackRoute
   ApiProductImageRoute: typeof ApiProductImageRoute
   ApiTasteRoute: typeof ApiTasteRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
@@ -223,6 +248,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCatalogueMarketRoute: typeof ApiCatalogueMarketRoute
   ApiCatalogueProductRoute: typeof ApiCatalogueProductRoute
+  ApiFeedbackContextRoute: typeof ApiFeedbackContextRoute
   ApiImagesImageIdRoute: typeof ApiImagesImageIdRoute
 }
 
@@ -268,6 +294,13 @@ declare module '@tanstack/react-router' {
       path: '/api/catalogue'
       fullPath: '/api/catalogue'
       preLoaderRoute: typeof ApiCatalogueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/feedback': {
+      id: '/api/feedback'
+      path: '/api/feedback'
+      fullPath: '/api/feedback'
+      preLoaderRoute: typeof ApiFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/product-image': {
@@ -326,6 +359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCatalogueProductRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/feedback_/context': {
+      id: '/api/feedback_/context'
+      path: '/api/feedback/context'
+      fullPath: '/api/feedback/context'
+      preLoaderRoute: typeof ApiFeedbackContextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/images/$imageId': {
       id: '/api/images/$imageId'
       path: '/api/images/$imageId'
@@ -343,6 +383,7 @@ const rootRouteChildren: RootRouteChildren = {
   EditorRoute: EditorRoute,
   StyleRoute: StyleRoute,
   ApiCatalogueRoute: ApiCatalogueRoute,
+  ApiFeedbackRoute: ApiFeedbackRoute,
   ApiProductImageRoute: ApiProductImageRoute,
   ApiTasteRoute: ApiTasteRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
@@ -351,6 +392,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCatalogueMarketRoute: ApiCatalogueMarketRoute,
   ApiCatalogueProductRoute: ApiCatalogueProductRoute,
+  ApiFeedbackContextRoute: ApiFeedbackContextRoute,
   ApiImagesImageIdRoute: ApiImagesImageIdRoute,
 }
 export const routeTree = rootRouteImport
