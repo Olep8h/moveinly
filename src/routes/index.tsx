@@ -18,16 +18,20 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1180px] flex-col px-6">
-      <header className="flex items-center justify-between py-5">
-        <LogoLink />
-        <div className="flex items-center gap-3">
-          <ProjectsLink />
-          <FeedbackButton />
-          <LocaleSwitcher />
-        </div>
-      </header>
-      <HomeStepper />
+    <div className="mx-auto max-w-[1180px] px-6">
+      {/* The stage fills the first screen; the legal links start below it, so the text above them
+          settling when Inter arrives never moves them in view (e2e/font-swap.spec.ts). */}
+      <div className="flex min-h-dvh flex-col">
+        <header className="flex items-center justify-between py-5">
+          <LogoLink />
+          <div className="flex items-center gap-3">
+            <ProjectsLink />
+            <FeedbackButton />
+            <LocaleSwitcher />
+          </div>
+        </header>
+        <HomeStepper />
+      </div>
       <LegalLinks />
     </div>
   )
