@@ -152,7 +152,9 @@ test.describe('signed out', () => {
   // account" on the canvas, docs/reviews/2026-12-02-a11y.md); the form is the same.
   test('the account page with the feedback form', async ({
     page,
+    browserName,
   }, testInfo) => {
+    test.skip(browserName === 'firefox', FIREFOX_CRASH)
     await page.goto('/account')
     const section = page.getByRole('region', { name: "Tell us what's missing" })
     await expect(section.getByRole('button', { name: 'Send' })).toBeVisible()

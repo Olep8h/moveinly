@@ -1,4 +1,5 @@
 import { ANN, expect, test } from './fixtures'
+import { showLeftTab } from './support/editorPanels'
 import { makePlanPng } from './support/png'
 import type { Page } from '@playwright/test'
 
@@ -215,6 +216,28 @@ test.describe('signed in', () => {
         name: 'A kind of furniture or a function is missing',
       }),
     ).toBeChecked()
+  })
+
+  test('in the editor: the bar’s icon from 1280 px, the "Project" tab under it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/editor')
+    await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
+    const icon = page.getByRole('banner').getByRole('button', { name: TITLE })
+    await icon.click()
+    await expect(dialogOf(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(icon).toBeFocused()
+
+    await page.setViewportSize({ width: 1024, height: 800 })
+    await expect(icon).toBeHidden()
+    const tab = await showLeftTab(page, 'Project')
+    const link = tab.getByRole('button', { name: TITLE })
+    await link.click()
+    await expect(dialogOf(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(link).toBeFocused()
   })
 
   test('the account page holds the same form', async ({
