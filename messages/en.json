@@ -256,6 +256,8 @@
   "projects_action_failed": "That did not work: this browser refused to store the change. There may be no room left in its storage.",
   "projects_open_elsewhere": "This project is also open in another tab. Changes made here can overwrite the ones made there.",
   "editor_underlay_error_not_shown": "The image could not be shown. Replace it, or remove it.",
+  "editor_underlay_error_not_loaded": "The plan image could not be read from this browser's storage.",
+  "editor_underlay_error_missing": "The plan image is no longer in this browser, so it was taken off the plan. Add it again to trace over it.",
   "editor_tool_column": "Column",
   "editor_delete_structure": "Delete column",
   "editor_hint_column": "Click where the column stands. Enter adds one in the middle of the view.",

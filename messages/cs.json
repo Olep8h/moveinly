@@ -256,6 +256,8 @@
   "projects_action_failed": "Nepodařilo se: prohlížeč změnu odmítl uložit. V úložišti možná není místo.",
   "projects_open_elsewhere": "Tento projekt je otevřen i v jiné kartě. Změny provedené zde mohou přepsat změny provedené tam.",
   "editor_underlay_error_not_shown": "Obrázek se nepodařilo zobrazit. Nahraďte jej, nebo odeberte.",
+  "editor_underlay_error_not_loaded": "Obrázek plánu se nepodařilo načíst z úložiště tohoto prohlížeče.",
+  "editor_underlay_error_missing": "Obrázek plánu už v tomto prohlížeči není, proto byl z plánu odebrán. Přidejte ho znovu, chcete-li podle něj kreslit.",
   "editor_tool_column": "Sloup",
   "editor_delete_structure": "Smazat sloup",
   "editor_hint_column": "Klikněte tam, kde sloup stojí. Enter jej přidá doprostřed pohledu.",
