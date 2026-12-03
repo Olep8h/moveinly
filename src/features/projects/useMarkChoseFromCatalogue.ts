@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useSignedInUser } from '#/features/account/useSignedInUser'
+import { track } from '#/features/events/track'
 import { mergeFlags } from './gettingStarted'
 import {
   GETTING_STARTED_QUERY_KEY,
@@ -9,8 +10,8 @@ import { browserLastKnownFlags } from './lastKnownFlags'
 import type { GettingStartedFlags } from './gettingStartedRemote'
 
 /**
- * Ticks "Choose one from the catalogue" of the signed-in account: called by the panel's "Choose"
- * and by `/catalog`'s "Put on a plan". A product does not say where it came from, so the account
+ * Ticks "Choose one from the catalogue" of the signed-in account, and counts the funnel's step:
+ * called by the panel's "Choose", by `/catalog`'s "Put on a plan" and by a room budget's "Apply all". A product does not say where it came from, so the account
  * keeps the flag. Fire-and-forget: a failed write leaves the tick on for this page, and nothing
  * else waits for it. Browser only.
  */
@@ -19,6 +20,7 @@ export function useMarkChoseFromCatalogue() {
   const user = useSignedInUser()
   return () => {
     if (user === null) return
+    track('product_chosen_from_catalogue')
     const key = GETTING_STARTED_QUERY_KEY(user.id)
     const before = queryClient.getQueryData<GettingStartedFlags>(key)
     if (before?.choseFromCatalogue) return

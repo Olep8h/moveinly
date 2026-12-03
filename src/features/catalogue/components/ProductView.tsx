@@ -11,6 +11,7 @@ import { ProductFacts } from './ProductFacts'
 import { ProductGallery } from './ProductGallery'
 import { ProductViewSkeleton } from './ProductViewSkeleton'
 import { ProductVariants } from './ProductVariants'
+import { shopLinkEvents } from '#/features/events/shopLink'
 import type { RefObject } from 'react'
 import type { CardStatus } from '../cardStatus'
 import type { CatalogueCardView } from '../remote'
@@ -101,6 +102,7 @@ export function ProductView(props: ProductViewProps) {
             </Button>
             <a
               href={card.affiliateUrl}
+              {...shopLinkEvents}
               target="_blank"
               rel={
                 isPartnerLink(card)

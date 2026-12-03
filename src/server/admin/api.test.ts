@@ -3,13 +3,14 @@ import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { feedback } from '#/db/schema'
+import { feedback, productEvents } from '#/db/schema'
 import { recordEvent } from '#/server/events/store'
 import { saveFeedback } from '#/server/feedback/store'
 import {
   FUNNEL_WEEKS,
   answerFeedbackDone,
   answerFeedbackList,
+  answerEventsRemoval,
   answerFeedbackScreenshot,
   answerFunnel,
 } from './api'
@@ -81,6 +82,17 @@ const post = (path: string, origin: string | null = ORIGIN) =>
     headers: origin === null ? {} : { origin },
   })
 
+/** `POST /api/admin/events/remove` with this body. */
+const removeEvents = (body: unknown, origin: string | null = ORIGIN) =>
+  new Request(`${ORIGIN}/api/admin/events/remove`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      ...(origin === null ? {} : { origin }),
+    },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+
 /** Every admin request, as a non-owner might send it. */
 const everyRequest = (ctx: AdminContext) => [
   answerFeedbackList(get('/api/admin/feedback'), ctx),
@@ -88,6 +100,7 @@ const everyRequest = (ctx: AdminContext) => [
   answerFeedbackDone(post(`/api/admin/feedback/${ID}/done`), ID, ctx),
   answerFeedbackScreenshot(ID, ctx),
   answerFunnel(ctx),
+  answerEventsRemoval(removeEvents({ ownerId: 'ann' }), ctx),
 ]
 
 const listed = async (response: Response) => {
@@ -131,7 +144,7 @@ describe('admin api', () => {
       everyRequest(context({ userId: 'ann', db: null, storage: null })),
     )
     expect(responses.map((response) => response.status)).toEqual([
-      404, 404, 404, 404, 404,
+      404, 404, 404, 404, 404, 404,
     ])
   })
 
@@ -344,5 +357,40 @@ describe('admin api', () => {
     expect(body.weeks[0].counts.signed_up).toBe(1)
     expect(body.weeks[1].counts.signed_up).toBe(1)
     expect(body.weeks[11].week).toBe('2026-W38')
+  })
+
+  it("removes one account's events on the owner's word, and only from the app itself", async () => {
+    await recordEvent(db, 'ann', 'signed_up', NOW)
+    await recordEvent(db, 'ann', 'returned', NOW)
+    await recordEvent(db, 'bob', 'signed_up', NOW)
+    const elsewhere = await answerEventsRemoval(
+      removeEvents({ ownerId: 'ann' }, 'https://evil.test'),
+      context(),
+    )
+    expect(elsewhere.status).toBe(403)
+    for (const body of [{}, { ownerId: '' }, { ownerId: 7 }, 'not json']) {
+      const refused = await answerEventsRemoval(removeEvents(body), context())
+      expect(refused.status).toBe(400)
+    }
+    expect(await db.select().from(productEvents)).toHaveLength(3)
+    const response = await answerEventsRemoval(
+      removeEvents({ ownerId: 'ann' }),
+      context(),
+    )
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual({ status: 'ok', removed: 2 })
+    const left = await db.select().from(productEvents)
+    expect(left.map((event) => event.ownerId)).toEqual(['bob'])
+  })
+
+  it('leaves the events alone when a non-owner asks', async () => {
+    await recordEvent(db, 'ann', 'signed_up', NOW)
+    const response = await answerEventsRemoval(
+      removeEvents({ ownerId: 'ann' }),
+      context({ userId: 'ann' }),
+    )
+    expect(response.status).toBe(404)
+    expect(await db.select().from(productEvents)).toHaveLength(1)
   })
 })

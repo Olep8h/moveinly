@@ -4,7 +4,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { productEvents } from '#/db/schema'
 import { EVENT_NAMES, isEventName } from './names'
-import { recordEvent, weeklyFunnel } from './store'
+import { recordEvent, removeEventsOf, weeklyFunnel } from './store'
 import type { ProjectsDb } from '#/server/projects/store'
 
 let db: ProjectsDb
@@ -110,5 +110,18 @@ describe('weeklyFunnel', () => {
     const funnel = await weeklyFunnel(db, 2, new Date('2027-01-05T12:00:00Z'))
     expect(funnel.map((row) => row.week)).toEqual(['2027-W01', '2026-W53'])
     expect(funnel[1].counts.signed_up).toBe(1)
+  })
+})
+
+describe('removeEventsOf', () => {
+  it("removes one account's events and leaves the others'", async () => {
+    await recordEvent(db, 'ann', 'signed_up', WED)
+    await recordEvent(db, 'ann', 'returned', WED)
+    await recordEvent(db, 'ann', 'returned', day(1))
+    await recordEvent(db, 'bob', 'signed_up', WED)
+    expect(await removeEventsOf(db, 'ann')).toBe(3)
+    const rows = await db.select().from(productEvents)
+    expect(rows.map((row) => row.ownerId)).toEqual(['bob'])
+    expect(await removeEventsOf(db, 'ann')).toBe(0)
   })
 })

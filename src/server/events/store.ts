@@ -1,6 +1,6 @@
 // The funnel's events in Postgres: one row the first time an account does something, or once a
 // day for the events that repeat (`DAILY_EVENTS`), and the weekly funnel over them for the owner.
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { productEvents } from '#/db/schema'
 import { DAILY_EVENTS, EVENT_NAMES, isEventName } from './names'
 import type { ProjectsDb } from '#/server/projects/store'
@@ -33,6 +33,21 @@ export async function recordEvent(
     )
     on conflict (owner_id, name, day) do nothing
   `)
+}
+
+/**
+ * Removes every event of an account (closing it, or the owner acting on a written objection).
+ * Resolves to how many went; other accounts' events stay.
+ */
+export async function removeEventsOf(
+  db: ProjectsDb,
+  ownerId: string,
+): Promise<number> {
+  const removed = await db
+    .delete(productEvents)
+    .where(eq(productEvents.ownerId, ownerId))
+    .returning({ id: productEvents.id })
+  return removed.length
 }
 
 export interface FunnelWeek {

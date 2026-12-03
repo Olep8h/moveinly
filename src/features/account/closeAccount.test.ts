@@ -19,6 +19,8 @@ function steps(overrides: Partial<Parameters<typeof closeAccount>[0]> = {}) {
       pull: record('pull', 'done' as const),
       unsent: record('unsent', [] as string[]),
       removeTaste: record('removeTaste', undefined),
+      removeEvents: record('removeEvents', undefined),
+      removeFeedback: record('removeFeedback', undefined),
       removeSettings: record('removeSettings', undefined),
       purge: record('purge', undefined),
       deleteAccount: record('deleteAccount', null),
@@ -29,13 +31,15 @@ function steps(overrides: Partial<Parameters<typeof closeAccount>[0]> = {}) {
 }
 
 describe('closeAccount', () => {
-  it('takes everything down, removes the taste profile, then the projects, then the account', async () => {
+  it('takes everything down, removes the taste profile, the events and the messages, then the projects, then the account', async () => {
     const { calls, steps: all } = steps()
     await closeAccount(all)
     expect(calls).toEqual([
       'pull',
       'unsent',
       'removeTaste',
+      'removeEvents',
+      'removeFeedback',
       'removeSettings',
       'purge',
       'deleteAccount',
@@ -48,7 +52,29 @@ describe('closeAccount', () => {
       removeSettings: () => Promise.reject(new Error('unavailable')),
     })
     await expect(closeAccount(all)).rejects.toThrow()
+    expect(calls).toEqual([
+      'pull',
+      'unsent',
+      'removeTaste',
+      'removeEvents',
+      'removeFeedback',
+    ])
+  })
+
+  it('stops before the messages when the events cannot be removed', async () => {
+    const { calls, steps: all } = steps({
+      removeEvents: () => Promise.reject(new Error('unavailable')),
+    })
+    await expect(closeAccount(all)).rejects.toThrow()
     expect(calls).toEqual(['pull', 'unsent', 'removeTaste'])
+  })
+
+  it('stops before the settings and the projects when the messages cannot all be removed', async () => {
+    const { calls, steps: all } = steps({
+      removeFeedback: () => Promise.reject(new Error('unavailable')),
+    })
+    await expect(closeAccount(all)).rejects.toThrow()
+    expect(calls).toEqual(['pull', 'unsent', 'removeTaste', 'removeEvents'])
   })
 
   it('stops before the projects when the taste profile cannot be removed', async () => {
@@ -91,6 +117,8 @@ describe('closeAccount', () => {
       'pull',
       'unsent',
       'removeTaste',
+      'removeEvents',
+      'removeFeedback',
       'removeSettings',
       'purge',
     ])

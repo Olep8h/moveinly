@@ -1,10 +1,11 @@
-// The owner's pages over HTTP (`/api/admin/*`): the feedback list, "done", a message's screenshot
-// and the weekly funnel. Only the owner (`isOwner`) gets an answer; to anyone else, signed out
+// The owner's pages over HTTP (`/api/admin/*`): the feedback list, "done", a message's screenshot,
+// the weekly funnel and the removal of one account's events. Only the owner (`isOwner`) gets an answer; to anyone else, signed out
 // included, every request is "not found". The Worker's entry answers such a request before it
 // gets here, exactly as it answers a path that does not exist (`gate.ts`); the check here is the
 // second lock, for a path the entry's matching might not have recognised.
 import { z } from 'zod'
-import { weeklyFunnel } from '#/server/events/store'
+import { removeEventsOf, weeklyFunnel } from '#/server/events/store'
+import { readUpTo } from '#/server/images/api'
 import { FEEDBACK_TOPICS } from '#/server/feedback/schema'
 import {
   FEEDBACK_LIST_LIMIT,
@@ -201,5 +202,37 @@ export function answerFunnel(context: AdminContext): Promise<Response> {
       (context.now ?? (() => new Date()))(),
     )
     return answer(200, { status: 'ok', weeks })
+  })
+}
+
+/** `{ "ownerId": "..." }`: an account id is far shorter than this. */
+const MAX_REMOVAL_BODY_BYTES = 1024
+const removalSchema = z.strictObject({ ownerId: z.string().min(1).max(200) })
+
+/**
+ * `POST /api/admin/events/remove` with `{ ownerId }`: the owner removes one account's funnel
+ * events on its written objection (privacy text). From the app's own page only.
+ */
+export function answerEventsRemoval(
+  request: Request,
+  context: AdminContext,
+): Promise<Response> {
+  return forOwner(context, async (db) => {
+    if (request.headers.get('origin') !== new URL(request.url).origin)
+      return answer(403, { status: 'forbidden' })
+    const data = await readUpTo(request, MAX_REMOVAL_BODY_BYTES)
+    if (data === null) return answer(413, { status: 'too-large' })
+    let json: unknown
+    try {
+      json = JSON.parse(new TextDecoder().decode(data))
+    } catch {
+      return answer(400, { status: 'invalid' })
+    }
+    const body = removalSchema.safeParse(json)
+    if (!body.success) return answer(400, { status: 'invalid' })
+    return answer(200, {
+      status: 'ok',
+      removed: await removeEventsOf(db, body.data.ownerId),
+    })
   })
 }

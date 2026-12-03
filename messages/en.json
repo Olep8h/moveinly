@@ -529,7 +529,7 @@
   "account_download_failed": "Your data could not be read from this browser. Nothing was downloaded.",
   "account_delete": "Delete my account",
   "account_delete_title": "Delete your account?",
-  "account_delete_text": "The account {email} and the projects stored in it are removed from our servers for good, and from this browser too. If a project here has not reached your account yet, nothing is deleted, and you are told which. On your other devices the projects stay only if they were open there.",
+  "account_delete_text": "The account {email} and everything stored with it (its projects, your style quiz result, your messages to us and the record of steps you took in moveinly) are removed from our servers for good, and the projects from this browser too. If a project here has not reached your account yet, nothing is deleted, and you are told which. On your other devices the projects stay only if they were open there.",
   "account_delete_unsent": "Nothing was deleted: {names} only exist in this browser, not in your account yet. Download all my projects to keep a copy, then send them to your account or delete them on the projects page, and try again.",
   "account_delete_confirm": "Delete the account",
   "account_delete_failed": "The account could not be deleted right now. Nothing was removed from this browser. Try again in a moment.",

@@ -1,7 +1,8 @@
 // Messages of the feedback form in Postgres. Plain functions over a database; the request was
 // already checked (`api.ts`), and only the owner's pages list or mark them (Task 7).
-import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { feedback } from '#/db/schema'
+import type { ImageStorage } from '#/server/images/storage'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { Topic } from './schema'
 
@@ -70,4 +71,42 @@ export async function markFeedbackDone(
     .where(eq(feedback.id, id))
     .returning({ id: feedback.id })
   return rows.length > 0
+}
+
+/**
+ * Removes an account's messages (closing it): each screenshot file first, then its row, so a
+ * row never goes while its file is still kept. A row whose file could not be deleted (the storage
+ * refused, or there is none) stays, and is counted as `kept`, for the next attempt. Guests'
+ * messages and other accounts' stay.
+ */
+export async function removeFeedbackOf(
+  db: ProjectsDb,
+  storage: ImageStorage | null,
+  ownerId: string,
+): Promise<{ removed: number; kept: number }> {
+  const rows = await db
+    .select({ id: feedback.id, key: feedback.screenshotKey })
+    .from(feedback)
+    .where(eq(feedback.ownerId, ownerId))
+  const ready: string[] = []
+  let kept = 0
+  for (const row of rows) {
+    if (row.key === null) {
+      ready.push(row.id)
+      continue
+    }
+    try {
+      if (storage === null) throw new Error('no storage')
+      await storage.remove([row.key])
+      ready.push(row.id)
+    } catch {
+      kept++
+    }
+  }
+  if (ready.length === 0) return { removed: 0, kept }
+  const removed = await db
+    .delete(feedback)
+    .where(and(eq(feedback.ownerId, ownerId), inArray(feedback.id, ready)))
+    .returning({ id: feedback.id })
+  return { removed: removed.length, kept }
 }

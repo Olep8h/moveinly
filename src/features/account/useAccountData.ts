@@ -8,6 +8,7 @@ import { catalogueMarketOf } from '#/features/catalogue/marketRemote'
 import { gettingStartedOf } from '#/features/projects/gettingStartedRemote'
 import { tasteOf } from '#/features/taste/remote'
 import { collectAccountData } from './accountDownload'
+import { accountRecordsOf } from './accountRecords'
 import { accountExportOf } from './accountExport'
 import { closeAccount, closeFailureOf } from './closeAccount'
 import { SESSION_QUERY_KEY, deleteAccount } from './session'
@@ -67,12 +68,15 @@ export function useAccountData(user: SessionUser) {
     setFailure(null)
     try {
       const sync = accountSync(user.id)
+      const records = accountRecordsOf(user.id)
       // If some of the account could not be fetched (a plan image, say), nothing is deleted.
       await closeAccount({
         pull: () => sync.pull(),
         // A project only this browser has (never sent, in conflict, refused) stops it all.
         unsent: () => sync.unsentProjects(),
         removeTaste: () => tasteOf(user.id).remove(),
+        removeEvents: records.removeEvents,
+        removeFeedback: records.removeFeedback,
         removeSettings: () => catalogueMarketOf(user.id).remove(),
         purge: () => remoteProjectsOf(user.id).purge(),
         deleteAccount,

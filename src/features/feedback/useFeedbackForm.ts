@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useSignedInState } from '#/features/account/useSignedInUser'
+import { track } from '#/features/events/track'
 import { buildInfo } from '#/lib/build'
 import { getLocale } from '#/paraglide/runtime'
 import { knownCountry } from './countries'
@@ -160,9 +161,11 @@ export function useFeedbackForm(initialTopic: Topic | null) {
         screenshot,
         token,
       })
-      if (result === 'ok')
+      if (result === 'ok') {
+        // The funnel's step (nothing is sent for a guest).
+        track('feedback_sent')
         setPhase({ kind: 'sent', replyTo: checked.data.replyEmail ?? null })
-      else if (result === 'too-large') {
+      } else if (result === 'too-large') {
         setScreenshotError('too-large')
         setPhase({ kind: 'editing' })
         document.getElementById(ids.screenshot)?.focus()

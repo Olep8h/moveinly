@@ -282,6 +282,7 @@ test('too many searches: says so, and tries again', async ({ page }) => {
 
 test('shows the ghost of a product, chooses it, and the message undoes it', async ({
   page,
+  trackedEvents,
 }) => {
   await signIn(page)
   await answerCatalogue(page)
@@ -314,8 +315,13 @@ test('shows the ghost of a product, chooses it, and the message undoes it', asyn
   await expect(
     item.getByRole('button', { name: 'Find another in the catalogue' }),
   ).toBeFocused()
-  // "Choose one from the catalogue" is ticked for the account.
+  // "Choose one from the catalogue" is ticked for the account, and the funnel's step is sent once.
   await expect.poll(() => sent).toEqual([{ choseFromCatalogue: true }])
+  await expect
+    .poll(() =>
+      trackedEvents.filter((name) => name === 'product_chosen_from_catalogue'),
+    )
+    .toEqual(['product_chosen_from_catalogue'])
 
   const toast = page.getByTestId('action-toast')
   await expect(toast).toContainText('Arlo 3-seat sofa is on the plan')

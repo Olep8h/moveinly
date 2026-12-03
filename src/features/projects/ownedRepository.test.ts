@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { track } from '#/features/events/track'
 import { createEmptyPlan } from '#/domain'
 import { createMemorySyncStateStore } from './cloud/sync'
 import { createProjectDatabase } from './database'
@@ -12,6 +13,8 @@ import {
 import type { SyncStateStore } from './cloud/sync'
 import type { ProjectRepository } from './repository'
 
+vi.mock('#/features/events/track', () => ({ track: vi.fn() }))
+
 let databases = 0
 let base: ProjectRepository
 let states: SyncStateStore
@@ -19,6 +22,7 @@ let states: SyncStateStore
 beforeEach(() => {
   base = createDexieRepository(createProjectDatabase(`owned-${++databases}`))
   states = createMemorySyncStateStore()
+  vi.mocked(track).mockClear()
 })
 
 const names = async (repository: ProjectRepository) =>
@@ -35,6 +39,15 @@ describe('a repository of one account', () => {
     expect(await names(ann)).toEqual(['Karlín'])
     expect(await names(bob)).toEqual(['Vinohrady'])
     expect(await base.list()).toHaveLength(3)
+  })
+
+  it('counts the funnel step for each project made, not for a copy or a change', async () => {
+    const ann = ownedRepository(base, states, 'ann')
+    const karlin = await ann.create({ name: 'Karlín' })
+    expect(vi.mocked(track).mock.calls).toEqual([['project_created']])
+    await ann.rename(karlin.id, 'Karlín 2')
+    await ann.duplicate(karlin.id, 'Copy')
+    expect(track).toHaveBeenCalledTimes(1)
   })
 
   it("does not open another account's project, nor one of nobody", async () => {

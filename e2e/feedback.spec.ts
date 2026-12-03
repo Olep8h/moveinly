@@ -84,6 +84,7 @@ test.describe('signed in', () => {
   test('sending shows the thank-you, and the message goes with what the form said it would', async ({
     page,
     feedbackSent,
+    trackedEvents,
   }) => {
     await page.goto('/style')
     await openFromHeader(page)
@@ -139,6 +140,10 @@ test.describe('signed in', () => {
       type: 'image/png',
     })
     expect(sent.token).toBeNull()
+    // The funnel's step, once the message is stored.
+    await expect
+      .poll(() => trackedEvents.filter((name) => name === 'feedback_sent'))
+      .toEqual(['feedback_sent'])
 
     // "Send another" starts afresh; "Back to where you were" closes the dialog.
     await thanks.getByRole('button', { name: 'Send another' }).click()
@@ -154,6 +159,7 @@ test.describe('signed in', () => {
 
     test('the error says so, keeps the text, and "Try again" sends it', async ({
       page,
+      trackedEvents,
     }) => {
       await page.goto('/')
       await openFromHeader(page)
@@ -168,6 +174,8 @@ test.describe('signed in', () => {
         'It could not be sent. Your text is kept.',
       )
       await expect(message).toHaveValue('The plan does not save.')
+      // Nothing stored, so no funnel step.
+      expect(trackedEvents).not.toContain('feedback_sent')
 
       await page.route('**/api/feedback', (route) =>
         route.fulfill({ status: 201, json: { status: 'ok' } }),

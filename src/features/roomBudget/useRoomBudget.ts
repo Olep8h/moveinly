@@ -10,6 +10,7 @@ import {
   useEditorStore,
 } from '#/features/editor/state/EditorStoreProvider'
 import type { RoomSetRefusal } from '#/features/editor/state/types'
+import { track } from '#/features/events/track'
 import { useMarkChoseFromCatalogue } from '#/features/projects/useMarkChoseFromCatalogue'
 import { roomProposalView } from './roomProposalView'
 import { budgetInMarket, solveKey, solveRoom } from './roomSolve'
@@ -203,6 +204,7 @@ export function useRoomBudget(roomId: string, onApplied: () => void) {
         setRefusal({ itemIds: result.itemIds, reason: result.reason })
         return
       }
+      track('budget_applied')
       // "Choose one from the catalogue" in the getting-started list.
       markChosen()
       onApplied()

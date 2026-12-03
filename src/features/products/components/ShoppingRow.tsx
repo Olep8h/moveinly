@@ -6,6 +6,7 @@ import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { formatPrice } from '../price'
 import { usePartnerLink } from '../usePartnerLink'
+import { shopLinkEvents } from '#/features/events/shopLink'
 import type { ShoppingLine } from '#/domain'
 
 /** One product of the shopping list: tick it off, open it in the shop, change or remove it. */
@@ -50,6 +51,7 @@ export function ShoppingRow({ line }: { line: ShoppingLine }) {
         {shopLink ? (
           <a
             href={shopLink.href}
+            {...shopLinkEvents}
             target="_blank"
             rel={
               shopLink.partner
