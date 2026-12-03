@@ -36,6 +36,8 @@ test('the privacy policy covers partner links, the taste profile and cookies', a
     'Cookies and storage in your browser',
     'Partner links and shops',
     'Who helps us run moveinly',
+    'Feedback you send us',
+    'How we see whether moveinly works',
   ])
     await expect(
       page.getByRole('heading', { level: 2, name: heading }),
@@ -46,6 +48,13 @@ test('the privacy policy covers partner links, the taste profile and cookies', a
     .getByRole('link', { name: 'Partner links and shops' })
     .click()
   await expect(page).toHaveURL(/\/privacy#partner-links$/)
+  // The providers' own terms are plain links to their websites.
+  await expect(
+    page.getByRole('link', { name: 'Cloudflare Data Processing Addendum' }),
+  ).toHaveAttribute(
+    'href',
+    'https://www.cloudflare.com/cloudflare-customer-dpa/',
+  )
 })
 
 test('the home page links to both texts, in each language', async ({

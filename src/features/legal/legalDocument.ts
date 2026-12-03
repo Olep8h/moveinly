@@ -6,8 +6,14 @@
 /** A page of this app a legal text may link to. */
 export type LegalLinkTarget = '/privacy' | '/terms' | '/account' | '/style'
 
-/** A piece of running text: plain, or a link to a page of the app. */
-export type Inline = string | { text: string; to: LegalLinkTarget }
+/** A page elsewhere a legal text may link to (a provider's terms, an official list): https only. */
+export type ExternalLink = `https://${string}`
+
+/** A piece of running text: plain, a link to a page of the app, or a link to another website. */
+export type Inline =
+  | string
+  | { text: string; to: LegalLinkTarget }
+  | { text: string; href: ExternalLink }
 
 /** A paragraph or a list item: one string, or text with links in it. */
 export type LegalText = string | ReadonlyArray<Inline>
@@ -56,13 +62,15 @@ export function plainTextOf(document: LegalDocument): string {
   ].join('\n')
 }
 
-/** The pages of the app a document links to. */
+/** The pages a document links to, of the app and elsewhere, in order. */
 export function linkTargetsOf(
   document: LegalDocument,
-): ReadonlyArray<LegalLinkTarget> {
+): ReadonlyArray<LegalLinkTarget | ExternalLink> {
   const ofText = (text: LegalText) =>
     inlinesOf(text).flatMap((inline) =>
-      typeof inline === 'string' ? [] : [inline.to],
+      typeof inline === 'string'
+        ? []
+        : ['to' in inline ? inline.to : inline.href],
     )
   const ofBlock = (block: LegalBlock) =>
     typeof block === 'object' && 'list' in block

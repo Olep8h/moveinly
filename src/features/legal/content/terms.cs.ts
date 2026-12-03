@@ -6,8 +6,8 @@ export const termsCs: LegalDocument = {
   title: 'Podmínky užívání',
   updated: {
     label: 'Poslední změna:',
-    date: '1. prosince 2026',
-    iso: '2026-12-01',
+    date: '3. prosince 2026',
+    iso: '2026-12-03',
   },
   intro: [
     'Tyto podmínky jsou dohodou mezi vámi a námi, když používáte moveinly. Přečtěte si je prosím dříve, než si vytvoříte účet. Pokud s nimi nesouhlasíte, moveinly nepoužívejte.',
@@ -26,7 +26,8 @@ export const termsCs: LegalDocument = {
       blocks: [
         'moveinly je webová aplikace pro plánování zařízení nového bytu: nakreslíte půdorys, rozmístíte nábytek ve skutečných rozměrech, přidáte skutečné zboží z obchodů, vedete si nákupní seznam a rozpočet a v našem katalogu najdete zboží, které se vejde na dané místo a odpovídá vašemu vkusu.',
         'moveinly je zdarma. Pokud někdy zavedeme placené funkce, dáme vám vědět předem a nic vám nebudeme účtovat bez vaší výslovné objednávky.',
-        'moveinly stále vylepšujeme, takže se funkce mohou měnit, přibývat i mizet. Snažíme se, aby byl dostupný, ale nemůžeme slíbit, že bude dostupný vždy ani že bude bez chyb.',
+        'moveinly stále vylepšujeme, takže se funkce mohou měnit, přibývat i mizet. Pokud by vám změna moveinly podstatně zhoršila, dáme vám vědět předem; smlouvu pak můžete ukončit smazáním účtu a předtím si stáhnout projekty.',
+        'Dbáme na to, aby moveinly fungoval tak, jak tyto podmínky popisují. moveinly je digitální služba a jako spotřebitel máte práva, která vám zákon dává, když digitální služba neodpovídá smlouvě (§ 2389a a násl. občanského zákoníku). Nic v těchto podmínkách je neomezuje. Když něco nefunguje, dejte nám vědět a opravíme to.',
       ],
     },
     {
@@ -67,7 +68,7 @@ export const termsCs: LegalDocument = {
       heading: 'Rozměry, kontrola místa a obrázky',
       blocks: [
         'moveinly ukazuje rozměry, vzdálenosti, upozornění (například že kus nábytku blokuje dveře) a to, zda se zboží vejde na místo. Počítá je z toho, co jste zadali, a z toho, co o svém zboží uvádějí obchody. Pomáhají vám plánovat; měření nenahrazují.',
-        'Než nakoupíte, změřte své místnosti a ověřte si rozměry zboží u obchodu. 3D zobrazení a obrázky jsou ilustrace, ne přesné podoby skutečného zboží. Neodpovídáme za nákup učiněný jen na základě výpočtu nebo obrázku v moveinly.',
+        'Než nakoupíte, změřte své místnosti a ověřte si rozměry zboží u obchodu. 3D zobrazení a obrázky jsou ilustrace, ne přesné podoby skutečného zboží. Zda se zboží skutečně vejde, závisí na rozměrech, které jste zadali, a na těch, které uvádí obchod.',
       ],
     },
     {
@@ -75,7 +76,7 @@ export const termsCs: LegalDocument = {
       heading: 'Zboží, obchody a partnerské odkazy',
       blocks: [
         'Nic neprodáváme. Když si zboží koupíte, kupujete ho od obchodu a za jeho podmínek; za zboží, jeho cenu, doručení, vrácení a záruku odpovídá obchod.',
-        'Ceny, původní ceny („cena obchodu před slevou“), dostupnost, fotografie, popisy a rozměry v katalogu pocházejí z produktových feedů a stránek obchodů. Mohou být zastaralé nebo chybné: platí to, co obchod uvádí na svém webu, když objednáváte.',
+        'Ceny, dostupnost, fotografie, popisy a rozměry v katalogu pocházejí z produktových feedů a stránek obchodů. Odtud pochází i původní cena, kterou uvádíme jako „cena obchodu před slevou“: cenu i původní cenu stanovuje obchod a odpovídá za ně. Žádné vlastní slevy nepočítáme. Údaje mohou být zastaralé nebo chybné: platí to, co obchod uvádí na svém webu, když objednáváte.',
         'Některé odkazy do obchodů jsou partnerské, označené „Partnerský odkaz“. Vedou přes affiliate síť eHUB do obchodu. Když přes takový odkaz nakoupíte, obchod nám zaplatí provizi. Nic vás to nestojí navíc: cena je stejná jako bez odkazu.',
         'Katalog obsahuje zboží obchodů, se kterými máme partnerský program.',
         'Jak je katalog seřazen: podle řazení, které zvolíte. Pokud máte profil vkusu, otevře se seřazený „Podle vkusu“: na prvních místech je zboží, jehož barvy a materiály odpovídají vašemu profilu, potom levnější. Bez profilu se stránka katalogu otevře od nejlevnějšího a panel u kusu nábytku na plánu od zboží, které místo vyplní nejtěsněji. Ostatní řazení jsou podle ceny nebo podle toho, jak těsně zboží vyplní místo. V panelu u kusu nábytku je zboží nejdřív rozdělené podle toho, jak se do místa vejde (vejde se, těsně, rozměr neuveden, nevejde se), a zvolené řazení platí uvnitř každé skupiny. Provize pořadí neovlivňují a žádný obchod neplatí za vyšší umístění.',
@@ -102,7 +103,8 @@ export const termsCs: LegalDocument = {
       id: 'liability',
       heading: 'Odpovědnost',
       blocks: [
-        'moveinly poskytujeme zdarma a tak, jak je. V rozsahu, který zákon dovoluje, neodpovídáme za nepřímou škodu, například ušlý zisk nebo nákup, který se nepovedl. Nic v těchto podmínkách neomezuje odpovědnost, kterou zákon omezit nedovoluje, například za škodu způsobenou úmyslně nebo z hrubé nedbalosti, ani vaše práva spotřebitele.',
+        'Za újmu, kterou způsobíme, odpovídáme podle zákona. Nic v těchto podmínkách nevylučuje ani neomezuje naši povinnost nahradit újmu na životě nebo zdraví ani újmu způsobenou úmyslně nebo z hrubé nedbalosti (§ 2898 občanského zákoníku) a nic neomezuje práva, která má spotřebitel ze zákona.',
+        'Údaje o zboží pocházejí od obchodů: názvy, ceny, cena obchodu před slevou, dostupnost, rozměry, fotografie a popisy. Odpovídá za ně obchod. Zobrazujeme je v podobě, v jaké je obchod poskytne, a nemůžeme ověřit každé zboží, proto neodpovídáme za újmu způsobenou chybou v údajích obchodu, ledaže jsme chybu způsobili sami.',
       ],
     },
     {

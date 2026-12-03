@@ -6,8 +6,8 @@ export const termsEn: LegalDocument = {
   title: 'Terms of use',
   updated: {
     label: 'Last updated:',
-    date: '1 December 2026',
-    iso: '2026-12-01',
+    date: '3 December 2026',
+    iso: '2026-12-03',
   },
   intro: [
     'These terms are the agreement between you and us when you use moveinly. Please read them before you create an account. If you do not agree, do not use moveinly.',
@@ -26,7 +26,8 @@ export const termsEn: LegalDocument = {
       blocks: [
         'moveinly is a web app for planning how a new home will be furnished: you draw a floor plan, place furniture with its real sizes, add real products from shops, keep a shopping list and a budget, and find products in our catalogue that fit a place and suit your taste.',
         'moveinly is free to use. If we ever introduce paid features, we will tell you in advance, and nothing will be charged without your explicit order.',
-        'We keep improving moveinly, so features may change, be added or be removed. We try to keep it available, but cannot promise that it always is or that it is free of errors.',
+        'We keep improving moveinly, so features may change, be added or be removed. If a change makes moveinly substantially worse for you, we tell you in advance; you can then end our agreement by deleting your account, and download your projects first.',
+        'We take care that moveinly works as these terms describe. moveinly is a digital service, and as a consumer you have the rights the law gives you when a digital service does not work as agreed (§ 2389a and following of the Czech Civil Code). Nothing in these terms limits them. If something does not work, tell us and we will fix it.',
       ],
     },
     {
@@ -68,7 +69,7 @@ export const termsEn: LegalDocument = {
       heading: 'Sizes, fit checks and pictures',
       blocks: [
         'moveinly shows sizes, distances, warnings (for example that a piece blocks a door) and whether a product fits a place. These are calculated from what you entered and from what shops state about their products. They help you plan; they do not replace measuring.',
-        'Measure your rooms and check a product’s sizes with the shop before you buy. The 3D view and the pictures are illustrations, not exact renders of real products. We are not responsible for a purchase made only on the basis of a calculation or picture in moveinly.',
+        'Measure your rooms and check a product’s sizes with the shop before you buy. The 3D view and the pictures are illustrations, not exact renders of real products. Whether a product really fits depends on the sizes you entered and on those the shop states.',
       ],
     },
     {
@@ -76,7 +77,7 @@ export const termsEn: LegalDocument = {
       heading: 'Products, shops and partner links',
       blocks: [
         'We do not sell anything. When you buy a product, you buy it from the shop, under the shop’s terms; the shop is responsible for the product, its price, delivery, returns and warranty.',
-        'Prices, old prices (“the shop’s price before the sale”), stock, photos, descriptions and sizes in the catalogue come from the shops’ product feeds and pages. They may be out of date or wrong: what the shop says on its own website when you order is what counts.',
+        'Prices, stock, photos, descriptions and sizes in the catalogue come from the shops’ product feeds and pages. So does the old price we show as “the shop’s price before the sale”: both the price and the old price are the shop’s own, and the shop is responsible for them. We work out no discounts of our own. The data may be out of date or wrong: what the shop says on its own website when you order is what counts.',
         'Some links to shops are partner links, marked “Partner link”. They lead through the affiliate network eHUB to the shop. If you buy through such a link, the shop pays us a commission. It costs you nothing extra: the price is the same as without the link.',
         'The catalogue lists products of shops we have a partner program with.',
         'How the catalogue is ordered: by the sort you choose. If you have a taste profile, it opens sorted “By taste”: first the products whose colours and materials match your profile, then the cheaper ones. Without a profile, the catalogue page opens with the cheapest first, and the panel by an item on your plan with the products that fill the place most closely. The other sorts go by price or by how closely a product fills the place. In the panel by an item, products are first grouped by how they fit the place (fits, snug, size not stated, does not fit), and the chosen sort applies within each group. Commissions do not affect the order, and no shop pays to be shown higher.',
@@ -103,7 +104,8 @@ export const termsEn: LegalDocument = {
       id: 'liability',
       heading: 'Liability',
       blocks: [
-        'We provide moveinly free of charge, as it is. As far as the law allows, we are not liable for indirect damage, such as a lost profit or a purchase that did not work out. Nothing in these terms limits liability that the law does not allow to be limited, such as for damage caused intentionally or by gross negligence, or the rights you have as a consumer.',
+        'We are liable for harm we cause as the law provides. Nothing in these terms excludes or limits our liability for harm to a person’s life or health, or for harm caused intentionally or by gross negligence (§ 2898 of the Czech Civil Code), and nothing limits the rights a consumer has by law.',
+        'Information about products comes from the shops: names, prices, the shop’s price before a sale, stock, sizes, photos and descriptions. The shop is responsible for it. We show it as the shop gives it and cannot check every product, so we are not liable for harm caused by an error in a shop’s data, unless we caused the error ourselves.',
       ],
     },
     {
