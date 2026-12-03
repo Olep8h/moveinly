@@ -4,12 +4,12 @@ import { ErrorState } from '#/components/states/ErrorState'
 import { m } from '#/paraglide/messages'
 import { FeedbackListSkeleton } from './FeedbackListSkeleton'
 import { FeedbackTable } from './FeedbackTable'
-import type { AdminSearch } from '../adminSearch'
+import type { AdminFilter } from '../adminSearch'
 import type { AdminFeedback } from '../remote'
 
 /** The owner's messages for the filter: loading, could not load, none, or the table. */
 export function FeedbackList(props: {
-  filter: AdminSearch
+  filter: AdminFilter
   rows: readonly AdminFeedback[] | undefined
   /** Where the server's list stopped, when it did. */
   limit: number | null

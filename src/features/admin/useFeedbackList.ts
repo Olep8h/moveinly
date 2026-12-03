@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { AdminNotFoundError, fetchFeedback, markFeedbackDone } from './remote'
 import { markedDone } from './feedbackView'
-import type { AdminSearch } from './adminSearch'
+import type { AdminFilter } from './adminSearch'
 import type { FeedbackPage } from './remote'
 
 const LIST_KEY = ['admin', 'feedback'] as const
-const keyOf = (filter: AdminSearch) => [...LIST_KEY, filter] as const
+const keyOf = (filter: AdminFilter) => [...LIST_KEY, filter] as const
 
 /** Asks again once when the server could not answer; never when it said "not found". */
 const retryUnlessNotFound = (count: number, error: Error) =>
@@ -16,7 +16,7 @@ const retryUnlessNotFound = (count: number, error: Error) =>
  * The owner's messages for the filter, the countries to filter by (from the same list without the
  * country filter), and "Mark done": shown at once, taken back with an alert when the server refuses.
  */
-export function useFeedbackList(filter: AdminSearch) {
+export function useFeedbackList(filter: AdminFilter) {
   const queryClient = useQueryClient()
   const list = useQuery({
     queryKey: keyOf(filter),

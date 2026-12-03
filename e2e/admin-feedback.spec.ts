@@ -203,6 +203,9 @@ test.describe('as anyone else', () => {
     await expect(page.getByText('Not Found')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Feedback' })).toHaveCount(0)
     await expect(page).not.toHaveTitle(/Feedback/)
+    // Nor is the address rewritten with the page's filters once it has come to life.
+    await page.waitForLoadState('networkidle')
+    expect(new URL(page.url()).search).toBe('')
 
     // Reached by the router, the page asks the server, hears "not found", and says the same.
     await openAdminPage(page)

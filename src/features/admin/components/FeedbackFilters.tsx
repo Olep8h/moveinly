@@ -4,7 +4,7 @@ import { m } from '#/paraglide/messages'
 import { FEEDBACK_TOPICS } from '#/server/feedback/schema'
 import { FEEDBACK_STATES } from '../adminSearch'
 import { STATE_NAMES, TOPIC_NAMES } from '../labels'
-import type { AdminSearch } from '../adminSearch'
+import type { AdminFilter } from '../adminSearch'
 import type { CountryOption } from '../feedbackView'
 
 const SELECT =
@@ -12,9 +12,9 @@ const SELECT =
 
 /** Topic, country and state of the owner's list; each change applies at once. */
 export function FeedbackFilters(props: {
-  filter: AdminSearch
+  filter: AdminFilter
   countries: readonly CountryOption[]
-  onChange: (patch: Partial<AdminSearch>) => void
+  onChange: (patch: Partial<AdminFilter>) => void
 }) {
   const id = useId()
   const { filter } = props

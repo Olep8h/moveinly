@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { EVENT_NAMES } from '#/server/events/names'
 import { FEEDBACK_TOPICS } from '#/server/feedback/schema'
 import type { EventName } from '#/server/events/names'
-import type { AdminSearch } from './adminSearch'
+import type { AdminFilter } from './adminSearch'
 
 /** The server says there is nothing here: this account is not the owner's. */
 export class AdminNotFoundError extends Error {
@@ -60,7 +60,7 @@ async function ask(url: string, init: RequestInit = {}): Promise<unknown> {
   return response.json()
 }
 
-export const feedbackListUrl = (filter: AdminSearch): string => {
+export const feedbackListUrl = (filter: AdminFilter): string => {
   const query = new URLSearchParams({ state: filter.state })
   if (filter.topic !== undefined) query.set('topic', filter.topic)
   if (filter.country !== undefined) query.set('country', filter.country)
@@ -75,7 +75,7 @@ export interface FeedbackPage {
 }
 
 export async function fetchFeedback(
-  filter: AdminSearch,
+  filter: AdminFilter,
   signal?: AbortSignal,
 ): Promise<FeedbackPage> {
   const { feedback, limit } = listSchema.parse(
