@@ -22,6 +22,8 @@ Frequencies are counted with `--retries 0` against the production build (`E2E_PO
 | `e2e/panel.spec.ts:239` | Chromium | once in a local full run (2026-12-02): "menu item detached" | The context menu re-rendering while the click lands. | Under watch |
 | `e2e/catalog-page.spec.ts:588` | WebKit | once, local, 2 workers (2026-12-01) | A next page refused for too many searches, asked again only by "Try again": timing of the refused answer. | Under watch |
 | `e2e/catalog-page.spec.ts:655` | WebKit | passed on retry in CI run 152 (2026-12-02) | The product sheet's Back and Escape: timing of the sheet's close. | Under watch |
+| `e2e/room-budget.spec.ts:273` "a swap pins its product…" | Firefox | passed on retry once in a local full run (2026-12-03, `chore/env-production-local`, three full runs and an agent on the machine, load average ~22) | Load. | Under watch: 10 alone pending |
+| `src/domain/plan/roomProposal.timing.test.ts` "under 250 ms", `src/domain/plan/roomBudget.test.ts` "is quick for 12 places…" | Vitest | failed in two unit runs at load average ~22 (2026-12-03: 4.1 s and 5.3 s against 250 ms); 3 of 3 alone each | Time limits measured on a loaded machine. | Under watch; if CI ever fails them, give the limit a margin for CI or measure in the bench script only |
 
 ## Tests to fix (not flaky)
 
