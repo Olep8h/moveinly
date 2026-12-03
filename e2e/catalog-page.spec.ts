@@ -1,6 +1,10 @@
 import { expect, test } from './fixtures'
-import { answerProducts, productDetail } from './support/catalogueProduct'
-import type { Page } from '@playwright/test'
+import {
+  IMAGE_HOST,
+  answerProducts,
+  productDetail,
+} from './support/catalogueProduct'
+import type { Locator, Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
 
@@ -652,12 +656,12 @@ test('a next page refused for too many searches is asked for again only by "Try 
   })
   await page.goto('/catalog')
   await expect(cards(page).first()).toBeVisible()
-  await page.mouse.wheel(0, 20_000)
-
   const message = page.getByText(
     'Too many searches in a minute. Try again in a moment.',
   )
-  await expect(message).toBeVisible()
+  // The list grows as its rows are measured, so one wheel can stop short of the end: wheel
+  // on until the end is reached, as a person would (a refused page must still be asked once).
+  await scrollUntilVisible(page, message)
   // A while for a loop to show itself.
   await page.waitForTimeout(1000)
   expect(nextPageAsks).toBe(1)
@@ -667,9 +671,16 @@ test('a next page refused for too many searches is asked for again only by "Try 
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(message).toBeHidden()
   expect(nextPageAsks).toBe(asked + 1)
-  await page.mouse.wheel(0, 20_000)
-  await expect(page.getByText('Last sofa')).toBeVisible()
+  await scrollUntilVisible(page, page.getByText('Last sofa'))
 })
+
+/** Wheels the window down until `target` is on screen (the virtual list measures rows as it goes). */
+async function scrollUntilVisible(page: Page, target: Locator) {
+  await expect(async () => {
+    await page.mouse.wheel(0, 20_000)
+    await expect(target).toBeVisible({ timeout: 300 })
+  }).toPass()
+}
 
 /** Arlo has a detail; any other product is gone from the catalogue. */
 async function answerArlo(page: Page) {
@@ -725,6 +736,54 @@ test('a row opens the product sheet in the address; Back and Escape close it, ba
   await page.keyboard.press('Escape')
   await expect(picker).toBeHidden()
   await expect(sheet).toBeVisible()
+})
+
+test('product pictures come through our Worker; the browser never asks a shop', async ({
+  page,
+}) => {
+  await signIn(page)
+  await answerCatalogue(page)
+  const picture = `${IMAGE_HOST}/arlo.jpg`
+  await page.route('**/api/catalogue', (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        market: 'cz',
+        results: SOFAS.map((sofa, at) =>
+          at === 0 ? { ...sofa, imageUrl: picture } : sofa,
+        ),
+        nextCursor: null,
+      },
+    }),
+  )
+  await answerArlo(page)
+  const toShops: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname.endsWith('bonami.cz'))
+      toShops.push(request.url())
+  })
+  await page.goto('/catalog')
+
+  const arlo = cards(page).filter({ hasText: 'Arlo 3-seat sofa' })
+  const photo = arlo.locator('img')
+  await expect(photo).toHaveAttribute(
+    'src',
+    `/api/product-image?u=${encodeURIComponent(picture)}`,
+  )
+  await expect
+    .poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0)
+
+  // The product's gallery too.
+  await arlo.getByText('Arlo 3-seat sofa').click()
+  const sheet = page.getByRole('dialog', { name: 'Product' })
+  const gallery = sheet.getByRole('group', { name: /Arlo 3-seat sofa/ })
+  await expect(gallery.locator('img')).toHaveAttribute(
+    'src',
+    /^\/api\/product-image\?u=https%3A%2F%2F1\.bonami\.cz%2Fe2e%2F/,
+  )
+  await expect(sheet.locator('button img')).toHaveCount(3)
+  expect(toShops).toEqual([])
 })
 
 /**
