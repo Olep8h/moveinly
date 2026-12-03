@@ -1,5 +1,6 @@
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { Button } from '#/components/ui/button'
 import { AccountLink } from '#/features/account/components/AccountLink'
 import { m } from '#/paraglide/messages'
@@ -25,7 +26,7 @@ export function StyleScreen(props: { next: string | null }) {
         <div className="flex items-center gap-3">
           <ProjectsLink />
           <AccountLink />
-          <LocaleSwitcher />
+          <FeedbackButton /> <LocaleSwitcher />
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, Download } from 'lucide-react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { Button } from '#/components/ui/button'
 import { LogoLink } from '#/features/account/components/LogoLink'
 import { ShoppingButton } from '#/features/products/components/ShoppingButton'
@@ -81,7 +82,7 @@ export function ProjectHeader(props: {
           {/* Under 1536 px only the icon (its name stays for a screen reader). */}
           <span className="sr-only 2xl:not-sr-only">{m.projects_export()}</span>
         </Button>
-        <LocaleSwitcher />
+        <FeedbackButton size="small" /> <LocaleSwitcher />
       </div>
     </>
   )

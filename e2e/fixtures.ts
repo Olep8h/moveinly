@@ -1,6 +1,8 @@
 import { test as base, expect } from '@playwright/test'
 import { answerProjects } from './support/accountProjects'
+import { answerFeedback } from './support/feedback'
 import type { AccountProject } from './support/accountProjects'
+import type { FeedbackAnswer, SentFeedback } from './support/feedback'
 
 /** The account the `signed-in` option signs in. */
 export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -12,17 +14,38 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * registers its own routes for `/api/auth/**` and `/api/taste`, which take precedence.
  * Nor to the account's projects: every account can be reached, Ann's holds `accountProjects`
  * (none by default, any other account none), and none takes writes (see `answerProjects`).
+ * Nor to the feedback form's server: the visitor is in `visitorCountry`, a message is answered
+ * with `feedbackAnswer` (taken by default), and every message sent is kept in `feedbackSent`.
  */
 export const test = base.extend<{
   account: 'signed-out' | 'signed-in'
   accountProjects: AccountProject[]
+  visitorCountry: string | null
+  feedbackAnswer: FeedbackAnswer
+  feedbackSent: SentFeedback[]
   stubs: undefined
 }>({
   account: ['signed-out', { option: true }],
   accountProjects: [[], { option: true }],
+  visitorCountry: ['PL', { option: true }],
+  feedbackAnswer: [{ status: 201, name: 'ok' }, { option: true }],
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern.
+  feedbackSent: async ({}, use) => {
+    await use([])
+  },
   stubs: [
     // On the context, so that every tab of a test has them; a page's own routes come first.
-    async ({ context, account, accountProjects }, use) => {
+    async (
+      {
+        context,
+        account,
+        accountProjects,
+        visitorCountry,
+        feedbackAnswer,
+        feedbackSent,
+      },
+      use,
+    ) => {
       const isSignedIn = account === 'signed-in'
       await context.route('**/api/auth/**', (route) =>
         route.request().url().endsWith('/get-session')
@@ -64,6 +87,14 @@ export const test = base.extend<{
       await context.route('**/api/catalogue/market', (route) =>
         route.fulfill({
           json: { status: 'ok', market: null, visitorMarket: 'cz' },
+        }),
+      )
+      // Nor to the feedback form's server (the message and the visitor's country).
+      await context.route('**/api/feedback**', (route) =>
+        answerFeedback(route, {
+          country: visitorCountry,
+          answer: feedbackAnswer,
+          sent: feedbackSent,
         }),
       )
       // Nor to Cloudflare's check that a person is at the form: the forms must work without it.

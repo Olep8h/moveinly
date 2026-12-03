@@ -203,6 +203,27 @@ test.describe('signed in', () => {
     await audit(page, testInfo, '/projects (signed in)')
   })
 
+  test('the feedback dialog, and the form on the account page', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/style')
+    await page.getByRole('button', { name: "Tell us what's missing" }).click()
+    const dialog = page.getByRole('dialog', { name: "Tell us what's missing" })
+    await dialog
+      .getByRole('radio', { name: 'No products or shops from my country' })
+      .check()
+    await expect(
+      dialog.getByRole('combobox', { name: /Your country/ }),
+    ).toHaveValue('PL')
+    await audit(page, testInfo, 'feedback dialog (topic country)')
+    await page.keyboard.press('Escape')
+
+    await page.goto('/account')
+    const section = page.getByRole('region', { name: "Tell us what's missing" })
+    await expect(section.getByRole('button', { name: 'Send' })).toBeVisible()
+    await audit(page, testInfo, '/account (feedback section)')
+  })
+
   test('the editor with a room and an item selected', async ({
     page,
     browserName,

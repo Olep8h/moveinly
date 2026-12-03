@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { AccountLink } from '#/features/account/components/AccountLink'
 import { SessionUnknown } from '#/features/account/components/SessionUnknown'
 import { m } from '#/paraglide/messages'
@@ -37,7 +38,7 @@ export function ProjectsScreen() {
             </Link>
           )}
           <AccountLink />
-          <LocaleSwitcher />
+          <FeedbackButton /> <LocaleSwitcher />
         </div>
       </header>
 
