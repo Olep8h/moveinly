@@ -10,6 +10,9 @@ import type { AdminFeedback } from '../remote'
 const CELL =
   'block px-4 py-1.5 align-top md:table-cell md:py-3.5 md:border-b md:border-border'
 
+/** On a narrow screen when, topic and country share the card's first line, without their names. */
+const INLINE = 'max-md:inline-block max-md:pr-0 max-md:align-middle'
+
 /** The column's name over a cell on a narrow screen, where the header row is hidden (and read anyway). */
 function CellLabel(props: { children: ReactNode }) {
   return (
@@ -37,8 +40,7 @@ export function FeedbackRow(props: {
       role="row"
       className="border-border block border-b py-2 last:border-b-0 md:table-row md:py-0"
     >
-      <td role="cell" className={`${CELL} md:whitespace-nowrap`}>
-        <CellLabel>{m.admin_col_when()}</CellLabel>
+      <td role="cell" className={`${CELL} ${INLINE} md:whitespace-nowrap`}>
         <time
           dateTime={row.createdAt}
           title={new Date(row.createdAt).toLocaleString(locale)}
@@ -51,14 +53,15 @@ export function FeedbackRow(props: {
               : when.text}
         </time>
       </td>
-      <td role="cell" className={CELL}>
-        <CellLabel>{m.admin_col_topic()}</CellLabel>
+      <td role="cell" className={`${CELL} ${INLINE}`}>
         <span className="bg-secondary text-secondary-foreground inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap">
           {TOPIC_TAGS[row.topic]()}
         </span>
       </td>
-      <td role="cell" className={`${CELL} text-sm md:whitespace-nowrap`}>
-        <CellLabel>{m.admin_col_country()}</CellLabel>
+      <td
+        role="cell"
+        className={`${CELL} ${INLINE} text-sm md:whitespace-nowrap`}
+      >
         {row.country === null ? (
           <>
             <span aria-hidden="true">—</span>
@@ -78,7 +81,7 @@ export function FeedbackRow(props: {
         </p>
         <FeedbackDetails row={row} />
       </td>
-      <td role="cell" className={`${CELL} text-sm`}>
+      <td role="cell" className={`${CELL} text-sm md:whitespace-nowrap`}>
         <CellLabel>{m.admin_col_from()}</CellLabel>
         {row.replyEmail === null ? (
           <span className="text-muted-foreground">
@@ -87,7 +90,7 @@ export function FeedbackRow(props: {
         ) : (
           <a
             href={`mailto:${row.replyEmail}`}
-            className="text-primary focus-visible:ring-ring rounded-sm break-all underline-offset-2 outline-none hover:underline focus-visible:ring-2"
+            className="text-primary focus-visible:ring-ring rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2 max-md:break-all"
           >
             {row.replyEmail}
           </a>

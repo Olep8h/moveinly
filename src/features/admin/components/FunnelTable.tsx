@@ -10,7 +10,7 @@ import { STEP_NAMES } from '../labels'
 import { FunnelSkeleton } from './FunnelSkeleton'
 import type { FunnelWeek } from '../remote'
 
-const CELL = 'border-b border-border px-3 py-2 tabular-nums'
+const CELL = 'border-b border-border px-2 py-2 tabular-nums'
 
 /**
  * The weekly funnel: a week per row (newest first), a step per column in the funnel's order,
