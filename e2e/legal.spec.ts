@@ -126,3 +126,16 @@ test('the sign-up form links to the texts in Czech', async ({ page }) => {
     form.locator('p:has(a[href="/cs/terms"]) + button[type="submit"]'),
   ).toHaveText('Vytvořit účet')
 })
+
+test('on the home page the legal links start below the first screen, so nothing in view moves them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  const footer = page.getByRole('contentinfo')
+  await expect(
+    footer.getByRole('link', { name: 'Privacy policy' }),
+  ).toBeAttached()
+  const box = await footer.boundingBox()
+  expect(box?.y ?? 0).toBeGreaterThanOrEqual(800)
+})
