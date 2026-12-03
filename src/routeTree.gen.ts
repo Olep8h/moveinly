@@ -15,6 +15,7 @@ import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as StyleRouteImport } from './routes/style'
 import { Route as ApiCatalogueRouteImport } from './routes/api/catalogue'
+import { Route as ApiProductImageRouteImport } from './routes/api/product-image'
 import { Route as ApiTasteRouteImport } from './routes/api/taste'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
@@ -52,6 +53,11 @@ const StyleRoute = StyleRouteImport.update({
 const ApiCatalogueRoute = ApiCatalogueRouteImport.update({
   id: '/api/catalogue',
   path: '/api/catalogue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProductImageRoute = ApiProductImageRouteImport.update({
+  id: '/api/product-image',
+  path: '/api/product-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTasteRoute = ApiTasteRouteImport.update({
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects': typeof ProjectsIndexRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/editor': typeof EditorRoute
   '/style': typeof StyleRoute
   '/api/catalogue': typeof ApiCatalogueRoute
+  '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/style'
     | '/api/catalogue'
+    | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects/'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/style'
     | '/api/catalogue'
+    | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/style'
     | '/api/catalogue'
+    | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
     | '/projects/'
@@ -203,6 +215,7 @@ export interface RootRouteChildren {
   EditorRoute: typeof EditorRoute
   StyleRoute: typeof StyleRoute
   ApiCatalogueRoute: typeof ApiCatalogueRoute
+  ApiProductImageRoute: typeof ApiProductImageRoute
   ApiTasteRoute: typeof ApiTasteRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
@@ -255,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/api/catalogue'
       fullPath: '/api/catalogue'
       preLoaderRoute: typeof ApiCatalogueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/product-image': {
+      id: '/api/product-image'
+      path: '/api/product-image'
+      fullPath: '/api/product-image'
+      preLoaderRoute: typeof ApiProductImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/taste': {
@@ -323,6 +343,7 @@ const rootRouteChildren: RootRouteChildren = {
   EditorRoute: EditorRoute,
   StyleRoute: StyleRoute,
   ApiCatalogueRoute: ApiCatalogueRoute,
+  ApiProductImageRoute: ApiProductImageRoute,
   ApiTasteRoute: ApiTasteRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,

@@ -6,7 +6,7 @@
 export async function readPictureBody(
   response: Response,
   limit: number,
-): Promise<Uint8Array | null> {
+): Promise<Uint8Array<ArrayBuffer> | null> {
   const stated = Number(response.headers.get('content-length') ?? Number.NaN)
   if (Number.isFinite(stated) && stated > limit) {
     await response.body?.cancel().catch(() => undefined)

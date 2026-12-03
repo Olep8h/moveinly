@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test'
 import { answerProjects } from './support/accountProjects'
+import { makePlanPng } from './support/png'
 import type { AccountProject } from './support/accountProjects'
 
 /** The account the `signed-in` option signs in. */
@@ -64,6 +65,15 @@ export const test = base.extend<{
       await context.route('**/api/catalogue/market', (route) =>
         route.fulfill({
           json: { status: 'ok', market: null, visitorMarket: 'cz' },
+        }),
+      )
+      // Nor to the shops' picture servers: our Worker's copy of a product picture is a small PNG.
+      const picture = makePlanPng(80, 60)
+      await context.route('**/api/product-image?**', (route) =>
+        route.fulfill({
+          contentType: 'image/png',
+          headers: { 'cache-control': 'public, max-age=604800' },
+          body: picture,
         }),
       )
       // Nor to Cloudflare's check that a person is at the form: the forms must work without it.
