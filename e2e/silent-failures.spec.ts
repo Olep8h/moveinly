@@ -164,10 +164,10 @@ test.describe('/account', () => {
   test('the style line shows a skeleton while it loads, and an error with "Try again"', async ({
     page,
   }) => {
-    let answer: 'hold' | 'fail' | 'none' = 'hold'
+    let tasteAnswer: 'hold' | 'fail' | 'none' = 'hold'
     await page.route('**/api/taste**', async (route) => {
-      if (answer === 'hold') return
-      if (answer === 'fail')
+      if (tasteAnswer === 'hold') return
+      if (tasteAnswer === 'fail')
         return route.fulfill({ status: 503, json: { status: 'unavailable' } })
       return route.fulfill({ json: { status: 'ok', taste: null } })
     })
@@ -178,12 +178,12 @@ test.describe('/account', () => {
     ).toBeAttached()
     await expect(main.getByTestId('style-summary-skeleton')).toBeVisible()
 
-    answer = 'fail'
+    tasteAnswer = 'fail'
     await page.reload()
     await expect(main.getByRole('alert')).toHaveText(
       'Your style could not be loaded.',
     )
-    answer = 'none'
+    tasteAnswer = 'none'
     await main.getByRole('button', { name: 'Try again' }).click()
     await expect(
       main.getByRole('link', { name: 'Take the style quiz' }),

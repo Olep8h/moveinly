@@ -416,6 +416,8 @@
   "account_unsent_unnamed": "They could not be read in this browser just now, so they cannot be named here.",
   "account_unsent_more_unnamed": "Some more could not be read in this browser just now, so they are not named here.",
   "account_link_signed_out": "Sign in",
+  "account_link_unknown": "Account",
+  "session_unknown": "We could not check whether you are signed in. Check your connection and try again.",
   "sync_status_synced": "In your account",
   "sync_status_pending": "Not in your account yet",
   "sync_status_conflict": "Needs your decision.",

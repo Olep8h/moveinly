@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   authFailureOf,
   fetchSession,
+  SessionUnknownError,
+  retrySession,
   sessionAnswerOf,
   setSessionEndedHandler,
   signInWithGoogle,
@@ -146,8 +148,11 @@ describe('fetchSession', () => {
     expect(ended).toHaveBeenCalledWith('u1')
 
     // Forgotten: without an answer there is nobody to fall back on, and the end is told once.
+    // Not knowing is not "nobody": the question fails, so no page shows the signed-out views.
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    expect(await fetchSession()).toBeNull()
+    await expect(fetchSession()).rejects.toBeInstanceOf(SessionUnknownError)
+    answer(503, null)
+    await expect(fetchSession()).rejects.toBeInstanceOf(SessionUnknownError)
     answer(401, null)
     expect(await fetchSession()).toBeNull()
     expect(ended).toHaveBeenCalledTimes(1)
@@ -400,5 +405,13 @@ describe('authFailureOf', () => {
     expect(authFailureOf(0, null)).toBe('unavailable')
     expect(authFailureOf(503, 'AUTH_UNAVAILABLE')).toBe('unavailable')
     expect(authFailureOf(400, 'VALIDATION_ERROR')).toBe('unavailable')
+  })
+})
+
+describe('retrySession', () => {
+  it('asks once more when the session is unknown, and not for anything else', () => {
+    expect(retrySession(0, new SessionUnknownError())).toBe(true)
+    expect(retrySession(1, new SessionUnknownError())).toBe(false)
+    expect(retrySession(0, new Error('other'))).toBe(false)
   })
 })

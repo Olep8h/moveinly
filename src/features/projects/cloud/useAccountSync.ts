@@ -1,6 +1,10 @@
 import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
+import {
+  SESSION_QUERY_KEY,
+  fetchSession,
+  retrySession,
+} from '#/features/account/session'
 import { ownedBrowserRepository } from '../browserStorage'
 import { accountSync, pullAccount } from './accountSync'
 import type { PullOutcome, SyncStatus } from './sync'
@@ -24,6 +28,7 @@ export function useAccountSync(onSynced: () => void) {
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
     queryFn: fetchSession,
+    retry: retrySession,
     staleTime: 60_000,
   })
   const user = session.data ?? null

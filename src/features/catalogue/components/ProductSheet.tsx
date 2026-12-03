@@ -3,6 +3,7 @@ import { Sheet, SheetContent, SheetTitle } from '#/components/ui/sheet'
 import { m } from '#/paraglide/messages'
 import { ProductView } from './ProductView'
 import { SignInInvite } from './SignInInvite'
+import { SessionUnknown } from '#/features/account/components/SessionUnknown'
 import type { CatalogPageState } from '../useCatalogPage'
 
 /**
@@ -41,6 +42,7 @@ export function ProductSheet({ page }: { page: CatalogPageState }) {
         {page.view === 'signed-out' && (
           <SignInInvite next={page.here} text={m.catalog_sign_in_text()} />
         )}
+        {page.view === 'session-unknown' && <SessionUnknown />}
       </SheetContent>
     </Sheet>
   )

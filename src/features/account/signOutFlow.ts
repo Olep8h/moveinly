@@ -59,19 +59,19 @@ export async function finishSignOut(
 }
 
 /** The projects the account does not have yet, as the person is asked about them. */
-export interface UnsentList<P> {
+export interface UnsentList<TProject> {
   /** Those that could be read, to be named. */
-  projects: P[]
+  projects: TProject[]
   /** Those that could not be read back (gone meanwhile, or the storage failed): counted, not dropped. */
   unnamed: number
 }
 
 /** Reads back the unsent projects by id; one that cannot be read is counted as unnamed. */
-export async function unsentListOf<P>(
+export async function unsentListOf<TProject>(
   ids: ReadonlyArray<string>,
-  read: (id: string) => Promise<P | null>,
-): Promise<UnsentList<P>> {
-  const projects: P[] = []
+  read: (id: string) => Promise<TProject | null>,
+): Promise<UnsentList<TProject>> {
+  const projects: TProject[] = []
   for (const project of await Promise.all(
     ids.map((id) => read(id).catch(() => null)),
   ))

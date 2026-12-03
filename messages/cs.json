@@ -416,6 +416,8 @@
   "account_unsent_unnamed": "Teď se je v tomto prohlížeči nepodařilo načíst, proto je tu nelze vyjmenovat.",
   "account_unsent_more_unnamed": "Další se teď v tomto prohlížeči nepodařilo načíst, proto tu nejsou uvedeny.",
   "account_link_signed_out": "Přihlásit se",
+  "account_link_unknown": "Účet",
+  "session_unknown": "Nepodařilo se ověřit, zda jste přihlášeni. Zkontrolujte připojení a zkuste to znovu.",
   "sync_status_synced": "Ve vašem účtu",
   "sync_status_pending": "Zatím není ve vašem účtu",
   "sync_status_conflict": "Čeká na vaše rozhodnutí.",
