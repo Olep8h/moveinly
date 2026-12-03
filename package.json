@@ -94,5 +94,11 @@
   "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=22"
+  },
+  "pnpm": {
+    "overrides": {
+      "@typescript-eslint/typescript-estree>minimatch": "11.0.10",
+      "@esbuild-kit/core-utils>esbuild": "0.25.12"
+    }
   }
 }
