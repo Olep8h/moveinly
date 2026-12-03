@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Sheet, SheetContent, SheetTitle } from '#/components/ui/sheet'
 import { m } from '#/paraglide/messages'
 import { ProductView } from './ProductView'
+import { ProductViewSkeleton } from './ProductViewSkeleton'
 import { SignInInvite } from './SignInInvite'
 import { SessionUnknown } from '#/features/account/components/SessionUnknown'
 import type { CatalogPageState } from '../useCatalogPage'
@@ -39,6 +40,10 @@ export function ProductSheet({ page }: { page: CatalogPageState }) {
             headingRef={headingRef}
           />
         )}
+        {/* A pasted link, while it is asked who is signed in: the view's shape, not a blank sheet. */}
+        {productId !== undefined &&
+          page.ownerId === null &&
+          page.view === 'loading' && <ProductViewSkeleton />}
         {page.view === 'signed-out' && (
           <SignInInvite next={page.here} text={m.catalog_sign_in_text()} />
         )}
