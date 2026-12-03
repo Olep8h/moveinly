@@ -242,7 +242,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
   `removeFromBrowser({ keepUnsent })` takes the account's projects that are in step with the server out of the browser and names the rest (`unsentProjects` names them without removing).
   The browser talks to the store through one server function (`cloud/remote.ts` -> `src/server/projects/api.ts`), which checks the shape of the request and asks `currentUserId()` (`src/server/session.ts`) who is asking.
   Sign-in is Neon's hosted Better Auth (`src/server/auth.ts`): the browser reaches it only through the app's own `/api/auth/*` (a proxy route), so the session cookie is the app's; `currentUserId` asks the service who a cookie belongs to.
-  The database is `getDb()` (`src/server/db.ts`): null while `DATABASE_URL` is not set (a Worker secret; `.env` locally). `NEON_AUTH_URL` is public and lives in `wrangler.jsonc`.
+  The database is `getDb()` (`src/server/db.ts`): null while `DATABASE_URL` is not set (a Worker secret; locally `.env.preview`, the branch `preview-d1`; production's values only in `.env.production.local`, read by the commands that say so). `NEON_AUTH_URL` is public and lives in `wrangler.jsonc`.
   Plan images travel too (2026-11-15): a plan is sent with its `underlay`; the image file goes first (`cloud/imageSync.ts`, `PUT /api/images/<id>`) and is fetched before a server version is taken in.
   Images are immutable files in Neon object storage (bucket `plan-images`, key `<owner>/<image id>`, Worker secrets `STORAGE_*`); `src/server/images/api.ts` checks owner, origin, type by first bytes, size and a per-account limit.
   Its rules (the design doc lists them): states belong to one account; deletions are told by the server, never inferred from absence; a project open in an editor is not replaced; local writes go through `replaceIfUnchanged`.
@@ -352,8 +352,9 @@ Geometry and unit conversion code must be pure functions with unit tests.
 
 ## Commands
 
+- Local secrets (owner, 2026-12-03): production's values only in `.env.production.local` (git-ignored, never read by `dev`, `test`, a build or e2e: Vite and wrangler read `.env`, `.env.local` and `.env.<env>` only), and they are passed on purpose to a command that works with production (`db:migrate:production`, a manual catalogue run with `tsx --env-file=.env.production.local`). `.env.preview` holds the branch `preview-d1`. Keep no `.env` with production's values.
 - `pnpm dev`: dev server on http://localhost:3000, always against the Neon branch `preview-d1` (`CLOUDFLARE_ENV=preview`: its sign-in and database, no storage), never production; it refuses to start while `.env` holds production secrets that `.env.preview` does not override (`scripts/preview/check-local.ts`, `docs/preview.md`)
-- `pnpm build`: production build (`dist/client`, `dist/server`); `pnpm start` serves it locally in the Workers runtime (`vite preview`, port from `PORT`, 3000 by default); beside production secrets in `.env` it serves only a preview build (`CLOUDFLARE_ENV=preview pnpm build`)
+- `pnpm build`: production build (`dist/client`, `dist/server`); `pnpm start` serves it locally in the Workers runtime (`vite preview`, port from `PORT`, 3000 by default); beside production secrets in `.env` it serves only a preview build (`CLOUDFLARE_ENV=preview pnpm build`); production's values live in `.env.production.local`, which neither of them reads
 - `pnpm run deploy`: builds and publishes to Cloudflare Workers (needs `wrangler login` once).
 - `pnpm run deploy:preview`: builds with `CLOUDFLARE_ENV=preview` and publishes only the preview Worker `moveinly-preview` (its own Neon branch `preview-d1`); refuses while `env.preview`'s auth URL is a placeholder or production's. Secrets from the git-ignored `.env.preview` with `scripts/preview/put-secrets.sh`; setting up and resetting the branch: `docs/preview.md`. `pnpm dev` runs locally against the same branch
 - `pnpm typecheck`: `tsc --noEmit` (run `pnpm build` or `pnpm dev` once first, it generates `src/paraglide` and `src/routeTree.gen.ts`)
@@ -361,16 +362,16 @@ Geometry and unit conversion code must be pure functions with unit tests.
 - `pnpm test`: Vitest unit tests (`src/**/*.test.ts(x)`). `pnpm test:watch` for watch mode
 - `pnpm test:e2e`: Playwright (`e2e/`) in Chromium, Firefox and WebKit (`--project=chromium` runs one; `pnpm exec playwright install` once to get the browsers).
   It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
-  `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000 (in a tree with production secrets in `.env`, build it with `CLOUDFLARE_ENV=preview pnpm build`)
+  `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000 (build with `CLOUDFLARE_ENV=preview pnpm build` to run it against the branch; `pnpm build` alone gives a build with no database here)
   `e2e/a11y.spec.ts` runs axe on the home page, the catalogue, the projects, the editor and the quiz: a new screen or state gets a line there
 - CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, and e2e jobs against the production build, one per browser side by side: all three on `main` and when started by hand (the gate before a deploy), Chromium only on `dev` and pull requests
 
 - `pnpm catalogue:import` / `pnpm catalogue:page-sizes`: the catalogue's import and page reading (run by GitHub Actions; locally only against a development branch of the database, with `DATABASE_URL` and `FEED_*` set)
 - `pnpm catalogue:size-estimate [--fixtures] [--current-mb=<n>] [--products=<n>]`: what `catalogue_products` will weigh once the import fills the group 1 columns (the feeds `FEED_*`, or the fixtures; with a read-only `DATABASE_URL` it measures the database, else `--current-mb` is needed); prints "under 250 MB: may migrate" or "OVER 250 MB: do not migrate"
-- `pnpm catalogue:style-scores`: the nightly style scoring (B6 step 3; GitHub Actions, off until the owner turns it on; locally only against a development branch, with `DATABASE_URL`). `pnpm tsx --env-file=.env scripts/catalogue/style/scores-demo.ts <e-mail>` repeats the local demonstration of 2026-12-01 (reads the catalogue read-only, scores a sample in PGlite)
+- `pnpm catalogue:style-scores`: the nightly style scoring (B6 step 3; GitHub Actions, off until the owner turns it on; locally only against a development branch, with `DATABASE_URL`). `pnpm tsx --env-file=.env.production.local scripts/catalogue/style/scores-demo.ts <e-mail>` repeats the local demonstration of 2026-12-01 (reads the catalogue read-only, scores a sample in PGlite)
 - `pnpm catalogue:style-sample` / `catalogue:label` / `catalogue:style-measure` / `catalogue:style-report`: the B6 style measurement (draw the samples into `data/b6/`, the owner's local labelling page on http://127.0.0.1:4317, run the models, write the report in `docs/reviews/`); `catalogue:style-smoke` checks the four model variants
 - `pnpm exec tsx scripts/bench/fit-in-place.ts`: times the fit status of 48 catalogue cards for three places on the large test flat, with the free-space search as it was (the test reference) and as it is
-- `pnpm db:generate`: writes a migration into `drizzle/` after `src/db/schema.ts` changed (no database needed). `pnpm db:migrate`: applies migrations to the database in `DATABASE_URL`
+- `pnpm db:generate`: writes a migration into `drizzle/` after `src/db/schema.ts` changed (no database needed). `pnpm db:migrate`: applies migrations to the database in `DATABASE_URL` (the environment, or a `.env`). `pnpm db:migrate:production`: the same against production, with `DATABASE_URL` from `.env.production.local` (after a Neon snapshot and green CI)
 
 Update this section in the same commit that adds or changes a script.
 
