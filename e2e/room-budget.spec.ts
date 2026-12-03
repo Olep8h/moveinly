@@ -232,6 +232,33 @@ test('a room without a budget offers "Set a budget", which opens the panel at th
   ).toContainText(/Budget CZK\s30,000/)
 })
 
+test('a budget being typed is proposed for after a pause, with no "Nothing…" meanwhile, and written once', async ({
+  page,
+}) => {
+  await openLivingRoom(page)
+  const roomCard = page.getByRole('region', { name: 'Room' })
+  await roomCard.getByRole('button', { name: 'Set a budget' }).click()
+  const amount = panelOf(page).getByRole('textbox', { name: 'Budget in CZK' })
+  await expect(amount).toBeFocused()
+  await amount.pressSequentially('30000', { delay: 60 })
+  // While it is typed and worked out, the places are loading, never "nothing within the budget".
+  await expect(
+    panelOf(page).getByText('Nothing for this place within the budget'),
+  ).toHaveCount(0)
+  // After the pause the proposal comes, with the focus still in the field.
+  await expect(panelOf(page).getByRole('meter')).toHaveAttribute(
+    'aria-valuetext',
+    /^CZK\s25,000 of CZK\s30,000$/,
+  )
+  await expect(amount).toBeFocused()
+  // Nothing is written to the room until the field is left or Enter is pressed.
+  await expect(roomCard.getByTestId('room-budget')).toHaveCount(0)
+  await amount.press('Enter')
+  await expect(roomCard.getByTestId('room-budget')).toContainText(
+    /Budget CZK\s30,000/,
+  )
+})
+
 test('proposes a product for every place within the budget, and applies them as one step', async ({
   page,
 }) => {

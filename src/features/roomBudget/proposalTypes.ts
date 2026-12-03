@@ -34,6 +34,8 @@ export interface RoomProposalInput {
   solved: RoomProposal | null
   /** The last "Apply all" that was refused. */
   refusal: { itemIds: string[]; reason: RoomSetRefusal } | null
+  /** A budget being typed is not worked out yet: a place with no pick is loading, not empty. */
+  isRecalculating?: boolean
 }
 
 export type RowState =
