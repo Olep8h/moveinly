@@ -8,6 +8,7 @@ import { takeInAccount } from '../cloud/accountSync'
 import { AccountUnreachableError, knownProjects } from '../knownProjects'
 import { useMoveProjects } from '../useMoveProjects'
 import { useOwnedStorage } from '../useOwnedStorage'
+import { SessionUnknown } from '#/features/account/components/SessionUnknown'
 import { EditorSkeleton } from './EditorSkeleton'
 import { MoveProjectsDialog } from './MoveProjectsDialog'
 import { SignedOutWelcome } from './SignedOutWelcome'
@@ -91,6 +92,12 @@ export function EditorEntry() {
   }, [navigate, ownerId, repository, isMoveSettled, attempt])
 
   if (storage.state === 'signed-out') return <SignedOutWelcome />
+  if (storage.state === 'unknown')
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-6">
+        <SessionUnknown align="center" className="max-w-md" />
+      </main>
+    )
   return (
     <main>
       {failure === null ? (

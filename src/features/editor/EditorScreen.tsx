@@ -1,8 +1,10 @@
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { ProductDialog } from '#/features/products/components/ProductDialog'
 import { ShoppingListDialog } from '#/features/products/components/ShoppingListDialog'
 import { LogoLink } from '#/features/account/components/LogoLink'
 import { useForgetOwedFocusOnLeave } from './canvas/useOwedFocus'
+import { EditorEvents } from './components/EditorEvents'
 import { ModelWorkspace } from './components/ModelWorkspace'
 import { PlanWorkspace } from './components/PlanWorkspace'
 import { ViewSwitch } from './components/ViewSwitch'
@@ -26,6 +28,7 @@ export function EditorScreen(props: {
   useForgetOwedFocusOnLeave()
   return (
     <EditorStoreProvider store={props.store}>
+      <EditorEvents view={view} />
       <div className="flex h-dvh flex-col">
         {/* Three columns (the header's content is two children: its start and its end). The switch
             sits in the middle while both halves have room; the end never gives way (a failed save
@@ -34,7 +37,8 @@ export function EditorScreen(props: {
           {props.header ?? (
             <>
               <LogoLink variant="compact" className="justify-self-start" />
-              <div className="justify-self-end">
+              <div className="flex items-center gap-2 justify-self-end">
+                <FeedbackButton size="small" />
                 <LocaleSwitcher />
               </div>
             </>

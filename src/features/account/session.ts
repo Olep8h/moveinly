@@ -1,6 +1,8 @@
 // Who is signed in, and signing in and out. The browser talks to the app's own `/api/auth/*`,
 // which passes everything on to the auth service (see src/server/auth.ts).
 import { z } from 'zod'
+import { noteReturned } from '#/features/events/returned'
+import { track } from '#/features/events/track'
 import {
   GOOGLE_STATE_PARAM,
   dropGoogleSignIn,
@@ -163,9 +165,24 @@ function tabStorage(): Storage | null {
   }
 }
 
+/** The auth service could not be asked, and this browser remembers no account to go on with. */
+export class SessionUnknownError extends Error {
+  constructor() {
+    super('Who is signed in is not known: the auth service did not answer')
+    this.name = 'SessionUnknownError'
+  }
+}
+
+/**
+ * The `retry` of every query of `SESSION_QUERY_KEY`: an unknown session is asked once more (a
+ * second later) before the page says it could not be checked; nothing else is retried.
+ */
+export const retrySession = (failureCount: number, error: unknown) =>
+  error instanceof SessionUnknownError && failureCount < 1
+
 /**
  * The signed-in user, or null for nobody. When the service cannot be asked, the account this
- * browser last saw (or null when there is none): an offline person keeps their plans.
+ * browser last saw: an offline person keeps their plans; with none, `SessionUnknownError`.
  * Back from Google, the one-time token in the address becomes the session first, and a question
  * asked while that exchange is under way waits for it (else it would hear "nobody" and could take
  * the remembered account's projects away just before the same person is signed in). This is the
@@ -180,10 +197,26 @@ export async function fetchSession(): Promise<SessionUser | null> {
   if (answer.kind === 'user') {
     exchangeFailed = false
     if (storage) rememberAccount(storage, answer.user)
+    // A signed-in visit, for the funnel: once per tab session, on whichever page first asks.
+    noteReturned(tabStorage(), answer.user.id, track)
+    if (exchanged) {
+      // Back from Google signed in: a new account's first sign-in (Google has confirmed its
+      // address). For an account that was there already, the server keeps the first time only.
+      exchanged = false
+      track('signed_up')
+      track('email_confirmed')
+    }
     return answer.user
   }
   const remembered = storage ? rememberedAccount(storage) : null
-  if (answer.kind === 'unknown') return remembered
+  if (answer.kind === 'unknown') {
+    if (remembered) return remembered
+    // Nobody to fall back on: not known is not "nobody", so the question fails (bug 8 of the
+    // states audit of 2026-12-02): pages show a skeleton, then an error, never the signed-out views.
+    throw new SessionUnknownError()
+  }
+  // The exchange made no session after all: nothing to count later.
+  exchanged = false
   if (remembered && storage) {
     // Forgotten before the handler runs, so two questions at once tell the end only once.
     forgetAccount(storage)
@@ -297,6 +330,8 @@ export async function signInWithGoogle(returnTo: string): Promise<AuthFailure> {
 let exchanging: Promise<void> | null = null
 /** The last exchange did not work, and nobody has been signed in since: the form says so once. */
 let exchangeFailed = false
+/** The last exchange worked, and the session it made has not been read yet. */
+let exchanged = false
 
 /**
  * Starts finishing a sign-in that went through another site: the auth service sends the user back
@@ -333,6 +368,7 @@ async function exchangeToken(verifier: string): Promise<void> {
       `/api/auth/get-session?${VERIFIER_PARAM}=${encodeURIComponent(verifier)}`,
     )
     exchangeFailed = !answer.ok
+    exchanged = answer.ok
   } catch {
     // The question that follows shows whether anyone is signed in; the form says what happened.
     exchangeFailed = true

@@ -14,7 +14,7 @@ describe('the room groups open on /catalog', () => {
       remembered: [],
     })
     expect(initialKindGroups('table_lamp', null).open).toEqual(['lighting'])
-    expect(initialKindGroups('desk', []).open).toEqual(['study'])
+    expect(initialKindGroups('desk', []).open).toEqual(['work'])
   })
 
   it("keeps the groups remembered for the visit, and always the current kind's, in room order", () => {
@@ -44,26 +44,26 @@ describe('the room groups open on /catalog', () => {
   })
 
   it('opens the group of a kind shown later (a link, Back, the product sheet) without remembering it', () => {
-    const start = groupToggled(initialKindGroups('table_lamp', null), 'study')
+    const start = groupToggled(initialKindGroups('table_lamp', null), 'work')
     const later = kindShown(start, 'table')
     expect(later).toEqual({
-      open: ['dining', 'study', 'lighting'],
-      remembered: ['study'],
+      open: ['dining', 'work', 'lighting'],
+      remembered: ['work'],
     })
     expect(later.remembered).toBe(start.remembered)
     expect(kindShown(later, 'chair')).toBe(later)
     // Opened by the person afterwards, it is remembered from then on.
     expect(groupToggled(groupToggled(later, 'dining'), 'dining')).toEqual({
-      open: ['dining', 'study', 'lighting'],
-      remembered: ['dining', 'study'],
+      open: ['dining', 'work', 'lighting'],
+      remembered: ['dining', 'work'],
     })
   })
 
   it('reads back only a list of known groups', () => {
     expect(OPEN_GROUPS_KEY).toBe('moveinly:catalog-open-groups')
-    expect(readOpenGroups('["study","living","study"]')).toEqual([
+    expect(readOpenGroups('["work","living","work"]')).toEqual([
       'living',
-      'study',
+      'work',
     ])
     expect(readOpenGroups('[]')).toEqual([])
     expect(readOpenGroups(null)).toBeNull()
@@ -72,6 +72,8 @@ describe('the room groups open on /catalog', () => {
     expect(readOpenGroups('"living"')).toBeNull()
     expect(readOpenGroups('["living","garage"]')).toBeNull()
     expect(readOpenGroups('[1]')).toBeNull()
+    // Rooms of the list before 2026-12-03, still in a tab's storage: nothing remembered.
+    expect(readOpenGroups('["study","hall-bath"]')).toBeNull()
     expect(readOpenGroups(JSON.stringify(Array(50).fill('living')))).toBeNull()
   })
 })

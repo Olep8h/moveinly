@@ -23,7 +23,13 @@ import type { FinderChoice } from './finderChoice'
 import type { HandedOffCard } from './placeOnPlan'
 import type { SearchSort } from '#/server/catalogue/search'
 
-export type CatalogView = 'signed-out' | 'loading' | 'error' | 'results'
+export type CatalogView =
+  | 'signed-out'
+  /** Who is signed in could not be checked (no account remembered): not "signed out". */
+  | 'session-unknown'
+  | 'loading'
+  | 'error'
+  | 'results'
 
 /**
  * Everything the page `/catalog` shows (layout B): who asks, the kind, sort and filters (kept in
@@ -87,7 +93,9 @@ export function useCatalogPage(search: CatalogSearch) {
     session.isPending || (ownerId !== null && taste.isPending)
       ? 'loading'
       : ownerId === null
-        ? 'signed-out'
+        ? session.isUnknown
+          ? 'session-unknown'
+          : 'signed-out'
         : results.error !== null && !results.hasResult
           ? 'error'
           : results.hasResult

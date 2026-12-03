@@ -1,6 +1,7 @@
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { AccountLink } from '#/features/account/components/AccountLink'
 import { m } from '#/paraglide/messages'
 import { LogoLink } from '#/features/account/components/LogoLink'
@@ -27,6 +28,7 @@ export function CatalogHeader() {
         </nav>
         <div className="flex-1" />
         <AccountLink />
+        <FeedbackButton />
         <LocaleSwitcher />
       </div>
     </header>

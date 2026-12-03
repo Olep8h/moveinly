@@ -11,6 +11,7 @@ import { STATUS_TEXT } from '../statusStyle'
 import { ProductPhoto } from './ProductPhoto'
 import { RoomBar } from './RoomBar'
 import { StyleMark } from './StyleMark'
+import { shopLinkEvents } from '#/features/events/shopLink'
 import type { FocusEvent, KeyboardEvent, MouseEvent } from 'react'
 import type { CardStatus } from '../cardStatus'
 import type { CatalogueCardView } from '../remote'
@@ -114,6 +115,7 @@ export function ProductRow(props: ProductRowProps) {
           <div className="ml-auto flex items-center gap-1">
             <a
               href={card.affiliateUrl}
+              {...shopLinkEvents}
               target="_blank"
               rel={
                 isPartner

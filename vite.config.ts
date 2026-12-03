@@ -26,6 +26,8 @@ const config = defineConfig({
   define: {
     __BUILD_COMMIT__: JSON.stringify(buildCommit()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    // Cloudflare Web Analytics only in the build `pnpm run deploy` makes (src/lib/analytics.ts).
+    __ANALYTICS__: JSON.stringify(process.env.MOVEINLY_ANALYTICS === 'on'),
   },
   resolve: { tsconfigPaths: true },
   plugins: [

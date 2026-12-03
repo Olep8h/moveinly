@@ -57,6 +57,7 @@ export function CatalogResults({ page }: { page: CatalogPageState }) {
             hasFilters={page.changedFilters > 0}
             onClear={page.clearFilters}
             emptyText={m.catalogue_no_kind()}
+            topicWithoutFilters="country"
           />
         ))}
       <animated.div

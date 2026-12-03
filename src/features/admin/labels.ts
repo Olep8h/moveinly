@@ -1,0 +1,49 @@
+// The owner's page's names for topics, states and funnel steps: one place, both languages.
+import { m } from '#/paraglide/messages'
+import type { EventName } from '#/server/events/names'
+import type { Topic } from '#/server/feedback/schema'
+import type { FeedbackState } from './adminSearch'
+
+/** Short, for the topic tag in a row. */
+export const TOPIC_TAGS: Record<Topic, () => string> = {
+  country: m.admin_topic_country,
+  kind: m.admin_topic_kind,
+  how: m.admin_topic_how,
+  bug: m.admin_topic_bug,
+  other: m.admin_topic_other,
+}
+
+/** As the form names them, for the filter. */
+export const TOPIC_NAMES: Record<Topic, () => string> = {
+  country: m.admin_topic_long_country,
+  kind: m.admin_topic_long_kind,
+  how: m.admin_topic_long_how,
+  bug: m.admin_topic_long_bug,
+  other: m.admin_topic_long_other,
+}
+
+export const STATE_NAMES: Record<FeedbackState, () => string> = {
+  new: m.admin_state_new,
+  all: m.admin_state_all,
+  done: m.admin_state_done,
+}
+
+/** The funnel's column headers, short so the table fits; the order is `EVENT_NAMES`. */
+export const STEP_NAMES: Record<EventName, () => string> = {
+  signed_up: m.admin_step_signed_up,
+  email_confirmed: m.admin_step_email_confirmed,
+  quiz_done: m.admin_step_quiz_done,
+  project_created: m.admin_step_project_created,
+  room_drawn: m.admin_step_room_drawn,
+  item_added: m.admin_step_item_added,
+  product_added_by_link: m.admin_step_product_added_by_link,
+  product_chosen_from_catalogue: m.admin_step_product_chosen_from_catalogue,
+  budget_set: m.admin_step_budget_set,
+  budget_applied: m.admin_step_budget_applied,
+  shopping_list_opened: m.admin_step_shopping_list_opened,
+  view_3d_opened: m.admin_step_view_3d_opened,
+  project_exported: m.admin_step_project_exported,
+  shop_opened: m.admin_step_shop_opened,
+  feedback_sent: m.admin_step_feedback_sent,
+  returned: m.admin_step_returned,
+}

@@ -1,4 +1,3 @@
-import { makePlanPng } from './png'
 import type { Page } from '@playwright/test'
 
 /** The fields of a catalogue card the product view needs, as the tests' cards have them. */
@@ -8,8 +7,12 @@ interface CardLike {
   [field: string]: unknown
 }
 
-/** Pictures of products: a host the tests answer themselves. */
-export const IMAGE_HOST = 'https://img.example'
+/**
+ * Pictures of products: a shop's picture host, under a folder of the tests. The browser asks our
+ * `/api/product-image` for them, which `e2e/fixtures.ts` answers with a small PNG; the shop is
+ * never asked.
+ */
+export const IMAGE_HOST = 'https://1.bonami.cz/e2e'
 
 /** A product as `GET /api/catalogue/product` sends it: the card, three pictures, a description. */
 export function productDetail(card: CardLike, colour: string | null = null) {
@@ -26,7 +29,7 @@ export function productDetail(card: CardLike, colour: string | null = null) {
 
 /**
  * Answers the product view: `products` by id (each with its variants), 404 for any other id.
- * Pictures come from `IMAGE_HOST`, answered with a small PNG. Returns the ids asked for.
+ * Returns the ids asked for.
  */
 export async function answerProducts(
   page: Page,
@@ -36,10 +39,6 @@ export async function answerProducts(
   >,
 ) {
   const asked: string[] = []
-  const png = makePlanPng(80, 60)
-  await page.route(`${IMAGE_HOST}/**`, (route) =>
-    route.fulfill({ contentType: 'image/png', body: png }),
-  )
   await page.route('**/api/catalogue/product**', (route) => {
     const id = new URL(route.request().url()).searchParams.get('id') ?? ''
     asked.push(id)

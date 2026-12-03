@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { AccountLink } from '#/features/account/components/AccountLink'
+import { SessionUnknown } from '#/features/account/components/SessionUnknown'
 import { m } from '#/paraglide/messages'
 import { useOwnedStorage } from '../useOwnedStorage'
 import { ProjectCardsSkeleton } from './ProjectCardsSkeleton'
@@ -36,6 +38,7 @@ export function ProjectsScreen() {
             </Link>
           )}
           <AccountLink />
+          <FeedbackButton />
           <LocaleSwitcher />
         </div>
       </header>
@@ -44,12 +47,19 @@ export function ProjectsScreen() {
         <ProjectsMain storage={storage} />
       ) : (
         <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">
-          {/* The title keeps its place while it is asked who is signed in. */}
+          {/* The title keeps its place while it is asked who is signed in, or when that failed. */}
           <h1 className="text-3xl font-semibold tracking-tight">
             {m.projects_title()}
           </h1>
           <div className="@container">
-            <ProjectCardsSkeleton />
+            {storage.state === 'unknown' ? (
+              <SessionUnknown
+                align="center"
+                className="bg-card rounded-xl border px-6 py-8"
+              />
+            ) : (
+              <ProjectCardsSkeleton />
+            )}
           </div>
         </main>
       )}

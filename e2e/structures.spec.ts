@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { showLeftTab } from './support/editorPanels'
+import { openFurnitureRoom, showLeftTab } from './support/editorPanels'
 import type { Page } from '@playwright/test'
 
 // Projects live in an account: the editor and the projects page need one.
@@ -46,6 +46,7 @@ test('places a column, reshapes it, and furniture standing in it is flagged', as
     name: 'Furniture',
     exact: true,
   })
+  await openFurnitureRoom(page, 'Dining')
   await furniture
     .getByRole('button', { name: 'Chair', exact: true })
     .dragTo(editor.canvas, {
@@ -124,6 +125,7 @@ test('reaches a column hidden under furniture with Alt + click', async ({
   const editor = await openEditor(page)
   // A wardrobe in the middle of the view, then a column added in the same place:
   // furniture is drawn over the building, so the wardrobe covers the column.
+  await openFurnitureRoom(page, 'Bedroom')
   await page
     .getByRole('tabpanel', { name: 'Furniture', exact: true })
     .getByRole('button', { name: 'Wardrobe', exact: true })

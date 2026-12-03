@@ -1,6 +1,7 @@
 import { m } from '#/paraglide/messages'
 import { AccountUnreachableError } from '../knownProjects'
 import { useOwnedStorage } from '../useOwnedStorage'
+import { SessionUnknown } from '#/features/account/components/SessionUnknown'
 import { useStoredProject } from '../useStoredProject'
 import { EditorSkeleton } from './EditorSkeleton'
 import { OpenProject } from './OpenProject'
@@ -18,6 +19,12 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
   const project = useStoredProject(projectId, storage)
 
   if (storage.state === 'signed-out') return <SignedOutWelcome />
+  if (storage.state === 'unknown')
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-6">
+        <SessionUnknown align="center" className="max-w-md" />
+      </main>
+    )
   // "Try again" shows the wait again, not the old error.
   if (storage.state === 'pending' || project.isPending || project.isRefetching)
     return (

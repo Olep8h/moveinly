@@ -153,8 +153,13 @@ test('says so when signing out did not work, and still signs out on the next try
   await expect(page.getByLabel('E-mail')).toBeVisible()
 })
 
+/** The funnel's events the page sent, without the visits (`returned`). */
+const stepsIn = (events: string[]) =>
+  events.filter((name) => name !== 'returned')
+
 test('creates an account, confirming the address with the code from the e-mail', async ({
   page,
+  trackedEvents,
 }) => {
   const state = await fakeAuth(page)
   await page.goto('/account')
@@ -185,9 +190,14 @@ test('creates an account, confirming the address with the code from the e-mail',
   await page.getByRole('button', { name: 'Send the code again' }).click()
   await expect(page.getByText('A new code is on its way.')).toBeVisible()
   expect(state.codesSent).toBe(2)
+  // Nothing is counted before the address is confirmed: the account has no session yet.
+  expect(trackedEvents).toEqual([])
   await code.fill('123456')
   await code.press('Enter')
   await expect(page.getByText('You are signed in as')).toBeVisible()
+  await expect
+    .poll(() => stepsIn(trackedEvents))
+    .toEqual(['signed_up', 'email_confirmed'])
 })
 
 test('asks for the code when an account with an unconfirmed address signs in', async ({
@@ -208,7 +218,10 @@ test('asks for the code when an account with an unconfirmed address signs in', a
   await expect(page.getByLabel('Password')).toBeVisible()
 })
 
-test('signs in with Google and comes back signed in', async ({ page }) => {
+test('signs in with Google and comes back signed in', async ({
+  page,
+  trackedEvents,
+}) => {
   await fakeAuth(page)
   await page.goto('/account')
   await expect(async () => {
@@ -219,6 +232,10 @@ test('signs in with Google and comes back signed in', async ({ page }) => {
   }).toPass()
   // The one-time token does not stay in the address.
   await expect(page).toHaveURL(/\/account$/)
+  // The funnel's first steps, once (the server keeps only the first time for an older account).
+  await expect
+    .poll(() => stepsIn(trackedEvents))
+    .toEqual(['signed_up', 'email_confirmed'])
   // The tab's mark of the trip to Google is spent with the token.
   expect(
     await page.evaluate(() =>
@@ -303,23 +320,22 @@ test('keeps the page it was sent from through the trip to Google', async ({
   await expect(page).toHaveURL(/\/projects$/)
 })
 
-test('works in Czech, and without the service the planner is not affected', async ({
+test('works in Czech, and without the service no page says nobody is signed in', async ({
   page,
 }) => {
   await page.route('**/api/auth/**', (route) => route.abort())
+  const unknown =
+    'Nepodařilo se ověřit, zda jste přihlášeni. Zkontrolujte připojení a zkuste to znovu.'
   await page.goto('/cs/account')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Účet')
-  await page.getByLabel('E-mail').fill('ann@example.com')
-  await page.getByLabel('Heslo').fill('cokoliv')
-  await page.getByLabel('Heslo').press('Enter')
-  await expect(page.getByRole('alert')).toContainText(
-    'Přihlášení teď není dostupné',
-  )
-  // Without the service and with no account remembered here, nobody is signed in.
+  // Not known who is there (no account remembered here): said, not the sign-in form (bug 8).
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(unknown)
+  await expect(page.getByLabel('E-mail')).toHaveCount(0)
   await page.goto('/cs/projects')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Vaše projekty jsou ve vašem účtu',
-  )
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(unknown)
+  await expect(
+    page.getByRole('heading', { name: 'Vaše projekty jsou ve vašem účtu' }),
+  ).toHaveCount(0)
 })
 
 test('sets a new password with a code, then signs in with it', async ({

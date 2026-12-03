@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { scoreQuiz } from '#/domain'
-import { SESSION_QUERY_KEY, fetchSession } from '#/features/account/session'
+import {
+  SESSION_QUERY_KEY,
+  fetchSession,
+  retrySession,
+} from '#/features/account/session'
 import { dropPendingTaste, keepPendingTaste } from './pendingTaste'
 import { answersOf } from './quizRun'
 import { TasteUnavailableError } from './remote'
@@ -53,6 +57,7 @@ export function useStyleScreen() {
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
     queryFn: fetchSession,
+    retry: retrySession,
     staleTime: 60_000,
   })
   const user = session.data ?? null

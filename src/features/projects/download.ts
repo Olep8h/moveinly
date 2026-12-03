@@ -1,3 +1,4 @@
+import { track } from '#/features/events/track'
 import {
   MAX_EMBEDDED_IMAGE_BYTES,
   projectFileName,
@@ -62,6 +63,7 @@ export async function downloadProject(
     projectFileName(name),
     serializeProject({ name, plan }, Date.now(), image ?? undefined),
   )
+  track('project_exported')
 }
 
 /** A plan image from a project file as a file the image store can take. */

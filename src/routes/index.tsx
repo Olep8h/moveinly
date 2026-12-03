@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { LegalLinks } from '#/components/layout/LegalLinks'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { LogoLink } from '#/features/account/components/LogoLink'
 import { HomeStepper } from '#/features/home/HomeStepper'
 import { GUEST_MARK_SCRIPT } from '#/features/home/guestMark'
@@ -22,6 +23,7 @@ function Home() {
         <LogoLink />
         <div className="flex items-center gap-3">
           <ProjectsLink />
+          <FeedbackButton />
           <LocaleSwitcher />
         </div>
       </header>

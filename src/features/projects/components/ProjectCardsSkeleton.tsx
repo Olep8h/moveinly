@@ -12,7 +12,8 @@ export function ProjectCardsSkeleton() {
             key={card}
             className="bg-card flex flex-col overflow-hidden rounded-xl border"
           >
-            <Skeleton className="aspect-[4/3] rounded-none border-b" />
+            {/* Rounded like the card's inside (12 px less its 1 px border): its own clip. */}
+            <Skeleton className="aspect-[4/3] rounded-t-[11px] rounded-b-none border-b" />
             <div className="flex flex-col gap-2 p-4">
               <Skeleton className="h-5 w-2/3 rounded" />
               <Skeleton className="h-4 w-1/3 rounded" />
