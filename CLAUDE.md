@@ -352,16 +352,16 @@ Geometry and unit conversion code must be pure functions with unit tests.
 
 ## Commands
 
-- `pnpm dev`: dev server on http://localhost:3000
-- `pnpm build`: production build (`dist/client`, `dist/server`); `pnpm start` serves it locally in the Workers runtime (`vite preview`, port from `PORT`, 3000 by default)
+- `pnpm dev`: dev server on http://localhost:3000, always against the Neon branch `preview-d1` (`CLOUDFLARE_ENV=preview`: its sign-in and database, no storage), never production; it refuses to start while `.env` holds production secrets that `.env.preview` does not override (`scripts/preview/check-local.ts`, `docs/preview.md`)
+- `pnpm build`: production build (`dist/client`, `dist/server`); `pnpm start` serves it locally in the Workers runtime (`vite preview`, port from `PORT`, 3000 by default); beside production secrets in `.env` it serves only a preview build (`CLOUDFLARE_ENV=preview pnpm build`)
 - `pnpm run deploy`: builds and publishes to Cloudflare Workers (needs `wrangler login` once).
-- `pnpm run deploy:preview`: builds with `CLOUDFLARE_ENV=preview` and publishes only the preview Worker `moveinly-preview` (its own Neon branch `preview-d1`); refuses while `env.preview`'s auth URL is a placeholder or production's. Secrets from the git-ignored `.env.preview` with `scripts/preview/put-secrets.sh`; setting up and resetting the branch: `docs/preview.md`. `CLOUDFLARE_ENV=preview pnpm dev` runs locally against the same branch
+- `pnpm run deploy:preview`: builds with `CLOUDFLARE_ENV=preview` and publishes only the preview Worker `moveinly-preview` (its own Neon branch `preview-d1`); refuses while `env.preview`'s auth URL is a placeholder or production's. Secrets from the git-ignored `.env.preview` with `scripts/preview/put-secrets.sh`; setting up and resetting the branch: `docs/preview.md`. `pnpm dev` runs locally against the same branch
 - `pnpm typecheck`: `tsc --noEmit` (run `pnpm build` or `pnpm dev` once first, it generates `src/paraglide` and `src/routeTree.gen.ts`)
 - `pnpm lint`: ESLint. `pnpm format` / `pnpm format:check`: Prettier
 - `pnpm test`: Vitest unit tests (`src/**/*.test.ts(x)`). `pnpm test:watch` for watch mode
 - `pnpm test:e2e`: Playwright (`e2e/`) in Chromium, Firefox and WebKit (`--project=chromium` runs one; `pnpm exec playwright install` once to get the browsers).
   It starts the dev server itself (or reuses one on port 3000); with `CI=1` it runs against `pnpm start`, so build first.
-  `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000
+  `E2E_PORT=3111 CI=1 pnpm test:e2e` runs the CI variant locally while a dev server holds port 3000 (in a tree with production secrets in `.env`, build it with `CLOUDFLARE_ENV=preview pnpm build`)
   `e2e/a11y.spec.ts` runs axe on the home page, the catalogue, the projects, the editor and the quiz: a new screen or state gets a line there
 - CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `dev` and on pull requests: one job for format, lint, types and unit tests, and e2e jobs against the production build, one per browser side by side: all three on `main` and when started by hand (the gate before a deploy), Chromium only on `dev` and pull requests
 

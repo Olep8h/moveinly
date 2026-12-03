@@ -6,10 +6,10 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
+    "dev": "node scripts/preview/check-config.mjs config && tsx scripts/preview/check-local.ts dev && CLOUDFLARE_ENV=preview vite dev --port 3000",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "vite preview --port ${PORT:-3000}",
+    "start": "tsx scripts/preview/check-local.ts start && vite preview --port ${PORT:-3000}",
     "typecheck": "tsc --noEmit",
     "lint": "eslint",
     "format": "prettier --write .",
