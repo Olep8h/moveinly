@@ -28,6 +28,12 @@ Then I run `scripts/preview/put-secrets.sh` and `pnpm run deploy:preview`.
 
 Neon console → Branches → `preview-d1` → **Reset from parent** (it takes the parent's data as of now; everything done on the preview is gone). Before that, sign out on the preview (or clear the site's data in the browser), so the browser's copies of preview projects are not offered back to the account. The auth URL and the domains stay.
 
-## Fallback: local development on the same branch
+## Local development runs on the same branch
 
-If sign-in on the preview does not work: `CLOUDFLARE_ENV=preview pnpm dev` runs the app on http://localhost:3000 against `preview-d1` (variables of `env.preview`). Wrangler reads `.env`, then `.env.preview` over it, so **every** secret must be in `.env.preview` (`DATABASE_URL` above all): a key missing there is taken from `.env`, which is production's. Without a `.dev.vars` file in the root (it would be read instead of both). Sign in with Google there.
+Since 2026-12-03 (owner): `pnpm dev` is `CLOUDFLARE_ENV=preview vite dev`, so local work signs in and reads and writes through `preview-d1` (the variables of `env.preview`), never production. Production's auth service does not allow localhost any more.
+
+- Wrangler reads `.env`, then `.env.preview` over it, so **every** secret of `.env` must be set in `.env.preview` too (`DATABASE_URL` the branch's; `STORAGE_*` empty: no storage, plan images stay in the browser), else production's value is used. `scripts/preview/check-local.ts` (run by `pnpm dev` and `pnpm start`, rules in `localEnv.ts`) refuses to start while `.env` holds production secrets and `.env.preview` is missing, leaves one of them out or names production's database host, and while a `.dev.vars` file is in the root (wrangler would read it instead of both).
+- A tree without `.env` (a worktree, CI) has no secrets: it starts as it is, with the branch's sign-in.
+- `pnpm start` serves the build in `dist`: beside production secrets it serves only a preview build (`CLOUDFLARE_ENV=preview pnpm build`), since production's build carries production's sign-in. CI has no `.env` and serves `pnpm build` as before.
+- Checked 2026-12-03 in the owner's tree (a throwaway route that printed only the hosts): `pnpm dev` and a preview build under `pnpm start` use `ep-sweet-band-…` (the branch) for the database and sign-in and no storage; without `CLOUDFLARE_ENV=preview` both used production's.
+- Sign in with Google at http://localhost:3000/account: the branch allows localhost (step 3).
