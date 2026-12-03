@@ -9,6 +9,7 @@ import {
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { openFeedback } from '../feedbackDialog'
+import { useFeedbackTooltip } from '../useFeedbackTooltip'
 
 /**
  * "Tell us what's missing" in a page's header: an icon that opens the feedback form in place
@@ -19,9 +20,10 @@ export function FeedbackButton(props: {
   size?: 'default' | 'small'
   className?: string
 }) {
+  const tooltip = useFeedbackTooltip()
   return (
     <TooltipProvider>
-      <Tooltip>
+      <Tooltip open={tooltip.open} onOpenChange={tooltip.onOpenChange}>
         <TooltipTrigger asChild>
           <Button
             type="button"
@@ -36,7 +38,12 @@ export function FeedbackButton(props: {
             <MessageSquareWarning aria-hidden="true" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{m.feedback_open()}</TooltipContent>
+        {/* Closed at once, without the fade: while it fades it is still a layer over the dialog
+            just opened and would take its Escape. `!`: tw-animate-css's `animate-out` comes later in
+            the CSS, and tailwind-merge does not know it. */}
+        <TooltipContent className="data-[state=closed]:animate-none!">
+          {m.feedback_open()}
+        </TooltipContent>
       </Tooltip>
     </TooltipProvider>
   )
