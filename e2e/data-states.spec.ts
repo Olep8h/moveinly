@@ -90,7 +90,10 @@ test.describe('the account has a project', () => {
     const release = await holdAccountList(page)
     await page.goto('/projects')
     await expect(
-      page.getByRole('main').locator('[aria-busy="true"]'),
+      page
+        .getByRole('main')
+        .locator('[aria-busy="true"]')
+        .filter({ has: page.locator('ul.grid') }),
     ).toBeVisible()
     // Said to screen readers: the live region itself is not busy (that would silence it).
     const status = page
@@ -164,7 +167,10 @@ test.describe('the account has no project', () => {
     const release = await holdAccountList(page)
     await page.goto('/projects')
     await expect(
-      page.getByRole('main').locator('[aria-busy="true"]'),
+      page
+        .getByRole('main')
+        .locator('[aria-busy="true"]')
+        .filter({ has: page.locator('ul.grid') }),
     ).toBeVisible()
     await expect(firstProject(page)).toHaveCount(0)
     release()
