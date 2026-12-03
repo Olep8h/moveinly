@@ -13,6 +13,17 @@ const TITLE = "Tell us what's missing"
 
 const dialogOf = (page: Page) => page.getByRole('dialog', { name: TITLE })
 
+/** The focus has moved into the dialog (a moment after it shows): Escape is the dialog's then. */
+async function expectFocusInside(page: Page) {
+  await expect
+    .poll(() =>
+      dialogOf(page).evaluate((element) =>
+        element.contains(document.activeElement),
+      ),
+    )
+    .toBe(true)
+}
+
 /**
  * Opens the dialog from the header's icon, by the keyboard. The home page is a prerendered file:
  * a key pressed before the page is hydrated does nothing, so it is pressed again until it works.
@@ -37,11 +48,7 @@ test.describe('signed in', () => {
     const button = await openFromHeader(page)
     const dialog = dialogOf(page)
     // The focus is in the dialog, not left behind on the page.
-    await expect
-      .poll(() =>
-        dialog.evaluate((element) => element.contains(document.activeElement)),
-      )
-      .toBe(true)
+    await expectFocusInside(page)
     await expect(
       dialog.getByRole('group', { name: 'What is it about?' }),
     ).toBeVisible()
@@ -204,6 +211,7 @@ test.describe('signed in', () => {
         name: 'No products or shops from my country',
       }),
     ).toBeChecked()
+    await expectFocusInside(page)
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(link).toBeFocused()
@@ -226,7 +234,7 @@ test.describe('signed in', () => {
     await expect(page).toHaveURL(/\/projects\/[\w-]+$/)
     const icon = page.getByRole('banner').getByRole('button', { name: TITLE })
     await icon.click()
-    await expect(dialogOf(page)).toBeVisible()
+    await expectFocusInside(page)
     await page.keyboard.press('Escape')
     await expect(icon).toBeFocused()
 
@@ -235,7 +243,7 @@ test.describe('signed in', () => {
     const tab = await showLeftTab(page, 'Project')
     const link = tab.getByRole('button', { name: TITLE })
     await link.click()
-    await expect(dialogOf(page)).toBeVisible()
+    await expectFocusInside(page)
     await page.keyboard.press('Escape')
     await expect(link).toBeFocused()
   })
