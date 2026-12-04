@@ -439,6 +439,7 @@ Update this section in the same commit that adds or changes a script.
 - Conventional Commits. Never commit secrets. `.env.example` stays in sync.
 - Git flow: every change gets its own branch from `dev` (`feat/...`, `fix/...`, `chore/...`, `docs/...`).
   Merge the branch into `dev`, then merge `dev` into `main`. Never commit directly to `dev` or `main`.
+- Drop-down lists (owner, 2026-12-04): every one is `NativeSelect` (`src/components/ui/native-select.tsx`): the browser's own `<select>` (keyboard, type-to-find, a phone's picker), drawn like `Input`, with our chevron 12 px from the right edge and the text stopping before it; `density="compact"` in the editor's panel. A test fails on any other `<select>` in `src`.
 - Data states (owner, 2026-12-02; audit `docs/reviews/2026-12-02-states-audit.md`): every place that shows data has three distinct states, loading, error and empty, and "empty" only once the data has surely come and is empty (never while loading or while the session is unknown).
   Use the shared components in `src/components/states/`: `LoadingState` around `Skeleton`s in the content's own shape (it shows after 300 ms, no "Loading…" text), `ErrorState` (a plain sentence with `role="alert"` and "Try again"), `EmptyState` (`EmptyMark`, one line, one action). Texts in both locales.
 - Do not add a dependency without stating why and what the alternative was.

@@ -1,14 +1,12 @@
 import { useId } from 'react'
 import { Label } from '#/components/ui/label'
+import { NativeSelect } from '#/components/ui/native-select'
 import { m } from '#/paraglide/messages'
 import { FEEDBACK_TOPICS } from '#/server/feedback/schema'
 import { FEEDBACK_STATES } from '../adminSearch'
 import { STATE_NAMES, TOPIC_NAMES } from '../labels'
 import type { AdminFilter } from '../adminSearch'
 import type { CountryOption } from '../feedbackView'
-
-const SELECT =
-  'border-input bg-card focus-visible:ring-ring/50 focus-visible:border-ring h-9 w-full rounded-md border px-2.5 text-sm outline-none focus-visible:ring-[3px]'
 
 /** Topic, country and state of the owner's list; each change applies at once. */
 export function FeedbackFilters(props: {
@@ -23,9 +21,9 @@ export function FeedbackFilters(props: {
       <legend className="sr-only">{m.admin_filters()}</legend>
       <div className="flex flex-col gap-1.5 sm:w-72">
         <Label htmlFor={`${id}-topic`}>{m.admin_filter_topic()}</Label>
-        <select
+        <NativeSelect
           id={`${id}-topic`}
-          className={SELECT}
+          selectClassName="bg-card"
           value={filter.topic ?? ''}
           onChange={(event) =>
             props.onChange({
@@ -41,13 +39,13 @@ export function FeedbackFilters(props: {
               {TOPIC_NAMES[topic]()}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="flex flex-col gap-1.5 sm:w-48">
         <Label htmlFor={`${id}-country`}>{m.admin_filter_country()}</Label>
-        <select
+        <NativeSelect
           id={`${id}-country`}
-          className={SELECT}
+          selectClassName="bg-card"
           value={filter.country ?? ''}
           onChange={(event) =>
             props.onChange({ country: event.currentTarget.value || undefined })
@@ -62,13 +60,13 @@ export function FeedbackFilters(props: {
               })}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="flex flex-col gap-1.5 sm:w-36">
         <Label htmlFor={`${id}-state`}>{m.admin_filter_state()}</Label>
-        <select
+        <NativeSelect
           id={`${id}-state`}
-          className={SELECT}
+          selectClassName="bg-card"
           value={filter.state}
           onChange={(event) =>
             props.onChange({
@@ -84,7 +82,7 @@ export function FeedbackFilters(props: {
               {STATE_NAMES[state]()}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
     </fieldset>
   )
