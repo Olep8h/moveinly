@@ -6,8 +6,8 @@ export const privacyCs: LegalDocument = {
   title: 'Zásady ochrany osobních údajů',
   updated: {
     label: 'Poslední změna:',
-    date: '3. prosince 2026',
-    iso: '2026-12-03',
+    date: '4. prosince 2026',
+    iso: '2026-12-04',
   },
   intro: [
     'Tyto zásady vysvětlují, jaké osobní údaje moveinly uchovává, proč, kde a jak dlouho a co s tím můžete dělat. moveinly je webová aplikace pro plánování zařízení nového bytu.',
@@ -156,7 +156,7 @@ export const privacyCs: LegalDocument = {
             'Local storage, „moveinly:account“: id, e-mail a jméno účtu, který se tu přihlásil naposledy, abyste mohli pracovat i offline. Při odhlášení se odstraní.',
             'Local storage, „moveinly:pending:…“: poslední neuložený stav projektu při zavření stránky, aby se nic neztratilo. Po uložení se odstraní.',
             'Local storage, „moveinly:getting-started:…“: zda jste skryli seznam „Začínáme“, aby zůstal skrytý i offline.',
-            'Session storage (jen tato záložka, po zavření zmizí): „moveinly:pending-taste“ (výsledek kvízu bez účtu), „moveinly:move-asked“ (že jsme se ptali na přesun projektů do účtu), „moveinly:place-product“ (zboží z katalogu na cestě do plánu, nejvýše deset minut), „moveinly:google-sign-in“ (jednorázová značka, že tato záložka zahájila přihlášení přes Google, aby tu nefungoval cizí přihlašovací odkaz; nejvýše deset minut), „moveinly:editor:…“ (jak jste nechali panely editoru), „moveinly:catalog-open-groups“ (které skupiny seznamu v katalogu jste otevřeli) a „moveinly:returned“ (účty, jejichž návštěvu už tato záložka započítala, aby se návštěva zaznamenala jen jednou).',
+            'Session storage (jen tato záložka, po zavření zmizí): „moveinly:pending-taste“ (výsledek kvízu bez účtu), „moveinly:move-asked“ (že jsme se ptali na přesun projektů do účtu), „moveinly:place-product“ (zboží z katalogu na cestě do plánu, nejvýše deset minut), „moveinly:google-sign-in“ (jednorázová značka, že tato záložka zahájila přihlášení přes Google, aby tu nefungoval cizí přihlašovací odkaz; nejvýše deset minut), „moveinly:editor:…“ (jak jste nechali panely editoru), „moveinly:catalog-open-groups“ (které skupiny seznamu v katalogu jste otevřeli), „moveinly:returned“ (účty, jejichž návštěvu už tato záložka započítala, aby se návštěva zaznamenala jen jednou) a „moveinly:stale-reload“ (kdy se tato záložka naposledy sama znovu načetla, protože jsme moveinly právě aktualizovali, aby se nenačítala pořád dokola).',
           ],
         },
         'Jiní mohou ve vašem prohlížeči ukládat údaje sami: Cloudflare Turnstile na přihlašovacích formulářích a formuláři zpětné vazby (ve vlastním rámu) a partnerská síť a obchod, když otevřete partnerský odkaz (na svých webech). Platí jejich zásady ochrany osobních údajů.',

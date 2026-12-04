@@ -1,0 +1,5 @@
+# Cloudflare Workers static assets: headers for the files served without the Worker.
+# The build's files have a hash of their content in the name, so a name never changes meaning:
+# browsers keep them for a year without asking again (before 2026-12-04: max-age=0, asked each time).
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
