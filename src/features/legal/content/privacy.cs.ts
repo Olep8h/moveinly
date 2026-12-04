@@ -97,7 +97,7 @@ export const privacyCs: LegalDocument = {
         'Návštěvy: návštěvy našich stránek počítáme službou Cloudflare Web Analytics. Nepoužívá cookies ani jiné úložiště ve vašem prohlížeči, nerozlišuje lidi podle IP adresy ani prohlížeče a nevytváří profil žádné osoby. Vidíme jen souhrny: kolik návštěv stránka měla, z jakých zemí a webů a jak rychle se stránky načítají.',
         'Kroky používání: když jste přihlášení, zaznamenáme, kdy poprvé uděláte některý krok na cestě moveinly: registraci, ověření e-mailové adresy, dokončení kvízu stylu, vytvoření projektu, nakreslení místnosti, přidání kusu nábytku, přidání zboží, výběr zboží z katalogu, nastavení rozpočtu, použití sady zboží v jeho rámci, otevření nákupního seznamu nebo 3D zobrazení, export projektu, odeslání zpětné vazby, otevření odkazu „Obchod“ (partnerského odkazu) a návrat v jiný den. U každého kroku uchováváme id vašeho účtu, krok a čas. Nic z vašich plánů: žádné názvy, rozměry, zboží ani obrázky.',
         'Používáme je k tomu, abychom viděli, kde se lidé zaseknou, a mohli to opravit. Základ: náš oprávněný zájem na zlepšování služby (čl. 6 odst. 1 písm. f) GDPR). Kdykoli můžete vznést námitku (viz „Vaše práva“).',
-        'Kroky uchováváme 13 měsíců. Týdenní souhrny z nich, bez id účtů, uchováváme déle: už se netýkají žádné osoby.',
+        'Registraci zaznamenáme, když účet vznikne, ještě před ověřením jeho adresy; pokud adresa nikdy ověřena nebude, tento krok po 30 dnech smažeme. Kroky uchováváme 13 měsíců. Týdenní souhrny z nich, bez id účtů, uchováváme déle: už se netýkají žádné osoby.',
       ],
     },
     {
@@ -257,7 +257,7 @@ export const privacyCs: LegalDocument = {
             'Kvíz bez účtu: jen v záložce prohlížeče, dokud ji nezavřete.',
             'Záznamy serveru (Cloudflare Workers Logs): 7 dní.',
             'Zpětná vazba: dokud zprávu neoznačíme jako vyřízenou, a potom ještě jeden rok. Snímky obrazovky: 90 dní. E-mail, který nám zprávu oznamuje, neuchováváme déle než zprávu samotnou. Maže se automaticky každou noc.',
-            'Kroky používání: 13 měsíců. Týdenní souhrny bez id účtů: déle, protože se netýkají nikoho.',
+            'Kroky používání: 13 měsíců; registrace s adresou, která nikdy nebyla ověřena: 30 dní. Týdenní souhrny bez id účtů: déle, protože se netýkají nikoho.',
             'Návštěvy počítané službou Cloudflare Web Analytics: jen souhrny, které se netýkají nikoho.',
             'Kopie ve vašem prohlížeči: dokud se neodhlásíte nebo účet nesmažete, případně dokud data prohlížeče nevymažete.',
           ],

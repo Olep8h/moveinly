@@ -359,6 +359,16 @@ describe('admin api', () => {
     expect(body.weeks[11].week).toBe('2026-W38')
   })
 
+  it("leaves the owner's own accounts out of the funnel", async () => {
+    await recordEvent(db, OWNER, 'returned', new Date('2026-12-01T08:00:00Z'))
+    await recordEvent(db, 'ann', 'returned', new Date('2026-12-01T08:00:00Z'))
+    const response = await answerFunnel(context())
+    const body = (await response.json()) as {
+      weeks: Array<{ counts: Record<string, number> }>
+    }
+    expect(body.weeks[0].counts.returned).toBe(1)
+  })
+
   it("removes one account's events on the owner's word, and only from the app itself", async () => {
     await recordEvent(db, 'ann', 'signed_up', NOW)
     await recordEvent(db, 'ann', 'returned', NOW)

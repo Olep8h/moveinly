@@ -331,3 +331,23 @@ export const productEvents = pgTable(
     index('product_events_name_created_idx').on(table.name, table.createdAt),
   ],
 )
+
+/**
+ * The funnel's sums of a finished ISO week (UTC), kept by the nightly job before it removes any
+ * event (owner, 2026-12-04): distinct accounts per step, without any account id, so removing old
+ * or unconfirmed sign-ups never changes a past week's numbers. A row is never changed once
+ * written; a week with a row for any name is a kept week. Kept with no end: it names no one.
+ */
+export const funnelWeeks = pgTable(
+  'funnel_weeks',
+  {
+    /** ISO week, `2026-W49`. */
+    week: text('week').notNull(),
+    name: text('name').notNull(),
+    accounts: integer('accounts').notNull(),
+    frozenAt: timestamp('frozen_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => [primaryKey({ columns: [table.week, table.name] })],
+)

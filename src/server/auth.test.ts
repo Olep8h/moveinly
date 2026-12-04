@@ -191,6 +191,68 @@ describe('forwardToAuth: proof that a person is at the form', () => {
     expect(upstream()).toEqual(['sign-in/email'])
   })
 
+  it('names a new account to the funnel when the sign-up is taken, before its address is confirmed', async () => {
+    const signedUp: string[] = []
+    const hooks = {
+      onSignedUp: (id: string) => {
+        signedUp.push(id)
+        return Promise.resolve()
+      },
+    }
+    const request = (path: string) =>
+      new Request(`${APP}/api/auth/${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: APP,
+          'x-turnstile-token': 'good',
+        },
+        body: JSON.stringify({ email: 'ann@example.com', password: 'x' }),
+      })
+    answer = () =>
+      Response.json({
+        token: null,
+        user: { id: 'user-7', emailVerified: false },
+      })
+    const response = await forwardToAuth(
+      request('sign-up/email'),
+      'sign-up/email',
+      hooks,
+    )
+    expect(response.status).toBe(200)
+    expect(signedUp).toEqual(['user-7'])
+
+    // Not for a refused sign-up, nor for a sign-in.
+    answer = () =>
+      Response.json({ code: 'USER_ALREADY_EXISTS' }, { status: 422 })
+    await forwardToAuth(request('sign-up/email'), 'sign-up/email', hooks)
+    answer = () => Response.json({ user: { id: 'user-8' } })
+    await forwardToAuth(request('sign-in/email'), 'sign-in/email', hooks)
+    expect(signedUp).toEqual(['user-7'])
+  })
+
+  it('answers a sign-up whatever happens to the funnel', async () => {
+    answer = () => Response.json({ token: null, user: { id: 'user-7' } })
+    const response = await forwardToAuth(
+      new Request(`${APP}/api/auth/sign-up/email`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: APP,
+          'x-turnstile-token': 'good',
+        },
+        body: JSON.stringify({ email: 'ann@example.com', password: 'x' }),
+      }),
+      'sign-up/email',
+      { onSignedUp: () => Promise.reject(new Error('database down')) },
+    )
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      token: null,
+      user: { id: 'user-7' },
+    })
+  })
+
   it('guards what sends e-mail, and leaves the rest alone', async () => {
     for (const path of [
       'sign-up/email',

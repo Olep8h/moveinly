@@ -83,6 +83,26 @@ function refuse(status: number, code: string): Response {
   )
 }
 
+export interface AuthHooks {
+  /**
+   * A sign-up the service took, with the new account's id: the funnel's `signed_up` (owner,
+   * 2026-12-04). The account has no session until its address is confirmed, so only the gate
+   * sees it at the moment it is made. A failure here never changes the answer.
+   */
+  onSignedUp?: (userId: string) => Promise<void>
+}
+
+/** The new account's id in the service's answer to a sign-up. */
+function signedUpId(text: string): string | null {
+  try {
+    const id = (JSON.parse(text) as { user?: { id?: unknown } } | null)?.user
+      ?.id
+    return typeof id === 'string' && id !== '' ? id : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Passes a request for `/api/auth/<path>` on to the auth service and gives its answer back,
  * cookies included. Only the endpoints the app uses, only from the app's own pages, and only
@@ -91,6 +111,7 @@ function refuse(status: number, code: string): Response {
 export async function forwardToAuth(
   request: Request,
   path: string,
+  hooks: AuthHooks = {},
 ): Promise<Response> {
   const base = authUrl()
   if (!base) return refuse(503, 'AUTH_UNAVAILABLE')
@@ -153,6 +174,9 @@ export async function forwardToAuth(
         body: JSON.stringify({ email, type: 'email-verification' }),
         signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       }).catch(() => undefined)
+    const newAccount =
+      path === 'sign-up/email' && hooks.onSignedUp ? signedUpId(text) : null
+    if (newAccount) await hooks.onSignedUp?.(newAccount).catch(() => undefined)
   }
 
   // A fresh response: the body as it came, the status, and only the headers the browser needs.

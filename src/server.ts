@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers'
 
 import { paraglideMiddleware } from './paraglide/server.js'
 import { gateAdminRequest, noStoreWhenNotFound } from './server/admin/gate'
-import { ownerIdsOf } from './server/admin/owner'
+import { ownerIdList, ownerIdsOf } from './server/admin/owner'
 import { userIdFromCookies } from './server/auth'
 import { getDb } from './server/db'
 import { imageStorage } from './server/images/storage'
@@ -31,6 +31,7 @@ export default {
         db: getDb(),
         storage: imageStorage(),
         now: new Date(),
+        ownerIds: ownerIdList(ownerIdsOf(env.OWNER_USER_IDS)),
         log: (message, details) =>
           console.log(message, JSON.stringify(details)),
       }),

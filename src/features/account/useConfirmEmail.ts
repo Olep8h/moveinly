@@ -18,10 +18,9 @@ export function useConfirmEmail(email: string, onDone: () => Promise<unknown>) {
       setFailure(result.failure)
       return
     }
-    // Signed in now (`onDone` asks the session again, which remembers the account): the account
-    // could not be named before its address was confirmed, so both steps are counted here.
+    // Signed in now (`onDone` asks the session again, which remembers the account). The sign-up
+    // itself was counted by the server when the account was made (`noteSignUp`, owner 2026-12-04).
     await onDone()
-    track('signed_up')
     track('email_confirmed')
   }
 
