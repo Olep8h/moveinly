@@ -12,25 +12,36 @@
 .buttons{display:flex;gap:12px}
 .btn{padding:10px 18px;border-radius:6px;border:1px solid var(--line);background:#fff;font-weight:600}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.plan{position:relative;aspect-ratio:560/420}
+.plan{position:relative;aspect-ratio:560/470}
 .plan svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.tilt .plan{transform:perspective(1100px) rotateX(46deg) rotateZ(-24deg) scale(.9)}
 .wall{fill:none;stroke:#1f1d1b;stroke-width:9;stroke-linecap:square;stroke-linejoin:miter}
 .wall.inner{stroke-width:6}
 .floor{fill:#f6f5f4}
+.window rect{fill:#fff;stroke:#1f1d1b;stroke-width:1.2}
+.window line{stroke:#1f1d1b;stroke-width:1}
+.door .leaf{stroke:#1f1d1b;stroke-width:2.2;stroke-linecap:round}
+.door .arc{fill:none;stroke:#615d59;stroke-width:1;stroke-dasharray:1}
 .dim{stroke:var(--accent);stroke-width:1.5}
 .dim-text{fill:var(--accent);font:600 13px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .room-name{fill:var(--body);font:500 12px Inter,system-ui,sans-serif}
-.item rect,.item ellipse{fill:#fff;stroke:#615d59;stroke-width:1.5}
+.item rect,.item ellipse,.item circle{fill:#fff;stroke:#615d59;stroke-width:1.5}
 .item .seat{fill:#e6f3fe;stroke:var(--accent)}
-.item,.dim-line,.room-name{transform-box:fill-box;transform-origin:center}
-.dim-line{transform-origin:left center}
+.item .thin{stroke-width:1}
+.tag rect{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+.tag text{fill:var(--accent);font:600 11px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.budget .card{fill:#fff;stroke:rgba(0,0,0,.12)}
+.budget .label{fill:var(--body);font:500 12px Inter,system-ui,sans-serif}
+.budget .sum{fill:#1f1d1b;font:600 12px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.budget .track{fill:#ece9e6}
+.budget .fill{fill:var(--accent)}
+.item,.dim-line,.room-name,.window,.door .leaf,.tag,.budget,.budget .fill{transform-box:fill-box;transform-origin:center}
+.dim-line,.budget .fill{transform-origin:left center}
 </style>
 </head>
 <body>
 <main class="page">
   <h1>H1. The plan draws itself</h1>
-  <p class="lead">The home page's first screen. The headline and the buttons are there at once (they are the page's LCP and are never animated); only the picture on the right plays, <b>once per visit, under 5 s</b>, and a click or any key ends it. The brand's blue dimension line becomes the first wall, the walls are drawn, the sizes count up, the rooms are named, the furniture lands with a short spring. Optionally the plan ends tilted towards 3D.</p>
+  <p class="lead">The home page's first screen. The headline and the buttons are there at once (they are the page's LCP and are never animated); only the picture on the right plays, <b>once per visit, 4.1 s</b>, and a click or any key ends it. The brand's blue dimension line becomes the first wall, the walls are drawn, the windows and doors open in them, the sizes count up, the rooms are named, the furniture lands with a short spring, then <b>a real product's price lands on the sofa and the room's budget fills</b>: the picture shows what the headline promises (plan, furniture to size, products, budget). It ends flat (the owner's choice of 2026-12-05; the tilted variant is removed).</p>
   <div class="controls" data-controls>
     <button data-action="replay">Replay</button>
     <span class="sep"></span>
@@ -40,9 +51,6 @@
     <span class="sep"></span>
     <button data-action="loop">Loop</button>
     <button data-action="reduced">Reduced motion</button>
-    <span class="sep"></span>
-    <button data-variant="flat" aria-pressed="true">Ends flat</button>
-    <button data-variant="tilt" aria-pressed="false">Ends tilted (3D)</button>
     <span class="time" data-time></span>
   </div>
 
@@ -53,7 +61,7 @@
       <div class="buttons"><span class="btn primary">Start planning</span><span class="btn">Take the style quiz</span></div>
     </div>
     <div class="plan" aria-hidden="true">
-      <svg viewBox="0 0 560 420">
+      <svg viewBox="0 0 560 470">
         <!-- floors -->
         <rect class="floor" x="40" y="60" width="480" height="320"/>
         <!-- the brand's dimension line above the top wall -->
@@ -69,47 +77,83 @@
           <line class="dim" x1="8" y1="380" x2="20" y2="380"/>
         </g>
         <text class="dim-text" x="0" y="0" text-anchor="middle" transform="translate(4 220) rotate(-90)" data-count="6.00" data-unit=" m">6.00 m</text>
-        <!-- walls: the outer ring, then the inner walls -->
-        <path class="wall" pathLength="1" stroke-dasharray="1" d="M40 60H520V380H40Z" data-wall/>
+        <!-- walls, with gaps for the windows and doors: the outer ring (one path, drawn around), then the inner walls -->
+        <path class="wall" pathLength="1" stroke-dasharray="1" d="M40 60H110M230 60H380M470 60H520V110M520 200V380H320M270 380H160M80 380H40V200M40 120V60" data-wall/>
         <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M330 60V250" data-wall/>
-        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M40 250H520" data-wall/>
-        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M200 250V380" data-wall/>
-        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M400 250V380" data-wall/>
+        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M40 250H240M280 250H350M390 250H520" data-wall/>
+        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M200 250V290M200 330V380" data-wall/>
+        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M400 250V300M400 340V380" data-wall/>
+        <!-- windows: a thin double line across the outer wall -->
+        <g class="window" data-window><rect x="110" y="55.5" width="120" height="9"/><line x1="110" y1="60" x2="230" y2="60"/></g>
+        <g class="window" data-window><rect x="380" y="55.5" width="90" height="9"/><line x1="380" y1="60" x2="470" y2="60"/></g>
+        <g class="window" data-window><rect x="515.5" y="110" width="9" height="90"/><line x1="520" y1="110" x2="520" y2="200"/></g>
+        <g class="window" data-window><rect x="80" y="375.5" width="80" height="9"/><line x1="80" y1="380" x2="160" y2="380"/></g>
+        <g class="window" data-window><rect x="35.5" y="120" width="9" height="80"/><line x1="40" y1="120" x2="40" y2="200"/></g>
+        <!-- doors: the leaf and its swing (drawn from the wall towards the open leaf) -->
+        <g class="door" data-door data-closed="90"><path class="arc" pathLength="1" d="M320 380A50 50 0 0 0 270 330"/><line class="leaf" x1="270" y1="380" x2="270" y2="330"/></g>
+        <g class="door" data-door data-closed="90"><path class="arc" pathLength="1" d="M280 250A40 40 0 0 0 240 210"/><line class="leaf" x1="240" y1="250" x2="240" y2="210"/></g>
+        <g class="door" data-door data-closed="-90"><path class="arc" pathLength="1" d="M350 250A40 40 0 0 1 390 210"/><line class="leaf" x1="390" y1="250" x2="390" y2="210"/></g>
+        <g class="door" data-door data-closed="-90"><path class="arc" pathLength="1" d="M200 330A40 40 0 0 1 160 290"/><line class="leaf" x1="200" y1="290" x2="160" y2="290"/></g>
+        <g class="door" data-door data-closed="-90"><path class="arc" pathLength="1" d="M400 300A40 40 0 0 1 440 340"/><line class="leaf" x1="400" y1="340" x2="440" y2="340"/></g>
         <!-- room names -->
         <text class="room-name" x="185" y="160" text-anchor="middle" data-name>Living room · 19.4 m²</text>
-        <text class="room-name" x="425" y="160" text-anchor="middle" data-name>Bedroom · 12.7 m²</text>
-        <text class="room-name" x="120" y="282" text-anchor="middle" data-name>Kitchen · 7.3 m²</text>
-        <text class="room-name" x="300" y="320" text-anchor="middle" data-name>Hall · 9.1 m²</text>
-        <text class="room-name" x="460" y="320" text-anchor="middle" data-name>Bath · 5.5 m²</text>
+        <text class="room-name" x="450" y="222" text-anchor="middle" data-name>Bedroom · 12.7 m²</text>
+        <text class="room-name" x="132" y="280" text-anchor="middle" data-name>Kitchen · 7.3 m²</text>
+        <text class="room-name" x="300" y="318" text-anchor="middle" data-name>Hall · 9.1 m²</text>
+        <text class="room-name" x="440" y="366" text-anchor="middle" data-name>Bath · 5.5 m²</text>
         <!-- furniture -->
         <g class="item" data-item><rect x="70" y="80" width="190" height="56" rx="8"/><rect class="seat" x="80" y="92" width="170" height="36" rx="6"/></g>
-        <g class="item" data-item><rect x="120" y="182" width="120" height="44" rx="4"/></g>
-        <g class="item" data-item><rect x="370" y="84" width="120" height="150" rx="6"/><rect class="seat" x="380" y="96" width="100" height="34" rx="4"/></g>
-        <g class="item" data-item><ellipse cx="120" cy="335" rx="30" ry="30"/></g>
+        <g class="item" data-item><rect x="105" y="178" width="110" height="44" rx="4"/></g>
+        <g class="item" data-item><rect x="392" y="70" width="86" height="108" rx="6"/><rect class="seat" x="399" y="76" width="72" height="22" rx="4"/></g>
+        <g class="item" data-item>
+          <rect x="44.5" y="254" width="32" height="32"/><rect x="44.5" y="286" width="32" height="32"/>
+          <circle class="thin" cx="53" cy="295" r="4"/><circle class="thin" cx="67" cy="295" r="4"/><circle class="thin" cx="53" cy="309" r="4"/><circle class="thin" cx="67" cy="309" r="4"/>
+          <rect x="44.5" y="318" width="32" height="32"/><rect class="seat" x="49.5" y="323" width="22" height="22" rx="4"/>
+          <rect x="44.5" y="350" width="32" height="26"/>
+        </g>
+        <g class="item" data-item><ellipse cx="122" cy="333" rx="28" ry="28"/></g>
+        <g class="item" data-item><rect x="326" y="348" width="70" height="28"/><line x1="361" y1="348" x2="361" y2="376" stroke="#615d59" stroke-width="1"/></g>
+        <g class="item" data-item><rect x="404" y="254" width="92" height="39" rx="10"/><rect class="seat" x="410" y="260" width="80" height="27" rx="12"/></g>
+        <g class="item" data-item><rect x="482" y="366" width="24" height="10" rx="2"/><ellipse cx="494" cy="354" rx="10" ry="12"/></g>
+        <g class="item" data-item><rect x="495" y="298" width="20" height="36" rx="4"/><ellipse class="seat" cx="504" cy="316" rx="6" ry="11"/></g>
+        <!-- a real product's price lands on the sofa -->
+        <g class="tag" data-tag><rect x="95" y="96" width="140" height="26" rx="13"/><text x="165" y="113" text-anchor="middle">Sofa Lund · 18 990 Kč</text></g>
+        <!-- the room's budget: the sum counts up, the bar fills -->
+        <g class="budget" data-budget>
+          <rect class="card" x="40" y="398" width="290" height="56" rx="10"/>
+          <text class="label" x="56" y="420">Living room budget</text>
+          <text class="sum" x="314" y="420" text-anchor="end"><tspan data-sum>46 200</tspan> / 60 000 Kč</text>
+          <rect class="track" x="56" y="432" width="258" height="8" rx="4"/>
+          <rect class="fill" x="56" y="432" width="199" height="8" rx="4" data-bar/>
+        </g>
       </svg>
     </div>
   </section>
 
   <div class="notes">
     <section>
-      <h3>Timeline</h3>
+      <h3>Timeline (4.1 s)</h3>
       <ul>
         <li>0–500 ms: the dimension line extends from the left (<code>scaleX</code>, <code>enter</code>).</li>
-        <li>300–1750 ms: the outer walls, then the inner ones, are drawn (SVG stroke, <code>move</code>).</li>
-        <li>500–1300 ms: the sizes count up to 9.00 m and 6.00 m (text in a box of fixed width: no shift).</li>
-        <li>1500–1900 ms: the room names fade in, 80 ms apart.</li>
-        <li>1700–2600 ms: the furniture lands, 450 ms each with the <code>land</code> spring, 90 ms apart.</li>
-        <li>Variant: 2600–3300 ms the plan tilts towards 3D (700 ms, <code>move</code>).</li>
+        <li>250–1440 ms: the outer walls (one path, drawn around, 900 ms), then the inner ones (380 ms each, 120 ms apart): SVG stroke, <code>move</code>. The walls have their gaps from the start.</li>
+        <li>400–1200 ms: the sizes count up to 9.00 m and 6.00 m (text in a box of fixed width: no shift).</li>
+        <li>1350–1750 ms: the windows open in the outer walls (200 ms each, 50 ms apart).</li>
+        <li>1450–1990 ms: the doors: the leaf turns open while its swing is drawn (300 ms each, 60 ms apart).</li>
+        <li>1700–2020 ms: the room names fade in, 80 ms apart.</li>
+        <li>1850–2780 ms: the furniture lands (sofa, table, bed, kitchen run with hob and sink, kitchen table, hall wardrobe, bathtub, toilet, basin), 450 ms each with the <code>land</code> spring, 60 ms apart.</li>
+        <li>2850–3300 ms: the price tag "Sofa Lund · 18 990 Kč" lands on the sofa (<code>land</code>).</li>
+        <li>3150–4100 ms: the budget card comes in (200 ms); its bar fills and the sum counts up to 46 200 / 60 000 Kč together (800 ms, <code>settle</code>).</li>
       </ul>
     </section>
     <section>
       <h3>Rules it keeps</h3>
       <ul>
-        <li>Only <code>transform</code> and <code>opacity</code>, plus SVG strokes drawn (allowed on the home page only).</li>
-        <li>The picture holds its place from the first paint (an <code>aspect-ratio</code> box): CLS 0.</li>
+        <li>Only <code>transform</code> and <code>opacity</code>, plus SVG strokes drawn (allowed on the home page only). The bar fills with <code>scaleX</code>, not its width.</li>
+        <li>The picture holds its place from the first paint (an <code>aspect-ratio</code> box, the budget card inside it): CLS 0.</li>
         <li>Prerendered as the final picture; the script only plays it. No JS: the final picture. Reduced motion: the final picture.</li>
         <li>Once per visit (session storage), a click or a key ends it, <code>aria-hidden</code>, focus never moves.</li>
         <li>No preloader, no library: CSS and the Web Animations API (Motion is not needed on the home page).</li>
+        <li>The tilted ending ("Ends tilted (3D)") is removed: the owner chose a flat ending (2026-12-05); a tilt may come back later if the funnel shows people do not reach 3D.</li>
       </ul>
     </section>
   </div>
@@ -119,52 +163,68 @@
 const { player, move, EASE, DURATION } = window.Mock
 const stage = document.querySelector('[data-stage]')
 const $ = (s) => [...stage.querySelectorAll(s)]
-let tilt = false
+
+/** Rewrites `text` from the eased progress of `animation` until it ends, then shows `final`. */
+function follow(animation, text, format, final) {
+  const step = () => {
+    const progress = animation.effect.getComputedTiming().progress
+    const { delay } = animation.effect.getTiming()
+    const shown = progress ?? (Number(animation.currentTime) > delay ? 1 : 0)
+    text.textContent = format(shown)
+    if (animation.playState !== 'finished' && animation.playState !== 'idle') requestAnimationFrame(step)
+    else text.textContent = final
+  }
+  requestAnimationFrame(step)
+}
 
 function countUp(text, { delay, duration }) {
   const value = Number(text.dataset.count)
   const unit = text.dataset.unit
-  const animation = move(text, { opacity: 0.35 }, { delay, duration, easing: 'linear' })
-  const step = () => {
-    const progress = animation.effect.getComputedTiming().progress
-    const shown = progress == null ? (animation.playState === 'finished' ? 1 : 0) : 1 - (1 - progress) ** 3
-    text.textContent = (value * shown).toFixed(2) + unit
-    if (animation.playState !== 'finished' && animation.playState !== 'idle') requestAnimationFrame(step)
-    else text.textContent = value.toFixed(2) + unit
-  }
-  requestAnimationFrame(step)
+  const animation = move(text, { opacity: 0.35 }, { delay, duration, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+  follow(animation, text, (p) => (value * p).toFixed(2) + unit, value.toFixed(2) + unit)
   return animation
 }
+
+const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 
 function build() {
   const out = []
   out.push(move($('[data-dimline]')[0], { transform: 'scaleX(0)' }, { duration: 500 }))
   $('[data-wall]').forEach((wall, i) =>
-    out.push(move(wall, { strokeDashoffset: 1 }, { delay: i === 0 ? 300 : 900 + (i - 1) * 150, duration: i === 0 ? 1000 : 400, easing: EASE.move })),
+    out.push(move(wall, { strokeDashoffset: 1 }, { delay: i === 0 ? 250 : 700 + (i - 1) * 120, duration: i === 0 ? 900 : 380, easing: EASE.move })),
   )
-  $('[data-count]').forEach((text) => out.push(countUp(text, { delay: 500, duration: 800 })))
+  $('[data-count]').forEach((text) => out.push(countUp(text, { delay: 400, duration: 800 })))
+  $('[data-window]').forEach((win, i) =>
+    out.push(move(win, { opacity: 0, transform: 'scale(0.6)' }, { delay: 1350 + i * 50, duration: DURATION.base })),
+  )
+  $('[data-door]').forEach((door, i) => {
+    const delay = 1450 + i * 60
+    const leaf = door.querySelector('.leaf')
+    const arc = door.querySelector('.arc')
+    // The leaf turns open about its hinge (the line's first point) while the swing is drawn.
+    const hinge = `${leaf.getAttribute('x1')}px ${leaf.getAttribute('y1')}px`
+    leaf.style.transformBox = 'view-box'
+    leaf.style.transformOrigin = hinge
+    // Closed, the leaf lies along the wall (towards the end of its swing): `data-closed` is that turn.
+    const closed = `rotate(${door.dataset.closed}deg)`
+    out.push(move(leaf, { opacity: 0, transform: closed }, { delay, duration: 300, easing: EASE.move }))
+    out.push(move(arc, { strokeDashoffset: 1 }, { delay, duration: 300, easing: EASE.move }))
+  })
   $('[data-name]').forEach((name, i) =>
-    out.push(move(name, { opacity: 0 }, { delay: 1500 + i * 80, duration: DURATION.base })),
+    out.push(move(name, { opacity: 0 }, { delay: 1700 + i * 80, duration: DURATION.base })),
   )
   $('[data-item]').forEach((item, i) =>
-    out.push(move(item, { opacity: 0, transform: 'translateY(-14px) scale(0.96)' }, { delay: 1700 + i * 90, duration: 450, easing: EASE.land })),
+    out.push(move(item, { opacity: 0, transform: 'translateY(-14px) scale(0.96)' }, { delay: 1850 + i * 60, duration: 450, easing: EASE.land })),
   )
-  if (tilt) {
-    const plan = stage.querySelector('.plan')
-    out.push(move(plan, { transform: 'none' }, { delay: 2600, duration: DURATION.camera, easing: EASE.move, to: { transform: getComputedStyle(plan).transform } }))
-  }
+  out.push(move($('[data-tag]')[0], { opacity: 0, transform: 'translateY(-16px) scale(0.92)' }, { delay: 2850, duration: 450, easing: EASE.land }))
+  out.push(move($('[data-budget]')[0], { opacity: 0, transform: 'translateY(6px)' }, { delay: 3150, duration: DURATION.base }))
+  const bar = move($('[data-bar]')[0], { transform: 'scaleX(0)' }, { delay: 3300, duration: 800, easing: EASE.settle })
+  out.push(bar)
+  follow(bar, $('[data-sum]')[0], (p) => thousands(Math.round((46200 * p) / 100) * 100), thousands(46200))
   return out
 }
 
-const run = player({ build, stage, total: 3300 })
-document.querySelectorAll('[data-variant]').forEach((button) =>
-  button.addEventListener('click', () => {
-    tilt = button.dataset.variant === 'tilt'
-    stage.classList.toggle('tilt', tilt)
-    document.querySelectorAll('[data-variant]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
-    run.play()
-  }),
-)
+player({ build, stage, total: 4100 })
 </script>
 </body>
 </html>
