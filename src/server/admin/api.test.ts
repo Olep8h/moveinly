@@ -369,6 +369,34 @@ describe('admin api', () => {
     expect(body.weeks[0].counts.returned).toBe(1)
   })
 
+  it("leaves the owner's test accounts out of the funnel", async () => {
+    await recordEvent(
+      db,
+      'tester-1',
+      'returned',
+      new Date('2026-12-01T08:00:00Z'),
+    )
+    await recordEvent(db, 'ann', 'returned', new Date('2026-12-01T08:00:00Z'))
+    const response = await answerFunnel(
+      context({ funnelExcludedIds: 'tester-1' }),
+    )
+    const body = (await response.json()) as {
+      weeks: Array<{ counts: Record<string, number> }>
+    }
+    expect(body.weeks[0].counts.returned).toBe(1)
+  })
+
+  it("opens nothing of the owner's to a test account left out of the funnel", async () => {
+    const tester = context({
+      userId: 'tester-1',
+      funnelExcludedIds: 'tester-1',
+    })
+    expect((await answerFunnel(tester)).status).toBe(404)
+    expect(
+      (await answerFeedbackList(get('/api/admin/feedback'), tester)).status,
+    ).toBe(404)
+  })
+
   it("removes one account's events on the owner's word, and only from the app itself", async () => {
     await recordEvent(db, 'ann', 'signed_up', NOW)
     await recordEvent(db, 'ann', 'returned', NOW)

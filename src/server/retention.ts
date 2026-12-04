@@ -32,7 +32,7 @@ export interface RetentionResult {
   unconfirmedSignUps: number
 }
 
-/** `ownerIds`: the owner's accounts (`OWNER_USER_IDS`), left out of the kept sums. */
+/** `ownerIds`: the accounts not counted (`notCountedIds`: the owner's and the test accounts), left out of the kept sums. */
 export async function runRetention(
   db: ProjectsDb,
   storage: Pick<ImageStorage, 'remove'> | null,
@@ -125,7 +125,7 @@ export interface RetentionJobDeps {
   db: ProjectsDb | null
   storage: Pick<ImageStorage, 'remove'> | null
   now: Date
-  /** The owner's accounts (`OWNER_USER_IDS`): not counted in the kept weekly sums. */
+  /** The accounts not counted (`notCountedIds`: `OWNER_USER_IDS` and `FUNNEL_EXCLUDED_IDS`): left out of the kept weekly sums. */
   ownerIds: readonly string[]
   /** Workers Logs keep what is written here. */
   log: (message: string, details: object) => void

@@ -10,6 +10,7 @@ export async function adminContextOf(request: Request): Promise<AdminContext> {
   return {
     userId: await userIdFromCookies(request.headers.get('cookie')),
     ownerIds: ownerIdsOf(env.OWNER_USER_IDS),
+    funnelExcludedIds: ownerIdsOf(env.FUNNEL_EXCLUDED_IDS),
     db: getDb(),
     storage: imageStorage(),
   }
