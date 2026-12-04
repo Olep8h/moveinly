@@ -60,6 +60,8 @@ export default [
       '.output/**',
       '.nitro/**',
       '.tanstack/**',
+      // Throwaway mockups for the owner: plain browser scripts, not part of the app.
+      'docs/mockups/**',
       // Left behind by a Playwright run.
       'playwright-report/**',
       'test-results/**',
