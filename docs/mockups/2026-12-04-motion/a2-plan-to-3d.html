@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A2. From the plan into 3D (motion mockup)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+.frame{position:relative;height:560px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--ground)}
+.switch{position:absolute;top:12px;right:12px;z-index:5;display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px;font-size:13px}
+.switch span{padding:4px 12px;border-radius:6px}
+.switch [data-on]{background:var(--sky);color:var(--accent);font-weight:600}
+.viewport{position:absolute;inset:0;display:grid;place-items:center;perspective:1500px}
+.world{position:relative;width:480px;height:320px;transform-style:preserve-3d}
+.three{position:absolute;inset:0;transform-style:preserve-3d}
+/* Opacity is set on each face, never on a 3D group: an opacity below 1 flattens the group. */
+.floor,.wall,.face{opacity:0}
+.floor{position:absolute;background:#ece3d6;outline:1px solid rgba(0,0,0,.06)}
+.wall{position:absolute;height:58px;background:#fbfaf9;border:1px solid rgba(0,0,0,.18);transform-origin:0 0;backface-visibility:visible}
+.face{position:absolute;transform-origin:0 0;border:1px solid rgba(0,0,0,.18)}
+.two{position:absolute;inset:-40px;background-image:radial-gradient(rgba(0,0,0,.12) 1px,transparent 1px);background-size:20px 20px}
+.two svg{position:absolute;left:40px;top:40px;width:480px;height:320px;overflow:visible}
+.w2{fill:none;stroke:#1f1d1b;stroke-width:8}
+.w2.inner{stroke-width:5}
+.i2{fill:#fff;stroke:#615d59;stroke-width:1.5}
+.label{fill:var(--body);font:500 12px Inter,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>A2. From the plan into 3D</h1>
+  <p class="lead">Today "3D" is a cut: the plan goes and the model appears from its own angle. Here the camera <b>starts exactly above the plan</b> (the 3D picture matches the 2D one, so the swap is not seen), <b>tilts into perspective while the walls rise</b>, and goes back the same way on "Plan". In the app it is the react-three-fiber camera (a top view fitted to the plan's frame, then an eased move to the usual 3D angle), 700 ms, <code>move</code> easing. The drawing here is CSS 3D, only to show the movement.</p>
+  <div class="controls" data-controls>
+    <button data-action="replay">Replay</button>
+    <span class="sep"></span>
+    <button data-action="speed" data-value="1">1×</button>
+    <button data-action="speed" data-value="0.5">0.5×</button>
+    <button data-action="speed" data-value="0.25">0.25×</button>
+    <span class="sep"></span>
+    <button data-action="loop">Loop</button>
+    <button data-action="reduced">Reduced motion</button>
+    <span class="time" data-time></span>
+  </div>
+
+  <div class="frame" data-stage>
+    <div class="switch"><span data-plan-tab data-on>Plan</span><span data-3d-tab>3D</span></div>
+    <div class="viewport">
+      <div class="world" data-camera>
+        <div class="two" data-two>
+          <svg viewBox="0 0 480 320" aria-hidden="true">
+            <path class="w2" d="M0 0H480V320H0Z"/><path class="w2 inner" d="M290 0V190M0 190H480M160 190V320"/>
+            <rect class="i2" x="30" y="20" width="170" height="52" rx="6"/><rect class="i2" x="330" y="24" width="120" height="140" rx="6"/>
+            <rect class="i2" x="70" y="110" width="110" height="40" rx="4"/><circle class="i2" cx="80" cy="255" r="28"/>
+            <text class="label" x="145" y="180" text-anchor="middle">Living room · 19.4 m²</text>
+            <text class="label" x="385" y="180" text-anchor="middle">Bedroom · 12.7 m²</text>
+            <text class="label" x="320" y="262" text-anchor="middle">Hall · 13.0 m²</text>
+          </svg>
+        </div>
+        <div class="three" data-three></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <section>
+      <h3>Timeline (one loop)</h3>
+      <ul>
+        <li>0–200 ms: the plan's drawing gives way to the model seen from straight above (cross-fade; they match line for line).</li>
+        <li>0–700 ms: the camera tilts and turns into the usual angle; 150–650 ms the walls rise from the floor.</li>
+        <li>1900–2600 ms: "Plan": the same way back, ending on the drawing.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Notes for the build</h3>
+      <ul>
+        <li>The camera is moved in <code>useFrame</code> (no React state per frame); the model itself does not change.</li>
+        <li>Input is never held: a drag during the move takes over the camera at once (OrbitControls), the toggle works at any moment.</li>
+        <li>The 3D chunk loads before the move starts (as today, behind <code>LoadingState</code>); the move begins once the first frame is drawn.</li>
+        <li>Reduced motion: the cut as today.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<script src="player.js"></script>
+<script>
+const { player, EASE } = window.Mock
+const stage = document.querySelector('[data-stage]')
+const three = stage.querySelector('[data-three]')
+const TOTAL = 2600
+const BACK_AT = 1900
+
+// The model: floors, walls (planes that stand up from the floor), furniture as boxes.
+function el(cls, style) {
+  const node = document.createElement('div')
+  node.className = cls
+  Object.assign(node.style, style)
+  three.append(node)
+  return node
+}
+const floor = el('floor', { left: '0px', top: '0px', width: '480px', height: '320px' })
+const walls = [
+  [0, 0, 480, 0], [480, 0, 480, 320], [480, 320, 0, 320], [0, 320, 0, 0],
+  [290, 0, 290, 190], [0, 190, 480, 190], [160, 190, 160, 320],
+].map(([x1, y1, x2, y2]) => {
+  const length = Math.hypot(x2 - x1, y2 - y1)
+  const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI
+  const wall = el('wall', { left: x1 + 'px', top: y1 + 'px', width: length + 'px' })
+  wall.dataset.stand = `rotateZ(${angle}deg) rotateX(90deg)`
+  wall.style.transform = wall.dataset.stand
+  return wall
+})
+function box(x, y, w, d, h, color) {
+  const faces = [
+    { left: x + 'px', top: y + 'px', width: w + 'px', height: d + 'px', transform: `translateZ(${h}px)` },
+    { left: x + 'px', top: y + d + 'px', width: w + 'px', height: h + 'px', transform: 'rotateX(90deg)' },
+    { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', transform: 'rotateX(90deg)' },
+    { left: x + 'px', top: y + 'px', width: d + 'px', height: h + 'px', transform: 'rotateZ(90deg) rotateX(90deg)' },
+    { left: x + w + 'px', top: y + 'px', width: d + 'px', height: h + 'px', transform: 'rotateZ(90deg) rotateX(90deg)' },
+  ]
+  return faces.map((style, i) => el('face', { ...style, background: i === 0 ? color : shade(color) }))
+}
+const shade = (hex) => `color-mix(in srgb, ${hex} 82%, black)`
+const items = [
+  ...box(30, 20, 170, 52, 34, '#c9d6e3'),
+  ...box(330, 24, 120, 140, 26, '#f3efe8'),
+  ...box(70, 110, 110, 40, 22, '#b89a78'),
+  ...box(56, 231, 48, 48, 40, '#b89a78'),
+]
+
+function track(element, frames, easing = EASE.move) {
+  return element.animate(
+    frames.map(([at, style]) => ({ offset: at / TOTAL, easing, ...style })),
+    { duration: TOTAL, fill: 'both' },
+  )
+}
+
+function build() {
+  const top = 'rotateX(0deg) rotateZ(0deg) scale(1)'
+  const angled = 'rotateX(52deg) rotateZ(-28deg) scale(0.92)'
+  const out = [
+    track(stage.querySelector('[data-camera]'), [[0, { transform: top }], [700, { transform: angled }], [BACK_AT, { transform: angled }], [TOTAL, { transform: top }]]),
+    track(stage.querySelector('[data-two]'), [[0, { opacity: 1 }], [200, { opacity: 0 }], [TOTAL - 200, { opacity: 0 }], [TOTAL, { opacity: 1 }]]),
+    track(floor, [[0, { opacity: 0 }], [200, { opacity: 1 }], [TOTAL - 200, { opacity: 1 }], [TOTAL, { opacity: 0 }]]),
+  ]
+  walls.forEach((wall) => {
+    const flat = `${wall.dataset.stand} scaleY(0.01)`
+    const up = `${wall.dataset.stand} scaleY(1)`
+    out.push(track(wall, [[0, { transform: flat, opacity: 0 }], [150, { transform: flat, opacity: 1 }], [650, { transform: up, opacity: 1 }], [BACK_AT + 100, { transform: up, opacity: 1 }], [TOTAL - 100, { transform: flat, opacity: 1 }], [TOTAL, { transform: flat, opacity: 0 }]]))
+  })
+  items.forEach((face) => out.push(track(face, [[0, { opacity: 0 }], [400, { opacity: 0 }], [650, { opacity: 1 }], [BACK_AT, { opacity: 1 }], [BACK_AT + 250, { opacity: 0 }], [TOTAL, { opacity: 0 }]])))
+  // The switch follows the view (in the app the press starts the move, the move never waits for anything).
+  const planTab = stage.querySelector('[data-plan-tab]')
+  const tab3d = stage.querySelector('[data-3d-tab]')
+  const set = (on3d) => { tab3d.toggleAttribute('data-on', on3d); planTab.toggleAttribute('data-on', !on3d) }
+  const camera = out[0]
+  const follow = () => {
+    const t = camera.currentTime
+    set(camera.playState === 'running' && t !== null && t < BACK_AT)
+    if (camera.playState === 'running') requestAnimationFrame(follow)
+  }
+  requestAnimationFrame(follow)
+  return out
+}
+
+player({ build, stage, total: TOTAL, hold: 900 })
+</script>
+</body>
+</html>
