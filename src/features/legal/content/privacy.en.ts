@@ -170,7 +170,7 @@ export const privacyEn: LegalDocument = {
       blocks: [
         'Some links to shops are partner links, marked “Partner link”. They lead through the affiliate network eHUB (ehub.cz) to the shop. If you buy, the shop pays us a commission through eHUB. You pay the same price.',
         'When you follow a partner link, eHUB and the shop learn that you came from moveinly and may set their own cookies to count the sale. We send them nothing about you: not your name, not your e-mail, nothing from your projects. Their websites are governed by their own privacy policies.',
-        'We load the catalogue’s product pictures ourselves: our server fetches them from the shop and passes them on to your browser. The shop does not see you until you follow a “Shop” link. Pictures of products you added yourself by a link are loaded from that shop’s website.',
+        'We load the catalogue’s product pictures ourselves: our server fetches them from the shop and passes them on to your browser. The shop does not see you until you follow a “Shop” link. Two exceptions load from the shop’s own website, so the shop sees your IP address and browser (we send it no page address, nothing about you and nothing from your projects): pictures of Kondela’s products, whose server does not answer ours, and pictures of products you added yourself by a link.',
         'That you followed a “Shop” link is one of the steps of use we note (see “How we see whether moveinly works”).',
         'The price comparison link opens a search for the product’s name on Heureka or Google Shopping. Nothing is sent unless you follow it.',
       ],
@@ -217,7 +217,7 @@ export const privacyEn: LegalDocument = {
         {
           list: [
             'Google, if you choose “Continue with Google”: it confirms who you are and gives us your name and e-mail address.',
-            'eHUB and the shops, when you follow a link to a shop.',
+            'eHUB and the shops, when you follow a link to a shop; Kondela and the shops of products you added by a link also when your browser loads their product pictures (see “Partner links and shops”).',
           ],
         },
         'We do not sell personal data and share it with no one else, unless the law requires us to.',

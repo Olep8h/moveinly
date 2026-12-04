@@ -41,7 +41,12 @@ export function ChoiceFlight(props: {
           }}
         >
           {photo !== null && (
-            <img src={photo} alt="" className="size-full object-cover" />
+            <img
+              referrerPolicy="no-referrer"
+              src={photo}
+              alt=""
+              className="size-full object-cover"
+            />
           )}
         </animated.div>
         <animated.div
