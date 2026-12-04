@@ -24,7 +24,7 @@
   --muted-foreground: #615d59;
   --accent: rgb(0 0 0 / 0.05);
   --accent-foreground: rgb(0 0 0 / 0.95);
-  --destructive: #e32d14;
+  --destructive: #c4260f;
   --destructive-foreground: #ffffff;
   /* Catalogue statuses: there is room, there is only just room (text and icon say which too). */
   --fit: #1a7f4b;
