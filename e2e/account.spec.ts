@@ -195,9 +195,9 @@ test('creates an account, confirming the address with the code from the e-mail',
   await code.fill('123456')
   await code.press('Enter')
   await expect(page.getByText('You are signed in as')).toBeVisible()
-  await expect
-    .poll(() => stepsIn(trackedEvents))
-    .toEqual(['signed_up', 'email_confirmed'])
+  // The sign-up itself was counted by the server when the account was made (the auth gate); the
+  // browser counts only the confirmation, later.
+  await expect.poll(() => stepsIn(trackedEvents)).toEqual(['email_confirmed'])
 })
 
 test('asks for the code when an account with an unconfirmed address signs in', async ({

@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { feedback, productEvents } from '#/db/schema'
 import { runRetention, runRetentionJob } from './retention'
+import { recordEvent, weeklyFunnel } from '#/server/events/store'
 import type { ImageStorage } from '#/server/images/storage'
 import type { NewFeedback } from '#/server/feedback/store'
 import type { ProjectsDb } from '#/server/projects/store'
@@ -124,6 +125,23 @@ describe('runRetention', () => {
     expect(await rows()).toHaveLength(0)
   })
 
+  it("keeps the finished weeks' sums first, so removing old sign-ups changes no past number", async () => {
+    // Ann signed up 40 days ago and never confirmed; Bob did both.
+    await recordEvent(db, 'ann', 'signed_up', daysAgo(40))
+    await recordEvent(db, 'bob', 'signed_up', daysAgo(40))
+    await recordEvent(db, 'bob', 'email_confirmed', daysAgo(40))
+    const before = await weeklyFunnel(db, 8, NOW)
+    const result = await runRetention(db, null, NOW)
+    expect(result.unconfirmedSignUps).toBe(1)
+    expect(result.frozenWeeks).toBeGreaterThan(0)
+    expect(await weeklyFunnel(db, 8, NOW)).toEqual(before)
+    const left = await db.select().from(productEvents)
+    expect(left.map((row) => `${row.ownerId}:${row.name}`).sort()).toEqual([
+      'bob:email_confirmed',
+      'bob:signed_up',
+    ])
+  })
+
   it('removes events older than 13 months and keeps the rest', async () => {
     await db.insert(productEvents).values([
       { ownerId: 'ann', name: 'item_added', day: '2025-11-02' },
@@ -145,9 +163,11 @@ describe('runRetentionJob', () => {
     const log = vi.fn()
     await runRetentionJob({ db, storage: null, now: NOW, log })
     expect(log).toHaveBeenCalledWith('retention', {
+      frozenWeeks: 0,
       feedback: 0,
       screenshots: 0,
       events: 0,
+      unconfirmedSignUps: 0,
     })
   })
 

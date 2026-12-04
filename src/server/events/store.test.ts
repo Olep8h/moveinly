@@ -2,9 +2,15 @@ import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { productEvents } from '#/db/schema'
+import { funnelWeeks, productEvents } from '#/db/schema'
 import { EVENT_NAMES, isEventName } from './names'
-import { recordEvent, removeEventsOf, weeklyFunnel } from './store'
+import {
+  freezeFunnelWeeks,
+  recordEvent,
+  removeEventsOf,
+  removeUnconfirmedSignUps,
+  weeklyFunnel,
+} from './store'
 import type { ProjectsDb } from '#/server/projects/store'
 
 let db: ProjectsDb
@@ -123,5 +129,55 @@ describe('removeEventsOf', () => {
     const rows = await db.select().from(productEvents)
     expect(rows.map((row) => row.ownerId)).toEqual(['bob'])
     expect(await removeEventsOf(db, 'ann')).toBe(0)
+  })
+})
+
+describe('freezeFunnelWeeks', () => {
+  it('keeps the sums of every finished week, without accounts, and not the current week', async () => {
+    await recordEvent(db, 'cid', 'signed_up', day(-7))
+    await recordEvent(db, 'cid', 'returned', day(-7))
+    await recordEvent(db, 'ann', 'returned', WED)
+    expect(await freezeFunnelWeeks(db, WED)).toBe(1)
+    const rows = await db.select().from(funnelWeeks)
+    expect(new Set(rows.map((row) => row.week))).toEqual(new Set(['2026-W48']))
+    expect(rows).toHaveLength(EVENT_NAMES.length)
+    expect(rows.find((row) => row.name === 'signed_up')?.accounts).toBe(1)
+    expect(rows.find((row) => row.name === 'quiz_done')?.accounts).toBe(0)
+    expect(Object.keys(rows[0]).sort()).toEqual(
+      ['accounts', 'frozenAt', 'name', 'week'].sort(),
+    )
+  })
+
+  it('never changes a week it has kept', async () => {
+    await recordEvent(db, 'cid', 'signed_up', day(-7))
+    await freezeFunnelWeeks(db, WED)
+    await removeEventsOf(db, 'cid')
+    expect(await freezeFunnelWeeks(db, day(1))).toBe(0)
+    const funnel = await weeklyFunnel(db, 2, day(1))
+    expect(funnel[1]).toMatchObject({ week: '2026-W48' })
+    expect(funnel[1].counts.signed_up).toBe(1)
+  })
+
+  it('does nothing while there are no events', async () => {
+    expect(await freezeFunnelWeeks(db, WED)).toBe(0)
+  })
+})
+
+describe('removeUnconfirmedSignUps', () => {
+  it('removes a sign-up never confirmed after 30 days, and keeps confirmed and recent ones', async () => {
+    await recordEvent(db, 'ann', 'signed_up', day(-31))
+    await recordEvent(db, 'bob', 'signed_up', day(-31))
+    await recordEvent(db, 'bob', 'email_confirmed', day(-30))
+    await recordEvent(db, 'cid', 'signed_up', day(-29))
+    // Another step of an account never confirmed is not a sign-up: it stays.
+    await recordEvent(db, 'ann', 'returned', day(-31))
+    expect(await removeUnconfirmedSignUps(db, WED)).toBe(1)
+    const rows = await db.select().from(productEvents)
+    expect(rows.map((row) => `${row.ownerId}:${row.name}`).sort()).toEqual([
+      'ann:returned',
+      'bob:email_confirmed',
+      'bob:signed_up',
+      'cid:signed_up',
+    ])
   })
 })
