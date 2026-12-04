@@ -1071,5 +1071,7 @@
   "feedback_close": "Close",
   "home_step_counter": "Step {current} of {total}",
   "home_next_step": "Next step",
-  "home_first_step": "Back to step 1"
+  "home_first_step": "Back to step 1",
+  "stale_version_text": "moveinly has just been updated. Reload the page to go on.",
+  "stale_version_reload": "Reload"
 }

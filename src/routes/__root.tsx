@@ -10,6 +10,8 @@ import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 
 import { getLocale } from '#/paraglide/runtime'
 import { beaconScript, isAnalyticsBuild } from '#/lib/analytics'
+import { staleChunkScript } from '#/lib/staleChunks'
+import { m } from '#/paraglide/messages'
 import { registerSessionEndedHandler } from '#/features/account/sessionEndedHandler'
 import { FeedbackDialog } from '#/features/feedback/components/FeedbackDialog'
 
@@ -73,7 +75,16 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       { rel: 'manifest', href: '/site.webmanifest' },
     ],
-    scripts: analyticsScripts(),
+    scripts: [
+      // First in the head: a page that outlived a deploy reloads once (`staleChunks.ts`).
+      {
+        children: staleChunkScript({
+          text: m.stale_version_text(),
+          action: m.stale_version_reload(),
+        }),
+      },
+      ...analyticsScripts(),
+    ],
   }),
   shellComponent: RootDocument,
 })
