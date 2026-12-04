@@ -905,10 +905,6 @@
   "home_picture_catalogue": "Produkty z katalogu, které se vejdou, s obrysem produktu na plánu",
   "home_start_style": "Začněte svým stylem",
   "home_have_account": "Už mám účet",
-  "home_pause": "Pozastavit",
-  "home_play": "Přehrát",
-  "home_pause_label": "Pozastavit kroky",
-  "home_play_label": "Přehrát kroky",
   "home_open_projects": "Otevřít moje projekty",
   "home_continue_style": "Pokračovat: zjistěte svůj styl",
   "home_continue_project": "Pokračovat: založte projekt",
@@ -1072,5 +1068,8 @@
   "feedback_send_another": "Poslat další",
   "feedback_loading": "Načítá se formulář…",
   "feedback_tell_us": "Nic jste nenašli? Napište nám",
-  "feedback_close": "Zavřít"
+  "feedback_close": "Zavřít",
+  "home_step_counter": "Krok {current} z {total}",
+  "home_next_step": "Další krok",
+  "home_first_step": "Zpět na krok 1"
 }
