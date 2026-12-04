@@ -14,7 +14,8 @@ import {
 } from '#/server/feedback/store'
 import { feedback } from '#/db/schema'
 import { eq } from 'drizzle-orm'
-import { isOwner, ownerIdList } from './owner'
+import { notCountedIds } from '#/server/events/notCounted'
+import { isOwner } from './owner'
 import type { ImageStorage } from '#/server/images/storage'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { FeedbackRow } from '#/server/feedback/store'
@@ -28,6 +29,8 @@ export interface AdminContext {
   userId: string | null
   /** The Worker secret `OWNER_USER_IDS`. */
   ownerIds: string | undefined
+  /** The Worker secret `FUNNEL_EXCLUDED_IDS`: the owner's test accounts, not counted in the funnel. */
+  funnelExcludedIds?: string
   db: ProjectsDb | null
   storage: ImageStorage | null
   now?: () => Date
@@ -200,7 +203,7 @@ export function answerFunnel(context: AdminContext): Promise<Response> {
       db,
       FUNNEL_WEEKS,
       (context.now ?? (() => new Date()))(),
-      ownerIdList(context.ownerIds),
+      notCountedIds(context.ownerIds, context.funnelExcludedIds),
     )
     return answer(200, { status: 'ok', weeks })
   })

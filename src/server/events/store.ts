@@ -58,8 +58,9 @@ export async function removeEventsOf(
 }
 
 /**
- * A condition on `events.owner_id` that leaves out the owner's own accounts (`OWNER_USER_IDS`):
- * their visits and tests are not users' steps (owner, 2026-12-04).
+ * A condition on `events.owner_id` that leaves out the accounts not counted (`notCountedIds`: the
+ * owner's `OWNER_USER_IDS` and test accounts `FUNNEL_EXCLUDED_IDS`): their visits and tests are not
+ * users' steps (owner, 2026-12-04).
  */
 const notOwner = (leaveOut: readonly string[]) =>
   leaveOut.length === 0

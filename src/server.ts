@@ -3,9 +3,10 @@ import { env } from 'cloudflare:workers'
 
 import { paraglideMiddleware } from './paraglide/server.js'
 import { gateAdminRequest, noStoreWhenNotFound } from './server/admin/gate'
-import { ownerIdList, ownerIdsOf } from './server/admin/owner'
+import { ownerIdsOf } from './server/admin/owner'
 import { userIdFromCookies } from './server/auth'
 import { getDb } from './server/db'
+import { notCountedIds } from './server/events/notCounted'
 import { imageStorage } from './server/images/storage'
 import { runRetentionJob } from './server/retention'
 
@@ -31,7 +32,10 @@ export default {
         db: getDb(),
         storage: imageStorage(),
         now: new Date(),
-        ownerIds: ownerIdList(ownerIdsOf(env.OWNER_USER_IDS)),
+        ownerIds: notCountedIds(
+          ownerIdsOf(env.OWNER_USER_IDS),
+          ownerIdsOf(env.FUNNEL_EXCLUDED_IDS),
+        ),
         log: (message, details) =>
           console.log(message, JSON.stringify(details)),
       }),
