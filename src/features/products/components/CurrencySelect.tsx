@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { Label } from '#/components/ui/label'
+import { NativeSelect } from '#/components/ui/native-select'
 import { m } from '#/paraglide/messages'
 import { CURRENCIES } from '../price'
 
@@ -15,11 +16,10 @@ export function CurrencySelect(props: {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={selectId}>{m.product_field_currency()}</Label>
-      <select
+      <NativeSelect
         id={selectId}
         data-testid="product-currency"
         value={props.value}
-        className="border-input focus-visible:ring-ring/50 focus-visible:border-ring h-9 rounded-md border bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px]"
         onChange={(event) => props.onChange(event.currentTarget.value)}
       >
         {currencies.map((code) => (
@@ -27,7 +27,7 @@ export function CurrencySelect(props: {
             {code}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   )
 }
