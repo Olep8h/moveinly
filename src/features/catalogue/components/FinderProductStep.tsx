@@ -4,7 +4,7 @@ import { m as animated } from 'motion/react'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
-import { MOTION } from '../motion'
+import { MOTION } from '#/lib/motion'
 import { ProductView } from './ProductView'
 import type { CatalogueFinderState } from '../useCatalogueFinder'
 

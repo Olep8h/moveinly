@@ -31,7 +31,7 @@ export function QuizRound(props: {
       </p>
       <fieldset
         key={round.id}
-        className="motion-safe:animate-in motion-safe:fade-in flex flex-col gap-4 motion-safe:duration-200"
+        className="motion-safe:animate-in motion-safe:motion-enter motion-safe:fade-in flex flex-col gap-4"
       >
         <legend className="mb-1 flex flex-col gap-1">
           <span className="text-muted-foreground text-sm">{label}</span>

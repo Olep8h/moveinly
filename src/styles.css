@@ -47,12 +47,69 @@
   --sidebar-accent-foreground: rgb(0 0 0 / 0.95);
   --sidebar-border: rgb(0 0 0 / 0.08);
   --sidebar-ring: #0075de;
-  /* Motion (the catalogue): only transform and opacity; `src/features/catalogue/motion.ts` holds the same values. */
+  /* Motion (`docs/DESIGN.md`, "Motion"): only transform and opacity; `src/lib/motion.ts` holds the same
+     values. The springs `land` and `settle` are sampled over `--duration-reveal` (`springCurve`). */
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-slow: 250ms;
+  --duration-reveal: 600ms;
+  --duration-camera: 700ms;
   --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-land: linear(
+    0,
+    0.098 4.2%,
+    0.306 8.3%,
+    0.531 12.5%,
+    0.726 16.7%,
+    0.871 20.8%,
+    0.965 25%,
+    1.018 29.2%,
+    1.042 33.3%,
+    1.046 37.5%,
+    1.04 41.7%,
+    1.03 45.8%,
+    1.02 50%,
+    1.011 54.2%,
+    1.005 58.3%,
+    1.001 62.5%,
+    0.999 66.7%,
+    0.998 70.8%,
+    0.998 75%,
+    0.998 79.2%,
+    0.999 83.3%,
+    0.999 87.5%,
+    1 91.7%,
+    1 95.8%,
+    1
+  );
+  --ease-settle: linear(
+    0,
+    0.063 4.2%,
+    0.199 8.3%,
+    0.353 12.5%,
+    0.499 16.7%,
+    0.625 20.8%,
+    0.726 25%,
+    0.805 29.2%,
+    0.864 33.3%,
+    0.908 37.5%,
+    0.938 41.7%,
+    0.96 45.8%,
+    0.975 50%,
+    0.984 54.2%,
+    0.991 58.3%,
+    0.995 62.5%,
+    0.997 66.7%,
+    0.999 70.8%,
+    1 75%,
+    1 79.2%,
+    1 83.3%,
+    1 87.5%,
+    1 91.7%,
+    1 95.8%,
+    1
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -60,7 +117,22 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
+    --duration-reveal: 0ms;
+    --duration-camera: 0ms;
   }
+}
+
+/* A7: how a dialog, a sheet, a popover, a menu or a tooltip comes and goes (tw-animate-css reads
+   `--tw-duration` and `--tw-ease`). Every `animate-in` in `src/components/ui` takes `motion-enter`
+   and every `animate-out` `motion-exit` (a test checks it). */
+@utility motion-enter {
+  --tw-duration: var(--duration-base);
+  --tw-ease: var(--ease-enter);
+}
+
+@utility motion-exit {
+  --tw-duration: var(--duration-fast);
+  --tw-ease: var(--ease-move);
 }
 
 /* The home page's stage (`src/features/home`): a step's picture comes in once when it is picked.

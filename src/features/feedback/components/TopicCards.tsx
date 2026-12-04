@@ -31,7 +31,7 @@ export function TopicCards(props: {
             <label
               key={topic.id}
               className={cn(
-                'relative flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm leading-snug font-medium transition-colors duration-200',
+                'relative flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm leading-snug font-medium transition-colors duration-(--duration-base)',
                 'has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2',
                 isPicked
                   ? 'border-primary bg-secondary'

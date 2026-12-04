@@ -90,7 +90,7 @@ export function ScreenshotField(props: {
           if (dropped) props.onChange(dropped)
         }}
         className={cn(
-          'text-muted-foreground flex min-h-[72px] cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-black/25 px-3 py-2 text-center text-sm text-pretty transition-colors duration-200',
+          'text-muted-foreground flex min-h-[72px] cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-black/25 px-3 py-2 text-center text-sm text-pretty transition-colors duration-(--duration-base)',
           'hover:bg-accent has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2',
           isOver && 'border-primary bg-secondary',
           error !== null && 'border-destructive',

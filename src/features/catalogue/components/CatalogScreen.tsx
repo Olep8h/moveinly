@@ -1,5 +1,5 @@
 import { m } from '#/paraglide/messages'
-import { CatalogueMotion } from '../CatalogueMotion'
+import { AppMotion } from '#/components/motion/AppMotion'
 import { useCatalogPage } from '../useCatalogPage'
 import { CatalogHeader } from './CatalogHeader'
 import { CatalogHeading } from './CatalogHeading'
@@ -22,7 +22,7 @@ import type { CatalogSearch } from '../catalogSearch'
 export function CatalogScreen(props: { search: CatalogSearch }) {
   const page = useCatalogPage(props.search)
   return (
-    <CatalogueMotion>
+    <AppMotion>
       <div className="bg-background min-h-dvh">
         <CatalogHeader />
         <main className="mx-auto max-w-7xl gap-8 px-4 pt-6 pb-12 sm:px-6 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -57,6 +57,6 @@ export function CatalogScreen(props: { search: CatalogSearch }) {
         <ProductSheet page={page} />
         <ChooseProjectDialog card={page.placing} onClose={page.closePlacing} />
       </div>
-    </CatalogueMotion>
+    </AppMotion>
   )
 }

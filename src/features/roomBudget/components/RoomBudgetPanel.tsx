@@ -1,14 +1,14 @@
 import { useId } from 'react'
 // Motion's `m` (the strict, lazy one), named apart from the messages' `m`.
 import { m as animated } from 'motion/react'
-import { CatalogueMotion } from '#/features/catalogue/CatalogueMotion'
+import { AppMotion } from '#/components/motion/AppMotion'
 import { Sofa } from 'lucide-react'
 import { EmptyState } from '#/components/states/EmptyState'
 import { ErrorState } from '#/components/states/ErrorState'
 import { errorMessageOf } from '#/features/catalogue/catalogueErrors'
 import { QuizNote } from '#/features/catalogue/components/QuizNote'
 import { SignInInvite } from '#/features/catalogue/components/SignInInvite'
-import { MOTION } from '#/features/catalogue/motion'
+import { MOTION } from '#/lib/motion'
 import { m } from '#/paraglide/messages'
 import { useRoomBudgetPanel } from '../useRoomBudgetPanel'
 import { BudgetField } from './BudgetField'
@@ -38,7 +38,7 @@ export function RoomBudgetPanel(props: {
   if (!room) return null
   const isSignedIn = panel.panelView !== 'signed-out'
   return (
-    <CatalogueMotion>
+    <AppMotion>
       <animated.section
         ref={panel.panelRef}
         role="dialog"
@@ -135,6 +135,6 @@ export function RoomBudgetPanel(props: {
           {panel.announcement}
         </p>
       </animated.section>
-    </CatalogueMotion>
+    </AppMotion>
   )
 }

@@ -1,7 +1,7 @@
 // Motion's `m` (the strict, lazy one).
 import { m as animated } from 'motion/react'
-import { CatalogueMotion } from '../CatalogueMotion'
-import { MOTION } from '../motion'
+import { AppMotion } from '#/components/motion/AppMotion'
+import { MOTION } from '#/lib/motion'
 import { productImageSrc } from '../productImage'
 import type { ChoiceFlightPlan } from '../choiceFlight'
 
@@ -19,7 +19,7 @@ export function ChoiceFlight(props: {
   const dy = to.y - (from.top + from.height / 2)
   const photo = productImageSrc(props.flight.imageUrl)
   return (
-    <CatalogueMotion>
+    <AppMotion>
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-50"
@@ -73,6 +73,6 @@ export function ChoiceFlight(props: {
           onAnimationComplete={props.onDone}
         />
       </div>
-    </CatalogueMotion>
+    </AppMotion>
   )
 }

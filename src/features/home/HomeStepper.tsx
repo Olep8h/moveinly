@@ -93,7 +93,7 @@ export function HomeStepper() {
             className="bg-foreground/6 h-1 flex-1 overflow-hidden rounded-full"
           >
             <div
-              className="bg-primary h-1 origin-left motion-safe:transition-transform motion-safe:duration-200"
+              className="bg-primary h-1 origin-left motion-safe:transition-transform motion-safe:duration-(--duration-base)"
               style={{
                 transform: `scaleX(${(step + 1) / HOME_STEPS.length})`,
               }}

@@ -73,7 +73,8 @@ Decided:
 
 - Accessibility checks in e2e (2026-12-02): `@axe-core/playwright` (`e2e/a11y.spec.ts`, WCAG 2.0-2.2 A/AA on the main screens; a `serious` or `critical` violation fails it; findings in `docs/reviews/2026-12-02-a11y.md`)
 - 3D view: react-three-fiber (`three`, `@react-three/fiber`, `@react-three/drei`), loaded lazily, rendering the same plan document
-- Catalogue interface (2026-11-30): Motion (`motion/react` through `LazyMotion` with `domAnimation` and `MotionConfig reducedMotion="user"`: `CatalogueMotion`; timings in `src/features/catalogue/motion.ts`, equal to the `--duration-*` / `--ease-*` tokens in `src/styles.css`) and TanStack Virtual (`@tanstack/react-virtual`), both only in the catalogue's lazily loaded chunk
+- Catalogue interface (2026-11-30): Motion (`motion/react` through `LazyMotion` with `domAnimation` and `MotionConfig reducedMotion="user"`: `AppMotion`, `src/components/motion/`, for every lazily loaded part that needs it) and TanStack Virtual (`@tanstack/react-virtual`), both only in lazily loaded chunks
+- Motion rules (owner, 2026-12-05): `docs/DESIGN.md`, "Motion". One set of tokens: `src/lib/motion.ts` (`MOTION`: fast, base, slow, reveal, camera, enter, move; `SPRING`: land, settle; `springCurve` samples a spring into CSS `linear()`) equals the `--duration-*` / `--ease-*` tokens in `src/styles.css` (a test), all durations 0 under reduced motion. Dialogs, sheets, popovers, menus and tooltips enter with `motion-enter` and leave with `motion-exit` (`@utility` in `src/styles.css`; `src/components/ui/motion.test.ts` checks every part); no `transition-all`. `StruckText` draws the line through a bought product or a done step
 
 Proposed for later phases, not yet confirmed (ask before installing):
 - Auth: Better Auth. Files: Cloudflare R2. Postgres hosting: Neon

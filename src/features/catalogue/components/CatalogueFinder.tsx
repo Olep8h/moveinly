@@ -4,8 +4,8 @@ import { m as animated } from 'motion/react'
 import { SlidersHorizontal } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
-import { CatalogueMotion } from '../CatalogueMotion'
-import { MOTION } from '../motion'
+import { AppMotion } from '#/components/motion/AppMotion'
+import { MOTION } from '#/lib/motion'
 import { useCatalogueFinder } from '../useCatalogueFinder'
 import { ActiveFilterChips } from './ActiveFilterChips'
 import { FilterMenu } from './FilterMenu'
@@ -45,7 +45,7 @@ export function CatalogueFinder(props: {
     else props.onClose()
   }
   return (
-    <CatalogueMotion>
+    <AppMotion>
       <animated.section
         ref={finder.panelRef}
         role="dialog"
@@ -121,6 +121,6 @@ export function CatalogueFinder(props: {
           )}
         </div>
       </animated.section>
-    </CatalogueMotion>
+    </AppMotion>
   )
 }

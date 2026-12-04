@@ -29,7 +29,7 @@ export function ItemMore({ item }: { item: Item }) {
       >
         <ChevronRight
           aria-hidden="true"
-          className={`text-muted-foreground size-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${more.isOpen ? 'rotate-90' : ''}`}
+          className={`text-muted-foreground size-3.5 shrink-0 transition-transform duration-(--duration-base) motion-reduce:transition-none ${more.isOpen ? 'rotate-90' : ''}`}
         />
         <span className="shrink-0">{m.editor_more()}</span>
         {hasSummary && (
