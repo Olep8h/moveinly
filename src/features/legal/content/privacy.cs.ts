@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
+import { ADDRESS, CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
 import type { LegalDocument } from '../legalDocument'
 
 // Czech version of `privacy.en.ts`: the same sections in the same order (a test checks it).
@@ -17,7 +17,7 @@ export const privacyCs: LegalDocument = {
       id: 'who',
       heading: 'Kdo jsme',
       blocks: [
-        `moveinly provozuje ${OPERATOR}, IČO ${ICO} („my“). O tom, jak se vaše údaje používají, rozhodujeme my: podle GDPR jsme správce.`,
+        `moveinly provozuje ${OPERATOR}, IČO ${ICO}, s místem podnikání ${ADDRESS} („my“). O tom, jak se vaše údaje používají, rozhodujeme my: podle GDPR jsme správce.`,
         `Se vším, co se týká těchto zásad, nám pište na ${CONTACT_EMAIL}. Odpovíme do jednoho měsíce.`,
       ],
     },

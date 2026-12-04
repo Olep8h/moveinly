@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
+import { ADDRESS, CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
 import type { LegalDocument } from '../legalDocument'
 
 // Czech version of `terms.en.ts`: the same sections in the same order (a test checks it).
@@ -17,7 +17,7 @@ export const termsCs: LegalDocument = {
       id: 'operator',
       heading: 'Kdo moveinly provozuje',
       blocks: [
-        `moveinly provozuje ${OPERATOR}, IČO ${ICO} („my“). Napsat nám můžete na ${CONTACT_EMAIL}.`,
+        `moveinly provozuje ${OPERATOR}, IČO ${ICO}, s místem podnikání ${ADDRESS} („my“). Napsat nám můžete na ${CONTACT_EMAIL}.`,
       ],
     },
     {

@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
+import { ADDRESS, CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
 import type { LegalDocument } from '../legalDocument'
 
 // The terms of use (B9, 2026-12-01). Changes go into `terms.cs.ts` in the same commit.
@@ -17,7 +17,7 @@ export const termsEn: LegalDocument = {
       id: 'operator',
       heading: 'Who runs moveinly',
       blocks: [
-        `moveinly is run by ${OPERATOR}, IČO ${ICO} (“we”). You can reach us at ${CONTACT_EMAIL}.`,
+        `moveinly is run by ${OPERATOR}, IČO ${ICO}, with the place of business at ${ADDRESS} (“we”). You can reach us at ${CONTACT_EMAIL}.`,
       ],
     },
     {
