@@ -25,6 +25,7 @@ function runScript({
   stored = null as string | null,
   storageThrows = false,
   server = settledServer,
+  entry = `${ORIGIN}/assets/index-old.js` as string | null,
 } = {}) {
   const listeners = new Map<string, Listener>()
   const storage = new Map<string, string>()
@@ -86,6 +87,8 @@ function runScript({
     },
     createElement: element,
     addEventListener: () => undefined,
+    querySelector: (selector: string) =>
+      selector.startsWith('script') && entry !== null ? { src: entry } : null,
   }
   new Function(
     'window',
@@ -156,26 +159,79 @@ describe('the stale chunk guard', () => {
     expect(page.reloads()).toBe(1)
   })
 
-  it('reloads after its tries even when the new version never comes whole, and when offline', async () => {
-    for (const server of [
-      (path: string) =>
-        path === '/projects' ? { status: 200, body: PAGE } : { status: 404 },
-      () => 'offline' as const,
-    ]) {
-      const page = runScript({ server })
-      await page.fire('error', missingEntry)
-      expect(page.waits).toHaveLength(STALE_RELOAD_TRIES)
-      expect(page.reloads()).toBe(1)
-    }
+  it('waits while the server still serves the old page whose entry is gone, and reloads once the new one is out', async () => {
+    let pageAsked = 0
+    const page = runScript({
+      server: (path) => {
+        if (path === '/projects') {
+          pageAsked += 1
+          return {
+            status: 200,
+            body:
+              pageAsked <= 2 ? PAGE.replace('index-new', 'index-old') : PAGE,
+          }
+        }
+        return { status: path === '/assets/index-old.js' ? 404 : 200 }
+      },
+    })
+    await page.fire('error', missingEntry)
+    expect(page.waits).toEqual([STALE_RELOAD_WAIT_MS, STALE_RELOAD_WAIT_MS])
+    expect(page.reloads()).toBe(1)
   })
 
-  it('reloads at once when the page names no entry to wait for', async () => {
+  it('reloads after its tries when a deploy was seen but its new version never came whole', async () => {
+    const page = runScript({
+      server: (path) =>
+        path === '/projects' ? { status: 200, body: PAGE } : { status: 404 },
+    })
+    await page.fire('error', missingEntry)
+    expect(page.waits).toHaveLength(STALE_RELOAD_TRIES)
+    expect(page.reloads()).toBe(1)
+  })
+
+  it('does nothing offline, and checks again on the next failure', async () => {
+    let online = false
+    const page = runScript({
+      server: (path) => (online ? settledServer(path) : 'offline'),
+    })
+    await page.fire('vite:preloadError', { payload: new Error('offline') })
+    expect(page.reloads()).toBe(0)
+    expect(page.shown).toHaveLength(0)
+    online = true
+    await page.fire('vite:preloadError', { payload: new Error('gone') })
+    expect(page.reloads()).toBe(1)
+  })
+
+  it('does nothing when the server names no entry, after its tries', async () => {
     const page = runScript({
       server: () => ({ status: 200, body: '<html></html>' }),
     })
-    await page.fire('error', missingEntry)
-    expect(page.waits).toEqual([])
-    expect(page.reloads()).toBe(1)
+    await page.fire('vite:preloadError', { payload: new Error('gone') })
+    expect(page.waits).toHaveLength(STALE_RELOAD_TRIES)
+    expect(page.reloads()).toBe(0)
+    expect(page.shown).toHaveLength(0)
+  })
+
+  it('leaves a file the network did not bring to the app when no deploy happened: same entry, and it is there', async () => {
+    const page = runScript({ entry: `${ORIGIN}/assets/index-new.js` })
+    await page.fire('error', {
+      target: { tagName: 'SCRIPT', src: `${ORIGIN}/assets/index-new.js` },
+    })
+    await page.fire('error', {
+      target: {
+        tagName: 'SCRIPT',
+        src: `${ORIGIN}/assets/CatalogueFinder-a1.js`,
+      },
+    })
+    // Each failure is looked at: the server is asked for the page and its entry both times.
+    expect(page.asked).toEqual([
+      '/projects',
+      '/assets/index-new.js',
+      '/projects',
+      '/assets/index-new.js',
+    ])
+    expect(page.reloads()).toBe(0)
+    expect(page.shown).toHaveLength(0)
   })
 
   it('does not reload again within a minute of the last time: it shows the notice', async () => {
@@ -183,7 +239,6 @@ describe('the stale chunk guard', () => {
     const page = runScript({ now, stored: String(now - 10_000) })
     await page.fire('error', missingEntry)
     expect(page.reloads()).toBe(0)
-    expect(page.asked).toEqual([])
     expect(page.shown).toEqual([{ text: NOTICE.text, button: NOTICE.action }])
   })
 
