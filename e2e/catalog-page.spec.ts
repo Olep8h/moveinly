@@ -786,6 +786,50 @@ test('product pictures come through our Worker; the browser never asks a shop', 
   expect(toShops).toEqual([])
 })
 
+// Kondela's Cloudflare refuses our Worker (2026-12-04), so its pictures come from its own site,
+// with no page address sent along, as the privacy text says.
+test('a Kondela picture comes from Kondela, with no referrer', async ({
+  page,
+}) => {
+  await signIn(page)
+  const picture = 'https://obrazky.kondela.sk/Files/e2e/arlo-2000px.png'
+  await page.route('**/api/catalogue', (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        market: 'cz',
+        results: SOFAS.map((sofa, at) =>
+          at === 0 ? { ...sofa, imageUrl: picture } : sofa,
+        ),
+        nextCursor: null,
+      },
+    }),
+  )
+  const referrers: (string | undefined)[] = []
+  await page.route('https://obrazky.kondela.sk/**', async (route) => {
+    referrers.push(route.request().headers()['referer'])
+    await route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(ONE_PIXEL_PNG, 'base64'),
+    })
+  })
+  await page.goto('/catalog')
+
+  const photo = cards(page)
+    .filter({ hasText: 'Arlo 3-seat sofa' })
+    .locator('img')
+  await expect(photo).toHaveAttribute('src', picture)
+  await expect(photo).toHaveAttribute('referrerpolicy', 'no-referrer')
+  await expect
+    .poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0)
+  expect(referrers.length).toBeGreaterThan(0)
+  expect(referrers.every((referrer) => referrer === undefined)).toBe(true)
+})
+
+const ONE_PIXEL_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
 /**
  * The window's scroll once it has stopped moving (ten frames in a row at one place). WebKit on
  * Linux animates a wheel scroll and `mouse.wheel` returns before it lands, so a value read at

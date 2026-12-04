@@ -9,6 +9,11 @@ describe('productImageSrc', () => {
     )
   })
 
+  it('shows a Kondela picture from Kondela, which refuses our Worker', () => {
+    const address = 'https://obrazky.kondela.sk/Files/1/2/a-2000px.png'
+    expect(productImageSrc(address)).toBe(address)
+  })
+
   it('leaves our own paths and nothing alone', () => {
     expect(productImageSrc('/quiz/a-640.webp')).toBe('/quiz/a-640.webp')
     expect(productImageSrc(null)).toBeNull()
