@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
+import { ADDRESS, CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
 import type { LegalDocument } from '../legalDocument'
 
 // Every statement here is meant to hold for the code as it is (B9, 2026-12-01; the owner's answers
@@ -19,7 +19,7 @@ export const privacyEn: LegalDocument = {
       id: 'who',
       heading: 'Who we are',
       blocks: [
-        `moveinly is run by ${OPERATOR}, IČO ${ICO} (“we”). We decide how your data is used: in the words of the GDPR, we are the controller.`,
+        `moveinly is run by ${OPERATOR}, IČO ${ICO}, with the place of business at ${ADDRESS} (“we”). We decide how your data is used: in the words of the GDPR, we are the controller.`,
         `Write to ${CONTACT_EMAIL} about anything in this policy. We answer within one month.`,
       ],
     },

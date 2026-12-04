@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
+import { ADDRESS, CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
 import type { LegalDocument } from '../legalDocument'
 
 // Czech version of `terms.en.ts`: the same sections in the same order (a test checks it).
@@ -6,8 +6,8 @@ export const termsCs: LegalDocument = {
   title: 'Podmínky užívání',
   updated: {
     label: 'Poslední změna:',
-    date: '3. prosince 2026',
-    iso: '2026-12-03',
+    date: '4. prosince 2026',
+    iso: '2026-12-04',
   },
   intro: [
     'Tyto podmínky jsou dohodou mezi vámi a námi, když používáte moveinly. Přečtěte si je prosím dříve, než si vytvoříte účet. Pokud s nimi nesouhlasíte, moveinly nepoužívejte.',
@@ -17,7 +17,7 @@ export const termsCs: LegalDocument = {
       id: 'operator',
       heading: 'Kdo moveinly provozuje',
       blocks: [
-        `moveinly provozuje ${OPERATOR}, IČO ${ICO} („my“). Napsat nám můžete na ${CONTACT_EMAIL}.`,
+        `moveinly provozuje ${OPERATOR}, IČO ${ICO}, s místem podnikání ${ADDRESS} („my“). Napsat nám můžete na ${CONTACT_EMAIL}.`,
       ],
     },
     {
