@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '#/components/ui/button'
+import { NativeSelect } from '#/components/ui/native-select'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { m } from '#/paraglide/messages'
 import { FindInCatalogue } from './FindInCatalogue'
@@ -37,11 +38,11 @@ export function NoProduct({ item }: { item: Item }) {
           <label htmlFor={selectId} className="text-xs">
             {m.product_item_choose()}
           </label>
-          <select
+          <NativeSelect
             id={selectId}
             data-testid="item-choose-product"
             value=""
-            className="border-input focus-visible:ring-ring h-7 min-w-0 rounded-md border bg-transparent px-1 text-xs outline-none focus-visible:ring-2"
+            density="compact"
             onChange={(event) => {
               if (event.currentTarget.value !== '')
                 setItemProduct(itemId, event.currentTarget.value)
@@ -53,7 +54,7 @@ export function NoProduct({ item }: { item: Item }) {
                 {product.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       )}
     </>
