@@ -44,10 +44,12 @@ The shadcn/ui tokens in `src/styles.css` map to the reference like this:
 | `--muted-foreground` | `#615d59` | Secondary text |
 | `--accent` | black at 5% | Hover and pressed backgrounds of ghost controls |
 | `--border` | black at 8% | Hairlines |
-| `--destructive` | `#e32d14` | Delete and errors |
+| `--destructive` | `#c4260f` | Delete and errors (text, and the fill under white text) |
 | `--radius` | 8px | Buttons and inputs; cards use `rounded-xl` (12px) |
 
 Blue moved on 2026-12-02 (confirmed by the owner the same day; `docs/brand/GUIDELINES.md` names both blues): the brand blue `#0075de` as text read 4.04:1 on the sky tint and 4.19:1 on the canvas (axe `color-contrast`); `#0066c0`, a shade darker, reads 4.5:1 or more on white, the canvas, the tint and a muted fill. The canvas uses the same value (`ACCENT` in `src/features/editor/theme.ts`, a test holds it equal to `--primary`).
+
+Red moved on 2026-12-04 (the owner left the shade to Claude, axe to be clean): the vermillion `#e32d14` as text read 4.15:1 on the canvas and 3.72:1 on a hovered control there ("Delete my account" on `/account`, axe `color-contrast`); `#c4260f`, the same hue darker, reads 5.78:1 on white, 5.31:1 on the canvas, 4.77:1 on `--accent` over the canvas, and white text on it 5.78:1. The canvas's own warning strokes (`invalid`, `ghostClash` in `src/features/editor/theme.ts`) are not text and stay `#e32d14`.
 
 Light theme only for now.
 

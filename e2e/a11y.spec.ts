@@ -202,8 +202,7 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/privacy')
   })
 
-  // Signed out: the signed-in account page has an open finding of its own (the red "Delete
-  // account" on the canvas, docs/reviews/2026-12-02-a11y.md); the form is the same.
+  // Signed out: the sign-in forms and the feedback section; signed in, below.
   test('the account page with the feedback form', async ({
     page,
     browserName,
@@ -266,6 +265,29 @@ test.describe('signed in', () => {
       sheet.getByText('Solid frame, removable covers.'),
     ).toBeVisible()
     await audit(page, testInfo, '/catalog (product sheet)')
+  })
+
+  // The red "Delete account" and its focus ring, on the canvas (docs/reviews/2026-12-02-a11y.md).
+  test('the account page signed in, "Delete account" focused', async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    await page.goto('/account')
+    const remove = page.getByRole('button', { name: 'Delete my account' })
+    await expect(remove).toBeVisible()
+    await audit(
+      page,
+      testInfo,
+      '/account (signed in)',
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : [],
+    )
+    await remove.focus()
+    await audit(
+      page,
+      testInfo,
+      '/account (signed in, "Delete account" focused)',
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : [],
+    )
   })
 
   test('the projects page with no project', async ({ page }, testInfo) => {
