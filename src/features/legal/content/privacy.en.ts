@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
+import { ADDRESS, CONTACT_EMAIL, ICO, OPERATOR } from '../placeholders'
 import type { LegalDocument } from '../legalDocument'
 
 // Every statement here is meant to hold for the code as it is (B9, 2026-12-01; the owner's answers
@@ -8,8 +8,8 @@ export const privacyEn: LegalDocument = {
   title: 'Privacy policy',
   updated: {
     label: 'Last updated:',
-    date: '3 December 2026',
-    iso: '2026-12-03',
+    date: '4 December 2026',
+    iso: '2026-12-04',
   },
   intro: [
     'This policy explains what personal data moveinly keeps, why, where and for how long, and what you can do about it. moveinly is a web app for planning how a new home will be furnished.',
@@ -19,7 +19,7 @@ export const privacyEn: LegalDocument = {
       id: 'who',
       heading: 'Who we are',
       blocks: [
-        `moveinly is run by ${OPERATOR}, IČO ${ICO} (“we”). We decide how your data is used: in the words of the GDPR, we are the controller.`,
+        `moveinly is run by ${OPERATOR}, IČO ${ICO}, with the place of business at ${ADDRESS} (“we”). We decide how your data is used: in the words of the GDPR, we are the controller.`,
         `Write to ${CONTACT_EMAIL} about anything in this policy. We answer within one month.`,
       ],
     },
