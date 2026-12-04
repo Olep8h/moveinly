@@ -19,7 +19,7 @@ We already hold the exact geometry: the walls the person drew, doors and windows
 
 ## Three paths
 
-### A. Walk through our own 3D in real time (no AI) — start here
+### A. Walk through our own 3D in real time (no AI) — one of the next milestones
 
 - A first-person walk mode in the existing 3D view: eye height, walking with keys and touch, collision with walls and furniture, doors as openings.
 - Better looks: physically based materials from the B6 tags (wood, fabric, metal, stone), soft shadows, an environment light, daylight through windows, textures from product photos where it works, the shop's GLB where the shop gives one (decision 2026-11-24).
@@ -50,7 +50,7 @@ We already hold the exact geometry: the walls the person drew, doors and windows
 
 ## Plan
 
-1. **Now: path A**, as its own milestone after the current work. Design document first (walk controls, collisions, materials, light, performance budget on phones and tablets, accessibility: keyboard walking, reduced motion), then build.
+1. **Path A is one of the next milestones**, after the current work. Design document first (walk controls, collisions, materials, light, performance budget on phones and tablets, accessibility: keyboard walking, reduced motion), then build.
 2. **Later: measurement of B and C** on 3–5 real projects of the owner, by script, without product code: what keeps layout and furniture best, cost, waiting time. Same approach as plan recognition: measure first, then decide.
 3. **Then: the winner becomes the main paid feature.** Most likely B first ("walkthrough video in one click"), and C once worlds keep products faithfully enough.
 
