@@ -216,6 +216,39 @@ test('lists products by how they fit the place', async ({ page }) => {
   ).toBeFocused()
 })
 
+test('"Nothing found? Tell us" in the panel opens the form about a missing kind', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signIn(page)
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({ json: { status: 'ok', market: null } }),
+  )
+  await page.route('**/api/catalogue', (route) =>
+    route.fulfill({
+      json: { status: 'ok', market: 'cz', results: [], nextCursor: null },
+    }),
+  )
+  const item = await sofaInRoom(page)
+  await item.getByRole('button', { name: 'Find in catalogue' }).click()
+  const link = finderOf(page).getByRole('button', {
+    name: 'Nothing found? Tell us',
+  })
+  await link.click()
+
+  const form = page.getByRole('dialog', { name: "Tell us what's missing" })
+  await expect(
+    form.getByRole('radio', {
+      name: 'A kind of furniture or a function is missing',
+    }),
+  ).toBeChecked()
+  // Escape closes the form only; the panel stays, and the focus is back on the link.
+  await page.keyboard.press('Escape')
+  await expect(form).toBeHidden()
+  await expect(finderOf(page)).toBeVisible()
+  await expect(link).toBeFocused()
+})
+
 test('K and the menu open it', async ({ page }) => {
   await signIn(page)
   await answerCatalogue(page)
