@@ -14,7 +14,7 @@ import {
 } from '#/server/feedback/store'
 import { feedback } from '#/db/schema'
 import { eq } from 'drizzle-orm'
-import { isOwner } from './owner'
+import { isOwner, ownerIdList } from './owner'
 import type { ImageStorage } from '#/server/images/storage'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { FeedbackRow } from '#/server/feedback/store'
@@ -200,6 +200,7 @@ export function answerFunnel(context: AdminContext): Promise<Response> {
       db,
       FUNNEL_WEEKS,
       (context.now ?? (() => new Date()))(),
+      ownerIdList(context.ownerIds),
     )
     return answer(200, { status: 'ok', weeks })
   })

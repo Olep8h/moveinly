@@ -1,11 +1,17 @@
 // The nightly removal of what is kept no longer (owner, 2026-12-03; the privacy text promises it):
 // screenshots of the feedback form after 90 days, messages a year after they were marked done, the
-// funnel's events after 13 months. Run by the Worker's cron (`scheduled` in `src/server.ts`).
+// funnel's events after 13 months, a sign-up never confirmed after 30 days. First of all it keeps
+// the sums of every finished week (`freezeFunnelWeeks`), so no removal changes a past number.
+// Run by the Worker's cron (`scheduled` in `src/server.ts`).
 // A screenshot's file goes first and its key only after it: when the storage cannot delete the
 // file, the key stays and the next night tries again; a message with a key left is not removed.
 import { and, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 import { feedback, productEvents } from '#/db/schema'
-import { EVENTS_KEPT_MONTHS } from '#/server/events/store'
+import {
+  EVENTS_KEPT_MONTHS,
+  freezeFunnelWeeks,
+  removeUnconfirmedSignUps,
+} from '#/server/events/store'
 import {
   FEEDBACK_KEPT_DAYS_AFTER_DONE,
   SCREENSHOT_KEPT_DAYS,
@@ -18,16 +24,22 @@ const SCREENSHOTS_PER_RUN = 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface RetentionResult {
+  /** Finished weeks whose sums were kept this night. */
+  frozenWeeks: number
   feedback: number
   screenshots: number
   events: number
+  unconfirmedSignUps: number
 }
 
+/** `ownerIds`: the owner's accounts (`OWNER_USER_IDS`), left out of the kept sums. */
 export async function runRetention(
   db: ProjectsDb,
   storage: Pick<ImageStorage, 'remove'> | null,
   now: Date,
+  ownerIds: readonly string[],
 ): Promise<RetentionResult> {
+  const frozenWeeks = await freezeFunnelWeeks(db, now, ownerIds)
   const screenshots = await removeOldScreenshots(db, storage, now)
   const gone = await db
     .delete(feedback)
@@ -45,7 +57,14 @@ export async function runRetention(
     .delete(productEvents)
     .where(lt(productEvents.day, utcDay(monthsBefore(now, EVENTS_KEPT_MONTHS))))
     .returning({ id: sql`1` })
-  return { feedback: gone.length, screenshots, events: events.length }
+  const unconfirmedSignUps = await removeUnconfirmedSignUps(db, now)
+  return {
+    frozenWeeks,
+    feedback: gone.length,
+    screenshots,
+    events: events.length,
+    unconfirmedSignUps,
+  }
 }
 
 async function removeOldScreenshots(
@@ -106,6 +125,8 @@ export interface RetentionJobDeps {
   db: ProjectsDb | null
   storage: Pick<ImageStorage, 'remove'> | null
   now: Date
+  /** The owner's accounts (`OWNER_USER_IDS`): not counted in the kept weekly sums. */
+  ownerIds: readonly string[]
   /** Workers Logs keep what is written here. */
   log: (message: string, details: object) => void
 }
@@ -116,5 +137,8 @@ export async function runRetentionJob(deps: RetentionJobDeps): Promise<void> {
     deps.log('retention', { skipped: 'no-database' })
     return
   }
-  deps.log('retention', await runRetention(deps.db, deps.storage, deps.now))
+  deps.log(
+    'retention',
+    await runRetention(deps.db, deps.storage, deps.now, deps.ownerIds),
+  )
 }

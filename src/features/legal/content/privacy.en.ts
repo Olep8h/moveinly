@@ -99,7 +99,7 @@ export const privacyEn: LegalDocument = {
         'Visits: we count visits to our pages with Cloudflare Web Analytics. It uses no cookies and no other storage in your browser, does not tell people apart by their IP address or browser, and builds no profile of a person. We see only totals: how many visits a page had, from which countries and websites, and how fast the pages load.',
         'Steps of use: when you are signed in, we note the first time you take a step on the way through moveinly: signing up, confirming your e-mail address, finishing the style quiz, creating a project, drawing a room, adding a piece of furniture, adding a product, choosing one from the catalogue, setting a budget, applying a set of products within it, opening the shopping list or the 3D view, exporting a project, sending feedback, following a “Shop” link (a partner link), and coming back on another day. For each step we keep the id of your account, the step and the time. Nothing from your plans: no names, sizes, products or images.',
         'We use them to see where people get stuck, so that we can fix it. Basis: our legitimate interest in improving the service (Art. 6(1)(f) GDPR). You can object at any time (see “Your rights”).',
-        'The steps are kept for 13 months. Weekly totals made from them, without account ids, are kept longer: they are no longer about any person.',
+        'Signing up is noted when the account is made, before its address is confirmed; if the address is never confirmed, that step is deleted after 30 days. The steps are kept for 13 months. Weekly totals made from them, without account ids, are kept longer: they are no longer about any person.',
       ],
     },
     {
@@ -256,7 +256,7 @@ export const privacyEn: LegalDocument = {
             'A quiz taken without an account: only in your browser tab, until it closes.',
             'Server logs (Cloudflare Workers Logs): 7 days.',
             'Feedback: until we mark the message done, and one more year. Screenshots: 90 days. The e-mail telling us about a message is not kept longer than the message. Deleted automatically every night.',
-            'Steps of use: 13 months. Weekly totals without account ids: longer, as they are about no one.',
+            'Steps of use: 13 months; signing up with an address never confirmed: 30 days. Weekly totals without account ids: longer, as they are about no one.',
             'Visits counted by Cloudflare Web Analytics: only totals, about no one.',
             'Copies in your browser: until you sign out or delete the account, or clear your browser’s data.',
           ],

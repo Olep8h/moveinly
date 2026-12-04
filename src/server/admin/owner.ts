@@ -2,7 +2,8 @@
 // in the Worker secret `OWNER_USER_IDS` (comma-separated). Decided by the session's user id on the
 // server, never by an address in the browser. Without the secret nobody is the owner.
 
-const idsOf = (ids: string | undefined): string[] =>
+/** The owner's account ids in the secret: trimmed, empty entries left out. */
+export const ownerIdList = (ids: string | undefined): string[] =>
   (ids ?? '')
     .split(',')
     .map((id) => id.trim())
@@ -14,12 +15,12 @@ export function isOwner(
   ids: string | undefined,
 ): boolean {
   if (userId === null || userId === '') return false
-  return idsOf(ids).includes(userId)
+  return ownerIdList(ids).includes(userId)
 }
 
 /** True when the secret names at least one owner. */
 export const hasOwners = (ids: string | undefined): boolean =>
-  idsOf(ids).length > 0
+  ownerIdList(ids).length > 0
 
 /** The secret as the Worker has it: a string, or nothing. */
 export const ownerIdsOf = (value: unknown): string | undefined =>
