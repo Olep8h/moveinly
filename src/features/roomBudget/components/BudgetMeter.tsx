@@ -31,7 +31,8 @@ export function BudgetMeter(props: {
       >
         <div
           className={cn(
-            'h-full origin-left rounded-full motion-safe:transition-transform',
+            // A5: the bar settles at its new level (quick enough to follow the slider).
+            'h-full origin-left rounded-full transition-transform duration-(--duration-slow) ease-(--ease-settle)',
             isOver ? 'bg-destructive' : 'bg-primary',
           )}
           style={{ transform: `scaleX(${share})` }}

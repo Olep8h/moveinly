@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from 'lucide-react'
+import { StruckText } from '#/components/motion/StruckText'
 import { Button } from '#/components/ui/button'
 import { productImageSrc } from '#/features/catalogue/productImage'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
@@ -63,15 +64,15 @@ export function ShoppingRow({ line }: { line: ShoppingLine }) {
                 ? `${m.product_open_in_shop()} · ${m.product_partner_link()}`
                 : m.product_open_in_shop()
             }
-            className={`focus-visible:ring-ring truncate rounded-sm text-sm font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 ${product.bought ? 'text-muted-foreground line-through' : ''}`}
+            className={`focus-visible:ring-ring truncate rounded-sm text-sm font-medium underline-offset-2 outline-none transition-colors hover:underline focus-visible:ring-2 ${product.bought ? 'text-muted-foreground' : ''}`}
           >
-            {product.name}
+            <StruckText text={product.name} struck={product.bought === true} />
           </a>
         ) : (
           <span
-            className={`truncate text-sm font-medium ${product.bought ? 'text-muted-foreground line-through' : ''}`}
+            className={`truncate text-sm font-medium transition-colors ${product.bought ? 'text-muted-foreground' : ''}`}
           >
-            {product.name}
+            <StruckText text={product.name} struck={product.bought === true} />
           </span>
         )}
         <span className="text-muted-foreground truncate text-xs">
