@@ -1,6 +1,7 @@
 import { ShoppingCart } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
+import { useRolledValues } from '#/lib/useRolledValues'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { shoppingButtonText } from '../shoppingButton'
@@ -19,7 +20,19 @@ export const SHOPPING_TRIGGER_ATTRIBUTE = 'data-shopping-trigger'
 export function ShoppingButton(props: { compact?: boolean }) {
   const setOpen = useEditor((state) => state.setShoppingListOpen)
   const { lines, budget } = useShoppingList()
-  const text = shoppingButtonText(lines, budget, getLocale())
+  // A4: the sums roll to their new values (after "Choose", a price, an undo).
+  const totals = useRolledValues(
+    budget.totals.map((entry) => entry.total),
+    budget.totals.map((entry) => entry.currency).join(),
+  )
+  const shown = {
+    ...budget,
+    totals: budget.totals.map((entry, index) => ({
+      ...entry,
+      total: totals[index] ?? entry.total,
+    })),
+  }
+  const text = shoppingButtonText(lines, shown, getLocale())
   return (
     <Button
       variant="ghost"
