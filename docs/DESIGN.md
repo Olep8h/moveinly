@@ -17,7 +17,7 @@ not its brand. The rules in "How moveinly applies it" win over the reference whe
 - Text hierarchy through alpha of black (95% primary, 60% secondary) and the warm gray `#615d59` for body copy.
 - 1px hairline borders at `rgba(0, 0, 0, 0.08)` instead of shadows. Shadows only on floating UI (popovers, menus, floating toolbars).
 - Radius: 8px buttons and inputs, 12px cards and panels, 4px small elements, full pills for tags.
-- Motion: 200ms ease for hovers and transitions.
+- Motion: 200ms ease for hovers and transitions; the rules are in "Motion" below.
 - Typeface: Inter (self-hosted variable font, with Latin Extended for Czech). Its Latin face is preloaded (Latin Extended too on Czech pages), and until it arrives `Inter Fallback` (Arial, or Liberation Sans / Arimo, scaled to Inter's widths in `src/styles.css`) sets the text, so the swap does not move lines. UI sizes 12 / 14 / 16px; weight 400 body, 500 controls, 600 headings.
 
 ### What we do not take
@@ -64,6 +64,32 @@ They follow the same system:
 - Blue `#0066c0` (`ACCENT`, equal to `--primary`) means "selected or being edited": selection outlines, handles, snap guides, the shape being drawn. Sky tint `#e6f3fe` fills a selected room.
 - Dimension labels use Inter 12px, black at 60%, tabular numbers.
 - Panels and toolbars around the canvas are white cards with hairline borders and 12px radius.
+
+### Motion
+
+Motion says what happened: where a thing came from, where it went, what changed. It is never decoration in
+the app; on the home page it may show the product once. (Owner's answers of 2026-12-05 to `docs/plans/2026-12-04-motion-m0.md`.)
+
+- **What moves:** only `transform` and `opacity`. On the home page also an SVG line being drawn. Colours and
+  shadows may change on hover (200 ms); nothing that changes the layout is ever transitioned (CLS < 0.1).
+- **Tokens** (`src/styles.css`, the same values in `src/lib/motion.ts`): `fast` 150 ms (hover, press),
+  `base` 200 ms (a panel, a dialog, a row), `slow` 250 ms (a screen change, a shared element), `reveal` 600 ms
+  (home page and first-success moments only), `camera` 700 ms (3D camera). Easing: `enter` for what arrives,
+  `move` for what goes from place to place, the spring `land` for a thing that lands (furniture, a product),
+  `settle` for a number or a bar reaching its value.
+- **Reduced motion:** every token is 0; the final state shows at once. No information is only in motion.
+- **Never by itself for more than 5 s.** A reveal plays once per visit; a click or a key ends it.
+  The one exception: a loading indicator (the skeleton's shimmer, a spinner) may move longer than 5 s while
+  nothing can be done in its place, because the movement is what tells that the wait goes on (WCAG 2.2.2 counts
+  such motion as essential). It stops when the data comes. Under reduced motion the skeleton does not shimmer.
+- **Never in the way:** an animation never blocks input or focus, and the action is done when the person acts,
+  not when the animation ends (INP < 200 ms). Animations can be interrupted; focus is never moved by one.
+- **Decorative motion** is `aria-hidden`.
+- **No preloader**, no splash screen. A real wait shows `LoadingState` (after 300 ms).
+- **Tools:** CSS (keyframes, transitions) for anything the prerendered HTML needs; Motion (`m` inside the shared
+  `LazyMotion`) for state, layout and shared elements in React; the View Transitions API for screen changes;
+  react-three-fiber for the camera. Not Lenis, not Vanta; GSAP only with a written reason.
+- **Dark mode** is not part of this: a milestone of its own later.
 
 ## Reference: Notion style (Refero Styles)
 
