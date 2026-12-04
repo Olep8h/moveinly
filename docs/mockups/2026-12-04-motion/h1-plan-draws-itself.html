@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H1. The plan draws itself (motion mockup)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;align-items:center;padding:48px 48px 56px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.hero h2{font-size:48px;line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:0 0 16px}
+.hero p{color:var(--body);font-size:18px;margin:0 0 24px;max-width:28em}
+.buttons{display:flex;gap:12px}
+.btn{padding:10px 18px;border-radius:6px;border:1px solid var(--line);background:#fff;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.plan{position:relative;aspect-ratio:560/420}
+.plan svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tilt .plan{transform:perspective(1100px) rotateX(46deg) rotateZ(-24deg) scale(.9)}
+.wall{fill:none;stroke:#1f1d1b;stroke-width:9;stroke-linecap:square;stroke-linejoin:miter}
+.wall.inner{stroke-width:6}
+.floor{fill:#f6f5f4}
+.dim{stroke:var(--accent);stroke-width:1.5}
+.dim-text{fill:var(--accent);font:600 13px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.room-name{fill:var(--body);font:500 12px Inter,system-ui,sans-serif}
+.item rect,.item ellipse{fill:#fff;stroke:#615d59;stroke-width:1.5}
+.item .seat{fill:#e6f3fe;stroke:var(--accent)}
+.item,.dim-line,.room-name{transform-box:fill-box;transform-origin:center}
+.dim-line{transform-origin:left center}
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>H1. The plan draws itself</h1>
+  <p class="lead">The home page's first screen. The headline and the buttons are there at once (they are the page's LCP and are never animated); only the picture on the right plays, <b>once per visit, under 5 s</b>, and a click or any key ends it. The brand's blue dimension line becomes the first wall, the walls are drawn, the sizes count up, the rooms are named, the furniture lands with a short spring. Optionally the plan ends tilted towards 3D.</p>
+  <div class="controls" data-controls>
+    <button data-action="replay">Replay</button>
+    <span class="sep"></span>
+    <button data-action="speed" data-value="1">1×</button>
+    <button data-action="speed" data-value="0.5">0.5×</button>
+    <button data-action="speed" data-value="0.25">0.25×</button>
+    <span class="sep"></span>
+    <button data-action="loop">Loop</button>
+    <button data-action="reduced">Reduced motion</button>
+    <span class="sep"></span>
+    <button data-variant="flat" aria-pressed="true">Ends flat</button>
+    <button data-variant="tilt" aria-pressed="false">Ends tilted (3D)</button>
+    <span class="time" data-time></span>
+  </div>
+
+  <section class="hero" data-stage>
+    <div>
+      <h2>Plan your new home before you move in</h2>
+      <p>Draw the flat, place furniture to size, add real products, see the budget.</p>
+      <div class="buttons"><span class="btn primary">Start planning</span><span class="btn">Take the style quiz</span></div>
+    </div>
+    <div class="plan" aria-hidden="true">
+      <svg viewBox="0 0 560 420">
+        <!-- floors -->
+        <rect class="floor" x="40" y="60" width="480" height="320"/>
+        <!-- the brand's dimension line above the top wall -->
+        <g class="dim-line" data-dimline>
+          <line class="dim" x1="40" y1="30" x2="520" y2="30"/>
+          <line class="dim" x1="40" y1="24" x2="40" y2="36"/>
+          <line class="dim" x1="520" y1="24" x2="520" y2="36"/>
+        </g>
+        <text class="dim-text" x="280" y="22" text-anchor="middle" data-count="9.00" data-unit=" m">9.00 m</text>
+        <g>
+          <line class="dim" x1="14" y1="60" x2="14" y2="380"/>
+          <line class="dim" x1="8" y1="60" x2="20" y2="60"/>
+          <line class="dim" x1="8" y1="380" x2="20" y2="380"/>
+        </g>
+        <text class="dim-text" x="0" y="0" text-anchor="middle" transform="translate(4 220) rotate(-90)" data-count="6.00" data-unit=" m">6.00 m</text>
+        <!-- walls: the outer ring, then the inner walls -->
+        <path class="wall" pathLength="1" stroke-dasharray="1" d="M40 60H520V380H40Z" data-wall/>
+        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M330 60V250" data-wall/>
+        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M40 250H520" data-wall/>
+        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M200 250V380" data-wall/>
+        <path class="wall inner" pathLength="1" stroke-dasharray="1" d="M400 250V380" data-wall/>
+        <!-- room names -->
+        <text class="room-name" x="185" y="160" text-anchor="middle" data-name>Living room · 19.4 m²</text>
+        <text class="room-name" x="425" y="160" text-anchor="middle" data-name>Bedroom · 12.7 m²</text>
+        <text class="room-name" x="120" y="282" text-anchor="middle" data-name>Kitchen · 7.3 m²</text>
+        <text class="room-name" x="300" y="320" text-anchor="middle" data-name>Hall · 9.1 m²</text>
+        <text class="room-name" x="460" y="320" text-anchor="middle" data-name>Bath · 5.5 m²</text>
+        <!-- furniture -->
+        <g class="item" data-item><rect x="70" y="80" width="190" height="56" rx="8"/><rect class="seat" x="80" y="92" width="170" height="36" rx="6"/></g>
+        <g class="item" data-item><rect x="120" y="182" width="120" height="44" rx="4"/></g>
+        <g class="item" data-item><rect x="370" y="84" width="120" height="150" rx="6"/><rect class="seat" x="380" y="96" width="100" height="34" rx="4"/></g>
+        <g class="item" data-item><ellipse cx="120" cy="335" rx="30" ry="30"/></g>
+      </svg>
+    </div>
+  </section>
+
+  <div class="notes">
+    <section>
+      <h3>Timeline</h3>
+      <ul>
+        <li>0–500 ms: the dimension line extends from the left (<code>scaleX</code>, <code>enter</code>).</li>
+        <li>300–1750 ms: the outer walls, then the inner ones, are drawn (SVG stroke, <code>move</code>).</li>
+        <li>500–1300 ms: the sizes count up to 9.00 m and 6.00 m (text in a box of fixed width: no shift).</li>
+        <li>1500–1900 ms: the room names fade in, 80 ms apart.</li>
+        <li>1700–2600 ms: the furniture lands, 450 ms each with the <code>land</code> spring, 90 ms apart.</li>
+        <li>Variant: 2600–3300 ms the plan tilts towards 3D (700 ms, <code>move</code>).</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Rules it keeps</h3>
+      <ul>
+        <li>Only <code>transform</code> and <code>opacity</code>, plus SVG strokes drawn (allowed on the home page only).</li>
+        <li>The picture holds its place from the first paint (an <code>aspect-ratio</code> box): CLS 0.</li>
+        <li>Prerendered as the final picture; the script only plays it. No JS: the final picture. Reduced motion: the final picture.</li>
+        <li>Once per visit (session storage), a click or a key ends it, <code>aria-hidden</code>, focus never moves.</li>
+        <li>No preloader, no library: CSS and the Web Animations API (Motion is not needed on the home page).</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<script src="player.js"></script>
+<script>
+const { player, move, EASE, DURATION } = window.Mock
+const stage = document.querySelector('[data-stage]')
+const $ = (s) => [...stage.querySelectorAll(s)]
+let tilt = false
+
+function countUp(text, { delay, duration }) {
+  const value = Number(text.dataset.count)
+  const unit = text.dataset.unit
+  const animation = move(text, { opacity: 0.35 }, { delay, duration, easing: 'linear' })
+  const step = () => {
+    const progress = animation.effect.getComputedTiming().progress
+    const shown = progress == null ? (animation.playState === 'finished' ? 1 : 0) : 1 - (1 - progress) ** 3
+    text.textContent = (value * shown).toFixed(2) + unit
+    if (animation.playState !== 'finished' && animation.playState !== 'idle') requestAnimationFrame(step)
+    else text.textContent = value.toFixed(2) + unit
+  }
+  requestAnimationFrame(step)
+  return animation
+}
+
+function build() {
+  const out = []
+  out.push(move($('[data-dimline]')[0], { transform: 'scaleX(0)' }, { duration: 500 }))
+  $('[data-wall]').forEach((wall, i) =>
+    out.push(move(wall, { strokeDashoffset: 1 }, { delay: i === 0 ? 300 : 900 + (i - 1) * 150, duration: i === 0 ? 1000 : 400, easing: EASE.move })),
+  )
+  $('[data-count]').forEach((text) => out.push(countUp(text, { delay: 500, duration: 800 })))
+  $('[data-name]').forEach((name, i) =>
+    out.push(move(name, { opacity: 0 }, { delay: 1500 + i * 80, duration: DURATION.base })),
+  )
+  $('[data-item]').forEach((item, i) =>
+    out.push(move(item, { opacity: 0, transform: 'translateY(-14px) scale(0.96)' }, { delay: 1700 + i * 90, duration: 450, easing: EASE.land })),
+  )
+  if (tilt) {
+    const plan = stage.querySelector('.plan')
+    out.push(move(plan, { transform: 'none' }, { delay: 2600, duration: DURATION.camera, easing: EASE.move, to: { transform: getComputedStyle(plan).transform } }))
+  }
+  return out
+}
+
+const run = player({ build, stage, total: 3300 })
+document.querySelectorAll('[data-variant]').forEach((button) =>
+  button.addEventListener('click', () => {
+    tilt = button.dataset.variant === 'tilt'
+    stage.classList.toggle('tilt', tilt)
+    document.querySelectorAll('[data-variant]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
+    run.play()
+  }),
+)
+</script>
+</body>
+</html>
