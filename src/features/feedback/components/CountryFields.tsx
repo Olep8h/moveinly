@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Input } from '#/components/ui/input'
+import { NativeSelect } from '#/components/ui/native-select'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { MAX_SHOPS_LENGTH } from '#/server/feedback/schema'
@@ -7,10 +8,6 @@ import { countryOptions } from '../countries'
 import { FieldLabel } from './FieldLabel'
 import { FieldNote } from './FieldNote'
 import type { FieldError } from '../draft'
-
-/** A native select: 250 countries need the browser's own type-to-find and its phone picker. */
-const SELECT =
-  'border-input bg-card focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-10 w-full min-w-0 rounded-md border px-3 text-base shadow-xs outline-none focus-visible:ring-[3px] md:text-sm'
 
 /** For the topic "No products or shops from my country": the country (required) and the shops (optional). */
 export function CountryFields(props: {
@@ -36,14 +33,16 @@ export function CountryFields(props: {
           text={m.feedback_country_label()}
           isRequired
         />
-        <select
+        {/* A native select: 250 countries need the browser's own type-to-find and its phone
+            picker. As tall as the shops' field beside it. */}
+        <NativeSelect
           id={props.countryId}
           required
           value={props.country}
           onChange={(event) => props.onCountry(event.currentTarget.value)}
           aria-invalid={props.countryError !== undefined || undefined}
           aria-describedby={countryNoteId}
-          className={SELECT}
+          selectClassName="bg-card h-10"
         >
           <option value="" disabled>
             {m.feedback_country_choose()}
@@ -53,7 +52,7 @@ export function CountryFields(props: {
               {option.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <FieldNote
           id={countryNoteId}
           error={

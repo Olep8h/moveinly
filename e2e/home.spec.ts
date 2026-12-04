@@ -80,28 +80,112 @@ test('the six steps are buttons, and a click shows that step', async ({
   )
 })
 
-test('under reduced motion the steps stay where they are', async ({ page }) => {
-  // The browser tests run with reduced motion (playwright.config.ts).
-  await page.goto('/')
-  await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
-  await page.waitForTimeout(5000)
-  await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
-  await expect(steps(page).nth(1)).not.toHaveAttribute('aria-current')
-})
+const current = (page: Page) =>
+  page.getByRole('list', { name: 'Six steps' }).locator('[aria-current="step"]')
+const nextButton = (page: Page) =>
+  stage(page).getByRole('button', { name: 'Next step' })
 
-test('the steps move on by themselves, and stop once one is picked', async ({
+/** A pick that takes: the page has started up in the browser (a click before that can be lost). */
+async function pickStep(page: Page, index: number) {
+  const button = steps(page).nth(index)
+  await expect(async () => {
+    await button.click()
+    await expect(button).toHaveAttribute('aria-current', 'step', {
+      timeout: 1000,
+    })
+  }).toPass()
+}
+
+test('the steps never move on by themselves, with motion or without', async ({
   page,
 }) => {
+  await page.clock.install()
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    await page.goto('/')
+    await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
+    await page.clock.runFor(60_000)
+    await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
+    await expect(current(page)).toHaveCount(1)
+  }
+})
+
+test('"Next step" goes on one step, and from the last back to the first', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(stage(page)).toContainText('Step 1 of 6')
+  await expect(async () => {
+    await nextButton(page).click()
+    await expect(steps(page).nth(1)).toHaveAttribute('aria-current', 'step', {
+      timeout: 1000,
+    })
+  }).toPass()
+  await expect(stage(page)).toContainText('Step 2 of 6')
+  await pickStep(page, 5)
+  await expect(stage(page)).toContainText('Step 6 of 6')
+  const again = stage(page).getByRole('button', { name: 'Back to step 1' })
+  await again.click()
+  await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
+})
+
+test('the arrow keys on the steps pick the step before or after, Home and End the ends', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await pickStep(page, 0)
+  // Reached with Tab: a click does not focus a button in WebKit on macOS.
+  await steps(page).first().focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(steps(page).nth(1)).toHaveAttribute('aria-current', 'step')
+  await expect(steps(page).nth(1)).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(steps(page).nth(2)).toHaveAttribute('aria-current', 'step')
+  await page.keyboard.press('ArrowUp')
+  await expect(steps(page).nth(1)).toHaveAttribute('aria-current', 'step')
+  await page.keyboard.press('End')
+  await expect(steps(page).nth(5)).toHaveAttribute('aria-current', 'step')
+  await expect(steps(page).nth(5)).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
+})
+
+test('a step plays its picture once, in under 5 s, and never under reduced motion', async ({
+  page,
+}) => {
+  const animations = () =>
+    stage(page)
+      .getByRole('img')
+      .evaluate((picture) =>
+        picture
+          .closest('[data-stage-picture]')!
+          .getAnimations({ subtree: true })
+          .map((animation) => {
+            const timing = animation.effect!.getComputedTiming()
+            return { iterations: timing.iterations, end: timing.endTime }
+          }),
+      )
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
-  // Every 4 s, counted from when the page has started up (slower while other tests run).
-  await expect(steps(page).nth(1)).toHaveAttribute('aria-current', 'step', {
-    timeout: 15_000,
-  })
-  await steps(page).nth(4).click()
-  await expect(steps(page).nth(4)).toHaveAttribute('aria-current', 'step')
-  await page.waitForTimeout(5000)
-  await expect(steps(page).nth(4)).toHaveAttribute('aria-current', 'step')
+  await pickStep(page, 2)
+  const played = await animations()
+  expect(played.length).toBeGreaterThan(0)
+  for (const animation of played) {
+    expect(animation.iterations).toBe(1)
+    expect(Number(animation.end)).toBeLessThan(5000)
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await pickStep(page, 3)
+  expect(await animations()).toEqual([])
+})
+
+test('the stage has no Pause or Play, and nothing on it waits for the pointer', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(stage(page).getByRole('button')).toHaveText(['Next step'])
+  await expect(page.getByRole('button', { name: /Pause|Play/ })).toHaveCount(0)
 })
 
 test('on a phone, picking a step does not move the page under it', async ({
@@ -127,71 +211,4 @@ test('on a phone, picking a step does not move the page under it', async ({
     const after = await startLink.boundingBox()
     expect(after?.y).toBe(before?.y)
   }
-})
-
-const pauseButton = (page: Page) =>
-  stage(page).getByRole('button', { name: 'Pause the steps' })
-const playButton = (page: Page) =>
-  stage(page).getByRole('button', { name: 'Play the steps' })
-const current = (page: Page) =>
-  page.getByRole('list', { name: 'Six steps' }).locator('[aria-current="step"]')
-
-test('Pause stops the steps, and Play moves them on again', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/')
-  await expect(pauseButton(page)).not.toHaveAttribute('aria-pressed')
-  // A click that lands while the page is still starting up can be lost: try until it takes.
-  await expect(async () => {
-    await pauseButton(page).click({ timeout: 1000 })
-    await expect(playButton(page)).toBeVisible({ timeout: 1000 })
-  }).toPass()
-  await expect(playButton(page)).toBeVisible()
-  const paused = await current(page).textContent()
-  await page.waitForTimeout(6000)
-  expect(await current(page).textContent()).toBe(paused)
-
-  await playButton(page).click()
-  await expect(pauseButton(page)).toBeVisible()
-  await expect(current(page)).not.toHaveText(paused ?? '', { timeout: 15_000 })
-})
-
-test('the steps wait while the pointer is over the stage', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/')
-  // Pause and Play once: the page has started up and listens to the pointer.
-  await expect(async () => {
-    await pauseButton(page).click({ timeout: 1000 })
-    await expect(playButton(page)).toBeVisible({ timeout: 1000 })
-  }).toPass()
-  await playButton(page).click()
-  await stage(page).getByRole('img').hover()
-  const held = await current(page).textContent()
-  await page.waitForTimeout(6000)
-  expect(await current(page).textContent()).toBe(held)
-  // The pointer goes away: the steps move on.
-  await page.mouse.move(0, 0)
-  await expect(current(page)).not.toHaveText(held ?? '', { timeout: 15_000 })
-  await expect(pauseButton(page)).toBeVisible()
-})
-
-test('under reduced motion the Pause button is in the page, but not shown', async ({
-  page,
-}) => {
-  // The browser tests run with reduced motion (playwright.config.ts).
-  await page.goto('/')
-  // A pick that takes: the page has started up in the browser.
-  const fourth = steps(page).nth(3)
-  await expect(async () => {
-    await fourth.click()
-    await expect(fourth).toHaveAttribute('aria-current', 'step', {
-      timeout: 1000,
-    })
-  }).toPass()
-  // Rendered as it was on the server (the same first render), only hidden by CSS: no flash.
-  const toggle = stage(page).locator('button', { hasText: /^(Pause|Play)$/ })
-  await expect(toggle).toHaveCount(1)
-  await expect(toggle).toBeHidden()
-  await expect(stage(page).getByRole('button')).toHaveCount(0)
 })

@@ -168,7 +168,7 @@ export const privacyCs: LegalDocument = {
       blocks: [
         'Některé odkazy do obchodů jsou partnerské a označené „Partnerský odkaz“. Vedou přes affiliate síť eHUB (ehub.cz) do obchodu. Když nakoupíte, obchod nám přes eHUB zaplatí provizi. Vy zaplatíte stejnou cenu.',
         'Když partnerský odkaz otevřete, eHUB a obchod se dozvědí, že přicházíte z moveinly, a mohou si uložit vlastní cookies, aby nákup započítali. Nic o vás jim neposíláme: ani jméno, ani e-mail, nic z vašich projektů. Na jejich webech platí jejich vlastní zásady ochrany osobních údajů.',
-        'Fotografie zboží z katalogu načítáme sami: náš server si je vyžádá od obchodu a předá je vašemu prohlížeči. Obchod vás neuvidí, dokud neotevřete odkaz „Obchod“. Fotografie zboží, které jste sami přidali odkazem, se načítají z webu daného obchodu.',
+        'Fotografie zboží z katalogu načítáme sami: náš server si je vyžádá od obchodu a předá je vašemu prohlížeči. Obchod vás neuvidí, dokud neotevřete odkaz „Obchod“. Dvě výjimky se načítají přímo z webu obchodu, takže obchod uvidí vaši IP adresu a prohlížeč (neposíláme mu adresu stránky, nic o vás ani nic z vašich projektů): fotografie zboží Kondela, jejíž server našemu neodpovídá, a fotografie zboží, které jste sami přidali odkazem.',
         'To, že jste otevřeli odkaz „Obchod“, je jeden z kroků používání, které zaznamenáváme (viz „Jak zjišťujeme, zda moveinly funguje“).',
         'Odkaz na porovnání cen otevře hledání názvu zboží na Heurece nebo v Google Shopping. Nic se neposílá, dokud ho neotevřete.',
       ],
@@ -218,7 +218,7 @@ export const privacyCs: LegalDocument = {
         {
           list: [
             'Google, když zvolíte „Pokračovat přes Google“: ověří, kdo jste, a předá nám vaše jméno a e-mailovou adresu.',
-            'eHUB a obchody, když otevřete odkaz do obchodu.',
+            'eHUB a obchody, když otevřete odkaz do obchodu; Kondela a obchody zboží, které jste přidali odkazem, také když váš prohlížeč načítá jejich fotografie zboží (viz „Partnerské odkazy a obchody“).',
           ],
         },
         'Osobní údaje neprodáváme a s nikým dalším je nesdílíme, pokud nám to neukládá zákon.',
