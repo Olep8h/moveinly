@@ -26,6 +26,7 @@ export function ProductPhoto(props: {
     >
       {src !== null && (
         <img
+          referrerPolicy="no-referrer"
           src={src}
           alt=""
           width={96}

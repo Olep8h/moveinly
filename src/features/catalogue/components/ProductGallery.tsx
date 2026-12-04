@@ -43,6 +43,7 @@ export function ProductGallery(props: { images: string[]; name: string }) {
         )}
         {shown !== null && (
           <img
+            referrerPolicy="no-referrer"
             src={shown}
             alt=""
             width={320}
@@ -66,6 +67,7 @@ export function ProductGallery(props: { images: string[]; name: string }) {
               )}
             >
               <img
+                referrerPolicy="no-referrer"
                 src={src}
                 alt=""
                 width={48}

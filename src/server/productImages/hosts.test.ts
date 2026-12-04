@@ -34,11 +34,29 @@ describe('PRODUCT_IMAGE_HOSTS', () => {
     for (const shop of SHOPS) expect(covered, shop.id).toContain(shop.id)
   })
 
-  it('takes every picture of the feeds', () => {
+  it('takes every picture of the feeds, except those of hosts the browser loads itself', () => {
     const pictures = feedPictures()
     expect(pictures.length).toBeGreaterThan(100)
-    const refused = pictures.filter((address) => !productImageAddress(address))
+    const direct = new Set(
+      PRODUCT_IMAGE_HOSTS.filter((entry) => entry.direct).map(
+        (entry) => entry.host,
+      ),
+    )
+    const refused = pictures.filter(
+      (address) =>
+        !productImageAddress(address) && !direct.has(new URL(address).hostname),
+    )
     expect(refused).toEqual([])
+  })
+
+  it('leaves Kondela to the browser: its Cloudflare refuses Workers (2026-12-04)', () => {
+    expect(
+      PRODUCT_IMAGE_HOSTS.find((entry) => entry.host === 'obrazky.kondela.sk')
+        ?.direct,
+    ).toBe(true)
+    expect(
+      productImageAddress('https://obrazky.kondela.sk/Files/1/2/a-2000px.png'),
+    ).toBeNull()
   })
 })
 
