@@ -5,7 +5,7 @@ import { GETTING_STARTED_STEPS } from '#/features/projects/gettingStarted'
 import {
   CONTINUE_LABEL,
   HOME_ACTION,
-  HOME_ACTION_ROW,
+  HOME_SIGNED_IN_ROW,
 } from './homeActionLabels'
 
 /**
@@ -19,7 +19,7 @@ export function ActionsSizer() {
     <div
       key={step}
       aria-hidden="true"
-      className={cn(HOME_ACTION_ROW, 'invisible')}
+      className={cn(HOME_SIGNED_IN_ROW, 'invisible')}
     >
       <span className={button}>{m.home_open_projects()}</span>
       <span className={button}>{CONTINUE_LABEL[step]()}</span>
