@@ -137,6 +137,37 @@ test.describe('a guest', () => {
   })
 })
 
+// The box under the steps is as tall as its tallest set. A signed-in person's two buttons stand
+// one above the other at every width, so the box is two buttons tall whatever the font: side by
+// side, the longest pair filled the column to within 2 px, and a font a little wider (Inter after
+// its fallback, on Linux) put "Continue" on a second line and moved everything under it.
+for (const [path, width, height] of [
+  ['/', 1280, 800],
+  ['/', 400, 860],
+  ['/cs', 1280, 800],
+  ['/cs', 400, 860],
+] as const)
+  test(`${path}: the buttons' box is two buttons tall at ${width} px, for a guest too`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    // In Inter, then in its fallback (Inter never comes): the same box.
+    for (const font of ['Inter', 'fallback']) {
+      if (font === 'fallback')
+        await page.route('**/*.woff2', (route) => route.abort())
+      await page.goto(path)
+      const guestFirst = actions(page).getByRole('link').first()
+      await expect(guestFirst).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const box = await actions(page).boundingBox()
+      const button = await guestFirst.boundingBox()
+      if (!box || !button) throw new Error('no box')
+      // Two rows of 36 px with the 12 px gap between them.
+      expect(box.height, font).toBe(2 * 36 + 12)
+      expect(button.height, font).toBe(36)
+    }
+  })
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
@@ -201,6 +232,12 @@ test.describe('a signed-in person', () => {
       page.getByRole('link', { name: 'I have an account' }),
     ).toHaveCount(0)
     expect(await logo(page).getAttribute('href')).toBe('/')
+    // One above the other, the main one first.
+    const projectsBox = await projects.boundingBox()
+    const continueBox = await continueLink(page).boundingBox()
+    if (!projectsBox || !continueBox) throw new Error('no box')
+    expect(continueBox.y).toBe(projectsBox.y + projectsBox.height + 12)
+    expect(continueBox.x).toBe(projectsBox.x)
   })
 
   test('in Czech too', async ({ page }) => {

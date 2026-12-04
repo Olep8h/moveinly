@@ -18,6 +18,15 @@ export const HOME_ACTION =
 export const HOME_ACTION_ROW =
   'col-start-1 row-start-1 flex flex-wrap content-start gap-3'
 
+/**
+ * A signed-in person's two buttons, one above the other at every width. Side by side, the longest
+ * pair ("Open my projects", "Continue: Choose one from the catalogue") filled the column to within
+ * 2 px, so a font a little wider (Inter after its fallback, on Linux) put "Continue" on a second
+ * line and moved everything under it. Stacked, the box is two buttons tall whatever the font.
+ */
+export const HOME_SIGNED_IN_ROW =
+  'col-start-1 row-start-1 flex flex-col items-start gap-3'
+
 /** "Continue: <the step>" for each step of "Getting started". */
 export const CONTINUE_LABEL: Record<GettingStartedStep, () => string> = {
   style: m.home_continue_style,
