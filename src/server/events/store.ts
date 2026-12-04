@@ -58,13 +58,27 @@ export async function removeEventsOf(
 }
 
 /**
+ * A condition on `events.owner_id` that leaves out the owner's own accounts (`OWNER_USER_IDS`):
+ * their visits and tests are not users' steps (owner, 2026-12-04).
+ */
+const notOwner = (leaveOut: readonly string[]) =>
+  leaveOut.length === 0
+    ? sql`true`
+    : sql`events.owner_id not in (${sql.join(
+        leaveOut.map((id) => sql`${id}`),
+        sql`, `,
+      )})`
+
+/**
  * Keeps the sums of every finished ISO week (UTC) from the week of the oldest event on, that is
- * not kept yet: distinct accounts per name, zeros included, no account ids. Resolves to how many
- * weeks were kept. Run before anything removes events, so their removal changes no past week.
+ * not kept yet: distinct accounts per name, zeros included, no account ids, none of `leaveOut`
+ * (the owner's accounts). Resolves to how many weeks were kept. Run before anything removes
+ * events, so their removal changes no past week.
  */
 export async function freezeFunnelWeeks(
   db: ProjectsDb,
   now: Date,
+  leaveOut: readonly string[],
 ): Promise<number> {
   const names = sql.join(
     EVENT_NAMES.map((name) => sql`${name}`),
@@ -94,6 +108,7 @@ export async function freezeFunnelWeeks(
         (
           select count(distinct events.owner_id)::int from ${productEvents} as events
           where events.name = names.name
+            and ${notOwner(leaveOut)}
             and events.created_at >= weeks.start at time zone 'UTC'
             and events.created_at < (weeks.start + interval '1 week') at time zone 'UTC'
         )
@@ -166,11 +181,15 @@ const emptyCounts = (): Record<EventName, number> =>
     number
   >
 
-/** The last `weeks` ISO weeks (UTC) up to the one `now` is in, newest first; a week with nothing has zeros. */
+/**
+ * The last `weeks` ISO weeks (UTC) up to the one `now` is in, newest first; a week with nothing
+ * has zeros. The accounts in `leaveOut` (the owner's) are not counted.
+ */
 export async function weeklyFunnel(
   db: ProjectsDb,
   weeks: number,
   now: Date,
+  leaveOut: readonly string[],
 ): Promise<FunnelWeek[]> {
   const count = Math.max(1, Math.floor(weeks))
   const result: unknown = await db.execute(sql`
@@ -192,6 +211,7 @@ export async function weeklyFunnel(
     left join ${productEvents} as events
       on events.created_at >= weeks.start at time zone 'UTC'
       and events.created_at < (weeks.start + interval '1 week') at time zone 'UTC'
+      and ${notOwner(leaveOut)}
     group by weeks.start, events.name
     order by weeks.start desc
   `)

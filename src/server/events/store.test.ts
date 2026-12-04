@@ -85,7 +85,7 @@ describe('weeklyFunnel', () => {
     await recordEvent(db, 'cid', 'signed_up', day(-7))
     await recordEvent(db, 'cid', 'returned', day(-7))
 
-    const funnel = await weeklyFunnel(db, 3, day(4))
+    const funnel = await weeklyFunnel(db, 3, day(4), [])
     expect(funnel.map((row) => row.week)).toEqual([
       '2026-W49',
       '2026-W48',
@@ -106,16 +106,53 @@ describe('weeklyFunnel', () => {
 
   it('leaves out weeks older than asked for', async () => {
     await recordEvent(db, 'ann', 'signed_up', day(-21))
-    const funnel = await weeklyFunnel(db, 2, WED)
+    const funnel = await weeklyFunnel(db, 2, WED, [])
     expect(funnel).toHaveLength(2)
     expect(funnel.every((row) => row.counts.signed_up === 0)).toBe(true)
   })
 
   it('names ISO weeks across a new year', async () => {
     await recordEvent(db, 'ann', 'signed_up', new Date('2027-01-01T12:00:00Z'))
-    const funnel = await weeklyFunnel(db, 2, new Date('2027-01-05T12:00:00Z'))
+    const funnel = await weeklyFunnel(
+      db,
+      2,
+      new Date('2027-01-05T12:00:00Z'),
+      [],
+    )
     expect(funnel.map((row) => row.week)).toEqual(['2027-W01', '2026-W53'])
     expect(funnel[1].counts.signed_up).toBe(1)
+  })
+})
+
+describe("the owner's own accounts", () => {
+  it('are left out of the weekly funnel', async () => {
+    await recordEvent(db, 'owner', 'returned', WED)
+    await recordEvent(db, 'owner', 'signed_up', WED)
+    await recordEvent(db, 'ann', 'returned', WED)
+    const funnel = await weeklyFunnel(db, 1, WED, ['owner', 'other-owner'])
+    expect(funnel[0].counts.returned).toBe(1)
+    expect(funnel[0].counts.signed_up).toBe(0)
+  })
+
+  it('are left out of the kept weekly sums', async () => {
+    await recordEvent(db, 'owner', 'returned', day(-7))
+    await recordEvent(db, 'owner', 'quiz_done', day(-7))
+    await recordEvent(db, 'ann', 'returned', day(-7))
+    await freezeFunnelWeeks(db, WED, ['owner'])
+    const rows = await db.select().from(funnelWeeks)
+    expect(rows.find((row) => row.name === 'returned')?.accounts).toBe(1)
+    expect(rows.find((row) => row.name === 'quiz_done')?.accounts).toBe(0)
+    // The kept week shows the same in the funnel.
+    const funnel = await weeklyFunnel(db, 2, WED, ['owner'])
+    expect(funnel[1].counts.returned).toBe(1)
+    expect(funnel[1].counts.quiz_done).toBe(0)
+  })
+
+  it('leave a week of nothing but theirs empty, and still kept', async () => {
+    await recordEvent(db, 'owner', 'returned', day(-7))
+    expect(await freezeFunnelWeeks(db, WED, ['owner'])).toBe(1)
+    const rows = await db.select().from(funnelWeeks)
+    expect(rows.every((row) => row.accounts === 0)).toBe(true)
   })
 })
 
@@ -137,7 +174,7 @@ describe('freezeFunnelWeeks', () => {
     await recordEvent(db, 'cid', 'signed_up', day(-7))
     await recordEvent(db, 'cid', 'returned', day(-7))
     await recordEvent(db, 'ann', 'returned', WED)
-    expect(await freezeFunnelWeeks(db, WED)).toBe(1)
+    expect(await freezeFunnelWeeks(db, WED, [])).toBe(1)
     const rows = await db.select().from(funnelWeeks)
     expect(new Set(rows.map((row) => row.week))).toEqual(new Set(['2026-W48']))
     expect(rows).toHaveLength(EVENT_NAMES.length)
@@ -150,16 +187,16 @@ describe('freezeFunnelWeeks', () => {
 
   it('never changes a week it has kept', async () => {
     await recordEvent(db, 'cid', 'signed_up', day(-7))
-    await freezeFunnelWeeks(db, WED)
+    await freezeFunnelWeeks(db, WED, [])
     await removeEventsOf(db, 'cid')
-    expect(await freezeFunnelWeeks(db, day(1))).toBe(0)
-    const funnel = await weeklyFunnel(db, 2, day(1))
+    expect(await freezeFunnelWeeks(db, day(1), [])).toBe(0)
+    const funnel = await weeklyFunnel(db, 2, day(1), [])
     expect(funnel[1]).toMatchObject({ week: '2026-W48' })
     expect(funnel[1].counts.signed_up).toBe(1)
   })
 
   it('does nothing while there are no events', async () => {
-    expect(await freezeFunnelWeeks(db, WED)).toBe(0)
+    expect(await freezeFunnelWeeks(db, WED, [])).toBe(0)
   })
 })
 

@@ -32,12 +32,14 @@ export interface RetentionResult {
   unconfirmedSignUps: number
 }
 
+/** `ownerIds`: the owner's accounts (`OWNER_USER_IDS`), left out of the kept sums. */
 export async function runRetention(
   db: ProjectsDb,
   storage: Pick<ImageStorage, 'remove'> | null,
   now: Date,
+  ownerIds: readonly string[],
 ): Promise<RetentionResult> {
-  const frozenWeeks = await freezeFunnelWeeks(db, now)
+  const frozenWeeks = await freezeFunnelWeeks(db, now, ownerIds)
   const screenshots = await removeOldScreenshots(db, storage, now)
   const gone = await db
     .delete(feedback)
@@ -123,6 +125,8 @@ export interface RetentionJobDeps {
   db: ProjectsDb | null
   storage: Pick<ImageStorage, 'remove'> | null
   now: Date
+  /** The owner's accounts (`OWNER_USER_IDS`): not counted in the kept weekly sums. */
+  ownerIds: readonly string[]
   /** Workers Logs keep what is written here. */
   log: (message: string, details: object) => void
 }
@@ -133,5 +137,8 @@ export async function runRetentionJob(deps: RetentionJobDeps): Promise<void> {
     deps.log('retention', { skipped: 'no-database' })
     return
   }
-  deps.log('retention', await runRetention(deps.db, deps.storage, deps.now))
+  deps.log(
+    'retention',
+    await runRetention(deps.db, deps.storage, deps.now, deps.ownerIds),
+  )
 }

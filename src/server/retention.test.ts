@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { feedback, productEvents } from '#/db/schema'
+import { feedback, funnelWeeks, productEvents } from '#/db/schema'
 import { runRetention, runRetentionJob } from './retention'
 import { recordEvent, weeklyFunnel } from '#/server/events/store'
 import type { ImageStorage } from '#/server/images/storage'
@@ -60,7 +60,7 @@ describe('runRetention', () => {
     const recent = await message({ doneAt: daysAgo(364) })
     const open = await message({ createdAt: daysAgo(900) })
     const { storage } = memoryStorage([])
-    const result = await runRetention(db, storage, NOW)
+    const result = await runRetention(db, storage, NOW, [])
     expect(result.feedback).toBe(1)
     const left = (await rows()).map((row) => row.id).sort()
     expect(left).toEqual([recent, open].sort())
@@ -77,7 +77,7 @@ describe('runRetention', () => {
       'feedback/old',
       'feedback/new',
     ])
-    const result = await runRetention(db, storage, NOW)
+    const result = await runRetention(db, storage, NOW, [])
     expect(result.screenshots).toBe(1)
     expect(remove).toHaveBeenCalledWith(['feedback/old'])
     expect([...files]).toEqual(['feedback/new'])
@@ -94,7 +94,7 @@ describe('runRetention', () => {
       doneAt: daysAgo(380),
     })
     const { storage } = memoryStorage(['feedback/old'], true)
-    const result = await runRetention(db, storage, NOW)
+    const result = await runRetention(db, storage, NOW, [])
     expect(result).toMatchObject({ screenshots: 0, feedback: 0 })
     // The row and its key stay, so the next night tries the file again before the row goes.
     const [row] = await rows()
@@ -107,7 +107,7 @@ describe('runRetention', () => {
       screenshotAt: daysAgo(400),
       doneAt: daysAgo(380),
     })
-    const result = await runRetention(db, null, NOW)
+    const result = await runRetention(db, null, NOW, [])
     expect(result).toMatchObject({ screenshots: 0, feedback: 0 })
     expect(await rows()).toHaveLength(1)
   })
@@ -119,7 +119,7 @@ describe('runRetention', () => {
       doneAt: daysAgo(380),
     })
     const { storage, files } = memoryStorage(['feedback/old'])
-    const result = await runRetention(db, storage, NOW)
+    const result = await runRetention(db, storage, NOW, [])
     expect(result).toMatchObject({ screenshots: 1, feedback: 1 })
     expect(files.size).toBe(0)
     expect(await rows()).toHaveLength(0)
@@ -130,11 +130,11 @@ describe('runRetention', () => {
     await recordEvent(db, 'ann', 'signed_up', daysAgo(40))
     await recordEvent(db, 'bob', 'signed_up', daysAgo(40))
     await recordEvent(db, 'bob', 'email_confirmed', daysAgo(40))
-    const before = await weeklyFunnel(db, 8, NOW)
-    const result = await runRetention(db, null, NOW)
+    const before = await weeklyFunnel(db, 8, NOW, [])
+    const result = await runRetention(db, null, NOW, [])
     expect(result.unconfirmedSignUps).toBe(1)
     expect(result.frozenWeeks).toBeGreaterThan(0)
-    expect(await weeklyFunnel(db, 8, NOW)).toEqual(before)
+    expect(await weeklyFunnel(db, 8, NOW, [])).toEqual(before)
     const left = await db.select().from(productEvents)
     expect(left.map((row) => `${row.ownerId}:${row.name}`).sort()).toEqual([
       'bob:email_confirmed',
@@ -148,7 +148,7 @@ describe('runRetention', () => {
       { ownerId: 'ann', name: 'returned', day: '2025-11-03' },
       { ownerId: 'bob', name: 'returned', day: '2026-12-02' },
     ])
-    const result = await runRetention(db, null, NOW)
+    const result = await runRetention(db, null, NOW, [])
     expect(result.events).toBe(1)
     const left = await db.select().from(productEvents)
     expect(left.map((row) => row.day).sort()).toEqual([
@@ -161,7 +161,7 @@ describe('runRetention', () => {
 describe('runRetentionJob', () => {
   it('runs with the database and storage it is given and logs its counts', async () => {
     const log = vi.fn()
-    await runRetentionJob({ db, storage: null, now: NOW, log })
+    await runRetentionJob({ db, storage: null, now: NOW, ownerIds: [], log })
     expect(log).toHaveBeenCalledWith('retention', {
       frozenWeeks: 0,
       feedback: 0,
@@ -171,9 +171,31 @@ describe('runRetentionJob', () => {
     })
   })
 
+  it("keeps the weeks' sums without the owner's accounts", async () => {
+    await recordEvent(db, 'owner', 'returned', daysAgo(10))
+    await recordEvent(db, 'ann', 'returned', daysAgo(10))
+    await runRetentionJob({
+      db,
+      storage: null,
+      now: NOW,
+      ownerIds: ['owner'],
+      log: vi.fn(),
+    })
+    const kept = await db.select().from(funnelWeeks)
+    expect(kept.filter((row) => row.name === 'returned')).toEqual([
+      expect.objectContaining({ accounts: 1 }),
+    ])
+  })
+
   it('logs and does nothing without a database', async () => {
     const log = vi.fn()
-    await runRetentionJob({ db: null, storage: null, now: NOW, log })
+    await runRetentionJob({
+      db: null,
+      storage: null,
+      now: NOW,
+      ownerIds: [],
+      log,
+    })
     expect(log).toHaveBeenCalledWith('retention', { skipped: 'no-database' })
   })
 })
