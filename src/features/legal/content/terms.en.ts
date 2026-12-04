@@ -6,8 +6,8 @@ export const termsEn: LegalDocument = {
   title: 'Terms of use',
   updated: {
     label: 'Last updated:',
-    date: '3 December 2026',
-    iso: '2026-12-03',
+    date: '4 December 2026',
+    iso: '2026-12-04',
   },
   intro: [
     'These terms are the agreement between you and us when you use moveinly. Please read them before you create an account. If you do not agree, do not use moveinly.',

@@ -6,8 +6,8 @@ export const termsCs: LegalDocument = {
   title: 'Podmínky užívání',
   updated: {
     label: 'Poslední změna:',
-    date: '3. prosince 2026',
-    iso: '2026-12-03',
+    date: '4. prosince 2026',
+    iso: '2026-12-04',
   },
   intro: [
     'Tyto podmínky jsou dohodou mezi vámi a námi, když používáte moveinly. Přečtěte si je prosím dříve, než si vytvoříte účet. Pokud s nimi nesouhlasíte, moveinly nepoužívejte.',
