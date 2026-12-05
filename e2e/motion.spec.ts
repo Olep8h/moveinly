@@ -23,17 +23,31 @@ async function addProduct(page: Page, name: string, price: string) {
 }
 
 /** The header's sum, read on every frame for `ms`. */
-async function sumsOverTime(page: Page, ms: number): Promise<string[]> {
-  return page.evaluate(async (duration) => {
-    const button = document.querySelector('[data-testid="shopping-open"]')
-    const seen: string[] = []
-    const end = performance.now() + duration
-    while (performance.now() < end) {
-      seen.push(button?.textContent ?? '')
-      await new Promise(requestAnimationFrame)
-    }
-    return seen
-  }, ms)
+/**
+ * The header's sum at every frame from now until it shows `final` (at most `limitMs`). Started before
+ * the click that changes it; it waits for the end, not a fixed time, as a slow runner's WebKit
+ * (about 10 frames a second on CI) takes most of a second for the click itself.
+ */
+async function sumsUntil(
+  page: Page,
+  final: string,
+  limitMs = 3000,
+): Promise<string[]> {
+  return page.evaluate(
+    async ({ wanted, ms }) => {
+      const button = document.querySelector('[data-testid="shopping-open"]')
+      const seen: string[] = []
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        const text = button?.textContent ?? ''
+        seen.push(text)
+        if (text.includes(wanted)) break
+        await new Promise(requestAnimationFrame)
+      }
+      return seen
+    },
+    { wanted: final, ms: limitMs },
+  )
 }
 
 test('the header’s sum rolls to the new value, and shows it at once under reduced motion (A4)', async ({
@@ -51,13 +65,14 @@ test('the header’s sum rolls to the new value, and shows it at once under redu
   await form(page).getByLabel('Name').fill('Lamp')
   await form(page).getByLabel('Price').fill('100')
   await form(page).getByLabel('Currency').selectOption('EUR')
-  const watching = sumsOverTime(page, 900)
+  const watching = sumsUntil(page, '€104.50')
   await form(page).getByTestId('product-submit').click()
   const seen = await watching
-  const between = seen.filter(
-    (text) => text.includes('€') && !/€4\.50|€104\.50/.test(text),
+  // It rolls: on its way it shows sums between the two, at least two different ones.
+  const between = new Set(
+    seen.filter((text) => text.includes('€') && !/€4\.50|€104\.50/.test(text)),
   )
-  expect(between.length, seen.join(' | ')).toBeGreaterThan(2)
+  expect(between.size, seen.join(' | ')).toBeGreaterThanOrEqual(2)
   await expect(page.getByTestId('shopping-open')).toContainText('€104.50')
 
   await page.keyboard.press('Escape')
@@ -69,7 +84,7 @@ test('the header’s sum rolls to the new value, and shows it at once under redu
   await form(page).getByLabel('Name').fill('Rug')
   await form(page).getByLabel('Price').fill('10')
   await form(page).getByLabel('Currency').selectOption('EUR')
-  const watchingReduced = sumsOverTime(page, 500)
+  const watchingReduced = sumsUntil(page, '€114.50')
   await form(page).getByTestId('product-submit').click()
   const seenReduced = await watchingReduced
   expect(
