@@ -87,7 +87,8 @@ the app; on the home page it may show the product once. (Owner's answers of 2026
 - **Decorative motion** is `aria-hidden`.
 - **No preloader**, no splash screen. A real wait shows `LoadingState` (after 300 ms).
 - **Tools:** CSS (keyframes, transitions) for anything the prerendered HTML needs; Motion (`m` inside the shared
-  `LazyMotion`) for state, layout and shared elements in React; the View Transitions API for screen changes;
+  `LazyMotion`) for state, layout and shared elements in React; a short fade for screen changes (no View Transitions:
+  the morph from a project's card into the editor read as a stall and a jump, owner 2026-12-05; load the next screen ahead instead);
   react-three-fiber for the camera. Not Lenis, not Vanta; GSAP only with a written reason.
 - **Dark mode** is not part of this: a milestone of its own later.
 

@@ -29,9 +29,9 @@ function Home() {
       {/* The stage fills the first screen; the legal links start below it, so the text above them
           settling when Inter arrives never moves them in view (e2e/font-swap.spec.ts). */}
       <div className="flex min-h-dvh flex-col">
-        <header className="flex items-center justify-between py-5">
+        <header className="flex items-center justify-between gap-4 py-5">
           <LogoLink />
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <ProjectsLink />
             <FeedbackButton />
             <LocaleSwitcher />

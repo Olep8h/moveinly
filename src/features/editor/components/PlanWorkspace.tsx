@@ -17,6 +17,7 @@ import { LeftPanel } from './LeftPanel'
 import { LockBadge } from './LockBadge'
 import { OpeningOverlay } from './OpeningOverlay'
 import { RightPanel } from './RightPanel'
+import { loadEditorCanvas } from '../canvas/loadEditorCanvas'
 import { RoomBudgetSlot } from './RoomBudgetSlot'
 import { SelectionPanel } from './SelectionPanel'
 import { Toolbar } from './Toolbar'
@@ -27,7 +28,7 @@ import { Workspace } from './Workspace'
 import { useLeftPanel } from './useLeftPanel'
 
 // Konva needs a real <canvas>, so the canvas is loaded and rendered in the browser only.
-const EditorCanvas = lazy(() => import('../canvas/EditorCanvas'))
+const EditorCanvas = lazy(loadEditorCanvas)
 
 /** The plan with everything laid over it: handles and fields on the plan, the tools, the panels. */
 export function PlanWorkspace() {
@@ -49,10 +50,11 @@ export function PlanWorkspace() {
       <OpeningOverlay />
       <ItemDistances />
       <AlignmentGuides />
-      <SnapPulse />
       <FirstRoomArea />
       <ItemOverlay />
       <LockBadge />
+      {/* Over the selection's frame and handles, so the wall's pulse is seen (A3). */}
+      <SnapPulse />
       <GhostLabel />
       {/* The toolbar and the left panel under it, in one column: when the toolbar wraps onto a
           second row (a narrow window), the panel moves down with it. The column itself lets

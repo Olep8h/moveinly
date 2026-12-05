@@ -27,7 +27,8 @@ export function AccountLink() {
       className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex max-w-56 items-center gap-1.5 rounded-sm text-sm outline-none focus-visible:ring-2"
     >
       <CircleUserRound className="size-4 shrink-0" aria-hidden="true" />
-      <span className="truncate">
+      {/* On a phone the icon alone; the words stay its name. */}
+      <span className="truncate max-sm:sr-only">
         {user
           ? user.email
           : isUnknown

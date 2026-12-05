@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { caughtSides, newlyCaught } from './snapPulse'
+import { caughtSides, newlyCaught, alongWall } from './snapPulse'
 
 const box = { minX: 100, maxX: 300, minY: 50, maxY: 150 }
 const none = { x: false, y: false }
@@ -52,5 +52,34 @@ describe('caughtSides (A3)', () => {
     expect(
       caughtSides(box, { xs: [301], ys: [] }, { x: true, y: false }),
     ).toEqual([])
+  })
+})
+
+describe('alongWall (A3)', () => {
+  it('lengthens a side along its own line by the reach at each end, whichever way it runs', () => {
+    expect(
+      alongWall(
+        [
+          { x: 0, y: 500 },
+          { x: 0, y: 1500 },
+        ],
+        150,
+      ),
+    ).toEqual([
+      { x: 0, y: 350 },
+      { x: 0, y: 1650 },
+    ])
+    expect(
+      alongWall(
+        [
+          { x: 2000, y: 0 },
+          { x: 1000, y: 0 },
+        ],
+        150,
+      ),
+    ).toEqual([
+      { x: 2150, y: 0 },
+      { x: 850, y: 0 },
+    ])
   })
 })

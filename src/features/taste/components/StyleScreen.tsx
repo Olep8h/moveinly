@@ -21,9 +21,9 @@ export function StyleScreen(props: { next: string | null }) {
   const { view, quiz } = screen
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-6">
-      <header className="flex items-center justify-between py-5">
+      <header className="flex items-center justify-between gap-4 py-5">
         <LogoLink />
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <ProjectsLink />
           <AccountLink />
           <FeedbackButton />

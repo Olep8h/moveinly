@@ -172,80 +172,76 @@ const transitionSeen = (page: Page) =>
 test.describe('a project opens from its card (A1)', () => {
   test.use({ accountProjects: [FLAT] })
 
-  test('the card grows into the editor and the editor goes back into it', async ({
+  // Owner, 2026-12-05: no morph (it read as a stall, then a jump): the editor's code and the
+  // canvas's load while the card is pointed at, and the editor comes in with a 150 ms fade.
+  test('pointing at a card loads the canvas; the editor fades in, with no view transition, there and back', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/projects')
     const open = page.getByRole('link', { name: 'Open Flat in Brno' })
     await expect(open).toBeVisible()
-    const supported = await page.evaluate(
-      () => typeof document.startViewTransition === 'function',
-    )
     await watchTransition(page)
+    await page.evaluate(() => {
+      const started = { count: 0 }
+      Object.assign(window, { __started: started })
+      if (typeof document.startViewTransition === 'function') {
+        const start = document.startViewTransition.bind(document)
+        document.startViewTransition = ((update?: () => void) => {
+          started.count += 1
+          return start(update)
+        }) as typeof document.startViewTransition
+      }
+    })
+    const canvasCode = page.waitForRequest(/EditorCanvas-[^/]*\.js$/)
+    await open.hover()
+    await canvasCode
+
     await open.click()
     await expect(page.getByTestId('project-name')).toHaveValue('Flat in Brno')
-    // The stand-in goes once the canvas has drawn the plan.
+    const fades = await page
+      .locator('div.h-dvh')
+      .first()
+      .evaluate((screen) =>
+        screen
+          .getAnimations()
+          .map((animation) =>
+            Number(animation.effect?.getComputedTiming().duration),
+          ),
+      )
+    expect(fades).toEqual([150])
+    // The stand-in holds the canvas's place until it has drawn the plan, then goes.
     await expect(page.locator('canvas').first()).toBeVisible()
     await expect(page.locator('[data-canvas-stand-in]')).toHaveCount(0)
-    const opened = await transitionSeen(page)
-    expect(opened.standIn).toBe(true)
-    if (supported) {
-      expect(opened.rootClass).toBe(true)
-      expect(opened.names).toEqual(
-        expect.arrayContaining([
-          'project-plan:svg',
-          'project-title:a',
-          'project-plan:div[stand-in]',
-          'project-title:input',
-        ]),
-      )
-    } else expect(opened.rootClass).toBe(false)
-    // Nothing keeps a name or the class once it is over.
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            document.documentElement.classList.contains('project-transition') ||
-            [...document.querySelectorAll('*')].some(
-              (element) =>
-                element instanceof HTMLElement &&
-                element.style.getPropertyValue('view-transition-name') !== '',
-            ),
-        ),
-      )
-      .toBe(false)
+    expect((await transitionSeen(page)).standIn).toBe(true)
 
-    await watchTransition(page)
     await page.getByRole('link', { name: 'All projects' }).click()
     await expect(open).toBeVisible()
-    // The card's names are given once the list is there (a moment after it shows).
-    if (supported)
-      await expect
-        .poll(async () => (await transitionSeen(page)).names)
-        .toEqual(
-          expect.arrayContaining([
-            'project-plan:div[stand-in]',
-            'project-title:input',
-            'project-plan:svg',
-            'project-title:a',
-          ]),
-        )
-    else expect((await transitionSeen(page)).rootClass).toBe(false)
+    const seen = await transitionSeen(page)
+    expect(seen.rootClass).toBe(false)
+    expect(seen.names).toEqual([])
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __started: { count: number } }).__started,
+      ),
+    ).toEqual({ count: 0 })
   })
 
-  test('under reduced motion a card simply opens the editor, and the canvas still has its stand-in', async ({
+  test('under reduced motion the editor simply appears, and the canvas still has its stand-in', async ({
     page,
   }) => {
     await page.goto('/projects')
     await watchTransition(page)
     await page.getByRole('link', { name: 'Open Flat in Brno' }).click()
     await expect(page.getByTestId('project-name')).toHaveValue('Flat in Brno')
+    expect(
+      await page
+        .locator('div.h-dvh')
+        .first()
+        .evaluate((screen) => screen.getAnimations().length),
+    ).toBe(0)
     await expect(page.locator('canvas').first()).toBeVisible()
     await expect(page.locator('[data-canvas-stand-in]')).toHaveCount(0)
-    const seen = await transitionSeen(page)
-    expect(seen.rootClass).toBe(false)
-    expect(seen.names).toEqual([])
   })
 })
 
