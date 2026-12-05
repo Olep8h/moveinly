@@ -3,14 +3,26 @@
 // is picked with a click or a tap, the arrow keys on the list, or "Next step" on the stage. Pure,
 // so the first render (prerendered) and the client's agree.
 
-/** The step after `step`, from the last back to the first. */
-export function nextStep(step: number, count: number): number {
-  return count <= 0 ? 0 : (step + 1) % count
+/**
+ * Before any step is picked the stage shows the overview (H1, owner 2026-12-05: the plan that draws
+ * itself), and no step is marked as the one shown.
+ */
+export const OVERVIEW = null
+
+/** What the stage shows: a step's index, or the overview. */
+export type Shown = number | typeof OVERVIEW
+
+/** The step after `step`, from the last back to the first; the first after the overview. */
+export function nextStep(step: Shown, count: number): number {
+  if (count <= 0 || step === OVERVIEW) return 0
+  return (step + 1) % count
 }
 
-/** The step before `step`, from the first round to the last. */
-export function previousStep(step: number, count: number): number {
-  return count <= 0 ? 0 : (step - 1 + count) % count
+/** The step before `step`, from the first round to the last; the last before the overview. */
+export function previousStep(step: Shown, count: number): number {
+  if (count <= 0) return 0
+  if (step === OVERVIEW) return count - 1
+  return (step - 1 + count) % count
 }
 
 /** Whether `step` is one of the list's. */
@@ -24,7 +36,7 @@ export function validStep(step: number, count: number): boolean {
  */
 export function stepForKey(
   key: string,
-  step: number,
+  step: Shown,
   count: number,
 ): number | null {
   switch (key) {
