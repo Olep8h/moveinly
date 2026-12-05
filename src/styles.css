@@ -135,6 +135,45 @@
   --tw-ease: var(--ease-move);
 }
 
+/* A1 (`src/features/projects/projectTransition.ts`): a project card grows into the editor and back.
+   The plan's picture and the name move (`slow`); the rest of the old screen is gone in the first
+   40% before the new one comes in the rest, so the two screens are never seen at once. */
+@keyframes screen-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+html.project-transition::view-transition-old(root) {
+  animation: screen-out calc(var(--duration-slow) * 0.4) var(--ease-move) both;
+}
+
+html.project-transition::view-transition-new(root) {
+  animation: screen-in calc(var(--duration-slow) * 0.6) var(--ease-enter)
+    calc(var(--duration-slow) * 0.4) both;
+}
+
+html.project-transition::view-transition-group(project-plan),
+html.project-transition::view-transition-group(project-title) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-move);
+}
+
+/* The card's picture and the editor's are the same plan in boxes of other shapes: each is fitted
+   whole, not stretched. */
+html.project-transition::view-transition-old(project-plan),
+html.project-transition::view-transition-new(project-plan) {
+  block-size: 100%;
+  inline-size: 100%;
+  object-fit: contain;
+}
+
 /* The home page's stage (`src/features/home`): a step's picture comes in once when it is picked.
    Only transform and opacity; the class using it is `motion-safe:`. */
 @keyframes stage-in {
