@@ -13,6 +13,7 @@ import { SaveIndicator } from './SaveIndicator'
 import type { SaveStatus } from '../autosave'
 import type { SessionUser } from '#/features/account/session'
 import type { ProjectRepository } from '../repository'
+import { useProjectTransition } from '../useProjectTransition'
 
 /**
  * The top bar of an open project: the logo, the way back, its name, "Getting started", whether it is saved,
@@ -30,13 +31,20 @@ export function ProjectHeader(props: {
   onExport: () => void
 }) {
   const backRef = useRef<HTMLAnchorElement>(null)
+  const transition = useProjectTransition()
   return (
     <>
       <div className="flex min-w-0 items-center gap-3">
         <LogoLink variant="compact" />
         <div className="flex min-w-0 items-center gap-1">
           <Button asChild variant="ghost" size="sm" className="shrink-0">
-            <Link ref={backRef} to="/projects" title={m.projects_back()}>
+            <Link
+              ref={backRef}
+              to="/projects"
+              title={m.projects_back()}
+              // A1: the editor goes back into the project's card.
+              onClick={(event) => transition.back(event, props.projectId)}
+            >
               <ChevronLeft />
               {/* Under 1024 px only the arrow: the project's name needs the room. */}
               <span className="sr-only lg:not-sr-only">

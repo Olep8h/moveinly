@@ -61,7 +61,7 @@ export function RoomGroup(props: {
           <ChevronRight
             aria-hidden="true"
             className={cn(
-              'text-muted-foreground size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none',
+              'text-muted-foreground size-4 shrink-0 transition-transform duration-(--duration-base) motion-reduce:transition-none',
               props.isOpen && 'rotate-90',
             )}
           />

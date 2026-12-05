@@ -2,7 +2,7 @@ import { m } from '#/paraglide/messages'
 
 /** Each piece comes in after the one before; the plan stays furnished. Nothing moves under reduced motion. */
 const FURNISH =
-  'motion-safe:animate-[furnish_500ms_cubic-bezier(0.2,0.8,0.2,1)_both]'
+  'motion-safe:animate-[furnish_var(--duration-reveal)_var(--ease-enter)_both]'
 
 /** The projects page with no project yet: one big way to start, and an empty plan being furnished. */
 export function FirstProject(props: {

@@ -6,6 +6,7 @@ import { PlanThumbnail } from './PlanThumbnail'
 import { ProjectCardMenu } from './ProjectCardMenu'
 import { RenameField } from './RenameField'
 import { SyncStatusLine } from './SyncStatusLine'
+import { useProjectTransition } from '../useProjectTransition'
 import type { SyncStatus } from '../cloud/sync'
 import type { StoredProject } from '../repository'
 
@@ -26,6 +27,7 @@ export function ProjectCard(props: {
   const { project } = props
   const { plan } = project
   const locale = getLocale()
+  const transition = useProjectTransition()
   const changed = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -36,7 +38,10 @@ export function ProjectCard(props: {
       data-project={project.id}
       className="bg-card hover:border-foreground/20 relative flex h-full flex-col overflow-hidden rounded-xl border transition-colors"
     >
-      <div className="bg-background flex aspect-[4/3] items-center justify-center border-b p-4">
+      <div
+        data-plan-picture=""
+        className="bg-background flex aspect-[4/3] items-center justify-center border-b p-4"
+      >
         {plan && planBounds(plan) ? (
           <PlanThumbnail plan={plan} className="size-full" />
         ) : (
@@ -57,6 +62,8 @@ export function ProjectCard(props: {
                 to="/projects/$projectId"
                 params={{ projectId: project.id }}
                 aria-label={m.projects_open({ name: project.name })}
+                // A1: the card grows into the editor.
+                onClick={(event) => transition.open(event, project.id)}
                 className="focus-visible:ring-ring block truncate rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2"
               >
                 {project.name}

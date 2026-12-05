@@ -29,11 +29,11 @@ function SheetContent({
 }) {
   return (
     <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
+      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=closed]:animate-out data-[state=closed]:motion-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:motion-enter data-[state=open]:fade-in-0 motion-reduce:animate-none" />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 overflow-y-auto bg-card shadow-lg data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-250 motion-reduce:animate-none',
+          'fixed z-50 flex flex-col gap-4 overflow-y-auto bg-card shadow-lg data-[state=closed]:animate-out data-[state=closed]:motion-exit data-[state=open]:animate-in data-[state=open]:motion-enter motion-reduce:animate-none',
           SIDES[side],
           className,
         )}

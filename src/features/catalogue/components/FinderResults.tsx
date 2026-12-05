@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { m as animated } from 'motion/react'
 import { VIRTUAL_FROM, finderEntries, rowCount } from '../finderEntries'
-import { MOTION } from '../motion'
+import { MOTION } from '#/lib/motion'
 import { shouldAnimateRows } from '../rowAnimation'
 import { afterNextPaint, markFirstCards } from '../timing'
 import { usePlayedKey } from '../usePlayedKey'

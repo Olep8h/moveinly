@@ -1,6 +1,6 @@
 import { m as animated } from 'motion/react'
 import { m } from '#/paraglide/messages'
-import { MOTION } from '../motion'
+import { MOTION } from '#/lib/motion'
 import { shouldAnimateRows } from '../rowAnimation'
 import { usePlayedKey } from '../usePlayedKey'
 import { CatalogRow } from './CatalogRow'
