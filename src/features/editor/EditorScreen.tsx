@@ -29,7 +29,7 @@ export function EditorScreen(props: {
   return (
     <EditorStoreProvider store={props.store}>
       <EditorEvents view={view} />
-      <div className="flex h-dvh flex-col">
+      <div className="motion-safe:animate-screen-in flex h-dvh flex-col">
         {/* Three columns (the header's content is two children: its start and its end). The switch
             sits in the middle while both halves have room; the end never gives way (a failed save
             and its "Try again" must stay whole), so the start does: the project's name shrinks. */}

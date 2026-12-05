@@ -6,7 +6,7 @@ import { PlanThumbnail } from './PlanThumbnail'
 import { ProjectCardMenu } from './ProjectCardMenu'
 import { RenameField } from './RenameField'
 import { SyncStatusLine } from './SyncStatusLine'
-import { useProjectTransition } from '../useProjectTransition'
+import { usePreloadProject } from '../usePreloadProject'
 import type { SyncStatus } from '../cloud/sync'
 import type { StoredProject } from '../repository'
 
@@ -26,8 +26,8 @@ export function ProjectCard(props: {
 }) {
   const { project } = props
   const { plan } = project
+  const preload = usePreloadProject(project.id)
   const locale = getLocale()
-  const transition = useProjectTransition()
   const changed = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -62,8 +62,11 @@ export function ProjectCard(props: {
                 to="/projects/$projectId"
                 params={{ projectId: project.id }}
                 aria-label={m.projects_open({ name: project.name })}
-                // A1: the card grows into the editor.
-                onClick={(event) => transition.open(event, project.id)}
+                // A1: the editor's code, then the canvas's, load while the card is pointed at or
+                // focused, so the project opens without a wait (`usePreloadProject`).
+                preload="intent"
+                onPointerEnter={preload}
+                onFocus={preload}
                 className="focus-visible:ring-ring block truncate rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2"
               >
                 {project.name}
