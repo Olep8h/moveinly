@@ -9,6 +9,10 @@ const localeNames: Record<Locale, () => string> = {
   cs: m.locale_cs,
 }
 
+/**
+ * The languages, as links to the same page in each. On a phone (owner, 2026-12-05: the header must
+ * fit 360 px) only the other language, as its code (EN, CS).
+ */
 export function LocaleSwitcher() {
   const current = getLocale()
   // The router sees de-localized paths, so this is the locale-neutral pathname.
@@ -25,9 +29,10 @@ export function LocaleSwitcher() {
           lang={locale}
           hrefLang={locale}
           aria-current={locale === current ? 'true' : undefined}
-          className="text-muted-foreground hover:text-foreground aria-[current]:bg-secondary aria-[current]:text-foreground focus-visible:ring-ring rounded-md px-2.5 py-1 text-sm font-medium outline-none focus-visible:ring-2"
+          className="text-muted-foreground hover:text-foreground aria-[current]:bg-secondary max-sm:aria-[current]:hidden aria-[current]:text-foreground focus-visible:ring-ring rounded-md px-2.5 py-1 text-sm font-medium outline-none focus-visible:ring-2"
         >
-          {localeNames[locale]()}
+          <span className="sm:hidden">{locale.toUpperCase()}</span>
+          <span className="max-sm:hidden">{localeNames[locale]()}</span>
         </a>
       ))}
     </nav>
