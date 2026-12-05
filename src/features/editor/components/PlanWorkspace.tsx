@@ -3,6 +3,8 @@ import { Suspense, lazy } from 'react'
 import { m } from '#/paraglide/messages'
 import { ActionToast } from './ActionToast'
 import { AlignmentGuides } from './AlignmentGuides'
+import { SnapPulse } from './SnapPulse'
+import { FirstRoomArea } from '../firstSuccess/FirstRoomArea'
 import { CalibrationPrompt } from './CalibrationPrompt'
 import { CanvasStandIn } from './CanvasStandIn'
 import { CatalogueFinderSlot } from './CatalogueFinderSlot'
@@ -47,6 +49,8 @@ export function PlanWorkspace() {
       <OpeningOverlay />
       <ItemDistances />
       <AlignmentGuides />
+      <SnapPulse />
+      <FirstRoomArea />
       <ItemOverlay />
       <LockBadge />
       <GhostLabel />

@@ -5,6 +5,7 @@ import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { Button } from '#/components/ui/button'
 import { LogoLink } from '#/features/account/components/LogoLink'
+import { FirstProductNote } from '#/features/editor/firstSuccess/FirstProductNote'
 import { ShoppingButton } from '#/features/products/components/ShoppingButton'
 import { m } from '#/paraglide/messages'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
@@ -84,7 +85,11 @@ export function ProjectHeader(props: {
         />
         <SaveIndicator status={props.saveStatus} onRetry={props.onRetrySave} />
         {/* Under 1280 px a failed save takes the room of the sum. */}
-        <ShoppingButton compact={props.saveStatus === 'error'} />
+        {/* A8: the project's first product is noted under the list it went to. */}
+        <div className="relative shrink-0">
+          <ShoppingButton compact={props.saveStatus === 'error'} />
+          <FirstProductNote />
+        </div>
         <Button
           variant="ghost"
           size="sm"

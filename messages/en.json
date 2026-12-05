@@ -1073,5 +1073,6 @@
   "home_next_step": "Next step",
   "home_first_step": "Back to step 1",
   "stale_version_text": "moveinly has just been updated. Reload the page to go on.",
-  "stale_version_reload": "Reload"
+  "stale_version_reload": "Reload",
+  "editor_first_product_note": "Added to your shopping list"
 }

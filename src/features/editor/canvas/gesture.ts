@@ -3,6 +3,7 @@
 // plain functions over the editor's state (`gestureStart.ts`, `gestureMove.ts`,
 // `gestureEnd.ts`); `useCanvasPointer` feeds them the pointer events.
 import type { Point } from '#/domain'
+import type { Axes } from './snapPulse'
 import type { Selection } from '../state/editorStore'
 
 /** A press that moves less than this is a click, not a drag. */
@@ -26,7 +27,13 @@ export type Gesture =
       travelledPx: number
     }
   /** `grabOffset` goes from the grabbed plan point to the anchor of what is moved (see `movableOf`). */
-  | { kind: 'move'; target: Selection; grabOffset: Point }
+  | {
+      kind: 'move'
+      target: Selection
+      grabOffset: Point
+      /** Furniture: the axes the drag holds on a wall, a corner or a neighbour (A3, `snapPulse.ts`). */
+      caught?: Axes
+    }
   /** `grabAlong` is how far from the opening's near side it was grabbed, along its wall. */
   | { kind: 'moveOpening'; openingId: string; grabAlong: number }
   /** A press with the points tool: it places a corner on release, unless it turns into a drag or a pinch. */

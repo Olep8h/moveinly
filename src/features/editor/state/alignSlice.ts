@@ -33,6 +33,11 @@ function targetOf(
 export function createAlignSlice(set: SetState, get: GetState): AlignSlice {
   return {
     guides: [],
+    snapPulse: null,
+    setSnapPulse: (snapPulse) => {
+      if (snapPulse === null && get().snapPulse === null) return
+      set({ snapPulse })
+    },
     setGuides: (guides) => {
       // Called on every step of a drag: nothing is set while there are no lines to change.
       if (guides.length === 0 && get().guides.length === 0) return

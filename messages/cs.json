@@ -1073,5 +1073,6 @@
   "home_next_step": "Další krok",
   "home_first_step": "Zpět na krok 1",
   "stale_version_text": "moveinly se právě aktualizoval. Načtěte stránku znovu a pokračujte.",
-  "stale_version_reload": "Načíst znovu"
+  "stale_version_reload": "Načíst znovu",
+  "editor_first_product_note": "Přidáno do nákupního seznamu"
 }
