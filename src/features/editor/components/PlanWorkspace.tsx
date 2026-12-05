@@ -3,7 +3,10 @@ import { Suspense, lazy } from 'react'
 import { m } from '#/paraglide/messages'
 import { ActionToast } from './ActionToast'
 import { AlignmentGuides } from './AlignmentGuides'
+import { SnapPulse } from './SnapPulse'
+import { FirstRoomArea } from '../firstSuccess/FirstRoomArea'
 import { CalibrationPrompt } from './CalibrationPrompt'
+import { CanvasStandIn } from './CanvasStandIn'
 import { CatalogueFinderSlot } from './CatalogueFinderSlot'
 import { DimensionOverlay } from './DimensionOverlay'
 import { GhostLabel } from './GhostLabel'
@@ -33,6 +36,8 @@ export function PlanWorkspace() {
   return (
     <Workspace>
       <h1 className="sr-only">{m.editor_title()}</h1>
+      {/* The plan's picture until the canvas below has loaded and drawn (A1). */}
+      <CanvasStandIn />
       <ClientOnly>
         <Suspense>
           <EditorCanvas />
@@ -44,6 +49,8 @@ export function PlanWorkspace() {
       <OpeningOverlay />
       <ItemDistances />
       <AlignmentGuides />
+      <SnapPulse />
+      <FirstRoomArea />
       <ItemOverlay />
       <LockBadge />
       <GhostLabel />

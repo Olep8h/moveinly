@@ -1,3 +1,4 @@
+import { StruckText } from '#/components/motion/StruckText'
 import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
@@ -76,7 +77,7 @@ export function GettingStarted(props: {
         className="bg-foreground/6 h-1.5 overflow-hidden rounded-full"
       >
         <div
-          className="bg-primary h-full origin-left rounded-full transition-transform duration-200"
+          className="bg-primary h-full origin-left rounded-full transition-transform duration-(--duration-reveal) ease-(--ease-settle)"
           style={{ transform: `scaleX(${ticks.done / count})` }}
         />
       </div>
@@ -122,8 +123,8 @@ export function GettingStarted(props: {
               }
             >
               <StepCircle done={done} next={false} />
-              <span className={done ? 'text-sm line-through' : 'text-sm'}>
-                {label}
+              <span className="text-sm">
+                <StruckText text={label} struck={done} />
               </span>
               {done && (
                 <span className="sr-only">{m.getting_started_done()}</span>

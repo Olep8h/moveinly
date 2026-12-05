@@ -47,12 +47,69 @@
   --sidebar-accent-foreground: rgb(0 0 0 / 0.95);
   --sidebar-border: rgb(0 0 0 / 0.08);
   --sidebar-ring: #0075de;
-  /* Motion (the catalogue): only transform and opacity; `src/features/catalogue/motion.ts` holds the same values. */
+  /* Motion (`docs/DESIGN.md`, "Motion"): only transform and opacity; `src/lib/motion.ts` holds the same
+     values. The springs `land` and `settle` are sampled over `--duration-reveal` (`springCurve`). */
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-slow: 250ms;
+  --duration-reveal: 600ms;
+  --duration-camera: 700ms;
   --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-land: linear(
+    0,
+    0.098 4.2%,
+    0.306 8.3%,
+    0.531 12.5%,
+    0.726 16.7%,
+    0.871 20.8%,
+    0.965 25%,
+    1.018 29.2%,
+    1.042 33.3%,
+    1.046 37.5%,
+    1.04 41.7%,
+    1.03 45.8%,
+    1.02 50%,
+    1.011 54.2%,
+    1.005 58.3%,
+    1.001 62.5%,
+    0.999 66.7%,
+    0.998 70.8%,
+    0.998 75%,
+    0.998 79.2%,
+    0.999 83.3%,
+    0.999 87.5%,
+    1 91.7%,
+    1 95.8%,
+    1
+  );
+  --ease-settle: linear(
+    0,
+    0.063 4.2%,
+    0.199 8.3%,
+    0.353 12.5%,
+    0.499 16.7%,
+    0.625 20.8%,
+    0.726 25%,
+    0.805 29.2%,
+    0.864 33.3%,
+    0.908 37.5%,
+    0.938 41.7%,
+    0.96 45.8%,
+    0.975 50%,
+    0.984 54.2%,
+    0.991 58.3%,
+    0.995 62.5%,
+    0.997 66.7%,
+    0.999 70.8%,
+    1 75%,
+    1 79.2%,
+    1 83.3%,
+    1 87.5%,
+    1 91.7%,
+    1 95.8%,
+    1
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -60,11 +117,139 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
+    --duration-reveal: 0ms;
+    --duration-camera: 0ms;
   }
+}
+
+/* A7: how a dialog, a sheet, a popover, a menu or a tooltip comes and goes (tw-animate-css reads
+   `--tw-duration` and `--tw-ease`). Every `animate-in` in `src/components/ui` takes `motion-enter`
+   and every `animate-out` `motion-exit` (a test checks it). */
+@utility motion-enter {
+  --tw-duration: var(--duration-base);
+  --tw-ease: var(--ease-enter);
+}
+
+@utility motion-exit {
+  --tw-duration: var(--duration-fast);
+  --tw-ease: var(--ease-move);
+  /* Under reduced motion there is no exit at all, so the part is gone at once: Radix keeps a
+     closing part (and the focus in it) until its animation ends, even one of 0 ms, and the next
+     key would go to it. */
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+  }
+}
+
+/* A1 (`src/features/projects/projectTransition.ts`): a project card grows into the editor and back.
+   The plan's picture and the name move (`slow`); the rest of the old screen is gone in the first
+   40% before the new one comes in the rest, so the two screens are never seen at once. */
+@keyframes screen-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+html.project-transition::view-transition-old(root) {
+  animation: screen-out calc(var(--duration-slow) * 0.4) var(--ease-move) both;
+}
+
+html.project-transition::view-transition-new(root) {
+  animation: screen-in calc(var(--duration-slow) * 0.6) var(--ease-enter)
+    calc(var(--duration-slow) * 0.4) both;
+}
+
+html.project-transition::view-transition-group(project-plan),
+html.project-transition::view-transition-group(project-title) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-move);
+}
+
+/* The card's picture and the editor's are the same plan in boxes of other shapes: each is fitted
+   whole, not stretched. */
+html.project-transition::view-transition-old(project-plan),
+html.project-transition::view-transition-new(project-plan) {
+  block-size: 100%;
+  inline-size: 100%;
+  object-fit: contain;
 }
 
 /* The home page's stage (`src/features/home`): a step's picture comes in once when it is picked.
    Only transform and opacity; the class using it is `motion-safe:`. */
+/* H1 (`src/features/home/reveal/`): the plan on the home page draws itself, once per visit. Each
+   part carries `data-reveal-step` and its animation in `--reveal` (`timeline.ts`); they play only
+   under `html[data-reveal]`, which the head's script sets (`revealMark.ts`) and a click, a key or
+   the reveal's end takes away. Without the mark the parts are as they end. */
+html[data-reveal] [data-reveal-step] {
+  animation: var(--reveal);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-reveal] [data-reveal-step] {
+    animation: none;
+  }
+}
+@keyframes reveal-extend {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes reveal-count {
+  from {
+    opacity: 0.35;
+  }
+}
+@keyframes reveal-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes reveal-open {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes reveal-swing {
+  from {
+    opacity: 0;
+    transform: rotate(var(--closed));
+  }
+}
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes reveal-land {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+}
+@keyframes reveal-tag {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.92);
+  }
+}
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes reveal-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @keyframes stage-in {
   from {
     opacity: 0;
@@ -73,6 +258,58 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* A8: a first success (`FirstRoomArea`, `FirstProductNote`) rises, stays a moment and goes, in 3 s.
+   Under reduced motion it is shown still, and taken away after the same time by its hook. */
+@keyframes first-success {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* A6: the picture of an empty place (`EmptyPicture`) comes in once. */
+@keyframes empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes empty-extend {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* A3: the side of a dragged piece that has just caught a wall or a neighbour (`SnapPulse`):
+   held 150 ms, then gone in 400 ms (owner, 2026-12-05; `SNAP_PULSE_MS` in `snapPulse.ts`). */
+@keyframes snap-pulse {
+  0%,
+  27.27% {
+    opacity: 1;
+    animation-timing-function: var(--ease-enter);
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -155,6 +392,16 @@
    Under reduced motion it still waits, then appears at once (the duration tokens are 0). */
 .loading-state {
   animation: loading-state-in var(--duration-base) var(--ease-enter) 300ms both;
+}
+
+/* H4 (`LoadingMark`): the brand's symbol breathes while a real wait goes on. */
+@keyframes loading-mark {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes loading-state-in {
@@ -240,6 +487,11 @@
   --font-sans:
     'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
   --animate-stage-in: stage-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-snap-pulse: snap-pulse 550ms linear both;
+  --animate-first-success: first-success 3000ms var(--ease-enter) both;
+  --animate-empty-in: empty-in var(--duration-slow) var(--ease-enter) 80ms both;
+  --animate-empty-extend: empty-extend var(--duration-slow) var(--ease-enter)
+    both;
   --animate-feedback-thanks: feedback-thanks 250ms
     cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-feedback-tick-short: feedback-tick 150ms

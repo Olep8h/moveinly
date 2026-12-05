@@ -103,6 +103,9 @@ const EASE = {
   // `land`: a short spring for a thing that lands (furniture, a product), as CSS `linear()`:
   // stiffness 400, damping 28 (mass 1), sampled over 450 ms: one overshoot of 4.6%.
   land: 'linear(0, 0.135 6.7%, 0.397 13.3%, 0.653 20%, 0.846 26.7%, 0.965 33.3%, 1.025 40%, 1.045 46.7%, 1.04 55.6%, 1.02 66.7%, 1.005 77.8%, 0.999 88.9%, 1)',
+  // `settle`: a number or a bar reaching its value: stiffness 260, damping 30 (mass 1), sampled over
+  // 600 ms: no overshoot, most of the way in the first third.
+  settle: 'linear(0, 0.2 8.3%, 0.501 16.7%, 0.727 25%, 0.864 33.3%, 0.938 41.7%, 0.975 50%, 0.991 58.3%, 0.997 66.7%, 1)',
 }
 const DURATION = { fast: 150, base: 200, slow: 250, reveal: 600, camera: 700 }
 

@@ -1,3 +1,4 @@
+import { EmptyState } from '#/components/states/EmptyState'
 import { TellUsLink } from '#/features/feedback/components/TellUsLink'
 import { m } from '#/paraglide/messages'
 import { useEditor } from '../state/EditorStoreProvider'
@@ -22,9 +23,11 @@ export function ProjectTab() {
   return (
     <div className="flex flex-col divide-y">
       {isEmpty && (
-        <p className="text-muted-foreground px-2 py-2 text-xs text-pretty">
-          {m.editor_project_tab_empty()}
-        </p>
+        <EmptyState
+          picture="plan"
+          text={m.editor_project_tab_empty()}
+          className="py-4"
+        />
       )}
       <RoomsPanel />
       <StructureLock />

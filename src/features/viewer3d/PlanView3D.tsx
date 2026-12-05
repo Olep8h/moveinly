@@ -3,24 +3,47 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { planScene } from '#/domain'
 import { m } from '#/paraglide/messages'
+import { CameraSwing } from './CameraSwing'
 import { Model } from './Model'
 import { ViewerControls } from './ViewerControls'
+import { topView, withinReach } from './cameraPath'
 import { framing } from './geometry'
+import { registerModelExit } from './modelExit'
 import { viewerTheme } from './theme'
 import { useCameraControls } from './useCameraControls'
 import { hasWebGL } from './webgl'
-import type { PlanDocument } from '#/domain'
+import type { Swing } from './CameraSwing'
+import type { CameraView } from './cameraPath'
+import type { PlanDocument, Viewport } from '#/domain'
+
+/** What the canvas showed when the model was opened: the 3D view starts from it (A2). */
+export interface PlanViewOnCanvas {
+  viewport: Viewport
+  canvas: { width: number; height: number }
+}
 
 /** With the walls lowered, the building is cut at this height (millimetres): furniture stays in full view. */
 const LOW_WALL_HEIGHT = 1000
 /** The camera never goes under the floor, and stays a little above looking flat along it. */
 const MAX_POLAR_ANGLE = Math.PI / 2 - 0.05
+const FOV = 45
+const MIN_DISTANCE = 1
+
+const wantsMotion = () =>
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The plan as a model to look at: turn it, zoom, look from above. Nothing can be changed here.
  * Browser only, and heavy (it brings in three.js): load it lazily.
  */
-export default function PlanView3D({ plan }: { plan: PlanDocument }) {
+export default function PlanView3D({
+  plan,
+  planView = null,
+}: {
+  plan: PlanDocument
+  /** The canvas's view: the camera swings from it when the model opens and back to it when it closes. */
+  planView?: PlanViewOnCanvas | null
+}) {
   const scene = useMemo(() => planScene(plan), [plan])
   const containerRef = useRef<HTMLDivElement>(null)
   // The view appears because the user asked for it: give it the keyboard, so the arrows turn the model.
@@ -34,6 +57,58 @@ export default function PlanView3D({ plan }: { plan: PlanDocument }) {
     [scene.bounds],
   )
   const camera = useCameraControls(frame)
+  const maxDistance = frame ? frame.size * 4 + 10 : 0
+  // A2: the plan as it was on the canvas, seen from above (null when there is no plan to see).
+  const fromPlan = useMemo<CameraView | null>(
+    () =>
+      planView && frame
+        ? withinReach(
+            topView(planView.viewport, planView.canvas, FOV),
+            MIN_DISTANCE,
+            maxDistance,
+          )
+        : null,
+    [planView, frame, maxDistance],
+  )
+  const [swing, setSwing] = useState<Swing | null>(() =>
+    fromPlan && frame && wantsMotion()
+      ? {
+          from: fromPlan,
+          to: { target: frame.target, position: frame.position },
+        }
+      : null,
+  )
+  const [startAt] = useState(() => swing?.from.position ?? frame?.position)
+  // The swing that leads out of the model, and what to do when it ends.
+  const leaving = useRef<{ swing: Swing; done: () => void } | null>(null)
+  // The way back: the camera swings to the plan's view, then the plan replaces the model.
+  useEffect(
+    () =>
+      registerModelExit((done) => {
+        const controls = camera.controlsRef.current
+        if (!controls || !fromPlan || !wantsMotion()) {
+          done()
+          return
+        }
+        const out: Swing = {
+          from: {
+            target: controls.target.clone(),
+            position: controls.object.position.clone(),
+          },
+          to: fromPlan,
+        }
+        leaving.current = { swing: out, done }
+        setSwing(out)
+      }),
+    [camera.controlsRef, fromPlan],
+  )
+  // Only the way out lets the plan come back: the way in, cut short by the key that leaves, does not.
+  const onSwingEnd = (ended: Swing) => {
+    setSwing((current) => (current === ended ? null : current))
+    if (leaving.current?.swing !== ended) return
+    leaving.current.done()
+    leaving.current = null
+  }
 
   if (!isSupported || !frame) {
     return (
@@ -69,11 +144,11 @@ export default function PlanView3D({ plan }: { plan: PlanDocument }) {
           flat
           dpr={[1, 2]}
           camera={{
-            fov: 45,
+            fov: FOV,
             near: 0.05,
             // Far enough for the whole model from as far out as the controls let the camera go.
             far: frame.size * 12 + 100,
-            position: frame.position.toArray(),
+            position: (startAt ?? frame.position).toArray(),
           }}
         >
           {/* Mostly even light, with enough from one side to tell the faces of a block apart. */}
@@ -89,8 +164,13 @@ export default function PlanView3D({ plan }: { plan: PlanDocument }) {
             makeDefault
             target={frame.target.toArray()}
             maxPolarAngle={MAX_POLAR_ANGLE}
-            minDistance={1}
-            maxDistance={frame.size * 4 + 10}
+            minDistance={MIN_DISTANCE}
+            maxDistance={maxDistance}
+          />
+          <CameraSwing
+            swing={swing}
+            controlsRef={camera.controlsRef}
+            onEnd={onSwingEnd}
           />
         </Canvas>
       </div>

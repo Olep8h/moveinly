@@ -1,4 +1,4 @@
-import { FolderOpen, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { EmptyState } from '#/components/states/EmptyState'
 import { ErrorState } from '#/components/states/ErrorState'
 import { Button } from '#/components/ui/button'
@@ -45,7 +45,7 @@ export function ChooseProjectDialog(props: {
           <ProjectRowsSkeleton />
         ) : projects.data.length === 0 ? (
           <EmptyState
-            icon={FolderOpen}
+            picture="plan"
             text={m.catalog_choose_project_none()}
             className="py-3"
           />

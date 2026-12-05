@@ -121,7 +121,8 @@ export function useCanvasPointer() {
     gestureRef.current = null
     const state = store.getState()
     const canvasPoint = toCanvasPoint(event)
-    // The drag is over: the lines that showed where the item lined up go.
+    // The drag is over: the lines that showed where the item lined up go. A snap's pulse plays to its
+    // end (`SnapPulse` takes it away), so one caught just before the drop is still seen.
     state.setGuides([])
 
     // Alt + click, without a drag: step down to what lies under the thing that was selected.
@@ -148,6 +149,7 @@ export function useCanvasPointer() {
     if (pointersRef.current.size === 0) {
       gestureRef.current = null
       store.getState().setGuides([])
+      store.getState().setSnapPulse(null)
       store.getState().setDraftRect(null)
       store.getState().setDraftWall(null)
     }

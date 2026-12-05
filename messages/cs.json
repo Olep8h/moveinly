@@ -903,6 +903,17 @@
   "home_picture_furniture": "Pohovka široká 200 cm na plánu",
   "home_picture_product": "Z odkazu do obchodu je karta produktu s rozměry a cenou",
   "home_picture_catalogue": "Produkty z katalogu, které se vejdou, s obrysem produktu na plánu",
+  "home_reveal_label": "Plán bytu, který se sám kreslí: místnosti s dveřmi a okny, nábytek ve skutečné velikosti, cena pohovky a rozpočet obývacího pokoje",
+  "home_reveal_sofa": "Pohovka Lund · {price}",
+  "home_reveal_budget": "Rozpočet obývacího pokoje",
+  "home_overview_counter": "Šest kroků v kostce",
+  "home_start_steps": "Začít krokem 1",
+  "home_play_sofa": "Pohovka široká 200 cm: přetáhněte ji, nebo ji posuňte šipkami",
+  "home_play_your_turn": "Teď vy: přetáhněte pohovku",
+  "home_play_replay": "Přehrát znovu",
+  "home_play_fits": "Vejde se",
+  "home_play_overlaps": "Sem se nevejde",
+  "home_play_blocks_door": "Blokuje dveře",
   "home_start_style": "Začněte svým stylem",
   "home_have_account": "Už mám účet",
   "home_open_projects": "Otevřít moje projekty",
@@ -1073,5 +1084,6 @@
   "home_next_step": "Další krok",
   "home_first_step": "Zpět na krok 1",
   "stale_version_text": "moveinly se právě aktualizoval. Načtěte stránku znovu a pokračujte.",
-  "stale_version_reload": "Načíst znovu"
+  "stale_version_reload": "Načíst znovu",
+  "editor_first_product_note": "Přidáno do nákupního seznamu"
 }

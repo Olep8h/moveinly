@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { nextStep, stepForKey, validStep } from './stepper'
+import { OVERVIEW, nextStep, stepForKey, validStep } from './stepper'
+import type { Shown } from './stepper'
 import type { KeyboardEvent } from 'react'
 
 /**
- * The step shown on the home page's stage: the first until the person picks another (a click or
- * tap, "Next step", or the arrow keys, Home and End on the list, which also move the focus to the
- * step they pick). Nothing moves on by itself.
+ * What the home page's stage shows: the overview (H1) until the person picks a step (a click or
+ * tap, "Start with step 1" or "Next step", or the arrow keys, Home and End on the list, which also
+ * move the focus to the step they pick). Nothing moves on by itself.
  */
 export function useStepper(count: number) {
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState<Shown>(OVERVIEW)
   const pick = (next: number) => {
     if (validStep(next, count)) setStep(next)
   }
@@ -16,7 +17,7 @@ export function useStepper(count: number) {
   return {
     step,
     pick,
-    /** "Next step": the one after, from the last back to the first. */
+    /** "Next step": the one after, from the last back to the first; the first after the overview. */
     next: () => setStep((before) => nextStep(before, count)),
     /** On the list of steps: the arrows, Home and End pick a step and take the focus to it. */
     onListKeyDown: (event: KeyboardEvent<HTMLElement>) => {

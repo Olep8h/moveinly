@@ -36,16 +36,28 @@
 .planbox{position:relative}
 .planbox{width:520px;height:360px}
 .planbox svg,.thumb svg{width:100%;height:100%}
-.wall{fill:none;stroke:#1f1d1b;stroke-width:8}
+.planbox svg{position:absolute;inset:0}
+.stage-note{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--body);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.stage-note b{color:var(--fg);font-weight:600}
+.konva .label{fill:var(--body);font:500 13px Inter,system-ui,sans-serif}
+.konva .sel{fill:none;stroke:var(--accent);stroke-width:2}
+/* the card's picture is drawn plainer than the canvas (custom properties reach into <use>) */
+.thumbstyle{--wall:#6f6a66;--item-fill:#f3f1ef;--item-stroke:#9a958f}
+.bar{position:relative}
+.bar>*{position:relative}
+.bar>.bar-bg{position:absolute;inset:0;background:#fff;border-bottom:1px solid var(--line)}
+.wall{fill:none;stroke:var(--wall,#1f1d1b);stroke-width:8}
 .wall.inner{stroke-width:5}
-.item{fill:#fff;stroke:#615d59;stroke-width:1.5}
+.item{fill:var(--item-fill,#fff);stroke:var(--item-stroke,#615d59);stroke-width:1.5}
 [data-plan],[data-name]{transform-origin:top left}
+/* the plan and the name that travel stand for the card's own (as a shared element in a view transition does) */
+[data-thumb],[data-card-name]{opacity:0}
 </style>
 </head>
 <body>
 <main class="page">
   <h1>A1. A project grows into the editor</h1>
-  <p class="lead">From <code>/projects</code> the picked card's plan <b>grows into the editor's canvas</b> and the card's name moves to the editor's header; the rest of the editor fades in around it. "All projects" plays it back. In the app this is the View Transitions API (TanStack Router <code>viewTransition</code>, a <code>view-transition-name</code> on the card's plan and name, the same names on the canvas and the header); browsers without it simply navigate. Open 250 ms (<code>slow</code>), back 200 ms (<code>base</code>), <code>move</code> easing.</p>
+  <p class="lead">From <code>/projects</code> the picked card's plan <b>grows into the editor's canvas</b> and the card's name moves to the editor's header; the rest of the editor fades in around it. "All projects" plays it back. In the app this is the View Transitions API (TanStack Router <code>viewTransition</code>, a <code>view-transition-name</code> on the card's plan and name, the same names on the canvas and the header); browsers without it simply navigate. Open 250 ms (<code>slow</code>), back 200 ms (<code>base</code>), <code>move</code> easing. The old screen is gone before the new one appears: the list fades out in the first 100 ms, the editor's parts fade in over the last 150 ms (back: the editor's parts out in 80 ms, then the list in), so the two are never seen over each other; only the plan and the name travel the whole way. The canvas is lazy, so the transition ends on the card's picture of the plan, and Konva draws over it when it is ready (here at 650 ms) without a jump.</p>
   <div class="controls" data-controls>
     <button data-action="replay">Replay</button>
     <span class="sep"></span>
@@ -61,11 +73,11 @@
   <div class="frame" data-stage>
     <!-- the editor, over the list: its parts fade in around the plan that grows -->
     <div class="layer editor" data-editor>
-      <div class="bar" data-chrome><span class="logo">moveinly</span><span class="muted">All projects</span><span class="name" data-name>Flat in Brno</span><span class="right">Saved · Getting started 2/5 · 3D</span></div>
+      <div class="bar" style="background:none;border:0"><span class="bar-bg" data-chrome></span><span class="logo" data-chrome>moveinly</span><span class="muted" data-chrome>All projects</span><span class="name" data-name>Flat in Brno</span><span class="right" data-chrome>Saved · Getting started 2/5 · 3D</span></div>
       <div class="tools" data-chrome><span></span><span></span><span></span><span></span><span></span><span></span></div>
       <div class="body">
         <div class="left" data-chrome><span class="tab on">Furniture</span><span class="tab">Project</span><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div></div>
-        <div class="canvas"><div class="dots" data-chrome></div><div class="planbox" data-plan><svg viewBox="0 0 520 360" aria-hidden="true"><use href="#plan"/></svg></div></div>
+        <div class="canvas"><div class="dots" data-chrome></div><div class="planbox" data-plan><svg viewBox="0 0 520 360" aria-hidden="true" class="thumbstyle"><use href="#plan"/></svg><svg viewBox="0 0 520 360" aria-hidden="true" class="konva" data-konva><use href="#plan"/><text class="label" x="160" y="186" text-anchor="middle">Living room · 19.4 m²</text><text class="label" x="400" y="191" text-anchor="middle">Bedroom · 12.7 m²</text><text class="label" x="105" y="326" text-anchor="middle">Kitchen · 8.1 m²</text><text class="label" x="345" y="275" text-anchor="middle">Hall · 13.0 m²</text></svg></div><span class="stage-note" data-note-thumb><b>PlanThumbnail</b> (the card's picture) while the canvas loads</span><span class="stage-note" data-note-konva><b>Konva</b> has drawn the plan over it</span></div>
       </div>
     </div>
     <!-- the projects page, under the editor -->
@@ -74,7 +86,7 @@
       <div class="list">
         <h2>Your projects</h2>
         <div class="cards">
-          <div class="card picked"><div class="thumb"><svg viewBox="0 0 520 360" aria-hidden="true" data-thumb style="width:210px;height:146px"><use href="#plan"/></svg></div><p class="title" data-card-name>Flat in Brno</p><p class="meta">4 rooms · 14 items · changed today</p></div>
+          <div class="card picked"><div class="thumb"><svg viewBox="0 0 520 360" aria-hidden="true" data-thumb class="thumbstyle" style="width:210px;height:146px"><use href="#plan"/></svg></div><p class="title" data-card-name>Flat in Brno</p><p class="meta">4 rooms · 14 items · changed today</p></div>
           <div class="card" data-other><div class="thumb"></div><p class="title">Parents' cottage</p><p class="meta">2 rooms · 5 items</p></div>
           <div class="card" data-other><div class="thumb"></div><p class="title">Office</p><p class="meta">1 room · 9 items</p></div>
         </div>
@@ -95,16 +107,19 @@
     <section>
       <h3>Timeline (one loop)</h3>
       <ul>
-        <li>0–250 ms open: the card's plan goes from the card to the canvas (<code>translate</code> + <code>scale</code>), its name to the header; the list fades out, the toolbar and the left panel fade in and rise 8 px.</li>
+        <li>0–250 ms open: the card's plan goes from the card to the canvas (<code>translate</code> + <code>scale</code>), its name to the header, the whole 250 ms.</li>
+        <li>0–100 ms: the list fades out (all of it, before anything of the editor shows). 100–250 ms: the toolbar, the left panel and the canvas's ground fade in and rise 8 px.</li>
+        <li>650–800 ms: Konva has drawn; its plan fades in over the card's picture, line on line (no jump), and the picture goes.</li>
         <li>250–1900 ms: the editor (in the app it takes input at once: the transition never holds the page).</li>
-        <li>1900–2100 ms back: the same, the other way.</li>
+        <li>1900–2100 ms back: the plan and the name travel 200 ms; the editor's parts fade out in the first 80 ms, then the list fades in (80–200 ms).</li>
       </ul>
     </section>
     <section>
       <h3>Notes for the build</h3>
       <ul>
         <li>The browser takes the snapshots; we name two elements. No layout is animated, so CLS is not touched.</li>
-        <li>The editor's canvas is client-only: the transition ends on its frame (the box), and the plan draws into it.</li>
+        <li>The canvas is lazy (Konva in <code>ClientOnly</code>): until Konva has drawn the plan, <code>PlanThumbnail</code> (the card's own picture, same plan, same fit) stands in the canvas's place at the fitted size the canvas will use. The transition ends on that picture; Konva draws over it, then the picture goes. Without it the transition would end on an empty canvas.</li>
+        <li>The old screen's snapshot fades out faster than the new one fades in (<code>::view-transition-old(root)</code> 100 ms, <code>::view-transition-new(root)</code> 150 ms after a 100 ms delay), so the list is never seen over the editor.</li>
         <li>Reduced motion: no transition (a plain navigation).</li>
         <li>The editor accepts keys and clicks during the transition (View Transitions do not block input after the update).</li>
       </ul>
@@ -142,16 +157,24 @@ function build() {
   const atCard = flip(plan, q('[data-thumb]'))
   const nameAtCard = flip(name, q('[data-card-name]')).replace(/scale\([^)]*\)/, 'scale(1)')
   const hold = { transform: 'none' }
+  const LIST_OUT = 100 // the old screen is gone before the new one shows
+  const BACK_OUT = BACK_AT + 80 // back: the editor's parts go first
+  const KONVA = 650 // the canvas is ready and draws over the card's picture
   const out = [
-    track(list, [[0, { opacity: 1 }], [OPEN, { opacity: 0 }], [BACK_AT, { opacity: 0 }], [TOTAL, { opacity: 1 }]]),
+    track(list, [[0, { opacity: 1 }], [LIST_OUT, { opacity: 0 }], [BACK_OUT, { opacity: 0 }], [TOTAL, { opacity: 1 }]], EASE.enter),
     track(plan, [[0, { transform: atCard }], [OPEN, hold], [BACK_AT, hold], [TOTAL, { transform: atCard }]]),
     track(name, [[0, { transform: nameAtCard }], [OPEN, hold], [BACK_AT, hold], [TOTAL, { transform: nameAtCard }]]),
+    track(q('[data-konva]'), [[0, { opacity: 0 }], [KONVA, { opacity: 0 }], [KONVA + 150, { opacity: 1 }], [BACK_AT, { opacity: 1 }], [BACK_OUT, { opacity: 0 }], [TOTAL, { opacity: 0 }]], EASE.enter),
+    track(q('[data-note-thumb]'), [[0, { opacity: 0 }], [LIST_OUT, { opacity: 0 }], [OPEN, { opacity: 1 }], [KONVA, { opacity: 1 }], [KONVA + 150, { opacity: 0 }], [TOTAL, { opacity: 0 }]], EASE.enter),
+    track(q('[data-note-konva]'), [[0, { opacity: 0 }], [KONVA, { opacity: 0 }], [KONVA + 150, { opacity: 1 }], [BACK_AT, { opacity: 1 }], [BACK_OUT, { opacity: 0 }], [TOTAL, { opacity: 0 }]], EASE.enter),
   ]
   stage.querySelectorAll('[data-chrome]').forEach((chrome) =>
     out.push(track(chrome, [
       [0, { opacity: 0, transform: 'translateY(8px)' }],
+      [LIST_OUT, { opacity: 0, transform: 'translateY(8px)' }],
       [OPEN, { opacity: 1, transform: 'none' }],
       [BACK_AT, { opacity: 1, transform: 'none' }],
+      [BACK_OUT, { opacity: 0, transform: 'translateY(8px)' }],
       [TOTAL, { opacity: 0, transform: 'translateY(8px)' }],
     ], EASE.enter)),
   )

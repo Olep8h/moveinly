@@ -1,0 +1,59 @@
+{
+  "label": "dev-reduced",
+  "at": "2026-12-05T04:31:50.821Z",
+  "runs": 5,
+  "pages": {
+    "home": {
+      "runs": 5,
+      "lcpMs": 1464,
+      "cls": 0,
+      "inpMs": 16,
+      "jsKbDecoded": 791,
+      "jsKbGzip": 269
+    }
+  },
+  "samples": {
+    "home": [
+      {
+        "lcp": 1588,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 80,
+        "jsDecoded": 810267,
+        "jsGzip": 275415
+      },
+      {
+        "lcp": 1464,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 810267,
+        "jsGzip": 275415
+      },
+      {
+        "lcp": 1476,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 810267,
+        "jsGzip": 275415
+      },
+      {
+        "lcp": 1460,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 810267,
+        "jsGzip": 275415
+      },
+      {
+        "lcp": 1464,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 810267,
+        "jsGzip": 275415
+      }
+    ]
+  }
+}

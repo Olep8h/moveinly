@@ -1,5 +1,6 @@
 import { ClientOnly } from '@tanstack/react-router'
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useMemo } from 'react'
+import { LoadingMark } from '#/components/states/LoadingMark'
 import { LoadingState } from '#/components/states/LoadingState'
 import { m } from '#/paraglide/messages'
 import { useModelShortcuts } from '../hooks/useModelShortcuts'
@@ -12,17 +13,28 @@ const PlanView3D = lazy(() => import('#/features/viewer3d/PlanView3D'))
 /** The 3D model of the plan that is being edited, in place of the workspace. */
 export function ModelWorkspace(props: { onBack: () => void }) {
   const plan = useEditor((state) => state.plan)
+  const viewport = useEditor((state) => state.viewport)
+  const canvas = useEditor((state) => state.canvasSize)
+  // A2: the camera swings from what the canvas showed, and back to it.
+  const planView = useMemo(
+    () => (canvas ? { viewport, canvas } : null),
+    [viewport, canvas],
+  )
   useModelShortcuts()
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden">
       <h1 className="sr-only">{m.view3d_label()}</h1>
       <ClientOnly>
         <Suspense
-          // The model's own ground while three.js comes: no text, no shape to guess.
-          fallback={<LoadingState className="absolute inset-0" />}
+          // The model's own ground while three.js comes, with the brand's symbol (H4).
+          fallback={
+            <LoadingState className="absolute inset-0">
+              <LoadingMark />
+            </LoadingState>
+          }
         >
           <ModelErrorBoundary onBack={props.onBack}>
-            <PlanView3D plan={plan} />
+            <PlanView3D plan={plan} planView={planView} />
           </ModelErrorBoundary>
         </Suspense>
       </ClientOnly>
