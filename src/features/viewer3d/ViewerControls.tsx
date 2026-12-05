@@ -1,6 +1,7 @@
 import {
   ArrowUpFromDot,
   FoldVertical,
+  Footprints,
   Minus,
   Plus,
   RotateCcw,
@@ -16,6 +17,8 @@ export function ViewerControls(props: {
   camera: CameraControls
   areWallsLow: boolean
   onToggleWalls: () => void
+  /** Starts the walk through the flat; absent when there is nowhere to stand. */
+  onWalk?: () => void
 }) {
   const { camera } = props
   return (
@@ -55,6 +58,12 @@ export function ViewerControls(props: {
         <FoldVertical />
         {m.view3d_low_walls()}
       </Button>
+      {props.onWalk && (
+        <Button variant="ghost" size="sm" onClick={props.onWalk}>
+          <Footprints />
+          {m.view3d_walk()}
+        </Button>
+      )}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { PrismMesh } from './PrismMesh'
 import { cutAt } from './geometry'
 import { SURFACES } from './surfaces'
 import { viewerTheme } from './theme'
-import type { PlanScene, Prism } from '#/domain'
+import type { PlanScene, Point, Prism } from '#/domain'
 
 /** How thick a ceiling is drawn (millimetres): it is only ever seen from below. */
 const CEILING_THICKNESS = 20
@@ -16,6 +16,8 @@ export function Model(props: {
   scene: PlanScene
   wallLimit: number
   showCeilings?: boolean
+  /** While walking: a click or tap on a floor, as a plan point. */
+  onFloorClick?: (point: Point) => void
 }) {
   const { scene } = props
   /** Walls, columns and panes as they are shown: whole, or cut low so the rooms can be looked into. */
@@ -28,6 +30,7 @@ export function Model(props: {
           key={index}
           footprint={floor.footprint}
           color={floor.isOutdoor ? viewerTheme.outdoorFloor : viewerTheme.floor}
+          onFloorClick={props.onFloorClick}
         />
       ))}
       {props.showCeilings &&
