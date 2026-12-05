@@ -155,15 +155,12 @@ test('a step plays its picture once, in under 5 s, and never under reduced motio
 }) => {
   const animations = () =>
     stage(page)
-      .getByRole('img')
+      .locator('[data-stage-picture]')
       .evaluate((picture) =>
-        picture
-          .closest('[data-stage-picture]')!
-          .getAnimations({ subtree: true })
-          .map((animation) => {
-            const timing = animation.effect!.getComputedTiming()
-            return { iterations: timing.iterations, end: timing.endTime }
-          }),
+        picture.getAnimations({ subtree: true }).map((animation) => {
+          const timing = animation.effect!.getComputedTiming()
+          return { iterations: timing.iterations, end: timing.endTime }
+        }),
       )
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
@@ -211,4 +208,41 @@ test('on a phone, picking a step does not move the page under it', async ({
     const after = await startLink.boundingBox()
     expect(after?.y).toBe(before?.y)
   }
+})
+
+test('the sofa on step 4 can be moved, by keys or by drag, and the page says whether it fits (H2)', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Furniture, to size/ }).click()
+  const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
+  const pill = stage(page).locator('svg text', {
+    hasText: /^Fits$|Does not fit here|Blocks the door|Drag the sofa/,
+  })
+  await expect(sofa).toHaveAccessibleDescription('Fits')
+  await expect(pill).toHaveText('Drag the sofa')
+
+  // From the keyboard: 50 cm a step with Shift, 10 cm without; into the door's swing.
+  await sofa.focus()
+  for (const key of ['Shift+ArrowRight', 'Shift+ArrowRight'])
+    await page.keyboard.press(key)
+  for (const key of ['Shift+ArrowDown', 'Shift+ArrowDown', 'Shift+ArrowDown'])
+    await page.keyboard.press(key)
+  await expect(sofa).toHaveAccessibleDescription('Blocks the door')
+  await expect(pill).toHaveText('Blocks the door')
+
+  // Dragged up and to the left, onto the coffee table.
+  const box = await sofa.boundingBox()
+  if (!box) throw new Error('no sofa')
+  const scale = box.width / 160
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(
+    box.x + box.width / 2 - 140 * scale,
+    box.y + box.height / 2 - 20 * scale,
+    { steps: 8 },
+  )
+  await page.mouse.up()
+  await expect(sofa).toHaveAccessibleDescription('Does not fit here')
+  await expect(pill).toHaveText('Does not fit here')
 })
