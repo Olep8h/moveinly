@@ -57,6 +57,8 @@ export function useWalk(args: {
   const [mode, setModeState] = useState<WalkMode>('model')
   const modeRef = useRef<WalkMode>('model')
   const [status, setStatus] = useState<WalkStatus>(NO_STATUS)
+  /** The canvas has mounted its controls (WebKit takes a moment after the view): no walk before. */
+  const [isReady, setReady] = useState(false)
   const heldKeys = useRef(new Set<WalkKey>())
   /** The 3D canvas's `invalidate`, set by `WalkMotion`: held keys need frames drawn. */
   const invalidateRef = useRef<(() => void) | null>(null)
@@ -245,7 +247,9 @@ export function useWalk(args: {
     mode,
     modeRef,
     isWalking: mode === 'walking',
-    canWalk: start !== null,
+    canWalk: start !== null && isReady,
+    /** Stable: `WalkMotion` calls it with true once the controls are mounted. */
+    markReady: setReady,
     limits: limitsOf(mode, modelLimits),
     status,
     world,

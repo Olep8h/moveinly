@@ -18,6 +18,7 @@ export function WalkStatusLine(props: { status: WalkStatus }) {
     <>
       <p
         role="status"
+        data-testid="walk-status"
         className="bg-card absolute top-4 left-1/2 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-2xl border px-4 py-1.5 text-center text-sm text-pretty shadow-sm empty:hidden"
       >
         {text}

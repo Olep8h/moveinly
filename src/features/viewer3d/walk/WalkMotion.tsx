@@ -20,12 +20,15 @@ export function WalkMotion(props: {
 }) {
   const { walk, controlsRef } = props
   const invalidate = useThree((state) => state.invalidate)
+  const { markReady } = walk
   useEffect(() => {
     walk.invalidateRef.current = invalidate
+    // Mounted after the controls, inside the same canvas: they are there now.
+    markReady(true)
     return () => {
       walk.invalidateRef.current = null
     }
-  }, [walk.invalidateRef, invalidate])
+  }, [walk.invalidateRef, invalidate, markReady])
 
   useFrame((_, delta) => {
     const controls = controlsRef.current

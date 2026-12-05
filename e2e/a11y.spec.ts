@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './fixtures'
 import { showLeftTab } from './support/editorPanels'
+import { WALK_FLAT } from './support/walkFlat'
 import { openAdminPage } from './support/admin'
 import { answerProducts, productDetail } from './support/catalogueProduct'
 import type { Page, TestInfo } from '@playwright/test'
@@ -362,6 +363,34 @@ test.describe('signed in', () => {
 
     await showLeftTab(page, 'Project')
     await audit(page, testInfo, '/editor (project tab)')
+  })
+
+  test.describe('the walk', () => {
+    test.use({ accountProjects: [WALK_FLAT] })
+
+    test('the 3D view while walking', async ({
+      page,
+      browserName,
+    }, testInfo) => {
+      // No WebGL for headless Firefox on the CI runner (e2e/view3d.spec.ts).
+      test.skip(
+        browserName === 'firefox' && Boolean(process.env.CI),
+        'no WebGL for headless Firefox on the CI runner',
+      )
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(`/projects/${WALK_FLAT.id}`)
+      await expect(page.locator('canvas').first()).toBeVisible()
+      await page
+        .getByRole('group', { name: 'View' })
+        .getByRole('button', { name: '3D' })
+        .click()
+      const model = page.getByRole('application', {
+        name: '3D view of the plan',
+      })
+      await page.getByRole('button', { name: 'Walk' }).click()
+      await expect(model).toHaveAttribute('data-walk-room', 'Hall')
+      await audit(page, testInfo, '/editor 3D (walking)')
+    })
   })
 })
 
