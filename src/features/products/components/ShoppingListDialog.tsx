@@ -1,4 +1,4 @@
-import { Plus, ShoppingCart } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { EmptyState } from '#/components/states/EmptyState'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
@@ -36,7 +36,7 @@ export function ShoppingListDialog() {
           className="-mx-2 min-h-0 flex-1 overflow-auto px-2"
         >
           {lines.length === 0 ? (
-            <EmptyState icon={ShoppingCart} text={m.shopping_empty()} />
+            <EmptyState picture="list" text={m.shopping_empty()} />
           ) : (
             <ul className="flex min-w-max flex-col">
               {lines.map((line) => (

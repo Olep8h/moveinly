@@ -1,4 +1,3 @@
-import { PackageSearch } from 'lucide-react'
 import { EmptyState } from '#/components/states/EmptyState'
 import { Button } from '#/components/ui/button'
 import { TellUsLink } from '#/features/feedback/components/TellUsLink'
@@ -19,7 +18,7 @@ export function NothingFound(props: {
 }) {
   return (
     <EmptyState
-      icon={PackageSearch}
+      picture="search"
       text={
         props.hasFilters
           ? m.catalogue_nothing_found()

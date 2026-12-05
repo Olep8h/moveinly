@@ -261,6 +261,57 @@ html[data-reveal] [data-reveal-step] {
   }
 }
 
+/* A8: a first success (`FirstRoomArea`, `FirstProductNote`) rises, stays a moment and goes, in 3 s.
+   Under reduced motion it is shown still, and taken away after the same time by its hook. */
+@keyframes first-success {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* A6: the picture of an empty place (`EmptyPicture`) comes in once. */
+@keyframes empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes empty-extend {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* A3: the side of a dragged piece that has just caught a wall or a neighbour (`SnapPulse`). */
+@keyframes snap-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1, 1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6, 1.6);
+  }
+}
+
 /* The first project's picture (`FirstProject`): the furniture comes into the empty plan. */
 @keyframes furnish {
   from {
@@ -435,6 +486,11 @@ html[data-reveal] [data-reveal-step] {
   --font-sans:
     'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
   --animate-stage-in: stage-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-snap-pulse: snap-pulse var(--duration-slow) var(--ease-enter) both;
+  --animate-first-success: first-success 3000ms var(--ease-enter) both;
+  --animate-empty-in: empty-in var(--duration-slow) var(--ease-enter) 80ms both;
+  --animate-empty-extend: empty-extend var(--duration-slow) var(--ease-enter)
+    both;
   --animate-feedback-thanks: feedback-thanks 250ms
     cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-feedback-tick-short: feedback-tick 150ms

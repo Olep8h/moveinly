@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Group, Line } from 'react-konva'
 import {
   boundingBox,
@@ -9,6 +10,9 @@ import {
 } from '#/domain'
 import { canvasTheme } from '../../theme'
 import type { Item, Viewport } from '#/domain'
+import type Konva from 'konva'
+import { useLanding } from '../useItemMotion'
+import { ItemWarningOutline } from './ItemWarningOutline'
 import {
   toFlatPx,
   MIN_ITEM_LABEL_WIDTH_PX,
@@ -24,8 +28,13 @@ export function ItemShape(props: {
   isColliding: boolean
   /** In the way of a door or a window: a warning, drawn like an overlap but in its own colour. */
   isBlockingDoor: boolean
+  /** A piece that arrives after this time (`performance.now()`) lands with a spring (A3). */
+  landsAfter: number
 }) {
   const { item, viewport, isSelected, isColliding, isBlockingDoor } = props
+  const groupRef = useRef<Konva.Group>(null)
+  useLanding(groupRef, props.landsAfter)
+  const middle = mmToPx(item, viewport)
   const isFlagged = isColliding || isBlockingDoor
   // The outline is the item's real shape; the box around it is what names and sizes go by.
   const outline = footprintOutline(item)
@@ -35,13 +44,14 @@ export function ItemShape(props: {
     item.shape.kind === 'l' ? polygonCentroid(footprintParts(item)[0]) : item,
     viewport,
   )
-  const stroke = isColliding
+  const warning = isColliding
     ? canvasTheme.invalid
     : isBlockingDoor
       ? canvasTheme.warning
-      : isSelected
-        ? canvasTheme.accent
-        : canvasTheme.itemOutline
+      : null
+  const stroke =
+    warning ?? (isSelected ? canvasTheme.accent : canvasTheme.itemOutline)
+  const points = toFlatPx(outline, viewport)
   const hasLabel =
     item.name !== '' &&
     box !== null &&
@@ -49,15 +59,22 @@ export function ItemShape(props: {
     (box.maxY - box.minY) * viewport.scale >= MIN_ITEM_LABEL_HEIGHT_PX
 
   return (
-    <Group>
+    // Centred on the piece, so a landing grows from its middle.
+    <Group
+      ref={groupRef}
+      x={middle.x}
+      y={middle.y}
+      offsetX={middle.x}
+      offsetY={middle.y}
+    >
       <Line
-        points={toFlatPx(outline, viewport)}
+        points={points}
         closed
         fill={item.color}
-        stroke={stroke}
+        stroke={isFlagged ? item.color : stroke}
         strokeWidth={isSelected || isFlagged ? 2 : 1}
-        dash={isFlagged ? [5, 3] : undefined}
       />
+      {warning && <ItemWarningOutline points={points} color={warning} />}
       {/* The back of the item (a headboard, a sofa back): shows which way it faces. */}
       {item.shape.kind !== 'ellipse' && (
         <Line

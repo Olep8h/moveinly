@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { leaveModel } from '#/features/viewer3d/modelExit'
 import { focusEditorCanvas } from '../canvas/focus'
 import { isTyping } from '../keyboard/eventTargets'
 
@@ -10,7 +11,15 @@ export type EditorView = 'plan' | 'model'
  * text field; coming back from the model, the plan gets the keyboard focus again.
  */
 export function useEditorView() {
-  const [view, setView] = useState<EditorView>('plan')
+  const [view, setShownView] = useState<EditorView>('plan')
+  const viewRef = useRef(view)
+  viewRef.current = view
+  // From the model back to the plan, the model's camera first swings to the plan's view (A2).
+  const setView = useCallback((next: EditorView) => {
+    if (next === 'plan' && viewRef.current === 'model')
+      leaveModel(() => setShownView('plan'))
+    else setShownView(next)
+  }, [])
 
   // Coming back from the model, the plan gets the keyboard focus again, so that arrows and
   // shortcuts act on it at once. (The model takes the focus itself when it appears.)
@@ -37,7 +46,7 @@ export function useEditorView() {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [setView])
 
   return { view, setView }
 }

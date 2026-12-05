@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { EmptyPicture } from '#/components/states/EmptyPicture'
 import { Search } from 'lucide-react'
 import { RoomGroup } from '#/components/groups/RoomGroup'
 import { m } from '#/paraglide/messages'
@@ -57,6 +58,11 @@ export function CataloguePanel() {
         data-wheel-scroll
         className="mt-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2"
       >
+        {found.length === 0 && (
+          <div className="flex justify-center pt-4">
+            <EmptyPicture kind="search" />
+          </div>
+        )}
         {/* Always mounted, so that a screen reader announces what a search found. */}
         <p
           role="status"

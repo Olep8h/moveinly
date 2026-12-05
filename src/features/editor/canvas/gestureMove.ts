@@ -1,11 +1,24 @@
 // How a gesture goes on while its pointer moves.
-import { alignmentGuides, pxToMm, snapToGrid, stackOf, vec } from '#/domain'
+import {
+  alignmentGuides,
+  boundingBox,
+  itemPolygon,
+  pxToMm,
+  snapToGrid,
+  stackOf,
+  vec,
+} from '#/domain'
 import { CLICK_TOLERANCE_PX } from './gesture'
 import { pickGridSteps } from './grid'
 import { movableOf } from './picking'
 import { snapPoint, wallEndFor } from './placement'
 import { middleSnap } from './alignSnap'
-import { SNAP_TOLERANCE_PX, snapInPlanWithTargets } from './snapping'
+import { caughtSides, newlyCaught } from './snapPulse'
+import {
+  SNAP_TOLERANCE_PX,
+  snapInPlanWithTargets,
+  snapTargets,
+} from './snapping'
 import type { Point } from '#/domain'
 import type { EditorState } from '../state/editorStore'
 import type { Gesture } from './gesture'
@@ -118,7 +131,21 @@ export function continueGesture(
       }
       if (delta.x !== 0 || delta.y !== 0) movable.move(delta)
       state.setGuides(altKey ? [] : alignmentGuides(around, placed(delta)))
-      return gesture
+      // A3: the side that has just caught a wall, a corner or a neighbour pulses once. Only for
+      // furniture square to the plan: a turned piece's box is not its side.
+      const caught = { x: !altKey && onTarget.x, y: !altKey && onTarget.y }
+      const fresh = newlyCaught(gesture.caught ?? caught, caught)
+      const box = boundingBox(itemPolygon(placed(delta)))
+      if ((fresh.x || fresh.y) && box && dragged.rotation % 90 === 0) {
+        const sides = caughtSides(
+          box,
+          snapTargets(around, movable.exclude),
+          fresh,
+        )
+        if (sides.length > 0)
+          state.setSnapPulse({ key: performance.now(), sides })
+      }
+      return { ...gesture, caught }
     }
     case 'moveOpening':
       if (state.selection?.id !== gesture.openingId) return CANCELLED
