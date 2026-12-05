@@ -157,7 +157,13 @@ test.describe('signed out', () => {
     await page.getByRole('button', { name: /Furniture, to size/ }).click()
     const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
     await sofa.focus()
-    await page.keyboard.press('Shift+ArrowDown')
+    for (const key of [
+      'Shift+ArrowLeft',
+      'Shift+ArrowLeft',
+      'Shift+ArrowDown',
+      'Shift+ArrowDown',
+    ])
+      await page.keyboard.press(key)
     await expect(sofa).toHaveAccessibleDescription('Does not fit here')
     await audit(page, testInfo, 'home / step 4')
   })

@@ -44,6 +44,8 @@ export const canvasTheme = {
 
   /** Outline of a furniture item: enough to separate it from a white room. */
   itemOutline: 'rgba(0, 0, 0, 0.35)',
+  /** Dashed over a taller piece: the outline of a piece hidden whole under it. */
+  hiddenItemOutline: 'rgba(0, 0, 0, 0.6)',
 
   labelStrong: 'rgba(0, 0, 0, 0.95)',
   /** Behind a room caption that lies over furniture. */

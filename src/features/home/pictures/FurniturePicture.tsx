@@ -1,13 +1,18 @@
-import { useId } from 'react'
+import { useId, useMemo } from 'react'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
-import { SOFA, TABLE, doorPicture, toPx } from '../play/sofaPlay'
+import { DemoHandover } from '../demo/DemoHandover'
+import { useStepDemo } from '../demo/useStepDemo'
+import { PlaySofa } from '../play/PlaySofa'
+import { SofaDemoCursor } from '../play/SofaDemoCursor'
+import { VerdictPill } from '../play/VerdictPill'
+import { SOFA_DEMO_END, SOFA_DEMO_MS, sofaDemoAt } from '../play/sofaDemo'
+import { TABLE, doorPicture, sofaVerdict, toPx } from '../play/sofaPlay'
 import { useSofaPlay } from '../play/useSofaPlay'
 import type { SofaVerdict } from '../play/sofaPlay'
 
 const DOOR = doorPicture()
 const TABLE_PX = toPx(TABLE)
-const SOFA_PX = { width: SOFA.width / 12.5, depth: SOFA.depth / 12.5 }
 
 const VERDICT: Record<SofaVerdict, () => string> = {
   fits: m.home_play_fits,
@@ -19,23 +24,31 @@ const points = (list: ReadonlyArray<{ x: number; y: number }>) =>
   list.map(({ x, y }) => `${x},${y}`).join(' ')
 
 /**
- * Step 4 (H2): a sofa of a known width on a small plan, which can be dragged, or moved with the
- * arrow keys; the picture says whether it fits there, by the editor's own rules (`sofaPlay.ts`).
- * Prerendered as it starts (the sofa where it fits); it moves once the page has come to life.
+ * Step 4 (H2): a sofa of a known width on a small plan, and whether it fits where it stands, by the
+ * editor's own rules (`sofaPlay.ts`). Opened, the step first shows it once (`sofaDemo.ts`, 4.5 s):
+ * the sofa fits, blocks the door, fits again; then "Your turn" and "Replay", and the sofa can be
+ * dragged or moved with the arrow keys. A click or a key ends the demo where it is; under reduced
+ * motion there is none, and the sofa waits where the demo would leave it.
  */
 export function FurniturePicture() {
-  const play = useSofaPlay()
+  const play = useSofaPlay(SOFA_DEMO_END)
+  const demo = useStepDemo('furniture', SOFA_DEMO_MS, (atMs) =>
+    play.place(sofaDemoAt(atMs).sofa),
+  )
   const verdictId = useId()
-  const at = toPx(play.sofa)
-  const fits = play.verdict === 'fits'
-  const verdict = VERDICT[play.verdict]()
+  const frame = demo.isPlaying ? sofaDemoAt(demo.elapsed) : null
+  const sofa = frame?.sofa ?? play.sofa
+  const shown = useMemo(() => sofaVerdict(sofa), [sofa])
+  // Only the person's own moves are read out, not the demo's.
+  const owned = useMemo(() => sofaVerdict(play.sofa), [play.sofa])
+  const fits = shown === 'fits'
   return (
-    <>
+    <div className="flex h-full w-full flex-col">
       <svg
         viewBox="0 0 360 240"
         role="group"
         aria-label={m.home_picture_furniture()}
-        className="block h-auto w-full"
+        className="block min-h-0 w-full flex-1"
       >
         {/* The walls stand outside the room's inner contour, as on the plan. */}
         <rect
@@ -65,82 +78,39 @@ export function FurniturePicture() {
           fill="#f0e4c8"
           className="stroke-foreground/25"
         />
-        <g
-          role="button"
-          tabIndex={0}
-          aria-label={m.home_play_sofa()}
-          aria-describedby={verdictId}
+        <PlaySofa
+          sofa={sofa}
+          isFlagged={!fits}
+          describedBy={verdictId}
           onPointerDown={play.onPointerDown}
           onPointerMove={play.onPointerMove}
           onPointerUp={play.onPointerUp}
-          onPointerCancel={play.onPointerUp}
           onKeyDown={play.onKeyDown}
-          className="cursor-grab touch-none outline-none active:cursor-grabbing [&:focus-visible>rect:first-child]:stroke-ring [&:focus-visible>rect:first-child]:stroke-[3]"
-        >
-          <rect
-            x={at.x - SOFA_PX.width / 2}
-            y={at.y - SOFA_PX.depth / 2}
-            width={SOFA_PX.width}
-            height={SOFA_PX.depth}
-            rx="6"
-            fill="#fbc1b8"
-            strokeWidth={fits ? 1 : 2.5}
-            className={fits ? 'stroke-foreground/25' : 'stroke-destructive'}
-          />
-          <rect
-            x={at.x - 27}
-            y={at.y - 10}
-            width="54"
-            height="20"
-            rx="4"
-            className="fill-primary"
-          />
-          <text
-            x={at.x}
-            y={at.y + 4}
-            fontSize="11"
-            fontWeight="600"
-            textAnchor="middle"
-            fill="#fff"
-            className="pointer-events-none select-none"
-          >
-            200 cm
-          </text>
-        </g>
-        {/* Over the sofa: where the door opens stays in sight. */}
+        />
+        {/* Over the sofa: where the door opens stays in sight, red while the sofa is in its way. */}
         <polyline
           points={points(DOOR.arc)}
-          strokeWidth="1"
+          strokeWidth={shown === 'blocks-door' ? 1.5 : 1}
           strokeDasharray="2 2"
-          className="stroke-muted-foreground pointer-events-none fill-none"
+          className={cn(
+            'pointer-events-none fill-none',
+            shown === 'blocks-door'
+              ? 'stroke-destructive'
+              : 'stroke-muted-foreground',
+          )}
         />
-        <g aria-hidden="true" className="pointer-events-none">
-          <rect
-            x="234"
-            y="30"
-            width="100"
-            height="20"
-            rx="10"
-            className={cn(
-              'fill-card',
-              fits ? 'stroke-primary' : 'stroke-destructive',
-            )}
-          />
-          <text
-            x="284"
-            y="44"
-            fontSize="10.5"
-            fontWeight="600"
-            textAnchor="middle"
-            className={fits ? 'fill-primary' : 'fill-destructive'}
-          >
-            {play.moved ? verdict : m.home_play_hint()}
-          </text>
-        </g>
+        <VerdictPill sofa={sofa} text={VERDICT[shown]()} fits={fits} />
+        {frame?.cursor && <SofaDemoCursor cursor={frame.cursor} />}
       </svg>
+      <DemoHandover
+        text={m.home_play_your_turn()}
+        isPlaying={demo.isPlaying}
+        canReplay={demo.canReplay}
+        onReplay={demo.replay}
+      />
       <p id={verdictId} aria-live="polite" className="sr-only">
-        {verdict}
+        {VERDICT[owned]()}
       </p>
-    </>
+    </div>
   )
 }

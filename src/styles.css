@@ -300,15 +300,16 @@ html[data-reveal] [data-reveal-step] {
   }
 }
 
-/* A3: the side of a dragged piece that has just caught a wall or a neighbour (`SnapPulse`). */
+/* A3: the side of a dragged piece that has just caught a wall or a neighbour (`SnapPulse`):
+   held 150 ms, then gone in 400 ms (owner, 2026-12-05; `SNAP_PULSE_MS` in `snapPulse.ts`). */
 @keyframes snap-pulse {
-  from {
-    opacity: 0.9;
-    transform: scale(1, 1);
+  0%,
+  27.27% {
+    opacity: 1;
+    animation-timing-function: var(--ease-enter);
   }
-  to {
+  100% {
     opacity: 0;
-    transform: scale(1.6, 1.6);
   }
 }
 
@@ -486,7 +487,7 @@ html[data-reveal] [data-reveal-step] {
   --font-sans:
     'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
   --animate-stage-in: stage-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-snap-pulse: snap-pulse var(--duration-slow) var(--ease-enter) both;
+  --animate-snap-pulse: snap-pulse 550ms linear both;
   --animate-first-success: first-success 3000ms var(--ease-enter) both;
   --animate-empty-in: empty-in var(--duration-slow) var(--ease-enter) 80ms both;
   --animate-empty-extend: empty-extend var(--duration-slow) var(--ease-enter)

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Layer } from 'react-konva'
 import { DEFAULT_PARTITION_THICKNESS } from '#/domain'
-import { captionObstacles, itemsInDrawOrder } from './roomView'
+import { captionObstacles, hiddenItemIds, itemsInDrawOrder } from './roomView'
 import type { PlanDocument, Viewport } from '#/domain'
 import type {
   Calibration,
@@ -17,6 +17,8 @@ import { RoomLabels } from './shapes/RoomLabels'
 import { HighlightedEdge } from './shapes/HighlightedEdge'
 import { FreeWallShape } from './shapes/FreeWallShape'
 import { ItemShape } from './shapes/ItemShape'
+import { HiddenItemOutline } from './shapes/HiddenItemOutline'
+import { canvasTheme } from '../theme'
 import { OpeningShape } from './shapes/OpeningShape'
 import { DraftOpeningShape } from './shapes/DraftOpeningShape'
 import { DraftWallShape } from './shapes/DraftWallShape'
@@ -71,6 +73,7 @@ export function RoomsLayer({
   locale,
 }: RoomsLayerProps) {
   const obstacles = useMemo(() => captionObstacles(plan.items), [plan.items])
+  const hidden = useMemo(() => hiddenItemIds(plan.items), [plan.items])
   // What is there when the canvas opens simply appears; what arrives later lands (A3).
   const [landsAfter] = useState(() => performance.now() + OPENING_MS)
   return (
@@ -131,6 +134,24 @@ export function RoomsLayer({
           landsAfter={landsAfter}
         />
       ))}
+      {/* A piece hidden whole under a taller one is outlined over it. */}
+      {plan.items
+        .filter((item) => hidden.has(item.id))
+        .map((item) => (
+          <HiddenItemOutline
+            key={item.id}
+            item={item}
+            viewport={viewport}
+            color={
+              collidingItemIds.has(item.id)
+                ? canvasTheme.invalid
+                : doorBlockedItemIds.has(item.id) ||
+                    windowBlockedItemIds.has(item.id)
+                  ? canvasTheme.warning
+                  : null
+            }
+          />
+        ))}
       {/* Labels come after the furniture: they must stay readable whatever stands in the room. */}
       {plan.rooms.map((room) => (
         <RoomLabels

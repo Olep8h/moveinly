@@ -1,14 +1,26 @@
+import { useEffect } from 'react'
 import { mmToPx } from '#/domain'
-import { useEditor } from '../state/EditorStoreProvider'
+import { SNAP_PULSE_MS } from '../canvas/snapPulse'
+import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 
 /**
  * A3: the side of the piece being dragged that has just caught a wall, a corner or a neighbour
- * shows a brief pulse (`animate-snap-pulse`, `--duration-slow`), then goes. Only a cue: hidden from screen
+ * shows a 3 px line along it (`animate-snap-pulse`: held 150 ms, faded in 400 ms), then goes; it
+ * stays when the piece is let go meanwhile, so a quick drop still shows it. Only a cue: hidden from screen
  * readers, and not shown at all under reduced motion (the alignment lines still are).
  */
 export function SnapPulse() {
   const pulse = useEditor((state) => state.snapPulse)
   const viewport = useEditor((state) => state.viewport)
+  const store = useEditorStore()
+  useEffect(() => {
+    if (!pulse) return
+    const timer = setTimeout(() => {
+      if (store.getState().snapPulse?.key === pulse.key)
+        store.getState().setSnapPulse(null)
+    }, SNAP_PULSE_MS)
+    return () => clearTimeout(timer)
+  }, [pulse, store])
   if (!pulse) return null
   return (
     <div

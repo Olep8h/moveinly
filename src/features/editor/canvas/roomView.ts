@@ -3,6 +3,8 @@ import {
   FLAT_ITEM_MAX_HEIGHT,
   boundingBox,
   convexPolygonsOverlap,
+  footprintContainsPoint,
+  footprintOutline,
   footprintParts,
   mmToPx,
   polygonCentroid,
@@ -114,6 +116,36 @@ export function itemsInDrawOrder<T extends Pick<Item, 'elevation' | 'height'>>(
   return [...items].sort(
     (a, b) => a.elevation - b.elevation || a.height - b.height,
   )
+}
+
+/**
+ * The pieces a piece drawn after them covers whole (a pouf pushed under a sofa): on the plan they
+ * cannot be seen, so they get a dashed outline over the top (owner, 2026-12-05). Each point of a
+ * piece's outline, moved 1 mm in towards its middle (so a piece flush with an edge counts), must be
+ * on one piece drawn later.
+ */
+export function hiddenItemIds<T extends Item>(
+  items: ReadonlyArray<T>,
+): Set<string> {
+  const order = itemsInDrawOrder(items)
+  const hidden = new Set<string>()
+  order.forEach((item, index) => {
+    const inward = footprintOutline(item).map((point) => {
+      const dx = item.x - point.x
+      const dy = item.y - point.y
+      const length = Math.hypot(dx, dy)
+      return length === 0
+        ? point
+        : { x: point.x + dx / length, y: point.y + dy / length }
+    })
+    const coveredBy = order
+      .slice(index + 1)
+      .some((above) =>
+        inward.every((point) => footprintContainsPoint(above, point)),
+      )
+    if (coveredBy) hidden.add(item.id)
+  })
+  return hidden
 }
 
 /** A box of a given size (plan millimetres) around a point. */

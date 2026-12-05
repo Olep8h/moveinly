@@ -229,14 +229,19 @@ test('the sofa on step 4 can be moved, by keys or by drag, and the page says whe
   await page.getByRole('button', { name: /Furniture, to size/ }).click()
   const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
   const pill = stage(page).locator('svg text', {
-    hasText: /^Fits$|Does not fit here|Blocks the door|Drag the sofa/,
+    hasText: /^Fits$|Does not fit here|Blocks the door/,
   })
+  // Under reduced motion there is no demo: the sofa waits where it would leave it, handed over.
   await expect(sofa).toHaveAccessibleDescription('Fits')
-  await expect(pill).toHaveText('Drag the sofa')
+  await expect(pill).toHaveText('Fits')
+  await expect(stage(page).getByText('Your turn: drag the sofa')).toBeVisible()
+  await expect(stage(page).getByRole('button', { name: 'Replay' })).toHaveCount(
+    0,
+  )
 
   // From the keyboard: 50 cm a step with Shift, 10 cm without; into the door's swing.
   await sofa.focus()
-  for (const key of ['Shift+ArrowRight', 'Shift+ArrowRight'])
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight'])
     await page.keyboard.press(key)
   for (const key of ['Shift+ArrowDown', 'Shift+ArrowDown', 'Shift+ArrowDown'])
     await page.keyboard.press(key)
@@ -257,6 +262,42 @@ test('the sofa on step 4 can be moved, by keys or by drag, and the page says whe
   await page.mouse.up()
   await expect(sofa).toHaveAccessibleDescription('Does not fit here')
   await expect(pill).toHaveText('Does not fit here')
+})
+
+test('step 4 first shows what the sofa does, once, then hands it over; Replay plays it again, a key ends it (H2)', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const fourth = page.getByRole('button', { name: /Furniture, to size/ })
+  await fourth.click()
+  const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
+  const pill = stage(page).locator('svg text', {
+    hasText: /^Fits$|Does not fit here|Blocks the door/,
+  })
+  const turn = stage(page).getByText('Your turn: drag the sofa')
+  // Fits, then in the door's way, then fits again in a good place; then it is the visitor's.
+  await expect(pill).toHaveText('Blocks the door', { timeout: 4000 })
+  await expect(turn).toHaveCSS('opacity', '0')
+  await expect(pill).toHaveText('Fits', { timeout: 4000 })
+  await expect(turn).toHaveCSS('opacity', '1', { timeout: 2000 })
+  // Only the visitor's own moves are read out, so the description never changed.
+  await expect(sofa).toHaveAccessibleDescription('Fits')
+
+  // Replay; a key ends it at once, and the sofa stays where the demo had it.
+  await stage(page).getByRole('button', { name: 'Replay' }).click()
+  await expect(pill).toHaveText('Blocks the door', { timeout: 4000 })
+  await page.keyboard.press('Shift')
+  await expect(turn).toHaveCSS('opacity', '1')
+  const stopped = await sofa.boundingBox()
+  await page.waitForTimeout(800)
+  expect(await sofa.boundingBox()).toEqual(stopped)
+
+  // Back on the step later: no demo, the visitor's turn at once.
+  await page.getByRole('button', { name: /The plan of your flat/ }).click()
+  await fourth.click()
+  await expect(turn).toHaveCSS('opacity', '1')
+  await expect(pill).toHaveText('Fits')
 })
 
 const reveal = (page: Page) => page.locator('[data-stage-overview]')
