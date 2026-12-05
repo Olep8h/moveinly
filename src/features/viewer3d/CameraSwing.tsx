@@ -12,6 +12,8 @@ type Controls = ComponentRef<typeof OrbitControls>
 export interface Swing {
   from: CameraView
   to: CameraView
+  /** How long it lasts; `--duration-camera` when not said (the walk's glides last by distance). */
+  durationMs?: number
 }
 
 const DURATION_MS = MOTION.camera * 1000
@@ -55,7 +57,10 @@ export function CameraSwing(props: {
     if (!swing || !controls) return
     const now = performance.now()
     if (run.current?.swing !== swing) run.current = { swing, startedAt: now }
-    const share = Math.min(1, (now - run.current.startedAt) / DURATION_MS)
+    const share = Math.min(
+      1,
+      (now - run.current.startedAt) / (swing.durationMs ?? DURATION_MS),
+    )
     const view = cameraAt(swing.from, swing.to, EASE(share))
     controls.enabled = share >= 1
     controls.target.copy(view.target)
