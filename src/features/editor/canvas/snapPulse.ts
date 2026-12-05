@@ -10,6 +10,9 @@ export interface Axes {
 /** A side of the box, from one end to the other, in plan millimetres. */
 export type Segment = [Point, Point]
 
+/** A pulse is held 150 ms and fades in 400 ms (`@keyframes snap-pulse`), then goes. */
+export const SNAP_PULSE_MS = 550
+
 /** How near a side must be to a line to be on it, in millimetres (snapping rounds to whole ones). */
 const ON_LINE = 0.5
 

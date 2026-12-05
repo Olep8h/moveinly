@@ -8,6 +8,7 @@ import {
 import {
   captionCoversItem,
   findRoomAt,
+  hiddenItemIds,
   itemsInDrawOrder,
   rectFromCorners,
   roomCaptionPoint,
@@ -234,6 +235,64 @@ describe('itemsInDrawOrder', () => {
       item('rug', 0, 20),
     ]).map((entry) => entry.name)
     expect(order).toEqual(['rug', 'table', 'lamp', 'shelf'])
+  })
+})
+
+describe('hiddenItemIds', () => {
+  const piece = (
+    id: string,
+    at: { x: number; y: number },
+    size: { width: number; depth: number; height: number },
+    shape: 'rect' | 'ellipse' = 'rect',
+  ) => ({
+    ...createItem({
+      kind: 'other',
+      name: id,
+      x: at.x,
+      y: at.y,
+      ...size,
+      color: '#eee',
+    }),
+    id,
+    shape: { kind: shape } as const,
+  })
+  const sofa = piece(
+    'sofa',
+    { x: 0, y: 0 },
+    { width: 2000, depth: 900, height: 850 },
+  )
+
+  it('names a lower piece the taller one covers whole, even pushed into its corner', () => {
+    const pouf = piece(
+      'pouf',
+      { x: 0, y: 0 },
+      { width: 400, depth: 400, height: 400 },
+      'ellipse',
+    )
+    const cornered = piece(
+      'cornered',
+      { x: -800, y: -250 },
+      { width: 400, depth: 400, height: 400 },
+    )
+    expect(hiddenItemIds([sofa, pouf, cornered])).toEqual(
+      new Set(['pouf', 'cornered']),
+    )
+  })
+
+  it('leaves out a piece that shows in part, and the piece on top', () => {
+    const halfOut = piece(
+      'half',
+      { x: 900, y: 0 },
+      { width: 400, depth: 400, height: 400 },
+    )
+    const lamp = piece(
+      'lamp',
+      { x: 0, y: 0 },
+      { width: 300, depth: 300, height: 1500 },
+    )
+    expect(hiddenItemIds([sofa, halfOut])).toEqual(new Set())
+    // The lamp is taller: it is drawn over the sofa and seen.
+    expect(hiddenItemIds([sofa, lamp])).toEqual(new Set())
   })
 })
 

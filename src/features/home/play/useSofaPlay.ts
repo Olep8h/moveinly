@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
-import { SOFA_START, moveSofa, sofaVerdict } from './sofaPlay'
+import { useRef, useState } from 'react'
+import { moveSofa } from './sofaPlay'
 import type { Point } from '#/domain'
 import type { KeyboardEvent, PointerEvent } from 'react'
 
@@ -26,22 +26,19 @@ function inPicture(event: PointerEvent<SVGGElement>): Point {
   }
 }
 
-/** H2: the sofa that can be moved on the home page's plan, and whether it fits where it is. */
-export function useSofaPlay() {
-  const [sofa, setSofa] = useState(SOFA_START)
-  const [moved, setMoved] = useState(false)
-  const verdict = useMemo(() => sofaVerdict(sofa), [sofa])
+/** H2: the sofa that can be moved on the home page's plan, from `start` (mm). */
+export function useSofaPlay(start: Point) {
+  const [sofa, setSofa] = useState(start)
   const drag = useRef<{ pointerId: number; last: Point } | null>(null)
 
   const moveBy = (delta: Point) => {
     setSofa((current) => moveSofa(current, delta))
-    setMoved(true)
   }
 
   return {
     sofa,
-    verdict,
-    moved,
+    /** Hands the sofa over where a demo left it. */
+    place: setSofa,
     onPointerDown(event: PointerEvent<SVGGElement>) {
       if (event.button !== 0) return
       event.currentTarget.setPointerCapture(event.pointerId)
