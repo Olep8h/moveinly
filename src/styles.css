@@ -133,6 +133,12 @@
 @utility motion-exit {
   --tw-duration: var(--duration-fast);
   --tw-ease: var(--ease-move);
+  /* Under reduced motion there is no exit at all, so the part is gone at once: Radix keeps a
+     closing part (and the focus in it) until its animation ends, even one of 0 ms, and the next
+     key would go to it. */
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+  }
 }
 
 /* A1 (`src/features/projects/projectTransition.ts`): a project card grows into the editor and back.

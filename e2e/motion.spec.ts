@@ -61,6 +61,8 @@ test('the header’s sum rolls to the new value, and shows it at once under redu
   await expect(page.getByTestId('shopping-open')).toContainText('€104.50')
 
   await page.keyboard.press('Escape')
+  // The list leaves with its animation; the setting changes once it is gone.
+  await expect(list(page)).toBeHidden()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.getByTestId('shopping-open').click()
   await list(page).getByTestId('shopping-add').click()
@@ -230,4 +232,22 @@ test.describe('a project opens from its card (A1)', () => {
     expect(seen.rootClass).toBe(false)
     expect(seen.names).toEqual([])
   })
+})
+
+test('under reduced motion a closed dialog is gone at once, so the next key reaches the page (A7)', async ({
+  page,
+}) => {
+  await page.goto('/editor')
+  await expect(page.locator('canvas').first()).toBeVisible()
+  await page.getByTestId('shopping-open').click()
+  await expect(list(page)).toBeVisible()
+  const dialogsLeft = await page.evaluate(async () => {
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+    // One turn of the event loop: no animation frame has come yet.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    return document.querySelectorAll('[role="dialog"]').length
+  })
+  expect(dialogsLeft).toBe(0)
 })

@@ -11,6 +11,13 @@ const parts = readdirSync(folder)
     source: readFileSync(new URL(name, folder), 'utf8'),
   }))
 
+/**
+ * Menus open with `motion-enter` and close at once: while a closing menu waits for its animation it
+ * keeps the focus, and its type-ahead would take the next key (DESIGN.md: an animation never blocks
+ * input or focus).
+ */
+const MENUS = ['context-menu.tsx', 'dropdown-menu.tsx', 'select.tsx']
+
 /** Each `<variant>:<utility>` in the source, as the variant. */
 function variantsOf(source: string, utility: string): string[] {
   const pattern = new RegExp(`([\\w\\[\\]=-]+):${utility}(?![\\w-])`, 'g')
@@ -35,10 +42,19 @@ describe('the ui parts', () => {
   })
 
   it('leave as they came: a class list that enters also leaves', () => {
-    for (const { name, source } of parts)
+    for (const { name, source } of parts.filter(
+      ({ name }) => !MENUS.includes(name),
+    ))
       for (const [classes] of source.matchAll(/(['"`])[^'"`]*\1/g))
         if (/:animate-in\b/.test(classes))
           expect(classes, `${name}: ${classes}`).toMatch(/:animate-out\b/)
+  })
+
+  it('close a menu at once, so a key pressed after a pick goes to the page, not to the menu', () => {
+    for (const { name, source } of parts.filter(({ name }) =>
+      MENUS.includes(name),
+    ))
+      expect(source, name).not.toMatch(/animate-out|motion-exit/)
   })
 
   it('name no duration or easing of their own', () => {
