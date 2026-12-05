@@ -62,7 +62,9 @@ test('walks in at the entrance, steps, turns, goes through a door by a click, an
   await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.93)
   await expect(model).toHaveAttribute('data-walk-room', 'Kitchen')
   await expect(page.getByTestId('walk-status')).toContainText('In: Kitchen')
-  await expect(page.getByTestId('walk-status')).toContainText('A wall is in the way')
+  await expect(page.getByTestId('walk-status')).toContainText(
+    'A wall is in the way',
+  )
   const stopped = await at(model)
   expect(stopped.y).toBe(600)
   expect(Math.abs(stopped.x - 4900)).toBeLessThanOrEqual(20)
