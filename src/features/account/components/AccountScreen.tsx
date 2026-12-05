@@ -31,9 +31,9 @@ export function AccountScreen(props: {
   useReturnAfterSignIn(session.user, props.isForCountry ? null : props.next)
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
-      <header className="flex items-center justify-between py-5">
+      <header className="flex items-center justify-between gap-4 py-5">
         <LogoLink />
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <ProjectsLink />
           <FeedbackButton />
           <LocaleSwitcher />
