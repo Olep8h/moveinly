@@ -1,0 +1,141 @@
+{
+  "label": "main",
+  "at": "2026-12-05T04:27:01.279Z",
+  "runs": 7,
+  "pages": {
+    "home": {
+      "runs": 7,
+      "lcpMs": 1332,
+      "cls": 0,
+      "inpMs": 16,
+      "jsKbDecoded": 774,
+      "jsKbGzip": 263
+    },
+    "editor": {
+      "runs": 7,
+      "lcpMs": 7444,
+      "cls": 0,
+      "inpMs": 88,
+      "jsKbDecoded": 1552,
+      "jsKbGzip": 509
+    }
+  },
+  "samples": {
+    "home": [
+      {
+        "lcp": 1516,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0.000012402343750000001,
+        "inp": 88,
+        "jsDecoded": 792328,
+        "jsGzip": 269187
+      },
+      {
+        "lcp": 1332,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 792328,
+        "jsGzip": 269187
+      },
+      {
+        "lcp": 1328,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 792328,
+        "jsGzip": 269187
+      },
+      {
+        "lcp": 1332,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 792328,
+        "jsGzip": 269187
+      },
+      {
+        "lcp": 1348,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 792328,
+        "jsGzip": 269187
+      },
+      {
+        "lcp": 1328,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 792328,
+        "jsGzip": 269187
+      },
+      {
+        "lcp": 1348,
+        "lcpElement": "h1 \"Plan your new home before you move in\"",
+        "cls": 0,
+        "inp": 16,
+        "jsDecoded": 792328,
+        "jsGzip": 269187
+      }
+    ],
+    "editor": [
+      {
+        "lcp": 7656,
+        "lcpElement": "p \"Click to add to the middle of the view, \"",
+        "cls": 0.00019281349182128906,
+        "inp": 104,
+        "jsDecoded": 1589075,
+        "jsGzip": 521292
+      },
+      {
+        "lcp": 7420,
+        "lcpElement": "p \"Click to add to the middle of the view, \"",
+        "cls": 0.00019281349182128906,
+        "inp": 88,
+        "jsDecoded": 1589075,
+        "jsGzip": 521292
+      },
+      {
+        "lcp": 7444,
+        "lcpElement": "p \"Click to add to the middle of the view, \"",
+        "cls": 0.00019281349182128906,
+        "inp": 88,
+        "jsDecoded": 1589075,
+        "jsGzip": 521292
+      },
+      {
+        "lcp": 7436,
+        "lcpElement": "p \"Click to add to the middle of the view, \"",
+        "cls": 0.00019281349182128906,
+        "inp": 88,
+        "jsDecoded": 1589075,
+        "jsGzip": 521292
+      },
+      {
+        "lcp": 7444,
+        "lcpElement": "p \"Click to add to the middle of the view, \"",
+        "cls": 0.00019281349182128906,
+        "inp": 96,
+        "jsDecoded": 1589075,
+        "jsGzip": 521292
+      },
+      {
+        "lcp": 7452,
+        "lcpElement": "p \"Click to add to the middle of the view, \"",
+        "cls": 0.00019281349182128906,
+        "inp": 96,
+        "jsDecoded": 1589075,
+        "jsGzip": 521292
+      },
+      {
+        "lcp": 7440,
+        "lcpElement": "p \"Click to add to the middle of the view, \"",
+        "cls": 0.00019281349182128906,
+        "inp": 88,
+        "jsDecoded": 1589075,
+        "jsGzip": 521292
+      }
+    ]
+  }
+}
