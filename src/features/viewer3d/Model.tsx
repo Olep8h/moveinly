@@ -5,8 +5,18 @@ import { SURFACES } from './surfaces'
 import { viewerTheme } from './theme'
 import type { PlanScene, Prism } from '#/domain'
 
-/** Everything of the plan, as meshes. `wallLimit` is the height the building is cut at (millimetres). */
-export function Model(props: { scene: PlanScene; wallLimit: number }) {
+/** How thick a ceiling is drawn (millimetres): it is only ever seen from below. */
+const CEILING_THICKNESS = 20
+
+/**
+ * Everything of the plan, as meshes. `wallLimit` is the height the building is cut at (millimetres);
+ * the ceilings are drawn only with `showCeilings` (while walking).
+ */
+export function Model(props: {
+  scene: PlanScene
+  wallLimit: number
+  showCeilings?: boolean
+}) {
   const { scene } = props
   /** Walls, columns and panes as they are shown: whole, or cut low so the rooms can be looked into. */
   const building = (prisms: ReadonlyArray<Prism>) =>
@@ -20,6 +30,18 @@ export function Model(props: { scene: PlanScene; wallLimit: number }) {
           color={floor.isOutdoor ? viewerTheme.outdoorFloor : viewerTheme.floor}
         />
       ))}
+      {props.showCeilings &&
+        scene.ceilings.map((ceiling, index) => (
+          <PrismMesh
+            key={index}
+            prism={{
+              footprint: ceiling.footprint,
+              from: ceiling.height,
+              to: ceiling.height + CEILING_THICKNESS,
+            }}
+            color={viewerTheme.ceiling}
+          />
+        ))}
       {building(scene.walls).map((prism, index) => (
         <PrismMesh
           key={index}

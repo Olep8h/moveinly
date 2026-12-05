@@ -61,7 +61,24 @@ describe('planScene', () => {
     const scene = planScene(createEmptyPlan())
     expect(scene.walls).toEqual([])
     expect(scene.floors).toEqual([])
+    expect(scene.ceilings).toEqual([])
     expect(scene.bounds).toBeNull()
+  })
+
+  it('has a ceiling over every indoor room at its height (the walk)', () => {
+    const own = {
+      ...createRectRoom({ x: 5000, y: 0, width: 2000, depth: 2000 }),
+      ceilingHeight: 2700,
+    }
+    const balcony = {
+      ...createRectRoom({ x: 0, y: 3150, width: 4000, depth: 1000 }),
+      kind: 'balcony' as const,
+    }
+    const plan = { ...base, rooms: [room, own, balcony] }
+    expect(planScene(plan).ceilings).toEqual([
+      { footprint: room.points.map(({ x, y }) => ({ x, y })), height: 2600 },
+      { footprint: own.points.map(({ x, y }) => ({ x, y })), height: 2700 },
+    ])
   })
 
   it('gives a room a floor and four walls up to the ceiling', () => {

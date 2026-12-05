@@ -29,6 +29,8 @@ export interface Prism {
 
 export interface PlanScene {
   floors: Array<{ footprint: Point[]; isOutdoor: boolean }>
+  /** The underside of the ceiling of every indoor room, at its height: shown only while walking. */
+  ceilings: Array<{ footprint: Point[]; height: number }>
   /** Walls of rooms and free walls, already cut around doors and windows. */
   walls: Prism[]
   railings: Prism[]
@@ -287,6 +289,12 @@ export function planScene(plan: PlanDocument): PlanScene {
     footprint: room.points.map(({ x, y }) => ({ x, y })),
     isOutdoor: isOutdoorKind(room.kind),
   }))
+  const ceilings = plan.rooms
+    .filter((room) => !isOutdoorKind(room.kind))
+    .map((room) => ({
+      footprint: room.points.map(({ x, y }) => ({ x, y })),
+      height: room.ceilingHeight ?? plan.ceilingHeight,
+    }))
   const columns = plan.structures.flatMap((structure) =>
     footprintParts(structure).map((footprint) => ({
       footprint,
@@ -314,6 +322,7 @@ export function planScene(plan: PlanDocument): PlanScene {
   ])
   return {
     floors,
+    ceilings,
     walls,
     railings,
     columns,
