@@ -58,9 +58,10 @@ test('the six steps are buttons, and a click shows that step', async ({
     /A real product/,
     /The catalogue/,
   ])
-  await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
+  // It opens on the overview (H1): no step is marked as the one shown.
+  await expect(current(page)).toHaveCount(0)
   await expect(stage(page).getByRole('img')).toHaveAccessibleName(
-    'Four room photos, one picked',
+    /^The plan of a flat drawing itself/,
   )
 
   const catalogue = steps(page).filter({ hasText: 'The catalogue' })
@@ -103,17 +104,25 @@ test('the steps never move on by themselves, with motion or without', async ({
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/')
-    await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
+    await expect(stage(page)).toContainText('Six steps, at a glance')
     await page.clock.runFor(60_000)
-    await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
-    await expect(current(page)).toHaveCount(1)
+    await expect(stage(page)).toContainText('Six steps, at a glance')
+    await expect(current(page)).toHaveCount(0)
   }
 })
 
-test('"Next step" goes on one step, and from the last back to the first', async ({
+test('"Start with step 1" leaves the overview, "Next step" goes on one step, and from the last back to the first', async ({
   page,
 }) => {
   await page.goto('/')
+  await expect(stage(page)).toContainText('Six steps, at a glance')
+  const start = stage(page).getByRole('button', { name: 'Start with step 1' })
+  await expect(async () => {
+    await start.click()
+    await expect(steps(page).first()).toHaveAttribute('aria-current', 'step', {
+      timeout: 1000,
+    })
+  }).toPass()
   await expect(stage(page)).toContainText('Step 1 of 6')
   await expect(async () => {
     await nextButton(page).click()
@@ -181,11 +190,13 @@ test('the stage has no Pause or Play, and nothing on it waits for the pointer', 
   page,
 }) => {
   await page.goto('/')
-  await expect(stage(page).getByRole('button')).toHaveText(['Next step'])
+  await expect(stage(page).getByRole('button')).toHaveText([
+    'Start with step 1',
+  ])
   await expect(page.getByRole('button', { name: /Pause|Play/ })).toHaveCount(0)
 })
 
-test('on a phone, picking a step does not move the page under it', async ({
+test('on a phone, picking a step, also the first after the overview, does not move the page under it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 400, height: 860 })
@@ -196,7 +207,8 @@ test('on a phone, picking a step does not move the page under it', async ({
     await page.goto(path)
     const buttons = page.getByRole('list', { name: list }).getByRole('button')
     const startLink = page.getByRole('link', { name: start })
-    await expect(buttons.first()).toHaveAttribute('aria-current', 'step')
+    await expect(page.locator('[data-stage-overview]')).toBeVisible()
+    await expect(buttons.locator('[aria-current]')).toHaveCount(0)
     const before = await startLink.boundingBox()
     const fourth = buttons.nth(3)
     await expect(async () => {
@@ -245,4 +257,58 @@ test('the sofa on step 4 can be moved, by keys or by drag, and the page says whe
   await page.mouse.up()
   await expect(sofa).toHaveAccessibleDescription('Does not fit here')
   await expect(pill).toHaveText('Does not fit here')
+})
+
+const reveal = (page: Page) => page.locator('[data-stage-overview]')
+const revealAnimations = (page: Page) =>
+  reveal(page).evaluate((picture) =>
+    picture.getAnimations({ subtree: true }).map((animation) => {
+      const timing = animation.effect!.getComputedTiming()
+      return { iterations: timing.iterations, end: Number(timing.endTime) }
+    }),
+  )
+
+test('the overview draws its plan once per visit, in under 5 s, then shows it as it ends (H1)', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-reveal', '')
+  const played = await revealAnimations(page)
+  expect(played.length).toBeGreaterThan(20)
+  for (const animation of played) {
+    expect(animation.iterations).toBe(1)
+    expect(animation.end).toBeLessThan(5000)
+  }
+  // Ends by itself, and the sum stands at its last value.
+  await expect(page.locator('html')).not.toHaveAttribute('data-reveal', {
+    timeout: 6000,
+  })
+  await expect(reveal(page)).toContainText('€1,850 / €2,400')
+
+  // Again in the same visit: the last frame at once.
+  await page.reload()
+  await expect(reveal(page)).toBeVisible()
+  await expect(page.locator('html')).not.toHaveAttribute('data-reveal')
+  expect(await revealAnimations(page)).toEqual([])
+  await expect(reveal(page)).toContainText('€1,850 / €2,400')
+})
+
+test('a key or a click ends the reveal at once (H1)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/cs')
+  await expect(page.locator('html')).toHaveAttribute('data-reveal', '')
+  await page.keyboard.press('Shift')
+  await expect(page.locator('html')).not.toHaveAttribute('data-reveal')
+  expect(await revealAnimations(page)).toEqual([])
+  await expect(reveal(page)).toContainText('46 200 Kč / 60 000 Kč')
+})
+
+test('under reduced motion the overview is its last frame from the start (H1)', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(reveal(page)).toBeVisible()
+  await expect(page.locator('html')).not.toHaveAttribute('data-reveal')
+  expect(await revealAnimations(page)).toEqual([])
 })

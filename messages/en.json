@@ -906,6 +906,8 @@
   "home_reveal_label": "The plan of a flat drawing itself: rooms with their doors and windows, furniture to size, a sofa’s price and the living room’s budget",
   "home_reveal_sofa": "Sofa Lund · {price}",
   "home_reveal_budget": "Living room budget",
+  "home_overview_counter": "Six steps, at a glance",
+  "home_start_steps": "Start with step 1",
   "home_play_sofa": "Sofa, 200 cm wide: drag it, or move it with the arrow keys",
   "home_play_hint": "Drag the sofa",
   "home_play_fits": "Fits",

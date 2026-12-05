@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { nextStep, previousStep, stepForKey, validStep } from './stepper'
+import {
+  nextStep,
+  previousStep,
+  stepForKey,
+  validStep,
+  OVERVIEW,
+} from './stepper'
 
 describe('nextStep and previousStep', () => {
   it('go one step on or back, round from the ends', () => {
@@ -37,5 +43,19 @@ describe('validStep', () => {
     expect(validStep(6, 6)).toBe(false)
     expect(validStep(-1, 6)).toBe(false)
     expect(validStep(1.5, 6)).toBe(false)
+  })
+})
+
+describe('the overview before any step (H1)', () => {
+  it('goes on to the first step', () => {
+    expect(nextStep(OVERVIEW, 6)).toBe(0)
+  })
+
+  it('takes the arrows, Home and End to a step', () => {
+    expect(stepForKey('ArrowDown', OVERVIEW, 6)).toBe(0)
+    expect(stepForKey('ArrowRight', OVERVIEW, 6)).toBe(0)
+    expect(stepForKey('ArrowUp', OVERVIEW, 6)).toBe(5)
+    expect(stepForKey('Home', OVERVIEW, 6)).toBe(0)
+    expect(stepForKey('End', OVERVIEW, 6)).toBe(5)
   })
 })
