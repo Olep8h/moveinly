@@ -214,7 +214,8 @@ export function useWalk(args: {
           'walking',
         )
     } else if (!wantsMotion()) {
-      stepOnce(key)
+      // A step per press: a held key's repeats would race through the flat.
+      if (!event.repeat) stepOnce(key)
     } else {
       heldKeys.current.add(key)
       invalidateRef.current?.()

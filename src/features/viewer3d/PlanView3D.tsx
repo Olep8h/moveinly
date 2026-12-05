@@ -135,10 +135,12 @@ export default function PlanView3D({
   }
 
   /** An action whose button goes away: the focus stays in the view, so the keys go on working. */
-  const inside = (action: () => void) => () => {
-    action()
-    containerRef.current?.focus({ preventScroll: true })
-  }
+  const inside =
+    <TArgs extends unknown[]>(action: (...args: TArgs) => void) =>
+    (...args: TArgs) => {
+      action(...args)
+      containerRef.current?.focus({ preventScroll: true })
+    }
 
   if (!isSupported || !frame) {
     return (
@@ -233,7 +235,11 @@ export default function PlanView3D({
         <>
           {walk.isWalking && (
             <WalkControls
-              walk={{ ...walk, leave: inside(walk.leave) }}
+              walk={{
+                ...walk,
+                leave: inside(walk.leave),
+                goToRoom: inside(walk.goToRoom),
+              }}
               rooms={plan.rooms}
             />
           )}

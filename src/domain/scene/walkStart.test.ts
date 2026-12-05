@@ -171,6 +171,47 @@ describe('walkStart', () => {
   })
 })
 
+describe('walkStart (review fixes)', () => {
+  it('never moves the start through a wall into the next room', () => {
+    // A hall 1.2 m deep with a 600 mm wardrobe against its far wall, right where the start would be.
+    const shallow = createRectRoom({
+      x: 0,
+      y: 0,
+      width: 2000,
+      depth: 1200,
+      name: 'Hall',
+    })
+    const next = createRectRoom({
+      x: 0,
+      y: 1350,
+      width: 2000,
+      depth: 2000,
+      name: 'Living',
+    })
+    const base = { ...createEmptyPlan(), rooms: [shallow, next] }
+    const wardrobe = createItem({
+      kind: 'wardrobe',
+      name: 'Wardrobe',
+      x: 1000,
+      y: 900,
+      width: 1000,
+      depth: 600,
+      height: 2000,
+      color: '#cccccc',
+    })
+    const plan = {
+      ...withOpenings(base, [opening(base, shallow, 0, 600)]),
+      items: [wardrobe],
+    }
+    const world = walkWorld(plan)
+    const pose = walkStart(plan, world)
+    expect(roomAtPoint(plan, pose?.position ?? { x: -1, y: -1 })?.id).toBe(
+      shallow.id,
+    )
+    expect(isFreeAt(world, pose?.position ?? { x: -1, y: -1 })).toBe(true)
+  })
+})
+
 describe('roomEntry', () => {
   it('comes in through the shared door nearest, a step inside', () => {
     // The hall's right edge (2000, 0) -> (2000, 1500): a door from 300 to 1100, its middle at y = 700.

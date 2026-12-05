@@ -96,13 +96,37 @@ function innerPose(room: Room): WalkPose | null {
   return { position: best, heading: normalize(sub(longest.b, longest.a)) }
 }
 
-/** Moves a pose on along its heading until a person can stand there (up to 2 m); else leaves it. */
-function standable(world: WalkWorld, pose: WalkPose): WalkPose {
+/**
+ * A place in `room` a person can stand at, near the pose: on along its heading (up to 2 m), else the
+ * free point of the room nearest to it (100 mm grid); never in another room. None: the pose as it is
+ * (the walker can walk out of what it stands in).
+ */
+function standable(
+  plan: PlanDocument,
+  world: WalkWorld,
+  room: Room,
+  pose: WalkPose,
+): WalkPose {
+  const canStand = (point: Point) =>
+    roomAtPoint(plan, point)?.id === room.id && isFreeAt(world, point)
   for (let step = 0; step <= MAX_NUDGE; step += NUDGE_STEP) {
     const position = add(pose.position, scale(pose.heading, step))
-    if (isFreeAt(world, position)) return { ...pose, position }
+    if (canStand(position)) return { ...pose, position }
   }
-  return pose
+  const box = boundingBox(room.points)
+  let best: Point | null = null
+  if (box)
+    for (let x = box.minX + GRID / 2; x < box.maxX; x += GRID)
+      for (let y = box.minY + GRID / 2; y < box.maxY; y += GRID) {
+        const point = { x, y }
+        if (!canStand(point)) continue
+        if (
+          !best ||
+          distance(point, pose.position) < distance(best, pose.position)
+        )
+          best = point
+      }
+  return best ? { ...pose, position: best } : pose
 }
 
 const isIndoor = (room: Room) => room.kind === 'room'
@@ -131,15 +155,18 @@ export function walkStart(
       b.way.opening.width - a.way.opening.width ||
       a.way.opening.id.localeCompare(b.way.opening.id),
   )
-  if (entrances.length > 0)
-    return standable(world, poseThrough(entrances[0].way, entrances[0].side))
+  if (entrances.length > 0) {
+    const { way, side } = entrances[0]
+    if (side.room)
+      return standable(plan, world, side.room, poseThrough(way, side))
+  }
 
   const largest = plan.rooms
     .filter(isIndoor)
     .sort((a, b) => polygonArea(b.points) - polygonArea(a.points))
     .at(0)
   const pose = largest ? innerPose(largest) : null
-  return pose ? standable(world, pose) : null
+  return pose && largest ? standable(plan, world, largest, pose) : null
 }
 
 /**
@@ -170,5 +197,5 @@ export function roomEntry(
     doors.length > 0
       ? poseThrough(doors[0].way, doors[0].side)
       : innerPose(room)
-  return pose ? standable(world, pose) : null
+  return pose ? standable(plan, world, room, pose) : null
 }

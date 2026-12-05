@@ -69,18 +69,39 @@ test('walks in at the entrance, steps, turns, goes through a door by a click, an
   expect(stopped.y).toBe(600)
   expect(Math.abs(stopped.x - 4900)).toBeLessThanOrEqual(20)
 
-  // A step into the wall goes nowhere.
+  // Looking around by dragging leaves the eye where it stands: a step into the wall, and one
+  // along it, still go nowhere through it (review 2026-12-05: a drag moved the eye into the wall).
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(
+    box.x + box.width / 2 + 200,
+    box.y + box.height / 2 + 120,
+    { steps: 8 },
+  )
+  await page.mouse.up()
   await model.focus()
   await page.keyboard.press('w')
   await expect(page.getByTestId('walk-status')).not.toContainText('in the way')
-  expect(Math.abs((await at(model)).x - 4900)).toBeLessThanOrEqual(20)
+  expect((await at(model)).x).toBeLessThanOrEqual(4900 + 1)
+  for (let i = 0; i < 3; i++) await page.keyboard.press('d')
+  expect((await at(model)).x).toBeLessThanOrEqual(4900 + 1)
+
+  // A held key's repeats take no steps under reduced motion.
+  const before = await at(model)
+  await model.dispatchEvent('keydown', {
+    key: 'a',
+    repeat: true,
+    bubbles: true,
+  })
+  await model.dispatchEvent('keyup', { key: 'a', bubbles: true })
+  expect(await at(model)).toEqual(before)
 
   // The room list goes back to the hall.
   await controls.getByLabel('Go to').selectOption({ label: 'Hall' })
   await expect(model).toHaveAttribute('data-walk-room', 'Hall')
 
-  // Escape leaves the walk; the model's buttons are back.
-  await model.focus()
+  // The focus is back in the view, so the keys go on working: Escape leaves the walk.
+  await expect(model).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(controls.getByRole('button', { name: 'Walk' })).toBeVisible()
   await expect(model).not.toHaveAttribute('data-walk-room', /./)

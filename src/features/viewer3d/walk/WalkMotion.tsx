@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
+import type { Vector3 } from 'three'
+import { LOOK_AHEAD } from './walkCamera'
 import { stepView } from './walkMoves'
 import type { Walk } from './useWalk'
 import type { OrbitControls } from '@react-three/drei'
@@ -29,6 +31,35 @@ export function WalkMotion(props: {
       walk.invalidateRef.current = null
     }
   }, [walk.invalidateRef, invalidate, markReady])
+
+  // Looking around by dragging turns the controls around a point 10 mm ahead, which would move the
+  // eye: while walking it is put back where it stood, and the head turns around it instead.
+  const { isWalking } = walk
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls || !isWalking) return
+    let eye: Vector3 | null = null
+    const onStart = () => {
+      eye = controls.object.position.clone()
+    }
+    const onChange = () => {
+      if (!eye || controls.object.position.equals(eye)) return
+      const look = controls.target.clone().sub(controls.object.position)
+      controls.object.position.copy(eye)
+      controls.target.copy(eye).add(look.setLength(LOOK_AHEAD))
+    }
+    const onEnd = () => {
+      eye = null
+    }
+    controls.addEventListener('start', onStart)
+    controls.addEventListener('change', onChange)
+    controls.addEventListener('end', onEnd)
+    return () => {
+      controls.removeEventListener('start', onStart)
+      controls.removeEventListener('change', onChange)
+      controls.removeEventListener('end', onEnd)
+    }
+  }, [controlsRef, isWalking])
 
   useFrame((_, delta) => {
     const controls = controlsRef.current

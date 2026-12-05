@@ -23,8 +23,12 @@ const LOW_OBSTACLE = 300
 const BODY_TOP = 1800
 /** The straight walk's step. */
 const STEP = 20
-/** An obstacle closer than this at the start of a move is one the walker is already in: it is left out. */
-const INSIDE = WALKER_RADIUS - 1
+/**
+ * An obstacle closer than this at the start of a move is one the walker is already in (a start in a
+ * chair): it is left out. Well under the radius, so a walker a few millimetres too close to a wall
+ * (looking around moves the eye a little) is still stopped by it.
+ */
+const INSIDE = WALKER_RADIUS - 100
 
 export type WalkObstacleLabel =
   | { kind: 'wall' }
@@ -56,7 +60,7 @@ const isAtBodyHeight = (from: number, to: number) =>
   from < BODY_TOP && to > LOW_OBSTACLE
 
 /**
- * What stops a person: walls (cut around doors and passages; a window is wall), railings, columns,
+ * What stops a person: walls (cut around doors and passages; a window, its pane included, is wall), railings, columns,
  * and furniture whose top is above 300 mm and whose bottom is below 1800 mm.
  */
 export function walkWorld(plan: PlanDocument): WalkWorld {
@@ -68,6 +72,8 @@ export function walkWorld(plan: PlanDocument): WalkWorld {
   return {
     obstacles: [
       ...building(scene.walls, { kind: 'wall' }),
+      // A window is wall, also one down to the floor (its pane, where no wall piece is left).
+      ...building(scene.glass, { kind: 'wall' }),
       ...building(scene.railings, { kind: 'railing' }),
       ...building(scene.columns, { kind: 'column' }),
       ...plan.items

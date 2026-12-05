@@ -170,7 +170,45 @@ describe('walkTowards', () => {
   })
 })
 
+describe('walkTowards (review fixes)', () => {
+  it('a walker a little too close to a wall is still stopped by it', () => {
+    // Looking around turns the eye about a point 10 mm ahead: it may end up to 20 mm nearer a wall.
+    const { end, stop } = walkTowards(
+      walkWorld(twoRooms),
+      { x: 235, y: 1500 },
+      { x: -500, y: 1500 },
+    )
+    expect(end).toEqual({ x: 235, y: 1500 })
+    expect(stop).toEqual({ kind: 'blocked', by: { kind: 'wall' } })
+  })
+
+  it('a window down to the floor is wall', () => {
+    const plan = withOpening('window')
+    const floorLength = {
+      ...plan,
+      openings: plan.openings.map((opening) => ({
+        ...opening,
+        sillHeight: 0,
+        height: 2400,
+      })),
+    }
+    const { stop } = walkTowards(
+      walkWorld(floorLength),
+      { x: 2000, y: 1500 },
+      { x: 5500, y: 1500 },
+    )
+    expect(stop?.kind).toBe('blocked')
+  })
+})
+
 describe('moveWalker', () => {
+  it('does not slip through a wall it is a little too close to', () => {
+    const world = walkWorld(twoRooms)
+    let at = { x: 235, y: 1500 }
+    for (let i = 0; i < 10; i++) at = moveWalker(world, at, { x: -40, y: 0 })
+    expect(at.x).toBeGreaterThanOrEqual(WALKER_RADIUS - 1)
+  })
+
   it('slides along a wall', () => {
     const world = walkWorld(twoRooms)
     const end = moveWalker(world, { x: 270, y: 1500 }, { x: -40, y: 40 })
