@@ -182,6 +182,74 @@ html.project-transition::view-transition-new(project-plan) {
 
 /* The home page's stage (`src/features/home`): a step's picture comes in once when it is picked.
    Only transform and opacity; the class using it is `motion-safe:`. */
+/* H1 (`src/features/home/reveal/`): the plan on the home page draws itself, once per visit. Each
+   part carries `data-reveal-step` and its animation in `--reveal` (`timeline.ts`); they play only
+   under `html[data-reveal]`, which the head's script sets (`revealMark.ts`) and a click, a key or
+   the reveal's end takes away. Without the mark the parts are as they end. */
+html[data-reveal] [data-reveal-step] {
+  animation: var(--reveal);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-reveal] [data-reveal-step] {
+    animation: none;
+  }
+}
+@keyframes reveal-extend {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes reveal-count {
+  from {
+    opacity: 0.35;
+  }
+}
+@keyframes reveal-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes reveal-open {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes reveal-swing {
+  from {
+    opacity: 0;
+    transform: rotate(var(--closed));
+  }
+}
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes reveal-land {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+}
+@keyframes reveal-tag {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.92);
+  }
+}
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes reveal-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @keyframes stage-in {
   from {
     opacity: 0;
