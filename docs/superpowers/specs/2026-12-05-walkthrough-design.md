@@ -1,6 +1,6 @@
 # Walking through the flat in 3D (path A): design
 
-Status: draft with open questions, 2026-12-05. No code before the owner's answers.
+Status: accepted by the owner 2026-12-05 (answers below each question; decision log `docs/PLAN.md`, 2026-12-05).
 Context: `docs/plans/2026-12-04-walkthrough-idea.md` (paths A, B, C; A first, decision of 2026-12-04).
 
 ## Intent
@@ -60,6 +60,14 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
 - Recommendation: **1A first**, 1B in a later slice. 1A needs nothing new in the editor and keeps all of it inside
   the lazily loaded 3D chunk; 1B is a good shortcut ("how does it look from this armchair?") once the walk exists.
 
+- **Owner: 1A.** A "Walk" button, the camera comes down to the entrance door, then a click on the floor. "Stand here" from the plan later.
+- **The entrance door** (the plan does not mark it; owner: propose a rule). My rule: a door or a passage in a wall
+  of an indoor room's edge (`kind: room`, `boundary: wall`) that no other room shares (`linkedEdges` gives none),
+  so it leads out of the flat and not onto a balcony, a loggia or a terrace (those share the edge). Of these, the one
+  in the smallest room (the hall is usually the smallest room with such a door), then the widest, then the first by id.
+  The person stands 600 mm inside the room from the door's middle, looking into the room. No such door: the middle of
+  the largest indoor room (the point inside it farthest from its walls), looking along its longest side.
+
 ### Q2. How does one walk with a mouse and keyboard?
 
 - **2A. Keys and drag**: W/A/S/D and the arrows walk and turn, dragging looks around (no pointer lock), Q/E or
@@ -71,6 +79,8 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
 - Recommendation: **2C**. Point and go is the way for most people (and it is the same gesture as on a tablet);
   keys are needed for the keyboard-only rule.
 
+- **Owner: 2C.** WASD and arrows plus point and go, no pointer lock.
+
 ### Q3. How does one walk on a tablet?
 
 - **3A. Tap and drag**: a tap on the floor glides there, one finger drags to look around. Same as 2B.
@@ -78,6 +88,8 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
 - **3C. Both.**
 - Recommendation: **3A**. It needs no new control on screen and matches the desktop; a stick covers part of a
   small screen and is fiddly for people who do not play games. A stick can be added if people ask.
+
+- **Owner: 3A.** Tap and drag, no stick.
 
 ### Q4. What stops the person?
 
@@ -91,6 +103,9 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
   unit tests), the same rules as the warnings (`itemsCollide`, the wall bands). A click on a place that cannot be
   reached glides as far as it can and says why ("Too narrow to pass").
 
+- **Owner: 4A**, and "Too narrow" names the place and the width of the passage (for example "Too narrow to pass:
+  48 cm between the bed and the wardrobe"): it is a check of passages in itself.
+
 ### Q5. Eye height and ceiling
 
 - **5A. Eye at 1600 mm, the ceiling drawn while walking** (at `ceilingHeight`, plain white; hidden again outside the walk).
@@ -98,6 +113,8 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
 - **5C. No ceiling**: the background colour above the walls.
 - Recommendation: **5A**, with "seated" as a later addition if people ask. Without a ceiling a room seen from inside
   does not read as a room; a choice of heights is a setting few will touch.
+
+- **Owner: 5A.** Eye at 1600 mm, the ceiling while walking.
 
 ### Q6. Looks in the first release
 
@@ -110,6 +127,9 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
   light makes walls and floor one flat colour, so 6B matters, but it is a separate measurement on tablets and should
   not hold back the walk itself.
 
+- **Owner: 6A in slice 1; slice 2 is 6B plus the products' colours and materials from schema 7** (the palette and the
+  B6 tags, `itemLook`, already shown): cheap and it changes the look a lot. Photo textures with path B.
+
 ### Q7. Going between rooms without walking
 
 - **7A. A list of rooms** in the walk ("Go to: Kitchen, Bedroom, ..."): the camera glides (A2) to the room's door,
@@ -119,6 +139,8 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
 - Recommendation: **7A in slice 1** (it is also the keyboard and screen-reader way), **7B later** together with path B,
   since the same path will drive the walkthrough video.
 
+- **Owner: 7A.** The list of rooms; "Walk me through" later.
+
 ### Q8. What does reduced motion do?
 
 - **8A. Cuts**: every glide (into the walk, to a room, to a clicked spot) is a cut; keys still move step by step
@@ -127,7 +149,9 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
 - Recommendation: **8A**. Steps are not motion in the sense of the setting, and a keyboard-only person with reduced
   motion still needs to walk.
 
-## My calls (no question needed; say if any is wrong)
+- **Owner: 8A.**
+
+## My calls (accepted by the owner 2026-12-05)
 
 - The walk is a mode of the existing 3D view (`PlanView3D`), not a new screen; it lives in the same lazy chunk.
 - Walking speed 1.2 m/s, turning 90°/s with keys; a glide lasts by distance, at most 1.2 s (A2 tokens).
@@ -141,7 +165,8 @@ better light are what a walkthrough video (B) or a generated world (C) will be d
 ## Slices
 
 1. **Walk** (Q1, Q2, Q3, Q4, Q5, Q7 list, Q8): enter and leave, keys, point and go, collisions, ceiling, room list.
-2. **Light** (Q6 B): shadows, ceiling lights, daylight, finishes; measured on a tablet.
+2. **Light and products** (Q6 B and the owner's addition): shadows, ceiling lights, daylight, the products' palette and
+   materials; measured on a tablet.
 3. **Later**: "Stand here" from the plan (1B), "Walk me through" (7B, the base of path B), a seated view.
 
 ## Left to the builder
