@@ -342,6 +342,16 @@ html[data-reveal] [data-reveal-step] {
   animation: loading-state-in var(--duration-base) var(--ease-enter) 300ms both;
 }
 
+/* H4 (`LoadingMark`): the brand's symbol breathes while a real wait goes on. */
+@keyframes loading-mark {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes loading-state-in {
   from {
     opacity: 0;
