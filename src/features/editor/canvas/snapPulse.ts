@@ -49,3 +49,25 @@ export function caughtSides(
         ])
   return sides
 }
+
+/** How far past the touching side the pulse runs along the wall, at each end (mm). */
+export const PULSE_REACH_MM = 150
+
+/**
+ * The pulse's line: the side that caught, carried along its own line (the wall's face) by `reach`
+ * at each end, so it reads as the wall lighting up rather than the piece's own edge.
+ */
+export function alongWall(
+  side: readonly [Point, Point],
+  reach: number,
+): Segment {
+  const [from, to] = side
+  const length = Math.hypot(to.x - from.x, to.y - from.y)
+  if (length === 0) return [from, to]
+  const ux = (to.x - from.x) / length
+  const uy = (to.y - from.y) / length
+  return [
+    { x: from.x - ux * reach, y: from.y - uy * reach },
+    { x: to.x + ux * reach, y: to.y + uy * reach },
+  ]
+}

@@ -55,3 +55,26 @@ The deployed sites (Cloudflare's own compression), home page:
 - INP of a drag (the A3 landing and pulse while moving) and of opening 3D (A2) are not in the script: a drag is many events, and the first
   3D frame waits for three.js. Both were checked by hand and in `e2e/motion-editor.spec.ts`, not timed.
 - Field data: Cloudflare Web Analytics shows LCP, INP and CLS of real visits on production; compare the week after the release with the week before.
+
+## A1 without the morph (2026-12-05, after the owner's review)
+
+The owner found the card's morph into the editor read as a stall, then a jump (the View Transition held the
+old screen while the route and the canvas loaded, and the plan stretched between the card's and the canvas's
+proportions). It is gone: the card preloads the editor's route and then the canvas's code while it is pointed at
+or focused, and the editor comes in with a 150 ms fade. `scripts/measure/projectOpen.measure.ts` times a click on
+the card of the large test flat, after 300 ms of pointing at it, to the editor's name field ("editor") and to
+the canvas element ("canvas"); median of 7 runs each, CPU 4x slower (raw: `motion-measure/open-*.json`).
+
+| Line | Build | Editor | Canvas |
+| --- | --- | --- | --- |
+| Slow 4G | before (morph, `2b7aa18`) | 1436 ms | 3565 ms |
+| Slow 4G | after | 1409 ms | 3410 ms |
+| Fast | before | 171 ms | 551 ms |
+| Fast | after | 155 ms | 526 ms |
+
+- With the morph the editor's field was in the page at 1436 ms but not seen: the transition still showed the
+  old screen, then animated for 250 ms. Now what is in the page is what is seen, after a 150 ms fade.
+- Loading the canvas's code at once on pointing (371 KB uncompressed here) made the editor 800 ms later on
+  slow 4G: it shared the line with the editor's own code. The route first, then the canvas, fixed that.
+- On slow 4G 300 ms of pointing loads only part of the canvas's code; the canvas comes 155 ms sooner. On a fast
+  line the rest of the time is the CPU (Konva parsing and drawing a flat of 50 items, 4x slower).

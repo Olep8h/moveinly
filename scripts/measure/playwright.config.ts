@@ -14,7 +14,7 @@ const remote = process.env.MEASURE_URL
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'vitals.measure.ts',
+  testMatch: '*.measure.ts',
   workers: 1,
   timeout: 300_000,
   reporter: 'list',

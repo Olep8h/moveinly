@@ -1,0 +1,36 @@
+{
+  "label": "a1-before",
+  "runs": 7,
+  "editorMs": 1436,
+  "canvasMs": 3565,
+  "samples": [
+    {
+      "editor": 1431,
+      "canvas": 3568
+    },
+    {
+      "editor": 1440,
+      "canvas": 3563
+    },
+    {
+      "editor": 1451,
+      "canvas": 3565
+    },
+    {
+      "editor": 1435,
+      "canvas": 3543
+    },
+    {
+      "editor": 1434,
+      "canvas": 3566
+    },
+    {
+      "editor": 1436,
+      "canvas": 3564
+    },
+    {
+      "editor": 1438,
+      "canvas": 3567
+    }
+  ]
+}
