@@ -1,5 +1,6 @@
 import { ClientOnly } from '@tanstack/react-router'
 import { Suspense, lazy } from 'react'
+import { LoadingMark } from '#/components/states/LoadingMark'
 import { LoadingState } from '#/components/states/LoadingState'
 import { m } from '#/paraglide/messages'
 import { useModelShortcuts } from '../hooks/useModelShortcuts'
@@ -18,8 +19,12 @@ export function ModelWorkspace(props: { onBack: () => void }) {
       <h1 className="sr-only">{m.view3d_label()}</h1>
       <ClientOnly>
         <Suspense
-          // The model's own ground while three.js comes: no text, no shape to guess.
-          fallback={<LoadingState className="absolute inset-0" />}
+          // The model's own ground while three.js comes, with the brand's symbol (H4).
+          fallback={
+            <LoadingState className="absolute inset-0">
+              <LoadingMark />
+            </LoadingState>
+          }
         >
           <ModelErrorBoundary onBack={props.onBack}>
             <PlanView3D plan={plan} />

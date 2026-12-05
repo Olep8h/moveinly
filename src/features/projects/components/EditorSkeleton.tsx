@@ -1,10 +1,11 @@
+import { LoadingMark } from '#/components/states/LoadingMark'
 import { LoadingState } from '#/components/states/LoadingState'
 import { Skeleton } from '#/components/states/Skeleton'
 import { m } from '#/paraglide/messages'
 
 /**
  * The editor in its own layout (the header, the toolbar over the plan, the panel on the right)
- * while the project to open is found and read.
+ * while the project to open is found and read; the brand's symbol where the plan will be (H4).
  */
 export function EditorSkeleton() {
   return (
@@ -19,6 +20,7 @@ export function EditorSkeleton() {
         <Skeleton className="h-4 w-20 rounded" />
       </div>
       <div className="relative min-h-0 flex-1">
+        <LoadingMark />
         <div className="bg-card absolute top-4 left-4 flex gap-1 rounded-xl border p-1">
           {[0, 1, 2, 3, 4, 5].map((tool) => (
             <Skeleton key={tool} className="size-8 rounded-lg" />

@@ -8,7 +8,7 @@ export const privacyEn: LegalDocument = {
   title: 'Privacy policy',
   updated: {
     label: 'Last updated:',
-    date: '4 December 2026',
+    date: '5 December 2026',
     iso: '2026-12-04',
   },
   intro: [
@@ -158,7 +158,7 @@ export const privacyEn: LegalDocument = {
             'Local storage, “moveinly:account”: the id, e-mail and name of the account last signed in here, so that you can keep working offline. Removed when you sign out.',
             'Local storage, “moveinly:pending:…”: the last unsaved state of a project when the page closes, so that nothing is lost. Removed once it is saved.',
             'Local storage, “moveinly:getting-started:…”: whether you hid the “Getting started” list, so that it stays hidden offline.',
-            'Session storage (this tab only, gone when it closes): “moveinly:pending-taste” (a quiz result taken without an account), “moveinly:move-asked” (that we asked about moving projects into your account), “moveinly:place-product” (a catalogue product on its way to a plan, for ten minutes at most), “moveinly:google-sign-in” (a one-time mark that this tab started a sign-in with Google, so that nobody else’s sign-in link works here; ten minutes at most), “moveinly:editor:…” (how you left the editor’s panels), “moveinly:catalog-open-groups” (which groups of the catalogue’s list you opened) “moveinly:returned” (the accounts this tab has already counted a visit of, so that a visit is noted once) and “moveinly:stale-reload” (when this tab last reloaded by itself because moveinly had just been updated, so that it does not reload over and over).',
+            'Session storage (this tab only, gone when it closes): “moveinly:pending-taste” (a quiz result taken without an account), “moveinly:move-asked” (that we asked about moving projects into your account), “moveinly:place-product” (a catalogue product on its way to a plan, for ten minutes at most), “moveinly:google-sign-in” (a one-time mark that this tab started a sign-in with Google, so that nobody else’s sign-in link works here; ten minutes at most), “moveinly:editor:…” (how you left the editor’s panels), “moveinly:catalog-open-groups” (which groups of the catalogue’s list you opened), “moveinly:home-reveal” (that the plan on the home page has already drawn itself in this tab, so that it does so once), “moveinly:returned” (the accounts this tab has already counted a visit of, so that a visit is noted once) and “moveinly:stale-reload” (when this tab last reloaded by itself because moveinly had just been updated, so that it does not reload over and over).',
           ],
         },
         'Others may store data in your browser on their own: Cloudflare Turnstile on the sign-in forms and the feedback form (in its own frame), and the partner network and the shop when you follow a partner link (on their own websites). Their privacy policies apply.',

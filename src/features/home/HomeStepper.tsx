@@ -3,23 +3,31 @@ import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { HomeActions } from './HomeActions'
+import { PlanReveal } from './reveal/PlanReveal'
+import { OVERVIEW } from './stepper'
 import { HOME_STEPS } from './steps'
 import { useStepper } from './useStepper'
 
 const STAGE_ID = 'home-stage'
 
 /**
- * The home page: the way through the product as one stage with six steps. Nothing moves on by
- * itself (owner, 2026-12-04; so WCAG 2.2.2 asks for no pause): a step is picked with a click or a
- * tap, the arrow keys on the list, or "Next step" on the stage, and its picture comes in once
- * (`animate-stage-in`, 350 ms; none under reduced motion). The same for everyone: it is prerendered;
+ * The home page: the way through the product as one stage with six steps. It opens on the overview,
+ * the plan that draws itself (H1, `PlanReveal`; owner 2026-12-05, variant A), with no step marked.
+ * Nothing moves on by itself (owner, 2026-12-04; so WCAG 2.2.2 asks for no pause): a step is picked
+ * with a click or a tap, the arrow keys on the list, or "Start with step 1" / "Next step" on the
+ * stage, and its picture comes in once (`animate-stage-in`, 350 ms; none under reduced motion). The
+ * reveal plays once per visit, for 4.1 s (`revealMark.ts`). The same for everyone: it is prerendered;
  * only the buttons under the steps change in the browser, once it knows who is there (`HomeActions`).
  */
 export function HomeStepper() {
   const stepper = useStepper(HOME_STEPS.length)
   const { step } = stepper
-  const { Picture } = HOME_STEPS[step] ?? HOME_STEPS[0]
+  const isOverview = step === OVERVIEW
+  const Picture = isOverview
+    ? PlanReveal
+    : (HOME_STEPS[step] ?? HOME_STEPS[0]).Picture
   const isLast = step === HOME_STEPS.length - 1
+  const done = isOverview ? 0 : step + 1
 
   return (
     <main className="flex flex-1 flex-wrap content-start items-stretch gap-10 pt-8 pb-16">
@@ -77,6 +85,11 @@ export function HomeStepper() {
               </li>
             )
           })}
+          {/* In the overview no step shows its line: this holds its room (two lines of text-sm, less
+              the list's gap), so the first pick never moves what is below (e2e, on a phone). */}
+          {isOverview && (
+            <li aria-hidden="true" className="h-[calc(2lh-4px)] text-sm" />
+          )}
         </ol>
         <HomeActions />
       </section>
@@ -95,7 +108,7 @@ export function HomeStepper() {
             <div
               className="bg-primary h-1 origin-left motion-safe:transition-transform motion-safe:duration-(--duration-base)"
               style={{
-                transform: `scaleX(${(step + 1) / HOME_STEPS.length})`,
+                transform: `scaleX(${done / HOME_STEPS.length})`,
               }}
             />
           </div>
@@ -103,10 +116,12 @@ export function HomeStepper() {
             aria-live="polite"
             className="text-muted-foreground text-sm tabular-nums"
           >
-            {m.home_step_counter({
-              current: step + 1,
-              total: HOME_STEPS.length,
-            })}
+            {isOverview
+              ? m.home_overview_counter()
+              : m.home_step_counter({
+                  current: step + 1,
+                  total: HOME_STEPS.length,
+                })}
           </p>
           <Button
             variant="outline"
@@ -114,16 +129,27 @@ export function HomeStepper() {
             aria-controls={STAGE_ID}
             onClick={stepper.next}
           >
-            {isLast ? m.home_first_step() : m.home_next_step()}
+            {isOverview
+              ? m.home_start_steps()
+              : isLast
+                ? m.home_first_step()
+                : m.home_next_step()}
             {isLast ? <RotateCcw /> : <ArrowRight />}
           </Button>
         </div>
         <div className="flex flex-1 items-center justify-center sm:min-h-[420px]">
           <div
-            // A new element for every step, so its picture comes in once when it is picked.
-            key={step}
-            data-stage-picture
-            className="motion-safe:animate-stage-in aspect-[3/2] w-full max-w-[560px]"
+            // A new element for every step, so its picture comes in once when it is picked. The
+            // overview plays its own reveal, and is as tall as the stage's room (420 px).
+            key={step ?? 'overview'}
+            data-stage-picture={isOverview ? undefined : ''}
+            data-stage-overview={isOverview ? '' : undefined}
+            className={cn(
+              'w-full',
+              isOverview
+                ? 'aspect-[568/470] max-w-[507px]'
+                : 'motion-safe:animate-stage-in aspect-[3/2] max-w-[560px]',
+            )}
           >
             <Picture />
           </div>

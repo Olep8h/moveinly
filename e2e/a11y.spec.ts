@@ -150,6 +150,18 @@ test.describe('signed out', () => {
     await audit(page, testInfo, 'home /')
   })
 
+  test('the home page on step 4, its sofa moved (H2)', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Furniture, to size/ }).click()
+    const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
+    await sofa.focus()
+    await page.keyboard.press('Shift+ArrowDown')
+    await expect(sofa).toHaveAccessibleDescription('Does not fit here')
+    await audit(page, testInfo, 'home / step 4')
+  })
+
   test('the home page in Czech', async ({ page }, testInfo) => {
     await page.goto('/cs')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
