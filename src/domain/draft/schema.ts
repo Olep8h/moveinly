@@ -16,6 +16,7 @@ export const DRAFT_WARNING_CODES = [
   'sketch',
   'curved-walls',
   'cut-off',
+  'scale-doubt',
   'other',
 ] as const
 

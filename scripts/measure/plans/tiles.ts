@@ -92,5 +92,5 @@ export function cutTiles(
   }
 }
 
-export const TILES_NOTE =
-  "\n\nPicture 1 is the whole sheet. Pictures 2 to 5 are its four quarters enlarged (they overlap a little), to read small labels and dimensions and to see walls, doors and windows; each says where it lies on picture 1. Every coordinate in your answer is in picture 1's pixels."
+/** The product's note about the five pictures (`src/server/planDrafts/prompt.ts`). */
+export { TILES_NOTE } from '#/server/planDrafts/prompt'
