@@ -1,0 +1,109 @@
+// The browser's part of preparing a picture: decoding a chosen file, drawing it turned and
+// cropped, and cutting the tiles to send. Browser only (canvas); the math is in `prepare.ts` and
+// `tiles.ts`.
+import { toBase64 } from './base64'
+import { preparedFrame, turnTransform } from './prepare'
+import { sourceRectOf, tilePlan } from './tiles'
+import type { PrepareState, SheetPicture, SourcePicture } from './flow'
+import type { StartBody, TileBody } from './remote'
+
+/** JPEG quality of the tiles: plans are line drawings, so this keeps thin lines and small text clear. */
+const JPEG_QUALITY = 0.9
+
+function canvasOf(width: number, height: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('no canvas')
+  // A transparent PNG would turn black in a JPEG: plans are drawn on paper.
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, width, height)
+  context.imageSmoothingQuality = 'high'
+  return { canvas, context }
+}
+
+async function jpegOf(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
+  )
+  if (!blob) throw new Error('not encoded')
+  return new Uint8Array(await blob.arrayBuffer())
+}
+
+/** Decodes a picture file. Rejects when the browser cannot read it. */
+export async function decodePicture(file: File): Promise<SourcePicture> {
+  const image = await createImageBitmap(file)
+  return {
+    name: file.name,
+    bytes: file.size,
+    width: image.width,
+    height: image.height,
+    image,
+  }
+}
+
+/** The picture as prepared: turned, cropped, at most `MAX_PREPARED_*` large. */
+export function drawPrepared(state: PrepareState): HTMLCanvasElement {
+  const { picture, turns, crop } = state
+  const frame = preparedFrame(picture, turns, crop)
+  const { canvas, context } = canvasOf(frame.size.width, frame.size.height)
+  context.scale(frame.scale, frame.scale)
+  context.translate(-frame.crop.x, -frame.crop.y)
+  context.transform(...turnTransform(picture, turns))
+  context.drawImage(picture.image, 0, 0)
+  return canvas
+}
+
+/**
+ * The tiles to send and the whole sheet as it is sent (kept for the draft's preview and as the
+ * plan image). Each tile is drawn from the prepared picture, so the quarters are as sharp as the
+ * picture allows.
+ */
+export async function cutTiles(
+  prepared: HTMLCanvasElement,
+  name: string,
+): Promise<{ body: StartBody; sheet: Omit<SheetPicture, 'url'> }> {
+  const size = { width: prepared.width, height: prepared.height }
+  const { sheet, tiles } = tilePlan(size)
+  const bodies: TileBody[] = []
+  let whole: Uint8Array | null = null
+  for (const tile of tiles) {
+    const source = sourceRectOf(tile.rect, sheet, size)
+    const { canvas, context } = canvasOf(tile.width, tile.height)
+    context.drawImage(
+      prepared,
+      source.x,
+      source.y,
+      source.width,
+      source.height,
+      0,
+      0,
+      tile.width,
+      tile.height,
+    )
+    const jpeg = await jpegOf(canvas)
+    if (tile.role === 'whole') whole = jpeg
+    bodies.push({
+      role: tile.role,
+      mediaType: 'image/jpeg',
+      data: toBase64(jpeg),
+      ...tile.rect,
+    })
+  }
+  if (!whole) throw new Error('no whole sheet')
+  return {
+    body: { tiles: bodies, ...sheet },
+    sheet: {
+      name,
+      ...sheet,
+      data: whole.slice().buffer,
+      type: 'image/jpeg',
+    },
+  }
+}
+
+/** Reads the first bytes of a file, to tell what it is. */
+export async function headOf(file: File): Promise<Uint8Array> {
+  return new Uint8Array(await file.slice(0, 1024).arrayBuffer())
+}

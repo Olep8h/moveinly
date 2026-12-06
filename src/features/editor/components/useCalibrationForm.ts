@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { parseLengthToMm } from '#/domain'
+import { parseCalibrationLength } from '#/components/calibration/calibrationLength'
 import { focusEditorCanvas } from '../canvas/focus'
 import { useEditor } from '../state/EditorStoreProvider'
-import { MAX_EDGE_LENGTH_MM, MIN_EDGE_LENGTH_MM } from '../state/constants'
 
 /** The real length of the line marked on the plan image, being typed: applying it sets the scale of the image. */
 export function useCalibrationForm() {
@@ -18,12 +17,8 @@ export function useCalibrationForm() {
       setIsInvalid(false)
     },
     submit: () => {
-      const lengthMm = parseLengthToMm(text, 'cm', { min: MIN_EDGE_LENGTH_MM })
-      if (
-        lengthMm === null ||
-        lengthMm > MAX_EDGE_LENGTH_MM ||
-        !applyCalibration(lengthMm)
-      ) {
+      const lengthMm = parseCalibrationLength(text)
+      if (lengthMm === null || !applyCalibration(lengthMm)) {
         setIsInvalid(true)
         return
       }

@@ -39,6 +39,13 @@ const exportSchema = z.object({
     .nullable(),
 })
 
+/** The server answered, but not with the access: `status` says why (401: no confirmed account). */
+export class AiAccessError extends Error {
+  constructor(readonly status: number) {
+    super(`ai access: ${status}`)
+  }
+}
+
 /** `ownerId`'s access. The calls reject when the server says no, or does not answer. */
 export function aiAccessOf(ownerId: string) {
   const ask = async (
@@ -54,7 +61,7 @@ export function aiAccessOf(ownerId: string) {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-    if (!response.ok) throw new Error(`ai access: ${response.status}`)
+    if (!response.ok) throw new AiAccessError(response.status)
     return answerSchema.parse(await response.json()).access
   }
   return {
