@@ -120,8 +120,8 @@ describe('walkStart', () => {
         distanceToSegment(pose.position, edge),
       ),
     )
-    expect(toWalls).toBeGreaterThan(1000)
-    // Towards a corner, not along a wall.
+    // Standing back by a wall (there is no furniture to look at), towards a corner, not along a wall.
+    expect(toWalls).toBeGreaterThanOrEqual(450)
     expect(Math.abs(pose.heading.x)).toBeGreaterThan(0.5)
     expect(Math.abs(pose.heading.y)).toBeGreaterThan(0.3)
   })
@@ -275,6 +275,36 @@ describe('viewHeading', () => {
       { x: 0, y: -1 },
     )
     expect(heading.x).toBeGreaterThan(0)
+  })
+})
+
+describe('walkStart without an entrance', () => {
+  it('stands back by a wall of the room, looking across it at its furniture', () => {
+    const sofa = createItem({
+      kind: 'sofa',
+      name: 'Sofa',
+      x: 4150,
+      y: 1700,
+      width: 2000,
+      depth: 900,
+      height: 800,
+      color: '#cccccc',
+    })
+    const plan = { ...rooms, items: [sofa] }
+    const pose = walkStart(plan, walkWorld(plan))
+    if (!pose) throw new Error('no start')
+    expect(roomAtPoint(plan, pose.position)?.id).toBe(living.id)
+    const to = { x: sofa.x - pose.position.x, y: sofa.y - pose.position.y }
+    expect(Math.hypot(to.x, to.y)).toBeGreaterThanOrEqual(1000)
+    const toWalls = Math.min(
+      ...polygonEdges(living.points).map((edge) =>
+        distanceToSegment(pose.position, edge),
+      ),
+    )
+    expect(toWalls).toBeLessThanOrEqual(700)
+    const along =
+      (to.x * pose.heading.x + to.y * pose.heading.y) / Math.hypot(to.x, to.y)
+    expect(along).toBeGreaterThan(0.99)
   })
 })
 

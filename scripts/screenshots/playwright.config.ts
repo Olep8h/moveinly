@@ -9,7 +9,7 @@ const isCI = Boolean(process.env.CI)
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'states.shots.ts',
+  testMatch: '*.shots.ts',
   workers: 1,
   reporter: 'list',
   use: {
