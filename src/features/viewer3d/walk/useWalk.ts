@@ -11,13 +11,14 @@ import {
   KEY_TURN,
   LOOK_STEP,
   WALK_SPEED,
+  minPressSeconds,
   eyeView,
   glideMs,
   poseOf,
   walkKeyOf,
 } from './walkCamera'
 import { limitsOf } from './walkLimits'
-import { shiftView, stepView, tiltView } from './walkMoves'
+import { shiftView, stepView, tiltView, turnView, wheelLook } from './walkMoves'
 import type { CameraView } from '../cameraPath'
 import type { Swing } from '../CameraSwing'
 import type { Framing } from '../geometry'
@@ -34,9 +35,19 @@ export interface WalkStatus {
   room: Room | null
   stop: WalkStop | null
   position: Point | null
+  /** The way the walker looks on the plan, degrees clockwise from +x (the plan's Y grows down). */
+  heading: number | null
 }
 
-const NO_STATUS: WalkStatus = { room: null, stop: null, position: null }
+/** Under reduced motion a held key takes a step this often at most, milliseconds. */
+const REPEAT_STEP_MS = 200
+
+const NO_STATUS: WalkStatus = {
+  room: null,
+  stop: null,
+  position: null,
+  heading: null,
+}
 
 /**
  * The walk through the flat (slice 1 of docs/superpowers/specs/2026-12-05-walkthrough-design.md):
@@ -60,6 +71,11 @@ export function useWalk(args: {
   /** The canvas has mounted its controls (WebKit takes a moment after the view): no walk before. */
   const [isReady, setReady] = useState(false)
   const heldKeys = useRef(new Set<WalkKey>())
+  /** Seconds each held key has acted, and the keys let go before their step was made (`walkPresses`). */
+  const pressDone = useRef(new Map<WalkKey, number>())
+  const early = useRef(new Set<WalkKey>())
+  /** Under reduced motion: when the last step was taken (a held key repeats one every 200 ms). */
+  const lastStepAt = useRef(-Infinity)
   /** The 3D canvas's `invalidate`, set by `WalkMotion`: held keys need frames drawn. */
   const invalidateRef = useRef<(() => void) | null>(null)
   /** Why the glide under way stops where it does. */
@@ -93,9 +109,9 @@ export function useWalk(args: {
 
   /** Notes where the walker is now (the room changes only when it is another one). */
   const noteAt = (view: CameraView, stop: WalkStop | null) => {
-    const { position } = poseOf(view)
+    const { position, heading } = poseOf(view)
     const room = roomAtPoint(plan, position)
-    setStatus({ room, stop, position })
+    setStatus({ room, stop, position, heading: degreesOf(heading) })
   }
 
   const glide = (to: CameraView, ms: number, stop: WalkStop | null) => {
@@ -130,6 +146,8 @@ export function useWalk(args: {
     const from = currentView()
     if (!frame || !from || modeRef.current !== 'walking') return
     heldKeys.current.clear()
+    pressDone.current.clear()
+    early.current.clear()
     setStatus(NO_STATUS)
     const to = {
       target: frame.target.clone(),
@@ -214,9 +232,19 @@ export function useWalk(args: {
           'walking',
         )
     } else if (!wantsMotion()) {
-      // A step per press: a held key's repeats would race through the flat.
-      if (!event.repeat) stepOnce(key)
-    } else {
+      // A step per press; a held key repeats one at walking pace, not at the keyboard's rate.
+      const now = performance.now()
+      if (!event.repeat || now - lastStepAt.current >= REPEAT_STEP_MS) {
+        lastStepAt.current = now
+        stepOnce(key)
+      }
+    } else if (!event.repeat || !heldKeys.current.has(key)) {
+      // A tap on a key whose last tap is still making its step adds a step to what is left.
+      const left = early.current.has(key)
+        ? (pressDone.current.get(key) ?? 0) - minPressSeconds(key)
+        : 0
+      pressDone.current.set(key, left)
+      early.current.delete(key)
       heldKeys.current.add(key)
       invalidateRef.current?.()
     }
@@ -225,7 +253,19 @@ export function useWalk(args: {
 
   const onKeyUp = (event: KeyboardEvent<HTMLDivElement>) => {
     const key = walkKeyOf(event.key)
-    if (!key || !heldKeys.current.delete(key)) return
+    if (!key || !heldKeys.current.has(key)) return
+    // A quick tap walks on until it has made its step.
+    if ((pressDone.current.get(key) ?? 0) < minPressSeconds(key) - 1e-9) {
+      early.current.add(key)
+      return
+    }
+    letGo(key)
+  }
+
+  const letGo = (key: WalkKey) => {
+    heldKeys.current.delete(key)
+    pressDone.current.delete(key)
+    early.current.delete(key)
     const view = currentView()
     if (view && heldKeys.current.size === 0) noteAt(view, null)
   }
@@ -234,8 +274,30 @@ export function useWalk(args: {
   const releaseKeys = () => {
     if (heldKeys.current.size === 0) return
     heldKeys.current.clear()
+    pressDone.current.clear()
+    early.current.clear()
     const view = currentView()
     if (view) noteAt(view, null)
+  }
+
+  /** A trackpad swipe or a mouse wheel while walking turns and tilts the head. */
+  const onWheel = (event: {
+    deltaX: number
+    deltaY: number
+    deltaMode: number
+  }) => {
+    const view = currentView()
+    if (!view || modeRef.current !== 'walking') return
+    const { turn, tilt } = wheelLook(event)
+    const next = tiltView(turnView(view, turn), tilt)
+    place(next, 'walking')
+    noteAt(next, status.stop)
+  }
+
+  /** A drag to look around has ended: note the way one looks now. */
+  const onLooked = () => {
+    const view = currentView()
+    if (view && modeRef.current === 'walking') noteAt(view, status.stop)
   }
 
   /** `WalkMotion` moved the camera: the room is noted when it is another one. */
@@ -265,7 +327,18 @@ export function useWalk(args: {
     releaseKeys,
     onSwingEnd,
     onMoved,
+    onLooked,
+    onWheel,
+    pressDone,
+    early,
+    letGo,
+    wantsMotion,
   }
 }
 
 export type Walk = ReturnType<typeof useWalk>
+
+function degreesOf(heading: Point): number {
+  const degrees = (Math.atan2(heading.y, heading.x) * 180) / Math.PI
+  return Math.round((degrees + 360) % 360)
+}

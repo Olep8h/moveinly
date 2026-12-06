@@ -6,6 +6,7 @@ import {
   eyeView,
   glideMs,
   poseOf,
+  minPressSeconds,
   turnHeading,
   turnOf,
   walkDelta,
@@ -86,5 +87,14 @@ describe('turning', () => {
     const right = turnHeading(pose.heading, Math.PI / 2)
     expect(right.x).toBeCloseTo(1)
     expect(right.y).toBeCloseTo(0)
+  })
+})
+
+describe('minPressSeconds', () => {
+  it('a press acts long enough for 25 cm or 10°', () => {
+    expect(minPressSeconds('forward')).toBeCloseTo(250 / 1200, 9)
+    expect(minPressSeconds('left')).toBeCloseTo(250 / 1200, 9)
+    expect(minPressSeconds('turnLeft')).toBeCloseTo(10 / 90, 9)
+    expect(minPressSeconds('lookUp')).toBe(0)
   })
 })

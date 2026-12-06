@@ -1,8 +1,9 @@
 // Colours of the 3D view. They follow docs/DESIGN.md like the 2D canvas does:
-// a warm paper background, white floors, and furniture in the colours it has on the plan.
+// a warm paper background, warm neutral floors, and furniture in the colours it has on the plan.
 export const viewerTheme = {
   background: '#f6f5f4',
-  floor: '#ffffff',
+  /** A neutral warm floor: a white one beside white ceilings and light walls hid where the room ends. */
+  floor: '#e3d9c8',
   outdoorFloor: '#ecebe8',
   /** Walls are light in 3D: dark ones would hide what stands behind them. */
   wall: '#f3f1ed',

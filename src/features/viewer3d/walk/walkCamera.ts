@@ -12,9 +12,12 @@ export const LOOK_AHEAD = 0.01
 export const WALK_SPEED = 1200
 /** Turning speed with the keys, radians a second. */
 export const TURN_SPEED = Math.PI / 2
-/** Under reduced motion, one key press moves this far (millimetres) or turns this much. */
-export const KEY_STEP = 500
-export const KEY_TURN = Math.PI / 12
+/**
+ * One key press moves at least this far (millimetres) or turns at least this much (owner,
+ * 2026-12-05: about 25 cm or 10°); under reduced motion it is exactly one such step.
+ */
+export const KEY_STEP = 250
+export const KEY_TURN = Math.PI / 18
 /** One press of Page Up or Page Down tilts the head this much. */
 export const LOOK_STEP = Math.PI / 12
 /** The head tilts at most this much up or down from level. */
@@ -119,4 +122,11 @@ export function turnOf(keys: ReadonlySet<WalkKey>, seconds: number): number {
     TURN_SPEED *
     seconds
   )
+}
+
+/** How long a press of `key` walks or turns at least, seconds: a quick tap still makes a step. */
+export function minPressSeconds(key: WalkKey): number {
+  if (key === 'turnLeft' || key === 'turnRight') return KEY_TURN / TURN_SPEED
+  if (key === 'lookUp' || key === 'lookDown') return 0
+  return KEY_STEP / WALK_SPEED
 }
