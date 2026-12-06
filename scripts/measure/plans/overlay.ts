@@ -102,7 +102,7 @@ const shapes = layers.flatMap((layer) =>
 const DASH = { door: 'none', window: '6 3', passage: '2 3' } as const
 const bars = layers.flatMap((layer) =>
   layer.openings.map((o) => {
-    const dash = DASH[o.type as keyof typeof DASH] ?? 'none'
+    const dash = o.type in DASH ? DASH[o.type as keyof typeof DASH] : 'none'
     return (
       `<line x1="${o.from.x}" y1="${o.from.y}" x2="${o.to.x}" y2="${o.to.y}" style="stroke:rgb(${layer.colour});stroke-width:${6 / scale};stroke-dasharray:${
         dash === 'none'
@@ -112,7 +112,7 @@ const bars = layers.flatMap((layer) =>
               .map((n) => Number(n) / scale)
               .join(' ')
       };opacity:.85"/>` +
-      `<text x="${(o.from.x + o.to.x) / 2}" y="${(o.from.y + o.to.y) / 2 - 6 / scale}" class="o" style="fill:rgb(${layer.colour})">${o.type[0]?.toUpperCase() ?? ''}</text>`
+      `<text x="${(o.from.x + o.to.x) / 2}" y="${(o.from.y + o.to.y) / 2 - 6 / scale}" class="o" style="fill:rgb(${layer.colour})">${o.type.slice(0, 1).toUpperCase()}</text>`
     )
   }),
 )
