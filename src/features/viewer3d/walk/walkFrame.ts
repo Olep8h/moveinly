@@ -25,18 +25,31 @@ export function walkFrame(args: {
   held: ReadonlySet<WalkKey>
   done: ReadonlyMap<WalkKey, number>
   early: ReadonlySet<WalkKey>
+  /** Seconds since each key went down: frames are drawn on demand, so the first one after a press
+   * may come after a long idle time, and the key acts only for its own part of it. None: held long. */
+  ages: ReadonlyMap<WalkKey, number>
   delta: number
 }): WalkFrame {
-  const { world, early } = args
+  const { world, early, ages } = args
   const held = new Set(args.held)
   let view = args.view
   let done = new Map(args.done)
   const finished: WalkKey[] = []
-  let left = Math.min(Math.max(args.delta, 0), MAX_FRAME)
-  while (left > 1e-9 && held.size > 0) {
-    const seconds = Math.min(left, FRAME_PIECE)
-    left -= seconds
-    const frame = framePieces(held, done, early, seconds)
+  const length = Math.min(Math.max(args.delta, 0), MAX_FRAME)
+  // The frame in time order, as seconds before its end: cut every 0.1 s and where a key went down.
+  const cuts = new Set<number>([length])
+  for (let at = length - FRAME_PIECE; at > 1e-9; at -= FRAME_PIECE) cuts.add(at)
+  for (const age of ages.values()) if (age > 1e-9 && age < length) cuts.add(age)
+  const marks = [...cuts, 0].sort((a, b) => b - a)
+  for (let i = 0; i + 1 < marks.length && held.size > 0; i++) {
+    const from = marks[i]
+    const seconds = from - marks[i + 1]
+    if (seconds <= 1e-9) continue
+    const down = new Set(
+      [...held].filter((key) => (ages.get(key) ?? Infinity) >= from - 1e-9),
+    )
+    if (down.size === 0) continue
+    const frame = framePieces(down, done, early, seconds)
     for (const piece of frame.pieces)
       view = stepView(view, world, piece.keys, piece.seconds)
     done = frame.done

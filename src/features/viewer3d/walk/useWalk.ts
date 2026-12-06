@@ -76,6 +76,8 @@ export function useWalk(args: {
   /** Seconds each held key has acted, and the keys let go before their step was made (`walkPresses`). */
   const pressDone = useRef(new Map<WalkKey, number>())
   const early = useRef(new Set<WalkKey>())
+  /** When each held key went down (`performance.now()`): it walks only from then (`walkFrame`). */
+  const pressedAt = useRef(new Map<WalkKey, number>())
   /** Under reduced motion: when the last step was taken (a held key repeats one every 200 ms). */
   const lastStepAt = useRef(-Infinity)
   const wheelQuiet = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -151,6 +153,7 @@ export function useWalk(args: {
     heldKeys.current.clear()
     pressDone.current.clear()
     early.current.clear()
+    pressedAt.current.clear()
     setStatus(NO_STATUS)
     const to = {
       target: frame.target.clone(),
@@ -253,6 +256,8 @@ export function useWalk(args: {
         : 0
       pressDone.current.set(key, left)
       early.current.delete(key)
+      if (!heldKeys.current.has(key))
+        pressedAt.current.set(key, performance.now())
       heldKeys.current.add(key)
       invalidateRef.current?.()
     }
@@ -274,6 +279,7 @@ export function useWalk(args: {
     heldKeys.current.delete(key)
     pressDone.current.delete(key)
     early.current.delete(key)
+    pressedAt.current.delete(key)
     const view = currentView()
     if (view && heldKeys.current.size === 0) noteAt(view, null)
   }
@@ -284,6 +290,7 @@ export function useWalk(args: {
     heldKeys.current.clear()
     pressDone.current.clear()
     early.current.clear()
+    pressedAt.current.clear()
     const view = currentView()
     if (view) noteAt(view, null)
   }
@@ -347,6 +354,7 @@ export function useWalk(args: {
     onWheel,
     pressDone,
     early,
+    pressedAt,
     letGo,
     wantsMotion,
   }

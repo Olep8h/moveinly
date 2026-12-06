@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyPlan, createRectRoom, walkWorld } from '#/domain'
-import { WALK_SPEED, eyeView, minPressSeconds, poseOf } from './walkCamera'
+import {
+  TURN_SPEED,
+  WALK_SPEED,
+  eyeView,
+  minPressSeconds,
+  poseOf,
+} from './walkCamera'
 import { MAX_FRAME, walkFrame } from './walkFrame'
 import type { WalkKey } from './walkCamera'
 
@@ -11,13 +17,19 @@ const start = eyeView({
   heading: { x: 1, y: 0 },
 })
 
-function walkFor(delta: number, keys: WalkKey[], early: WalkKey[] = []) {
+function walkFor(
+  delta: number,
+  keys: WalkKey[],
+  early: WalkKey[] = [],
+  ages: Map<WalkKey, number> = new Map(),
+) {
   return walkFrame({
     view: start,
     world,
     held: new Set(keys),
     done: new Map(),
     early: new Set(early),
+    ages,
     delta,
   })
 }
@@ -42,6 +54,7 @@ describe('walkFrame', () => {
         held: new Set<WalkKey>(['forward', 'turnRight']),
         done,
         early: new Set(),
+        ages: new Map(),
         delta: 0.1,
       })
       fast = next.view
@@ -62,5 +75,23 @@ describe('walkFrame', () => {
       WALK_SPEED * minPressSeconds('forward'),
     )
     expect(result.finished).toEqual(['forward'])
+  })
+  it('acts a key only from the moment it went down, not over the idle time before (frames on demand)', () => {
+    const result = walkFor(
+      0.5,
+      ['turnLeft', 'forward'],
+      [],
+      new Map([
+        ['turnLeft', 0.02],
+        ['forward', 0.3],
+      ]),
+    )
+    const pose = poseOf(result.view)
+    const turned = Math.atan2(-pose.heading.y, pose.heading.x)
+    expect(turned).toBeCloseTo(TURN_SPEED * 0.02)
+    expect(
+      Math.hypot(pose.position.x - 1000, pose.position.y - 1500),
+    ).toBeCloseTo(WALK_SPEED * 0.3, 0)
+    expect(result.done.get('turnLeft')).toBeCloseTo(0.02)
   })
 })

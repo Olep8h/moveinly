@@ -5,6 +5,7 @@ import { LOOK_AHEAD } from './walkCamera'
 import { fovStep, fovTarget } from './walkFov'
 import { walkFrame } from './walkFrame'
 import type { Walk } from './useWalk'
+import type { WalkKey } from './walkCamera'
 import type { OrbitControls } from '@react-three/drei'
 import type { ComponentRef, RefObject } from 'react'
 
@@ -102,6 +103,7 @@ export function WalkMotion(props: {
       held: keys,
       done: walk.pressDone.current,
       early: walk.early.current,
+      ages: agesOf(walk.pressedAt.current),
       delta,
     })
     walk.pressDone.current = done
@@ -113,4 +115,10 @@ export function WalkMotion(props: {
     invalidate()
   })
   return null
+}
+
+/** Seconds since each held key went down. */
+function agesOf(pressedAt: ReadonlyMap<WalkKey, number>): Map<WalkKey, number> {
+  const now = performance.now()
+  return new Map([...pressedAt].map(([key, at]) => [key, (now - at) / 1000]))
 }
