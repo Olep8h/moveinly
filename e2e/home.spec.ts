@@ -309,9 +309,7 @@ test('steps 5 and 6 first show what they do, once; Replay plays it again, a key 
   await fifth.click()
   const link = stage(page).locator('svg text').first()
   const price = stage(page).getByText('12 990 Kč')
-  const linkLine = stage(page).getByText(
-    'Paste a link from any shop: the size and price come with it',
-  )
+  const linkLine = stage(page).getByText('Any shop’s link: size and price')
   // The link is typed in before the card fills; the line under it waits for the end.
   await expect(link).not.toHaveText('bonami.cz/p/sofa-lido')
   await expect(linkLine).toHaveCSS('opacity', '0')
@@ -326,9 +324,7 @@ test('steps 5 and 6 first show what they do, once; Replay plays it again, a key 
   await expect(linkLine).toHaveCSS('opacity', '1')
 
   await page.getByRole('button', { name: /The catalogue/ }).click()
-  const pickLine = stage(page).getByText(
-    'Only what fits the place, the best first',
-  )
+  const pickLine = stage(page).getByText('Only what fits, the best first')
   await expect(pickLine).toHaveCSS('opacity', '0')
   await expect(pickLine).toHaveCSS('opacity', '1', { timeout: 5000 })
   await expect(stage(page).getByText('Sofa Lido')).toBeVisible()
@@ -346,6 +342,23 @@ test('steps 5 and 6 first show what they do, once; Replay plays it again, a key 
   await expect(stage(page).getByRole('button', { name: 'Replay' })).toHaveCount(
     0,
   )
+})
+
+test('on a phone the hand-over lines of steps 5 and 6 take one line, in Czech too', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/cs')
+  for (const [step, text] of [
+    [/Skutečný produkt/, /obchodu/],
+    [/Katalog/, /vejde/],
+  ] as const) {
+    await page.getByRole('button', { name: step }).first().click()
+    const line = page.locator('p', { hasText: text })
+    await expect(line).toBeVisible()
+    const box = await line.boundingBox()
+    expect(box?.height ?? 0).toBeLessThanOrEqual(24)
+  }
 })
 
 const reveal = (page: Page) => page.locator('[data-stage-overview]')
