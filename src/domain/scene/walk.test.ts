@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createItem, createRectRoom } from '../plan/factory'
+import {
+  createEmptyPlan,
+  createItem,
+  createRectRoom,
+  createWall,
+} from '../plan/factory'
 import { createOpening, openingHostLine } from '../plan/openings'
 import {
   WALKER_RADIUS,
@@ -171,6 +176,39 @@ describe('walkTowards', () => {
 })
 
 describe('walkTowards (review fixes)', () => {
+  it('a gap between walls too small to be a way through is wall, not a narrow passage', () => {
+    // Two free walls in one line with 170 mm between them (test1: a window by a corner).
+    const plan = {
+      ...createEmptyPlan(),
+      walls: [
+        createWall({ a: { x: 0, y: 1000 }, b: { x: 2000, y: 1000 } }),
+        createWall({ a: { x: 2170 + 100, y: 1000 }, b: { x: 4000, y: 1000 } }),
+      ],
+    }
+    const { stop } = walkTowards(
+      walkWorld(plan),
+      { x: 2100, y: 0 },
+      { x: 2100, y: 2500 },
+    )
+    expect(stop).toEqual({ kind: 'blocked', by: { kind: 'wall' } })
+  })
+
+  it('an opening between walls of a door’s width is still named, with its width', () => {
+    const plan = {
+      ...createEmptyPlan(),
+      walls: [
+        createWall({ a: { x: 0, y: 1000 }, b: { x: 2000, y: 1000 } }),
+        createWall({ a: { x: 2400, y: 1000 }, b: { x: 4000, y: 1000 } }),
+      ],
+    }
+    const { stop } = walkTowards(
+      walkWorld(plan),
+      { x: 2200, y: 0 },
+      { x: 2200, y: 2500 },
+    )
+    expect(stop?.kind).toBe('narrow')
+  })
+
   it('a walker a little too close to a wall is still stopped by it', () => {
     // Looking around turns the eye about a point 10 mm ahead: it may end up to 20 mm nearer a wall.
     const { end, stop } = walkTowards(

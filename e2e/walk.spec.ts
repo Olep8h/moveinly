@@ -36,9 +36,12 @@ test('walks in at the entrance, steps, turns, goes through a door by a click, an
   const controls = page.getByRole('group', { name: '3D view controls' })
   await controls.getByRole('button', { name: 'Walk' }).click()
 
-  // Inside the entrance, looking in; the model's own buttons are away.
+  // Inside the entrance, looking to the empty hall's farthest corner (owner, 2026-12-05); the
+  // model's own buttons are away, and the view is as wide as a walk's (70°).
   await expect(model).toHaveAttribute('data-walk-room', 'Hall')
   expect(await at(model)).toEqual({ x: 1000, y: 600 })
+  await expect(model).toHaveAttribute('data-walk-heading', '42')
+  await expect(model.locator('canvas')).toHaveAttribute('data-fov', '70')
   await expect(
     page.getByTestId('walk-status').filter({ hasText: 'In: Hall' }),
   ).toBeVisible()
@@ -47,26 +50,26 @@ test('walks in at the entrance, steps, turns, goes through a door by a click, an
   ).toBeVisible()
   await expect(controls.getByRole('button', { name: 'Turn left' })).toBeHidden()
 
-  // Under reduced motion a key is one step of 50 cm (D steps to the right: here, left on the plan).
+  // Under reduced motion a key is one step: 10° of turn, or 25 cm. Four turns to the left face
+  // the kitchen's door (2°); S steps back.
   await expect(model).toBeFocused()
-  await page.keyboard.press('d')
-  await expect(model).toHaveAttribute('data-walk-x', '500')
-  expect((await at(model)).y).toBe(600)
+  for (let turn = 0; turn < 4; turn++) await page.keyboard.press('ArrowLeft')
+  await expect(model).toHaveAttribute('data-walk-heading', '2')
+  await page.keyboard.press('s')
+  await expect(model).toHaveAttribute('data-walk-x', '750')
 
-  // Six turns of 15° to the left face the kitchen's door; from here the kitchen's floor shows
-  // through it near the bottom of the view. A click there walks through the door, and the
-  // kitchen's far wall stops the walk a body's radius before it.
-  for (let turn = 0; turn < 6; turn++) await page.keyboard.press('ArrowLeft')
+  // A click on the kitchen's floor by its far wall (4.25 m ahead: 20.6° below level, so 0.768 of
+  // the 70° view's height) walks there through the door; the wall stops the walk a body's radius
+  // before it.
   const box = await model.boundingBox()
   if (!box) throw new Error('no model')
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.93)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.768)
   await expect(model).toHaveAttribute('data-walk-room', 'Kitchen')
   await expect(page.getByTestId('walk-status')).toContainText('In: Kitchen')
   await expect(page.getByTestId('walk-status')).toContainText(
     'A wall is in the way',
   )
   const stopped = await at(model)
-  expect(stopped.y).toBe(600)
   expect(Math.abs(stopped.x - 4900)).toBeLessThanOrEqual(20)
 
   // Looking around by dragging leaves the eye where it stands: a step into the wall, and one
@@ -86,7 +89,8 @@ test('walks in at the entrance, steps, turns, goes through a door by a click, an
   for (let i = 0; i < 3; i++) await page.keyboard.press('d')
   expect((await at(model)).x).toBeLessThanOrEqual(4900 + 1)
 
-  // A held key's repeats take no steps under reduced motion.
+  // A held key's repeats come no faster than a step every 200 ms under reduced motion.
+  await page.keyboard.press('a')
   const before = await at(model)
   await model.dispatchEvent('keydown', {
     key: 'a',
@@ -96,15 +100,17 @@ test('walks in at the entrance, steps, turns, goes through a door by a click, an
   await model.dispatchEvent('keyup', { key: 'a', bubbles: true })
   expect(await at(model)).toEqual(before)
 
-  // The room list goes back to the hall.
+  // The room list goes back to the hall, in through its door and looking at its farthest corner.
   await controls.getByLabel('Go to').selectOption({ label: 'Hall' })
   await expect(model).toHaveAttribute('data-walk-room', 'Hall')
+  await expect(model).toHaveAttribute('data-walk-heading', '150')
 
   // The focus is back in the view, so the keys go on working: Escape leaves the walk.
   await expect(model).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(controls.getByRole('button', { name: 'Walk' })).toBeVisible()
   await expect(model).not.toHaveAttribute('data-walk-room', /./)
+  await expect(model.locator('canvas')).toHaveAttribute('data-fov', '45')
 
   // Back on the plan and in 3D again, the model is looked at from outside.
   await controls.getByRole('button', { name: 'Walk' }).click()
@@ -120,19 +126,94 @@ test('walks in at the entrance, steps, turns, goes through a door by a click, an
   await expect(controls.getByRole('button', { name: 'Walk' })).toBeVisible()
 })
 
-test('walking in glides, and held keys walk on', async ({ page }) => {
+test('walking in glides; a tap makes a step, a held key walks on; drags and swipes look around', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const model = await openModel(page)
+  const canvas = model.locator('canvas')
   const controls = page.getByRole('group', { name: '3D view controls' })
   await controls.getByRole('button', { name: 'Walk' }).click()
   await expect(model).toHaveAttribute('data-walk-room', 'Hall', {
     timeout: 15_000,
   })
-  // Held W walks towards the hall's bottom wall and stops before it, still in the hall.
-  await page.keyboard.down('w')
+  // The view widens over the glide in.
+  await expect(canvas).toHaveAttribute('data-fov', '70')
+  await expect(model).toHaveAttribute('data-walk-heading', '42')
+
+  // Quick taps still turn about 10° each (owner, 2026-12-05: a dozen taps used to turn a degree).
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft')
+  await expect
+    .poll(async () => Number(await model.getAttribute('data-walk-heading')))
+    .toBeLessThanOrEqual(17)
+  // ...and walk about 25 cm each: two taps of A take the walker to the hall's top wall.
+  await page.keyboard.press('a')
+  await page.keyboard.press('a')
+  await expect.poll(async () => (await at(model)).y).toBeLessThanOrEqual(300)
+
+  // Held S walks on, back along the top wall to the hall's left one, and stops before it.
+  await page.keyboard.down('s')
   await page.waitForTimeout(1500)
-  await page.keyboard.up('w')
-  await expect.poll(async () => (await at(model)).y).toBeGreaterThan(900)
-  expect((await at(model)).y).toBeLessThanOrEqual(1250)
+  await page.keyboard.up('s')
+  await expect.poll(async () => (await at(model)).x).toBeLessThanOrEqual(300)
+  expect((await at(model)).x).toBeGreaterThanOrEqual(249)
   await expect(model).toHaveAttribute('data-walk-room', 'Hall')
+
+  // Every drag looks around, not only the first.
+  const box = await model.boundingBox()
+  if (!box) throw new Error('no model')
+  for (let drag = 0; drag < 3; drag++) {
+    const before = await model.getAttribute('data-walk-heading')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + 150, box.y + box.height / 2, {
+      steps: 6,
+    })
+    await page.mouse.up()
+    await expect(model).not.toHaveAttribute('data-walk-heading', before ?? '')
+  }
+
+  // Command down stops a held key: macOS sends no key-up for it while Command is held.
+  // (The key's own key-up comes late here; until then it would keep turning.)
+  await page.keyboard.down('ArrowLeft')
+  await page.waitForTimeout(300)
+  await page.keyboard.down('Meta')
+  await page.keyboard.up('Meta')
+  const stopped = await model.getAttribute('data-walk-heading')
+  await page.waitForTimeout(600)
+  await page.keyboard.up('ArrowLeft')
+  await page.waitForTimeout(200)
+  await expect(model).toHaveAttribute('data-walk-heading', stopped ?? '')
+
+  // A sideways swipe (or a wheel) turns the head: 100 px, 25° to the right.
+  const before = Number(await model.getAttribute('data-walk-heading'))
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(100, 0)
+  await expect
+    .poll(async () => Number(await model.getAttribute('data-walk-heading')))
+    .toBe((before + 25) % 360)
+
+  // The walk takes the swipe (a sideways one would go back a page); a pinch (ctrl + wheel) does not
+  // turn the head.
+  const taken = await model.evaluate((element) => {
+    const swipe = new WheelEvent('wheel', {
+      deltaX: 10,
+      bubbles: true,
+      cancelable: true,
+    })
+    element.dispatchEvent(swipe)
+    return swipe.defaultPrevented
+  })
+  expect(taken).toBe(true)
+  await page.waitForTimeout(300)
+  const beforePinch = await model.getAttribute('data-walk-heading')
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, 100)
+  await page.keyboard.up('Control')
+  await page.waitForTimeout(300)
+  await expect(model).toHaveAttribute('data-walk-heading', beforePinch ?? '')
+
+  // Leaving narrows the view back to the model's.
+  await page.keyboard.press('Escape')
+  await expect(canvas).toHaveAttribute('data-fov', '45')
 })

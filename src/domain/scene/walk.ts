@@ -179,6 +179,11 @@ function closestPair(a: WalkObstacle, b: WalkObstacle): [Point, Point] {
   return best
 }
 
+/** Narrower than this, a gap between walls is not an opening one is told about, millimetres. */
+const MIN_OPENING = 300
+
+const isBuilding = (obstacle: WalkObstacle) => obstacle.label.kind !== 'item'
+
 function stopAt(
   around: WalkObstacle[],
   end: Point,
@@ -206,9 +211,13 @@ function stopAt(
     .sort((x, y) => obstaclesDistance(x, hit) - obstaclesDistance(y, hit))
     .at(0)
   if (!other) return { kind: 'blocked', by: hit.label }
+  const width = obstaclesDistance(hit, other)
+  // A gap in the building narrower than any door (by a window in a corner, say) is no way through.
+  if (isBuilding(hit) && isBuilding(other) && width < MIN_OPENING)
+    return { kind: 'blocked', by: hit.label }
   return {
     kind: 'narrow',
-    width: Math.round(obstaclesDistance(hit, other) / 10) * 10,
+    width: Math.round(width / 10) * 10,
     between: [hit.label, other.label],
   }
 }

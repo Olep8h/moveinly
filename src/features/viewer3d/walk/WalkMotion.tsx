@@ -1,8 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import type { Vector3 } from 'three'
+import type { PerspectiveCamera, Vector3 } from 'three'
 import { LOOK_AHEAD } from './walkCamera'
+import { fovStep, fovTarget } from './walkFov'
 import { stepView } from './walkMoves'
+import { framePieces } from './walkPresses'
 import type { Walk } from './useWalk'
 import type { OrbitControls } from '@react-three/drei'
 import type { ComponentRef, RefObject } from 'react'
@@ -22,6 +24,12 @@ export function WalkMotion(props: {
 }) {
   const { walk, controlsRef } = props
   const invalidate = useThree((state) => state.invalidate)
+  const gl = useThree((state) => state.gl)
+  const camera = useThree((state) => state.camera as PerspectiveCamera)
+  // The field of view the canvas has, for the tests (and changed per frame below).
+  useEffect(() => {
+    gl.domElement.dataset.fov = String(Math.round(camera.fov))
+  }, [gl, camera])
   const { markReady } = walk
   useEffect(() => {
     walk.invalidateRef.current = invalidate
@@ -35,6 +43,10 @@ export function WalkMotion(props: {
   // Looking around by dragging turns the controls around a point 10 mm ahead, which would move the
   // eye: while walking it is put back where it stood, and the head turns around it instead.
   const { isWalking } = walk
+  const lookedRef = useRef(walk.onLooked)
+  useEffect(() => {
+    lookedRef.current = walk.onLooked
+  })
   useEffect(() => {
     const controls = controlsRef.current
     if (!controls || !isWalking) return
@@ -50,6 +62,7 @@ export function WalkMotion(props: {
     }
     const onEnd = () => {
       eye = null
+      lookedRef.current()
     }
     controls.addEventListener('start', onStart)
     controls.addEventListener('change', onChange)
@@ -61,23 +74,40 @@ export function WalkMotion(props: {
     }
   }, [controlsRef, isWalking])
 
+  // The field of view follows the mode: at once under reduced motion, else over the glide.
+  useFrame((state, delta) => {
+    const target = fovTarget(walk.mode)
+    if (camera.fov === target) return
+    camera.fov = walk.wantsMotion()
+      ? fovStep(camera.fov, target, Math.min(delta, MAX_FRAME))
+      : target
+    camera.updateProjectionMatrix()
+    state.gl.domElement.dataset.fov = String(Math.round(camera.fov))
+    state.invalidate()
+  })
+
   useFrame((_, delta) => {
     const controls = controlsRef.current
     const keys = walk.heldKeys.current
     if (!controls || keys.size === 0 || !walk.isWalking) return
-    const next = stepView(
-      {
-        target: controls.target.clone(),
-        position: controls.object.position.clone(),
-      },
-      walk.world,
+    const { pieces, done, finished } = framePieces(
       keys,
+      walk.pressDone.current,
+      walk.early.current,
       Math.min(delta, MAX_FRAME),
     )
+    let next = {
+      target: controls.target.clone(),
+      position: controls.object.position.clone(),
+    }
+    for (const piece of pieces)
+      next = stepView(next, walk.world, piece.keys, piece.seconds)
+    walk.pressDone.current = done
     controls.target.copy(next.target)
     controls.object.position.copy(next.position)
     controls.update()
     walk.onMoved(next)
+    for (const key of finished) walk.letGo(key)
     invalidate()
   })
   return null

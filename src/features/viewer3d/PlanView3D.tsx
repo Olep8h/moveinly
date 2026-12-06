@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
+import { MODEL_FOV } from './walk/walkFov'
+import { useWalkWheel } from './walk/useWalkWheel'
 import { planScene } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { CameraSwing } from './CameraSwing'
@@ -30,7 +32,7 @@ export interface PlanViewOnCanvas {
 const LOW_WALL_HEIGHT = 1000
 /** The camera never goes under the floor, and stays a little above looking flat along it. */
 const MAX_POLAR_ANGLE = Math.PI / 2 - 0.05
-const FOV = 45
+const FOV = MODEL_FOV
 const MIN_DISTANCE = 1
 
 const wantsMotion = () =>
@@ -100,6 +102,7 @@ export default function PlanView3D({
     wantsMotion,
   })
   const walkModeRef = walk.modeRef
+  useWalkWheel(containerRef, walk)
   // The swing that leads out of the model, and what to do when it ends.
   const leaving = useRef<{ swing: Swing; done: () => void } | null>(null)
   // The way back: the camera swings to the plan's view, then the plan replaces the model.
@@ -165,6 +168,7 @@ export default function PlanView3D({
         data-walk-room={walk.status.room?.name}
         data-walk-x={walk.status.position && Math.round(walk.status.position.x)}
         data-walk-y={walk.status.position && Math.round(walk.status.position.y)}
+        data-walk-heading={walk.status.heading ?? undefined}
         className="focus-visible:ring-ring absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset"
         style={{ background: viewerTheme.background }}
         onKeyDown={(event) => {

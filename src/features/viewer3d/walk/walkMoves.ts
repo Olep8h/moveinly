@@ -55,6 +55,28 @@ export function tiltView(view: CameraView, radians: number): CameraView {
   return looking(view.position.clone(), poseOf(view).heading, pitch)
 }
 
+/** The head turned by `radians` about the eye (positive turns right), the tilt kept. */
+export function turnView(view: CameraView, radians: number): CameraView {
+  const heading = turnHeading(poseOf(view).heading, radians)
+  return looking(view.position.clone(), heading, pitchOf(view))
+}
+
+/** Degrees the head turns or tilts for each pixel of a trackpad swipe or a wheel. */
+const WHEEL_DEGREES = 0.25
+/** A wheel that counts in lines (Firefox's mouse wheel): pixels a line. */
+const LINE_PIXELS = 16
+
+/** A swipe or a wheel while walking: sideways turns the head, up or down tilts it (down looks down). */
+export function wheelLook(event: {
+  deltaX: number
+  deltaY: number
+  deltaMode: number
+}): { turn: number; tilt: number } {
+  const scale =
+    ((event.deltaMode === 1 ? LINE_PIXELS : 1) * WHEEL_DEGREES * Math.PI) / 180
+  return { turn: event.deltaX * scale, tilt: -event.deltaY * scale }
+}
+
 /** Walks `distance` millimetres on the plan from `from` in `pieces`, sliding along what it meets. */
 function walked(world: WalkWorld, from: Point, delta: Point): Point {
   const size = Math.hypot(delta.x, delta.y)
