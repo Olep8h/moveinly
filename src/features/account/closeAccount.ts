@@ -12,6 +12,8 @@ export interface CloseAccountSteps {
   removeEvents: () => Promise<void>
   /** The messages the account sent through the feedback form, with their screenshots. */
   removeFeedback: () => Promise<void>
+  /** The request for "Plan from a picture" and its generations (`DELETE /api/ai-access`). */
+  removeAiAccess: () => Promise<void>
   /** The account's settings row: the catalogue's market and the getting-started flags. */
   removeSettings: () => Promise<void>
   purge: () => Promise<unknown>
@@ -34,8 +36,8 @@ export class UnsentProjectsError extends Error {
 /**
  * Closes an account in an order that never loses anything: first everything comes down, and
  * nothing goes while a project of this browser is not in the account (its only copy would go
- * with the account); then the taste profile, the funnel events, the feedback messages and the
- * settings go, then the projects, then the account. A step that fails stops the rest (it rejects).
+ * with the account); then the taste profile, the funnel events, the feedback messages, the access
+ * to "Plan from a picture" and the settings go, then the projects, then the account. A step that fails stops the rest (it rejects).
  */
 export async function closeAccount(steps: CloseAccountSteps): Promise<void> {
   if ((await steps.pull()) !== 'done') throw new Error('not in step')
@@ -44,6 +46,7 @@ export async function closeAccount(steps: CloseAccountSteps): Promise<void> {
   await steps.removeTaste()
   await steps.removeEvents()
   await steps.removeFeedback()
+  await steps.removeAiAccess()
   await steps.removeSettings()
   await steps.purge()
   if ((await steps.deleteAccount()) !== null) throw new Error('not deleted')

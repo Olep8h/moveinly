@@ -10,6 +10,7 @@ import { tasteOf } from '#/features/taste/remote'
 import { collectAccountData } from './accountDownload'
 import { accountRecordsOf } from './accountRecords'
 import { accountExportOf } from './accountExport'
+import { aiAccessOf } from '#/features/aiAccess/remote'
 import { closeAccount, closeFailureOf } from './closeAccount'
 import { SESSION_QUERY_KEY, deleteAccount } from './session'
 import type { SessionUser } from './session'
@@ -41,9 +42,11 @@ export function useAccountData(user: SessionUser) {
       taste: () => tasteOf(user.id).get(),
       market: () => catalogueMarketOf(user.id).get(),
       gettingStarted: () => gettingStartedOf(user.id).get(),
+      aiAccess: () => aiAccessOf(user.id).exportRecord(),
     }).catch(() => ({ kind: 'failed' as const }))
     if (collected.kind !== 'failed') {
-      const { projects, taste, market, gettingStarted } = collected.data
+      const { projects, taste, market, gettingStarted, aiAccess } =
+        collected.data
       downloadText(
         'moveinly-export.json',
         JSON.stringify(
@@ -54,6 +57,7 @@ export function useAccountData(user: SessionUser) {
             market,
             gettingStarted,
             new Date(),
+            aiAccess,
           ),
           null,
           2,
@@ -77,6 +81,7 @@ export function useAccountData(user: SessionUser) {
         removeTaste: () => tasteOf(user.id).remove(),
         removeEvents: records.removeEvents,
         removeFeedback: records.removeFeedback,
+        removeAiAccess: records.removeAiAccess,
         removeSettings: () => catalogueMarketOf(user.id).remove(),
         purge: () => remoteProjectsOf(user.id).purge(),
         deleteAccount,

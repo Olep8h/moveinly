@@ -108,7 +108,7 @@ export function adminFeedbackOf(row: FeedbackRow): AdminFeedback {
 }
 
 /** Runs `work` for the owner only; a failing database or storage is "not now", its message stays here. */
-async function forOwner(
+export async function forOwner(
   context: AdminContext,
   work: (db: ProjectsDb) => Promise<Response>,
 ): Promise<Response> {

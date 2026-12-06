@@ -309,6 +309,28 @@ test.describe('signed in', () => {
     )
   })
 
+  // The default signed-in audit above has the section's request form; this is its status.
+  test('the account page, "Plan from a picture" approved', async ({
+    page,
+    aiAccess,
+    browserName,
+  }, testInfo) => {
+    aiAccess.access = {
+      state: 'approved',
+      granted: 5,
+      used: 2,
+      requestedAt: '2026-12-06T10:00:00.000Z',
+    }
+    await page.goto('/account')
+    await expect(page.getByText('Attempts left: 3 of 5.')).toBeVisible()
+    await audit(
+      page,
+      testInfo,
+      '/account (Plan from a picture, approved)',
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : [],
+    )
+  })
+
   test('the projects page with no project', async ({ page }, testInfo) => {
     await page.goto('/projects')
     await expect(page.getByText('Getting started').first()).toBeVisible()
@@ -408,5 +430,20 @@ test.describe('the owner', () => {
     await audit(page, testInfo, '/admin/feedback (owner)')
     await page.setViewportSize({ width: 390, height: 844 })
     await audit(page, testInfo, '/admin/feedback (owner, phone)')
+  })
+
+  test('the access requests for Plan from a picture', async ({
+    page,
+  }, testInfo) => {
+    await openAdminPage(page, {
+      path: '/admin/ai-requests',
+      search: { state: 'all' },
+    })
+    await expect(
+      page.getByRole('button', { name: 'Approve' }).first(),
+    ).toBeVisible()
+    await audit(page, testInfo, '/admin/ai-requests (owner)')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await audit(page, testInfo, '/admin/ai-requests (owner, phone)')
   })
 })

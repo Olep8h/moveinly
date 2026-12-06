@@ -1,6 +1,6 @@
 # Plan from a photo, S1: access (requests, approval, limit)
 
-Status: the owner answered 2026-12-06 (Q1-Q4: A each); being built on `feat/ai-access`. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S1).
+Status: the owner answered 2026-12-06 (Q1-Q4: A each); built on `feat/ai-access`, migration 0009 not applied. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S1).
 Model choice is settled (`docs/reviews/2026-12-06-plan-recognition-measure.md`): Opus 5.5 high, tiles in one request, about 0.15 USD per attempt.
 
 ## What S1 delivers
@@ -88,6 +88,10 @@ The owner's own test accounts (`FUNNEL_EXCLUDED_IDS`) count in the spend: it is 
 - Closing an account and `DELETE /api/ai-access` remove the account's rows (S2 adds its stored pictures and answers).
 - Privacy policy en and cs: the request with the address and the note, kept until the account is closed; written in S5 together with the AI provider (owner, 2026-12-06).
 - The person is not e-mailed when approved (Resend can mail only the owner until we have our own domain); they see it on `/account`.
+
+## Left for S5
+
+- The privacy policy's lines (en, cs) and the account's data download (`accountExport`): the request with its address and note.
 
 ## Rollout
 

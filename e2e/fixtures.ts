@@ -1,10 +1,17 @@
 import { test as base, expect } from '@playwright/test'
 import { answerProjects } from './support/accountProjects'
-import { answerAsNobody, answerAsOwner, sampleMessages } from './support/admin'
+import { answerAiAccess } from './support/aiAccess'
+import {
+  answerAsNobody,
+  answerAsOwner,
+  sampleAiRequests,
+  sampleMessages,
+} from './support/admin'
 import { answerFeedback } from './support/feedback'
 import { makePlanPng } from './support/png'
 import type { AccountProject } from './support/accountProjects'
 import type { AdminState } from './support/admin'
+import type { AiAccessState } from './support/aiAccess'
 import type { FeedbackAnswer, SentFeedback } from './support/feedback'
 
 /** The account the `signed-in` option signs in. */
@@ -22,6 +29,8 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * Nor to the owner's API: `/api/admin/**` is "not found", as the server answers anyone but the
  * owner; with `test.use({ admin: 'owner' })` it answers as the owner, from `adminState`
  * (the sample messages; the test may read what was marked done).
+ * Nor to "Plan from a picture" access: `aiAccess` holds the signed-in account's state (none by
+ * default) and the requests the page sent; the owner's list of requests is in `adminState`.
  * Nor to the funnel's events: `trackedEvents` holds the name of every event the pages sent, in
  * order (a spec checks that a step is sent once), and closing an account removes nothing real.
  */
@@ -33,6 +42,7 @@ export const test = base.extend<{
   feedbackSent: SentFeedback[]
   admin: 'nobody' | 'owner'
   adminState: AdminState
+  aiAccess: AiAccessState
   trackedEvents: string[]
   stubs: undefined
 }>({
@@ -47,7 +57,16 @@ export const test = base.extend<{
   admin: ['nobody', { option: true }],
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
   adminState: async ({}, use) => {
-    await use({ messages: sampleMessages(), marked: [] })
+    await use({
+      messages: sampleMessages(),
+      marked: [],
+      aiRequests: sampleAiRequests(),
+      aiDecisions: [],
+    })
+  },
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
+  aiAccess: async ({}, use) => {
+    await use({ access: null, requested: [], removed: 0 })
   },
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
   trackedEvents: async ({}, use) => {
@@ -65,6 +84,7 @@ export const test = base.extend<{
         feedbackSent,
         admin,
         adminState,
+        aiAccess,
         trackedEvents,
       },
       use,
@@ -119,6 +139,10 @@ export const test = base.extend<{
           answer: feedbackAnswer,
           sent: feedbackSent,
         }),
+      )
+      // Nor to "Plan from a picture" access.
+      await context.route('**/api/ai-access', (route) =>
+        answerAiAccess(route, aiAccess),
       )
       // Nor to the owner's API: "not found", unless the test is the owner.
       await context.route('**/api/admin/**', (route) =>
