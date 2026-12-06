@@ -106,6 +106,70 @@ describe('GET /api/ai-access', () => {
   })
 })
 
+describe('GET /api/ai-access?export=1', () => {
+  const exportRequest = () =>
+    new Request(`${URL}?export=1`, {
+      method: 'GET',
+      headers: { 'x-owner-id': 'ann' },
+    })
+
+  it("is the account's whole record and its attempts, without pictures or answers", async () => {
+    await requestAccess(
+      db,
+      { ownerId: 'ann', email: ANN.email, note: 'For my flat' },
+      NOW,
+    )
+    await decideAccess(db, 'ann', { kind: 'approve', count: 5 }, NOW)
+    await db.insert(aiGenerations).values({
+      ownerId: 'ann',
+      status: 'done',
+      model: 'claude-opus-5-5',
+      inputTokens: 20000,
+      outputTokens: 4000,
+      costMicroUsd: 160000,
+      resultKey: 'ai/ann/result.json',
+      startedAt: NOW,
+      finishedAt: new Date('2026-12-06T10:00:40Z'),
+    })
+    await db.insert(aiGenerations).values({
+      ownerId: 'bob',
+      status: 'done',
+      model: 'claude-opus-5-5',
+      startedAt: NOW,
+    })
+    const body = await json(
+      await answerAiAccessRequest(exportRequest(), context()),
+    )
+    expect(body).toEqual({
+      status: 'ok',
+      record: {
+        email: ANN.email,
+        note: 'For my flat',
+        state: 'approved',
+        granted: 5,
+        used: 0,
+        requestedAt: NOW.toISOString(),
+        decidedAt: NOW.toISOString(),
+        attempts: [
+          {
+            status: 'done',
+            model: 'claude-opus-5-5',
+            startedAt: NOW.toISOString(),
+            finishedAt: '2026-12-06T10:00:40.000Z',
+          },
+        ],
+      },
+    })
+  })
+
+  it('is none for an account that never asked', async () => {
+    const body = await json(
+      await answerAiAccessRequest(exportRequest(), context()),
+    )
+    expect(body).toEqual({ status: 'ok', record: null })
+  })
+})
+
 describe('POST /api/ai-access', () => {
   it('stores the request with the address from the session and tells the owner once', async () => {
     const response = await answerAiAccessRequest(

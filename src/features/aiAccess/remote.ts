@@ -16,6 +16,29 @@ const answerSchema = z.object({
   access: accessSchema.nullable(),
 })
 
+const exportSchema = z.object({
+  status: z.literal('ok'),
+  record: z
+    .object({
+      email: z.string(),
+      note: z.string().nullable(),
+      state: z.enum(AI_ACCESS_STATUSES),
+      granted: z.number(),
+      used: z.number(),
+      requestedAt: z.string(),
+      decidedAt: z.string().nullable(),
+      attempts: z.array(
+        z.object({
+          status: z.string(),
+          model: z.string(),
+          startedAt: z.string(),
+          finishedAt: z.string().nullable(),
+        }),
+      ),
+    })
+    .nullable(),
+})
+
 /** `ownerId`'s access. The calls reject when the server says no, or does not answer. */
 export function aiAccessOf(ownerId: string) {
   const ask = async (
@@ -39,6 +62,15 @@ export function aiAccessOf(ownerId: string) {
     /** Asks for access, with a note when there is one. Asking again changes nothing. */
     request: (note: string) =>
       ask('POST', note.trim() === '' ? {} : { note: note.trim() }),
+    /** The whole record and its attempts, for "Download my data"; null when the account never asked. */
+    exportRecord: async (): Promise<unknown> => {
+      const response = await fetch('/api/ai-access?export=1', {
+        credentials: 'same-origin',
+        headers: { 'x-owner-id': ownerId },
+      })
+      if (!response.ok) throw new Error(`ai access: ${response.status}`)
+      return exportSchema.parse(await response.json()).record
+    },
   }
 }
 

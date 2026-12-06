@@ -1,11 +1,11 @@
 // An account's own access to "Plan from a picture (beta)" over HTTP (`/api/ai-access`): GET its
-// state, POST a request (`{ note? }`; the address comes from the session, never from the
+// state (with `?export=1` the whole record and attempts, for "Download my data"), POST a request (`{ note? }`; the address comes from the session, never from the
 // browser), DELETE its request and generations (closing the account). The browser names the
 // account it works for in `x-owner-id`; only the app's own pages may write.
 import { z } from 'zod'
 import { readUpTo } from '#/server/images/api'
 import { MAX_NOTE_LENGTH } from './limits'
-import { accessOf, removeAiAccessOf, requestAccess } from './store'
+import { accessOf, attemptsOf, removeAiAccessOf, requestAccess } from './store'
 import type { SessionUser } from '#/server/auth'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { AiAccessStatus } from './limits'
@@ -73,6 +73,8 @@ export async function answerAiAccessRequest(
     return refuse(409, 'other-user')
   if (db === null) return refuse(503, 'unavailable')
   try {
+    if (method === 'GET' && new URL(request.url).searchParams.has('export'))
+      return answer(200, { status: 'ok', record: await recordOf(db, user.id) })
     if (method === 'GET') {
       const row = await accessOf(db, user.id)
       return answer(200, {
@@ -89,6 +91,31 @@ export async function answerAiAccessRequest(
   } catch {
     // A failing database is "not now"; its message (hosts, queries) stays here.
     return refuse(503, 'unavailable')
+  }
+}
+
+/**
+ * Everything the account's access holds, for "Download my data": the request with its address and
+ * note, the decision, and the attempts (no pictures, no answers, no costs).
+ */
+async function recordOf(db: ProjectsDb, ownerId: string) {
+  const row = await accessOf(db, ownerId)
+  if (row === null) return null
+  const attempts = await attemptsOf(db, ownerId)
+  return {
+    email: row.email,
+    note: row.note,
+    state: row.status,
+    granted: row.granted,
+    used: row.used,
+    requestedAt: row.requestedAt.toISOString(),
+    decidedAt: row.decidedAt?.toISOString() ?? null,
+    attempts: attempts.map((attempt) => ({
+      status: attempt.status,
+      model: attempt.model,
+      startedAt: attempt.startedAt.toISOString(),
+      finishedAt: attempt.finishedAt?.toISOString() ?? null,
+    })),
   }
 }
 

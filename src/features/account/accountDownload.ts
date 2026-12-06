@@ -11,6 +11,8 @@ export interface AccountDataSources<TProject> {
   taste: () => Promise<StoredTaste | null>
   market: () => Promise<'cz' | 'sk' | null>
   gettingStarted: () => Promise<GettingStartedFlags | null>
+  /** The account's request for "Plan from a picture" and its attempts, as the server gives them. */
+  aiAccess: () => Promise<unknown>
 }
 
 export interface AccountData<TProject> {
@@ -18,6 +20,7 @@ export interface AccountData<TProject> {
   taste: StoredTaste | null
   market: 'cz' | 'sk' | null
   gettingStarted: GettingStartedFlags | null
+  aiAccess: unknown
 }
 
 export type CollectedAccountData<TProject> =
@@ -52,6 +55,7 @@ export async function collectAccountData<TProject>(
   const taste = await read(sources.taste)
   const market = await read(sources.market)
   const gettingStarted = await read(sources.gettingStarted)
-  const data = { projects, taste, market, gettingStarted }
+  const aiAccess = await read(sources.aiAccess)
+  const data = { projects, taste, market, gettingStarted, aiAccess }
   return isComplete ? { kind: 'complete', data } : { kind: 'partial', data }
 }

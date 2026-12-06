@@ -116,6 +116,30 @@ export async function decideAccess(
     : { result: 'wrong-state', access: existing }
 }
 
+/** An account's attempts, oldest first: what was tried and when; no pictures, no answers. */
+export async function attemptsOf(
+  db: ProjectsDb,
+  ownerId: string,
+): Promise<
+  Array<{
+    status: string
+    model: string
+    startedAt: Date
+    finishedAt: Date | null
+  }>
+> {
+  return db
+    .select({
+      status: aiGenerations.status,
+      model: aiGenerations.model,
+      startedAt: aiGenerations.startedAt,
+      finishedAt: aiGenerations.finishedAt,
+    })
+    .from(aiGenerations)
+    .where(eq(aiGenerations.ownerId, ownerId))
+    .orderBy(aiGenerations.startedAt)
+}
+
 export async function listAiAccess(
   db: ProjectsDb,
   filter: AiListFilter,
