@@ -89,6 +89,10 @@ The owner's own test accounts (`FUNNEL_EXCLUDED_IDS`) count in the spend: it is 
 - Privacy policy en and cs: the request with the address and the note, kept until the account is closed; written in S5 together with the AI provider (owner, 2026-12-06).
 - The person is not e-mailed when approved (Resend can mail only the owner until we have our own domain); they see it on `/account`.
 
+## Left for S5
+
+- The privacy policy's lines (en, cs) and the account's data download (`accountExport`): the request with its address and note.
+
 ## Rollout
 
 Migration `0009` (two new tables, nothing changed in existing ones): a Neon snapshot, green CI, the owner's "yes", then `pnpm db:migrate:production`;
