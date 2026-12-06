@@ -170,8 +170,30 @@ Not recommended:
 The S0 scripts and the 11 truths stay as the regression set: any change of the prompt, the model id or the way pictures are prepared is run
 on all 11 plans again (`run.ts --tiles --tile-cap=none`, then `score.ts`) and must hold the bar of the chosen option: cover at least 95%,
 openings found at least 90%, every answer a valid plan after tidying, the two warnings backed, nothing invented on the control picture.
-The model is named by its exact id (`claude-opus-5-5`), never by an alias for the latest one. A run costs about 1.7 USD (12 requests).
+The model is named by its exact id (`claude-opus-5-5`), never by an alias for the latest one. A run costs about 2 USD (12 requests; 1.7 before the outline).
 The n1 answer whose two rooms overlap is kept outside the repository as a test case for S3 (the conversion must snap the shared wall and repair it).
+
+## Regression run: warning codes and the outline (S3, 2026-12-06)
+
+The prompt and the schema changed for S3 (`docs/plans/2026-12-06-plan-from-photo-s3-conversion.md`): warnings carry a code
+(`other-levels`, `height-step`, `sketch`, `curved-walls`, `cut-off`, `other` with the model's sentence) and the draft has the outline,
+the outer face of the walls around the apartment. One run of the 12 pictures (`run.ts --tiles --tile-cap=none --budget=3`, stage 4),
+scored with the product's conversion (`fromDraft`):
+
+| | cover | room IoU | rooms found | openings found | valid plan | warnings said and drawn | control invented | USD | s/answer |
+|---|---|---|---|---|---|---|---|---|---|
+| bar | ≥ 95% | | | ≥ 90% | all | 2/2 | no | | |
+| stage 4 | 96% | 95% | 100% | 94% | 11/11 | 2/2 | 0/1 | 2.04 | 37 |
+
+- The bar holds. Cover after conversion is 96% too. The run cost 2.04 USD (the outline makes the answers longer): a regression run is about 2 USD now.
+- The model drew an outline on all 11 plans. The exterior thickness from it is 240-600 mm on the plans with a scale, 200 mm (the floor of
+  the range) on the three without one, where millimetres mean nothing until the person calibrates.
+- 21 warnings had the code `other`. About a quarter say there is no scale (ours, `no-scale`, says it already) and four doubt the scale it
+  used; the rest are specific to the sheet (a shaft left out, an open space drawn as one room, a cellar listed but not drawn). A code for
+  "check the scale" would turn the most common of them into our own text; not done, it is the owner's call.
+- Over all 173 stored answers of S0 and this run, the conversion gives a valid plan every time; cover falls by 0.6 points on average
+  (chosen variant: 0.3, at most 2), and the n1 answer with two rooms overlapping comes out valid.
+- Spent on the measurement in all: 16.45 USD (S0 14.41, this run 2.04).
 
 ## Limits of this measurement
 

@@ -51,6 +51,9 @@ The draft has only the rooms' inner contours and the openings; nothing in it say
 Built as A (my reading of "along the outer contour"; the owner may still choose B or C): the outline is in the schema and the prompt, the regression run measures it,
 and without an outline S3 takes the room-to-balcony gaps, then 300 mm (my call for the default).
 
+Without a scale the thicknesses are measured in made-up millimetres: S4 calibrates first and then runs `fromDraft` again with the
+person's scale (it is pure and fast), so the walls come out right.
+
 The texts of the warning codes in en and cs come with S4, where they are shown (`src/domain` has no messages).
 
 ## Decisions taken (options and recommendation, as asked)
