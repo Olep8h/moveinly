@@ -13,6 +13,8 @@ export const truthSchema = z.object({
       name: z.string(),
       kind: z.enum(['room', 'balcony', 'loggia', 'terrace']),
       labelledArea: z.number().nullable(),
+      /** A raised part of the storey (a podium): the height-step warning counts only when it is drawn. */
+      heightStep: z.boolean().optional(),
       contour: z.array(point).min(3),
     }),
   ),

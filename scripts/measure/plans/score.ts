@@ -5,19 +5,19 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { datasetArg, paths } from './dataset'
-import { draftSchema  } from './draft'
-import type {Draft} from './draft';
+import { draftToPlan } from './draftToPlan'
+import { draftSchema } from './draft'
+import type { Draft } from './draft'
 import {
   areaOf,
   coverIoU,
   matchOpenings,
   matchRooms,
-  toPixels
-  
+  toPixels,
 } from './scoring'
-import type {Frame} from './scoring';
-import { truthSchema  } from './truth'
-import type {Truth} from './truth';
+import type { Frame } from './scoring'
+import { truthSchema } from './truth'
+import type { Truth } from './truth'
 
 const CELL = 4
 /** An opening counts as found when its middle is this share of the picture's long edge from the truth's. */
@@ -39,8 +39,10 @@ interface Row {
   kindOk: boolean
   /** Not a plan: the draft has rooms. */
   invented: boolean | null
-  /** The warnings the sheet calls for, each said. */
+  /** The warnings the sheet calls for, each said and backed by the drawing. */
   warned: boolean | null
+  /** After our tidying the draft is a plan the editor takes (plan sheets only). */
+  validPlan: boolean | null
   cover: number | null
   roomIoU: number | null
   found: number | null
@@ -75,6 +77,7 @@ function scoreOne(
       kindOk: false,
       invented: null,
       warned: truth.expectedWarnings.length ? false : null,
+      validPlan: plan ? false : null,
       cover: plan ? 0 : null,
       roomIoU: plan ? 0 : null,
       found: plan ? 0 : null,
@@ -117,12 +120,19 @@ function scoreOne(
     OPENING_REACH * Math.max(W, H),
   )
   const warnings = draft.warnings.join(' ').toLowerCase()
+  // A warning counts only with the drawing behind it: the podium drawn as a room of its own,
+  // the sketch or the main storey drawn at all.
+  const backed = {
+    'height-step': truth.rooms.every(
+      (room, i) =>
+        !room.heightStep || matches.some((m) => m.truth === i && m.iou >= 0.5),
+    ),
+    sketch: draft.kind === 'sketch' && draft.rooms.length > 0,
+    'other-levels': draft.levelsOnSheet > 1 && draft.rooms.length > 0,
+  }
   const warned = truth.expectedWarnings.length
     ? truth.expectedWarnings.every(
-        (w) =>
-          WARNING_WORDS[w].test(warnings) &&
-          (w !== 'sketch' || draft.kind === 'sketch') &&
-          (w !== 'other-levels' || draft.levelsOnSheet > 1),
+        (w) => WARNING_WORDS[w].test(warnings) && backed[w],
       )
     : null
   return {
@@ -130,6 +140,7 @@ function scoreOne(
     kindOk: draft.kind === truth.kind,
     invented: plan ? null : draft.rooms.length > 0,
     warned,
+    validPlan: plan ? draftToPlan(draft, frame, W, H).valid : null,
     cover: plan ? coverIoU(truthRooms, drawn, W, H, CELL) : null,
     roomIoU: matches.length
       ? matches.reduce((s, m) => s + m.iou, 0) / matches.length
@@ -202,14 +213,14 @@ const share = (xs: (boolean | null)[]) => {
   return v.length ? `${v.filter(Boolean).length}/${v.length}` : '–'
 }
 console.log(
-  '| variant | answers | cover IoU | room IoU | rooms found | extra rooms | area error (median) | scale error (median) | openings found | openings in place (any type) | openings right of drawn | not-a-plan invented | warnings said | USD | s/answer |',
+  '| variant | answers | cover IoU | room IoU | rooms found | extra rooms | area error (median) | scale error (median) | openings found | openings in place (any type) | openings right of drawn | not-a-plan invented | warnings said and drawn | valid plan after tidying | USD | s/answer |',
 )
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
 for (const variant of [...new Set(rows.map((r) => r.variant))].sort()) {
   const r = rows.filter((x) => x.variant === variant)
   const floor = r.filter((x) => x.cover !== null)
   console.log(
-    `| ${variant} | ${r.filter((x) => x.ok).length}/${r.length} | ${pct(mean(floor.map((x) => x.cover)))} | ${pct(mean(floor.map((x) => x.roomIoU)))} | ${pct(mean(floor.map((x) => x.found)))} | ${(mean(floor.map((x) => x.extra)) ?? 0).toFixed(1)} | ${pct(medianOrNull(r.map((x) => x.areaErr)))} | ${pct(medianOrNull(r.map((x) => x.scaleErr)))} | ${pct(mean(r.map((x) => x.openingsFound)))} | ${pct(mean(r.map((x) => x.openingsPlaced)))} | ${pct(mean(r.map((x) => x.openingsPrecision)))} | ${share(r.map((x) => x.invented))} | ${share(r.map((x) => x.warned))} | ${r.reduce((s, x) => s + x.usd, 0).toFixed(2)} | ${Math.round(mean(r.map((x) => x.seconds)) ?? 0)} |`,
+    `| ${variant} | ${r.filter((x) => x.ok).length}/${r.length} | ${pct(mean(floor.map((x) => x.cover)))} | ${pct(mean(floor.map((x) => x.roomIoU)))} | ${pct(mean(floor.map((x) => x.found)))} | ${(mean(floor.map((x) => x.extra)) ?? 0).toFixed(1)} | ${pct(medianOrNull(r.map((x) => x.areaErr)))} | ${pct(medianOrNull(r.map((x) => x.scaleErr)))} | ${pct(mean(r.map((x) => x.openingsFound)))} | ${pct(mean(r.map((x) => x.openingsPlaced)))} | ${pct(mean(r.map((x) => x.openingsPrecision)))} | ${share(r.map((x) => x.invented))} | ${share(r.map((x) => x.warned))} | ${share(r.map((x) => x.validPlan))} | ${r.reduce((s, x) => s + x.usd, 0).toFixed(2)} | ${Math.round(mean(r.map((x) => x.seconds)) ?? 0)} |`,
   )
 }
 

@@ -209,3 +209,20 @@ export function matchOpenings(
     foundAnyType: count(false),
   }
 }
+
+/** The share of the smaller polygon that the other one covers (0 when they only touch). */
+export function overlapShare(
+  a: readonly Pt[],
+  b: readonly Pt[],
+  width: number,
+  height: number,
+  cell: number,
+): number {
+  const ca = cellsOf(a, width, height, cell)
+  const cb = cellsOf(b, width, height, cell)
+  const smaller = Math.min(ca.size, cb.size)
+  if (smaller === 0) return 0
+  let common = 0
+  for (const index of ca) if (cb.has(index)) common++
+  return common / smaller
+}
