@@ -1,13 +1,36 @@
+import { useMemo } from 'react'
 import { FloorMesh } from './FloorMesh'
 import { PrismMesh } from './PrismMesh'
 import { cutAt } from './geometry'
 import { SURFACES } from './surfaces'
 import { viewerTheme } from './theme'
-import type { PlanScene, Prism } from '#/domain'
+import type { PlanScene, Point, Prism } from '#/domain'
 
-/** Everything of the plan, as meshes. `wallLimit` is the height the building is cut at (millimetres). */
-export function Model(props: { scene: PlanScene; wallLimit: number }) {
+/** How thick a ceiling is drawn (millimetres): it is only ever seen from below. */
+const CEILING_THICKNESS = 20
+
+/**
+ * Everything of the plan, as meshes. `wallLimit` is the height the building is cut at (millimetres);
+ * the ceilings are drawn only with `showCeilings` (while walking).
+ */
+export function Model(props: {
+  scene: PlanScene
+  wallLimit: number
+  showCeilings?: boolean
+  /** While walking: a click or tap on a floor, as a plan point. */
+  onFloorClick?: (point: Point) => void
+}) {
   const { scene } = props
+  // Kept between renders: a new prism would build its geometry again.
+  const ceilings = useMemo(
+    () =>
+      scene.ceilings.map((ceiling) => ({
+        footprint: ceiling.footprint,
+        from: ceiling.height,
+        to: ceiling.height + CEILING_THICKNESS,
+      })),
+    [scene.ceilings],
+  )
   /** Walls, columns and panes as they are shown: whole, or cut low so the rooms can be looked into. */
   const building = (prisms: ReadonlyArray<Prism>) =>
     prisms.flatMap((prism) => cutAt(prism, props.wallLimit) ?? [])
@@ -18,8 +41,13 @@ export function Model(props: { scene: PlanScene; wallLimit: number }) {
           key={index}
           footprint={floor.footprint}
           color={floor.isOutdoor ? viewerTheme.outdoorFloor : viewerTheme.floor}
+          onFloorClick={props.onFloorClick}
         />
       ))}
+      {props.showCeilings &&
+        ceilings.map((prism, index) => (
+          <PrismMesh key={index} prism={prism} color={viewerTheme.ceiling} />
+        ))}
       {building(scene.walls).map((prism, index) => (
         <PrismMesh
           key={index}
