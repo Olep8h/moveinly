@@ -128,6 +128,9 @@ for (const path of FILES) {
         .getByRole('group', { name: 'View' })
         .getByRole('button', { name: '3D' })
         .click()
+      // The model as it is looked at from outside, before the walk.
+      await page.waitForTimeout(1500)
+      await page.screenshot({ path: `${OUT}/${name}-model.png` })
       await page.getByRole('button', { name: 'Walk' }).click()
       await expect(model).toHaveAttribute('data-walk-room', /./)
       await shoot('start')

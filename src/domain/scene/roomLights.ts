@@ -9,8 +9,8 @@ import { innerPoint } from './roomPoint'
 import type { Point } from '../geometry/vec'
 import type { PlanDocument } from '../plan/schema'
 
-/** How far under its room's ceiling a light hangs, millimetres. */
-export const CEILING_LIGHT_DROP = 300
+/** How far under its room's ceiling a light hangs, millimetres: as low as a pendant, so the ceiling is not burnt white. */
+export const CEILING_LIGHT_DROP = 900
 
 export interface RoomLight {
   roomId: string

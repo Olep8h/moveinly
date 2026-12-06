@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
+import { Daylight } from './Daylight'
+import { FloorShadows } from './FloorShadows'
+import { Lighting } from './Lighting'
 import { MODEL_FOV } from './walk/walkFov'
-import { planScene } from '#/domain'
+import { daylightPatches, itemShadows, planScene, roomLights } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { CameraSwing } from './CameraSwing'
 import { Model } from './Model'
@@ -50,6 +53,9 @@ export default function PlanView3D({
   planView?: PlanViewOnCanvas | null
 }) {
   const scene = useMemo(() => planScene(plan), [plan])
+  const lights = useMemo(() => roomLights(plan), [plan])
+  const daylight = useMemo(() => daylightPatches(plan), [plan])
+  const shadows = useMemo(() => itemShadows(plan), [plan])
   const containerRef = useRef<HTMLDivElement>(null)
   // The view appears because the user asked for it: give it the keyboard, so the arrows turn the model.
   useEffect(() => {
@@ -194,10 +200,13 @@ export default function PlanView3D({
             position: (startAt ?? frame.position).toArray(),
           }}
         >
-          {/* Mostly even light, with enough from one side to tell the faces of a block apart. */}
-          <ambientLight intensity={2.4} />
-          <directionalLight position={[6, 12, 8]} intensity={1.2} />
-          <directionalLight position={[-8, 6, -6]} intensity={0.3} />
+          <Lighting
+            rooms={lights}
+            isInside={walk.mode === 'entering' || walk.mode === 'walking'}
+            wantsMotion={wantsMotion}
+          />
+          <FloorShadows shadows={shadows} />
+          <Daylight patches={daylight} />
           <Model
             scene={scene}
             wallLimit={
