@@ -191,10 +191,19 @@ export async function forwardToAuth(
   })
 }
 
-/** Who a cookie header belongs to, as the auth service sees it; null for nobody, or when it cannot be asked. */
-export async function userIdFromCookies(
+/** A signed-in user as the auth service names them: the id, and the address when it gives one. */
+export interface SessionUser {
+  id: string
+  email: string | null
+}
+
+/**
+ * Who a cookie header belongs to, as the auth service sees it, with the address from the same
+ * answer; null for nobody, for an address that was never confirmed, or when it cannot be asked.
+ */
+export async function userFromCookies(
   cookie: string | null,
-): Promise<string | null> {
+): Promise<SessionUser | null> {
   const base = authUrl()
   const cookies = ownCookies(cookie)
   if (!base || !cookies) return null
@@ -206,12 +215,26 @@ export async function userIdFromCookies(
     if (!answer.ok) return null
     const session: unknown = await answer.json()
     const user = (
-      session as { user?: { id?: unknown; emailVerified?: unknown } } | null
+      session as {
+        user?: { id?: unknown; email?: unknown; emailVerified?: unknown }
+      } | null
     )?.user
     // An address that was never confirmed gets no account's data, whatever the service says.
     if (user?.emailVerified !== true) return null
-    return typeof user.id === 'string' && user.id !== '' ? user.id : null
+    if (typeof user.id !== 'string' || user.id === '') return null
+    return {
+      id: user.id,
+      email:
+        typeof user.email === 'string' && user.email !== '' ? user.email : null,
+    }
   } catch {
     return null
   }
+}
+
+/** Who a cookie header belongs to, as the auth service sees it; null for nobody, or when it cannot be asked. */
+export async function userIdFromCookies(
+  cookie: string | null,
+): Promise<string | null> {
+  return (await userFromCookies(cookie))?.id ?? null
 }
