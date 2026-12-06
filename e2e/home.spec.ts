@@ -300,6 +300,54 @@ test('step 4 first shows what the sofa does, once, then hands it over; Replay pl
   await expect(pill).toHaveText('Fits')
 })
 
+test('steps 5 and 6 first show what they do, once; Replay plays it again, a key ends it; none under reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const fifth = page.getByRole('button', { name: /A real product/ })
+  await fifth.click()
+  const link = stage(page).locator('svg text').first()
+  const price = stage(page).getByText('12 990 Kč')
+  const linkLine = stage(page).getByText(
+    'Paste a link from any shop: the size and price come with it',
+  )
+  // The link is typed in before the card fills; the line under it waits for the end.
+  await expect(link).not.toHaveText('bonami.cz/p/sofa-lido')
+  await expect(linkLine).toHaveCSS('opacity', '0')
+  await expect(link).toHaveText('bonami.cz/p/sofa-lido', { timeout: 3000 })
+  await expect(price).toBeVisible()
+  await expect(linkLine).toHaveCSS('opacity', '1', { timeout: 3000 })
+  // Replay, and a key ends it at once, as the still picture.
+  await stage(page).getByRole('button', { name: 'Replay' }).click()
+  await expect(link).not.toHaveText('bonami.cz/p/sofa-lido')
+  await page.keyboard.press('Shift')
+  await expect(link).toHaveText('bonami.cz/p/sofa-lido')
+  await expect(linkLine).toHaveCSS('opacity', '1')
+
+  await page.getByRole('button', { name: /The catalogue/ }).click()
+  const pickLine = stage(page).getByText(
+    'Only what fits the place, the best first',
+  )
+  await expect(pickLine).toHaveCSS('opacity', '0')
+  await expect(pickLine).toHaveCSS('opacity', '1', { timeout: 5000 })
+  await expect(stage(page).getByText('Sofa Lido')).toBeVisible()
+
+  // Back on step 5: no demo again in this visit.
+  await fifth.click()
+  await expect(link).toHaveText('bonami.cz/p/sofa-lido')
+  await expect(linkLine).toHaveCSS('opacity', '1')
+
+  // Under reduced motion: the still pictures at once, nothing to replay.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await page.getByRole('button', { name: /The catalogue/ }).click()
+  await expect(pickLine).toHaveCSS('opacity', '1')
+  await expect(stage(page).getByRole('button', { name: 'Replay' })).toHaveCount(
+    0,
+  )
+})
+
 const reveal = (page: Page) => page.locator('[data-stage-overview]')
 const revealAnimations = (page: Page) =>
   reveal(page).evaluate((picture) =>
