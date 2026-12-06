@@ -5,6 +5,7 @@ import { Daylight } from './Daylight'
 import { FloorShadows } from './FloorShadows'
 import { Lighting } from './Lighting'
 import { MODEL_FOV } from './walk/walkFov'
+import { useWalkWheel } from './walk/useWalkWheel'
 import { daylightPatches, itemShadows, planScene, roomLights } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { CameraSwing } from './CameraSwing'
@@ -107,6 +108,7 @@ export default function PlanView3D({
     wantsMotion,
   })
   const walkModeRef = walk.modeRef
+  useWalkWheel(containerRef, walk)
   // The swing that leads out of the model, and what to do when it ends.
   const leaving = useRef<{ swing: Swing; done: () => void } | null>(null)
   // The way back: the camera swings to the plan's view, then the plan replaces the model.
@@ -181,7 +183,6 @@ export default function PlanView3D({
         }}
         onKeyUp={walk.onKeyUp}
         onBlur={walk.releaseKeys}
-        onWheel={walk.onWheel}
       >
         <p id="view3d-help" className="sr-only">
           {walk.mode === 'model' ? m.view3d_help() : m.view3d_walk_help()}

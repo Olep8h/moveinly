@@ -4,7 +4,8 @@
 //   CLOUDFLARE_ENV=preview pnpm build
 //   E2E_PORT=3112 CI=1 pnpm exec playwright test -c scripts/measure/playwright.config.ts walkFps.measure.ts
 // It prints the GPU the browser drew with: headless Chromium may draw in software, so compare runs
-// on one machine (before and after), not with a device.
+// on one machine (before and after), not with a device. A slower machine, roughly: WALK_FPS_CPU=4
+// (Chromium's CPU slowdown) and WALK_FPS_DPR=2 (a tablet's sharp screen draws four times the pixels).
 import { expect, test } from '../../e2e/fixtures'
 import { accountProject } from '../../e2e/support/accountProjects'
 import { largeApartment } from '../../src/domain/plan/apartment.fixture'
@@ -19,7 +20,10 @@ test.use({
   account: 'signed-in',
   accountProjects: [FLAT],
   launchOptions: { args: ['--enable-gpu', '--ignore-gpu-blocklist'] },
+  deviceScaleFactor: Number(process.env.WALK_FPS_DPR ?? 1),
 })
+
+const CPU_SLOWDOWN = Number(process.env.WALK_FPS_CPU ?? 1)
 
 /** Frames drawn in `ms` while something keeps the view moving: frames a second and the slowest 5%. */
 async function frameRate(page: Page, ms: number) {
@@ -47,6 +51,10 @@ async function frameRate(page: Page, ms: number) {
 }
 
 test('frames a second on the large flat', async ({ page }) => {
+  if (CPU_SLOWDOWN > 1) {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
+  }
   await page.goto(`/projects/${FLAT.id}`)
   await expect(page.locator('canvas').first()).toBeVisible()
   await page
@@ -91,5 +99,13 @@ test('frames a second on the large flat', async ({ page }) => {
   const walkRate = await frameRate(page, 4000)
   await page.keyboard.up('ArrowLeft')
 
-  console.log(JSON.stringify({ gpu, model: modelRate, walk: walkRate }))
+  console.log(
+    JSON.stringify({
+      gpu,
+      cpu: CPU_SLOWDOWN,
+      dpr: Number(process.env.WALK_FPS_DPR ?? 1),
+      model: modelRate,
+      walk: walkRate,
+    }),
+  )
 })

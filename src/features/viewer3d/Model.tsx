@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { FloorMesh } from './FloorMesh'
 import { PrismMesh } from './PrismMesh'
 import { cutAt } from './geometry'
@@ -20,6 +21,16 @@ export function Model(props: {
   onFloorClick?: (point: Point) => void
 }) {
   const { scene } = props
+  // Kept between renders: a new prism would build its geometry again.
+  const ceilings = useMemo(
+    () =>
+      scene.ceilings.map((ceiling) => ({
+        footprint: ceiling.footprint,
+        from: ceiling.height,
+        to: ceiling.height + CEILING_THICKNESS,
+      })),
+    [scene.ceilings],
+  )
   /** Walls, columns and panes as they are shown: whole, or cut low so the rooms can be looked into. */
   const building = (prisms: ReadonlyArray<Prism>) =>
     prisms.flatMap((prism) => cutAt(prism, props.wallLimit) ?? [])
@@ -34,16 +45,8 @@ export function Model(props: {
         />
       ))}
       {props.showCeilings &&
-        scene.ceilings.map((ceiling, index) => (
-          <PrismMesh
-            key={index}
-            prism={{
-              footprint: ceiling.footprint,
-              from: ceiling.height,
-              to: ceiling.height + CEILING_THICKNESS,
-            }}
-            color={viewerTheme.ceiling}
-          />
+        ceilings.map((prism, index) => (
+          <PrismMesh key={index} prism={prism} color={viewerTheme.ceiling} />
         ))}
       {building(scene.walls).map((prism, index) => (
         <PrismMesh

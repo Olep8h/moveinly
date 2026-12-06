@@ -24,6 +24,12 @@ export function WalkMotion(props: {
 }) {
   const { walk, controlsRef } = props
   const invalidate = useThree((state) => state.invalidate)
+  const gl = useThree((state) => state.gl)
+  const camera = useThree((state) => state.camera as PerspectiveCamera)
+  // The field of view the canvas has, for the tests (and changed per frame below).
+  useEffect(() => {
+    gl.domElement.dataset.fov = String(Math.round(camera.fov))
+  }, [gl, camera])
   const { markReady } = walk
   useEffect(() => {
     walk.invalidateRef.current = invalidate
@@ -70,7 +76,6 @@ export function WalkMotion(props: {
 
   // The field of view follows the mode: at once under reduced motion, else over the glide.
   useFrame((state, delta) => {
-    const camera = state.camera as PerspectiveCamera
     const target = fovTarget(walk.mode)
     if (camera.fov === target) return
     camera.fov = walk.wantsMotion()

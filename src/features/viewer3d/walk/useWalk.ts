@@ -41,6 +41,8 @@ export interface WalkStatus {
 
 /** Under reduced motion a held key takes a step this often at most, milliseconds. */
 const REPEAT_STEP_MS = 200
+/** The status follows a swipe or a wheel this long after its last event, milliseconds. */
+const WHEEL_QUIET_MS = 150
 
 const NO_STATUS: WalkStatus = {
   room: null,
@@ -76,6 +78,7 @@ export function useWalk(args: {
   const early = useRef(new Set<WalkKey>())
   /** Under reduced motion: when the last step was taken (a held key repeats one every 200 ms). */
   const lastStepAt = useRef(-Infinity)
+  const wheelQuiet = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** The 3D canvas's `invalidate`, set by `WalkMotion`: held keys need frames drawn. */
   const invalidateRef = useRef<(() => void) | null>(null)
   /** Why the glide under way stops where it does. */
@@ -197,7 +200,7 @@ export function useWalk(args: {
     if (pose) glide(eyeView(pose), glideMs(from, pose.position), null)
   }
 
-  /** One key press under reduced motion: a step of 500 mm, or a turn of 15°. */
+  /** One key press under reduced motion: a step of 250 mm, or a turn of 10°. */
   const stepOnce = (key: WalkKey) => {
     const view = currentView()
     if (!view) return
@@ -214,6 +217,11 @@ export function useWalk(args: {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): boolean => {
     if (modeRef.current !== 'walking') return false
     if (event.target !== event.currentTarget) return false
+    // While Command is down macOS sends no key-up for a letter: a held key would walk on for ever.
+    if (event.key === 'Meta') {
+      releaseKeys()
+      return false
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return false
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -281,17 +289,23 @@ export function useWalk(args: {
   }
 
   /** A trackpad swipe or a mouse wheel while walking turns and tilts the head. */
-  const onWheel = (event: {
-    deltaX: number
-    deltaY: number
-    deltaMode: number
-  }) => {
+  const onWheel = (event: WheelEvent) => {
+    if (modeRef.current !== 'walking') return
+    // Taken by the walk: a sideways swipe would otherwise go back a page, a pinch zoom the page.
+    event.preventDefault()
     const view = currentView()
-    if (!view || modeRef.current !== 'walking') return
+    if (!view || event.ctrlKey) return
     const { turn, tilt } = wheelLook(event)
     const next = tiltView(turnView(view, turn), tilt)
     place(next, 'walking')
-    noteAt(next, status.stop)
+    // A swipe sends dozens of events a second: the status (and a re-render) once it goes quiet.
+    if (wheelQuiet.current) clearTimeout(wheelQuiet.current)
+    const stop = status.stop
+    wheelQuiet.current = setTimeout(() => {
+      wheelQuiet.current = null
+      const now = currentView()
+      if (now && modeRef.current === 'walking') noteAt(now, stop)
+    }, WHEEL_QUIET_MS)
   }
 
   /** A drag to look around has ended: note the way one looks now. */
@@ -340,5 +354,5 @@ export type Walk = ReturnType<typeof useWalk>
 
 function degreesOf(heading: Point): number {
   const degrees = (Math.atan2(heading.y, heading.x) * 180) / Math.PI
-  return Math.round((degrees + 360) % 360)
+  return Math.round((degrees + 360) % 360) % 360
 }
