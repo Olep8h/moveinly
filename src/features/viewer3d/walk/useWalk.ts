@@ -325,6 +325,8 @@ export function useWalk(args: {
     modeRef,
     isWalking: mode === 'walking',
     canWalk: start !== null && isReady,
+    /** Where a walk goes in, before the status knows where the walker is. */
+    startPosition: start?.position ?? null,
     /** Stable: `WalkMotion` calls it with true once the controls are mounted. */
     markReady: setReady,
     limits: limitsOf(mode, modelLimits),

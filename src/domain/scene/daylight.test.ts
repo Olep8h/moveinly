@@ -104,4 +104,49 @@ describe('daylightPatches', () => {
     }
     expect(daylightPatches(plan)).toEqual([])
   })
+
+  it('a window between a room and its loggia lights the room, on whichever face it was put', () => {
+    // The room above, the loggia below, one wall band (150 mm by default) between them.
+    const loggia: Room = {
+      ...createRectRoom({
+        x: 0,
+        y: 0,
+        width: 4000,
+        depth: 1500,
+        name: 'Loggia',
+      }),
+      kind: 'loggia',
+    }
+    const living = createRectRoom({
+      x: 0,
+      y: -3150,
+      width: 4000,
+      depth: 3000,
+      name: 'Living',
+    })
+    const base = { ...createEmptyPlan(), rooms: [living, loggia] }
+    // On the loggia's top edge (its first edge), seen from the loggia.
+    const plan = { ...base, openings: [windowIn(base, topEdge(loggia), 1000)] }
+    const [patch] = daylightPatches(plan)
+    expect(patch).toBeDefined()
+    expect(polygonContainsPoint(patch.footprint, { x: 1600, y: -400 })).toBe(
+      true,
+    )
+    for (const point of patch.footprint)
+      expect(point.y).toBeLessThanOrEqual(-150 + 1e-6)
+    expect(patch.from.a.y).toBeCloseTo(-150, 6)
+  })
+
+  it('no daylight through a window between two indoor rooms', () => {
+    const hall = createRectRoom({
+      x: 0,
+      y: 3150,
+      width: 4000,
+      depth: 2000,
+      name: 'Hall',
+    })
+    const base = { ...createEmptyPlan(), rooms: [room, hall] }
+    const plan = { ...base, openings: [windowIn(base, topEdge(hall), 1000)] }
+    expect(daylightPatches(plan)).toEqual([])
+  })
 })

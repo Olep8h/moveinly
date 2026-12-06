@@ -203,6 +203,7 @@ export default function PlanView3D({
         >
           <Lighting
             rooms={lights}
+            at={walk.status.position ?? walk.startPosition}
             isInside={walk.mode === 'entering' || walk.mode === 'walking'}
             wantsMotion={wantsMotion}
           />

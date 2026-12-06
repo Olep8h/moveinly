@@ -12,6 +12,17 @@ import type { PlanDocument } from '../plan/schema'
 /** How far under its room's ceiling a light hangs, millimetres: as low as a pendant, so the ceiling is not burnt white. */
 export const CEILING_LIGHT_DROP = 900
 
+/** Under a low ceiling (an attic) the light stays above the eye (1600 mm): no lower than this, mm... */
+const LOWEST_LIGHT = 1800
+/** ...and never in the ceiling. */
+const CEILING_GAP = 100
+
+const lightHeight = (ceiling: number) =>
+  Math.min(
+    ceiling - CEILING_GAP,
+    Math.max(ceiling - CEILING_LIGHT_DROP, LOWEST_LIGHT),
+  )
+
 export interface RoomLight {
   roomId: string
   /** Where it hangs on the plan, and how high (millimetres above the floor). */
@@ -35,9 +46,23 @@ export function roomLights(plan: PlanDocument): RoomLight[] {
       {
         roomId: room.id,
         position,
-        height: (room.ceilingHeight ?? plan.ceilingHeight) - CEILING_LIGHT_DROP,
+        height: lightHeight(room.ceilingHeight ?? plan.ceilingHeight),
         area: Math.abs(polygonArea(room.points)),
       },
     ]
   })
+}
+
+/**
+ * The `count` lights nearest `at`, nearest first: the viewer lights only these (a fixed number of
+ * lights keeps every frame's cost bounded however many rooms a flat has, review 2026-12-06).
+ */
+export function nearestLights(
+  lights: ReadonlyArray<RoomLight>,
+  at: Point,
+  count: number,
+): RoomLight[] {
+  const away = (light: RoomLight) =>
+    Math.hypot(light.position.x - at.x, light.position.y - at.y)
+  return [...lights].sort((a, b) => away(a) - away(b)).slice(0, count)
 }

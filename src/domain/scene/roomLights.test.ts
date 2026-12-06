@@ -5,7 +5,8 @@ import {
   createPolygonRoom,
   createRectRoom,
 } from '../plan/factory'
-import { CEILING_LIGHT_DROP, roomLights } from './roomLights'
+import { CEILING_LIGHT_DROP, nearestLights, roomLights } from './roomLights'
+import type { RoomLight } from './roomLights'
 import type { Room } from '../plan/schema'
 
 describe('roomLights', () => {
@@ -58,5 +59,40 @@ describe('roomLights', () => {
     })
     const [light] = roomLights({ ...createEmptyPlan(), rooms: [l] })
     expect(polygonContainsPoint(l.points, light.position)).toBe(true)
+  })
+
+  it('hangs above the eye under a low ceiling, and never in it', () => {
+    const attic = {
+      ...createRectRoom({
+        x: 0,
+        y: 0,
+        width: 3000,
+        depth: 3000,
+        name: 'Attic',
+      }),
+      ceilingHeight: 2200,
+    }
+    const [light] = roomLights({ ...createEmptyPlan(), rooms: [attic] })
+    expect(light.height).toBe(1800)
+    const low = { ...attic, ceilingHeight: 1850 }
+    expect(roomLights({ ...createEmptyPlan(), rooms: [low] })[0].height).toBe(
+      1750,
+    )
+  })
+})
+
+describe('nearestLights', () => {
+  const at = (x: number): RoomLight => ({
+    roomId: `r${x}`,
+    position: { x, y: 0 },
+    height: 2000,
+    area: 1,
+  })
+  it('the lights nearest a point, nearest first, at most the count', () => {
+    const lights = [at(9000), at(100), at(5000), at(2000), at(-3000)]
+    expect(
+      nearestLights(lights, { x: 0, y: 0 }, 3).map((light) => light.roomId),
+    ).toEqual(['r100', 'r2000', 'r-3000'])
+    expect(nearestLights(lights.slice(0, 2), { x: 0, y: 0 }, 4)).toHaveLength(2)
   })
 })
