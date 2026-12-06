@@ -77,7 +77,11 @@ describe('GET /api/ai-access', () => {
   })
 
   it("is the account's own state, without its address", async () => {
-    await requestAccess(db, { ownerId: 'ann', email: ANN.email, note: 'x' }, NOW)
+    await requestAccess(
+      db,
+      { ownerId: 'ann', email: ANN.email, note: 'x' },
+      NOW,
+    )
     await decideAccess(db, 'ann', { kind: 'approve', count: 5 }, NOW)
     const body = await json(
       await answerAiAccessRequest(request('GET'), context()),
@@ -174,7 +178,11 @@ describe('POST /api/ai-access', () => {
   })
 
   it('answers the state after a rejection without telling the owner again', async () => {
-    await requestAccess(db, { ownerId: 'ann', email: ANN.email, note: null }, NOW)
+    await requestAccess(
+      db,
+      { ownerId: 'ann', email: ANN.email, note: null },
+      NOW,
+    )
     await decideAccess(db, 'ann', { kind: 'reject' }, NOW)
     const body = await json(
       await answerAiAccessRequest(request('POST', {}), context()),
@@ -204,7 +212,11 @@ describe('POST /api/ai-access', () => {
 
 describe('DELETE /api/ai-access', () => {
   it("removes the account's request and generations", async () => {
-    await requestAccess(db, { ownerId: 'ann', email: ANN.email, note: null }, NOW)
+    await requestAccess(
+      db,
+      { ownerId: 'ann', email: ANN.email, note: null },
+      NOW,
+    )
     await db
       .insert(aiGenerations)
       .values({ ownerId: 'ann', status: 'done', model: 'm' })

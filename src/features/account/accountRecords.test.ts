@@ -11,14 +11,16 @@ function recording(status: number) {
 }
 
 describe('accountRecordsOf', () => {
-  it("removes the account's events and messages, naming the account", async () => {
+  it("removes the account's events, messages and access requests, naming the account", async () => {
     const { sent, send } = recording(200)
     const records = accountRecordsOf('ann', send)
     await records.removeEvents()
     await records.removeFeedback()
+    await records.removeAiAccess()
     expect(sent.map((request) => [request.url, request.init.method])).toEqual([
       ['/api/events', 'DELETE'],
       ['/api/feedback/mine', 'DELETE'],
+      ['/api/ai-access', 'DELETE'],
     ])
     for (const request of sent) {
       expect(new Headers(request.init.headers).get('x-owner-id')).toBe('ann')
@@ -32,6 +34,7 @@ describe('accountRecordsOf', () => {
       const records = accountRecordsOf('ann', send)
       await expect(records.removeEvents()).rejects.toThrow()
       await expect(records.removeFeedback()).rejects.toThrow()
+      await expect(records.removeAiAccess()).rejects.toThrow()
     }
   })
 

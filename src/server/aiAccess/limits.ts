@@ -22,3 +22,15 @@ export const DEFAULT_ATTEMPTS = 5
 export const MAX_ATTEMPTS_PER_ACTION = 50
 /** A request's note, after trimming. */
 export const MAX_NOTE_LENGTH = 500
+
+/** The owner's list: waiting requests (the default), approved accounts, or all. */
+export const AI_REQUEST_FILTERS = ['waiting', 'approved', 'all'] as const
+export type AiRequestFilter = (typeof AI_REQUEST_FILTERS)[number]
+/** What the owner can do with an account's access. */
+export const AI_REQUEST_ACTIONS = [
+  'approve',
+  'reject',
+  'add',
+  'revoke',
+] as const
+export type AiRequestAction = (typeof AI_REQUEST_ACTIONS)[number]

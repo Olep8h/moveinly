@@ -154,7 +154,12 @@ describe('POST /api/admin/ai-requests/<owner>/<action>', () => {
     )
     expect(await accessOf(db, 'ann')).toMatchObject({ granted: 8 })
     await db.update(aiAccess).set({ used: 2 })
-    await answerAiRequestAction(act('ann', 'revoke'), 'ann', 'revoke', context())
+    await answerAiRequestAction(
+      act('ann', 'revoke'),
+      'ann',
+      'revoke',
+      context(),
+    )
     expect(await accessOf(db, 'ann')).toMatchObject({
       status: 'revoked',
       granted: 2,

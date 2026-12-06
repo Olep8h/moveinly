@@ -77,6 +77,7 @@ export function useAccountData(user: SessionUser) {
         removeTaste: () => tasteOf(user.id).remove(),
         removeEvents: records.removeEvents,
         removeFeedback: records.removeFeedback,
+        removeAiAccess: records.removeAiAccess,
         removeSettings: () => catalogueMarketOf(user.id).remove(),
         purge: () => remoteProjectsOf(user.id).purge(),
         deleteAccount,

@@ -182,7 +182,7 @@ export async function removeAiAccessOf(
       (select count(*) from removed_access)::int as access,
       (select count(*) from removed_generations)::int as generations
   `)
-  const row = rowsOf(result).at(0)
+  const row = rowsOf<{ access: number; generations: number }>(result).at(0)
   return {
     access: Number(row?.access ?? 0),
     generations: Number(row?.generations ?? 0),

@@ -7,6 +7,8 @@ import { forOwner } from '#/server/admin/api'
 import { readJson } from './api'
 import {
   AI_MONTHLY_CAP_USD,
+  AI_REQUEST_ACTIONS,
+  AI_REQUEST_FILTERS,
   MAX_ATTEMPTS_PER_ACTION,
 } from './limits'
 import {
@@ -17,15 +19,11 @@ import {
   listAiAccess,
 } from './store'
 import type { AdminContext } from '#/server/admin/api'
-import type { AiAccessStatus } from './limits'
+import type { AiAccessStatus, AiRequestAction } from './limits'
 import type { AiAccessRow, AiDecision } from './store'
 
 /** `{ "count": 50 }`: anything much larger is not a decision. */
 const MAX_ACTION_BODY_BYTES = 256
-
-export const AI_REQUEST_FILTERS = ['waiting', 'approved', 'all'] as const
-export const AI_REQUEST_ACTIONS = ['approve', 'reject', 'add', 'revoke'] as const
-export type AiRequestAction = (typeof AI_REQUEST_ACTIONS)[number]
 
 const blank = (value: unknown) => (value === '' ? undefined : value)
 const listQuerySchema = z.strictObject({
