@@ -6,13 +6,12 @@ import {
   createEmptyPlan,
   createPolygonRoom,
   isSimplePolygon,
-  parsePlan
-  
+  parsePlan,
 } from '#/domain'
-import type {PlanDocument} from '#/domain';
+import type { PlanDocument } from '#/domain'
 import type { Draft } from './draft'
-import { overlapShare, toPixels   } from './scoring'
-import type {Frame, Pt} from './scoring';
+import { overlapShare, toPixels } from './scoring'
+import type { Frame, Pt } from './scoring'
 
 const UNSCALED_MM_PER_PIXEL = 10
 /** Rooms may overlap by this share of the smaller one: a wall line traced a little off. */

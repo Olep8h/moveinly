@@ -1,5 +1,6 @@
 // S0: scores every answer of a stage against the truth and prints a table per variant.
-//   pnpm tsx scripts/measure/plans/score.ts <dataset> --stage=1
+//   pnpm tsx scripts/measure/plans/score.ts <dataset> --stage=3 [--also=2]
+// --also takes the answers of another stage too, for the variants this stage has (as earlier rounds).
 // Writes <dataset>/scores/<stage>.json (per answer). Only aggregated, anonymous numbers go into the report.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,15 +27,16 @@ const OPENING_REACH = 0.02
 const dataset = datasetArg()
 const { values } = parseArgs({
   args: process.argv.slice(3),
-  options: { stage: { type: 'string' } },
+  options: { stage: { type: 'string' }, also: { type: 'string' } },
 })
 if (!values.stage) throw new Error('--stage is needed')
 const at = paths(dataset)
-const folder = join(dataset, 'runs', values.stage)
 
 interface Row {
   plan: string
   variant: string
+  /** Which repeat: the stage and the round within it. */
+  round: string
   ok: boolean
   kindOk: boolean
   /** Not a plan: the draft has rooms. */
@@ -173,10 +175,29 @@ function scoreOne(
 }
 
 const rows: Row[] = []
-for (const file of readdirSync(folder).filter((f) => f.endsWith('.json'))) {
-  const [plan = '', ...rest] = file.replace(/\.json$/, '').split('.')
-  const variant = rest.join('.').replace(/\.r\d+$/, '')
-  const answer = JSON.parse(readFileSync(join(folder, file), 'utf8')) as {
+const answersOf = (stage: string) =>
+  readdirSync(join(dataset, 'runs', stage))
+    .filter((f) => f.endsWith('.json'))
+    .map((file) => {
+      const [plan = '', ...rest] = file.replace(/\.json$/, '').split('.')
+      const name = rest.join('.')
+      return {
+        path: join(dataset, 'runs', stage, file),
+        plan,
+        variant: name.replace(/\.r\d+$/, ''),
+        round: `${stage}.${/\.r(\d+)$/.exec(name)?.[1] ?? '1'}`,
+      }
+    })
+const own = answersOf(values.stage)
+const ownVariants = new Set(own.map((a) => a.variant))
+const answers = [
+  ...(values.also
+    ? answersOf(values.also).filter((a) => ownVariants.has(a.variant))
+    : []),
+  ...own,
+]
+for (const { path, plan, variant, round } of answers) {
+  const answer = JSON.parse(readFileSync(path, 'utf8')) as {
     frame: Frame
     draft: unknown
     usd: number
@@ -191,6 +212,7 @@ for (const file of readdirSync(folder).filter((f) => f.endsWith('.json'))) {
   rows.push({
     plan,
     variant,
+    round,
     usd: answer.usd,
     seconds: answer.seconds,
     ...scoreOne(truth, draft, answer.frame, W, H),
@@ -222,6 +244,37 @@ for (const variant of [...new Set(rows.map((r) => r.variant))].sort()) {
   console.log(
     `| ${variant} | ${r.filter((x) => x.ok).length}/${r.length} | ${pct(mean(floor.map((x) => x.cover)))} | ${pct(mean(floor.map((x) => x.roomIoU)))} | ${pct(mean(floor.map((x) => x.found)))} | ${(mean(floor.map((x) => x.extra)) ?? 0).toFixed(1)} | ${pct(medianOrNull(r.map((x) => x.areaErr)))} | ${pct(medianOrNull(r.map((x) => x.scaleErr)))} | ${pct(mean(r.map((x) => x.openingsFound)))} | ${pct(mean(r.map((x) => x.openingsPlaced)))} | ${pct(mean(r.map((x) => x.openingsPrecision)))} | ${share(r.map((x) => x.invented))} | ${share(r.map((x) => x.warned))} | ${share(r.map((x) => x.validPlan))} | ${r.reduce((s, x) => s + x.usd, 0).toFixed(2)} | ${Math.round(mean(r.map((x) => x.seconds)) ?? 0)} |`,
   )
+}
+
+// Repeatability: each run's means, and how far one plan's cover moves between runs.
+console.log(
+  '\n| variant | run | cover IoU | room IoU | openings found | valid plan | USD |',
+)
+console.log('|---|---|---|---|---|---|---|')
+for (const variant of [...new Set(rows.map((r) => r.variant))].sort()) {
+  const r = rows.filter((x) => x.variant === variant)
+  for (const round of [...new Set(r.map((x) => x.round))].sort()) {
+    const one = r.filter((x) => x.round === round)
+    const floor = one.filter((x) => x.cover !== null)
+    console.log(
+      `| ${variant} | ${round} | ${pct(mean(floor.map((x) => x.cover)))} | ${pct(mean(floor.map((x) => x.roomIoU)))} | ${pct(mean(one.map((x) => x.openingsFound)))} | ${share(one.map((x) => x.validPlan))} | ${one.reduce((s, x) => s + x.usd, 0).toFixed(2)} |`,
+    )
+  }
+}
+console.log('\n| variant | plan | cover per run | spread |')
+console.log('|---|---|---|---|')
+for (const variant of [...new Set(rows.map((r) => r.variant))].sort()) {
+  const r = rows.filter((x) => x.variant === variant && x.cover !== null)
+  for (const plan of [...new Set(r.map((x) => x.plan))].sort()) {
+    const covers = r
+      .filter((x) => x.plan === plan)
+      .sort((a, b) => a.round.localeCompare(b.round))
+      .map((x) => x.cover ?? 0)
+    if (covers.length < 2) continue
+    console.log(
+      `| ${variant} | ${plan} | ${covers.map(pct).join(' ')} | ${pct(Math.max(...covers) - Math.min(...covers))} |`,
+    )
+  }
 }
 
 function median(xs: number[]): number {

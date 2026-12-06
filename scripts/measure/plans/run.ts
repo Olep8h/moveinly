@@ -1,7 +1,7 @@
 // S0: asks a model for a draft of each plan and keeps the answer, its usage and its cost.
 // Stops before a call that could take the spend past BUDGET_USD.
 //   pnpm tsx --env-file=.env.measure.local scripts/measure/plans/run.ts <dataset> \
-//     --stage=1 --model=claude-opus-5-5 --effort=high --prompt=A --input=picture [--tool=zoom] [--ids=n1,n2] [--repeat=1]
+//     --stage=1 --model=claude-opus-5-5 --effort=high --prompt=A --input=picture [--tool=zoom | --tiles] [--ids=n1,n2] [--repeat=1 | --rounds=2,3]
 // The key is read from ANTHROPIC_MEASURE_KEY and never printed.
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
@@ -29,10 +29,14 @@ import {
   zoomInto,
 } from './zoom'
 import type { PromptId } from './prompts'
+import { TILES_NOTE, cutTiles } from './tiles'
 
-const MAX_TOKENS = 32000
+/** Stage 3 lowered it from 32000: no answer has used more than 5000 tokens, and the budget check counts all of it. */
+const MAX_TOKENS = 16000
 /** A page of a PDF is about 1600 tokens as a picture, plus its text; a picture at most 4784. */
 const INPUT_ESTIMATE = { picture: 6000, pdf: 8000, both: 13000 }
+/** The whole view and four quarters, each at most 4784 tokens, and the prompt. */
+const TILES_ESTIMATE = 27000
 
 const dataset = datasetArg()
 const { values } = parseArgs({
@@ -46,6 +50,8 @@ const { values } = parseArgs({
     ids: { type: 'string' },
     repeat: { type: 'string', default: '1' },
     tool: { type: 'string' },
+    tiles: { type: 'boolean', default: false },
+    rounds: { type: 'string' },
   },
 })
 const model = values.model as ModelId
@@ -61,8 +67,14 @@ const at = paths(dataset)
 const ids = values.ids?.split(',')
 const zoom = values.tool === 'zoom'
 if (values.tool && !zoom) throw new Error('--tool can only be zoom')
-if (zoom && input !== 'picture')
-  throw new Error('zoom works on the picture only')
+const tiles = values.tiles
+if ((zoom || tiles) && input !== 'picture')
+  throw new Error('zoom and tiles work on the picture only')
+if (zoom && tiles) throw new Error('zoom or tiles, not both')
+const rounds = values.rounds
+  ? values.rounds.split(',').map(Number)
+  : Array.from({ length: Number(values.repeat) }, (_, i) => i + 1)
+const inputEstimate = tiles ? TILES_ESTIMATE : INPUT_ESTIMATE[input]
 /** Each look adds an enlarged part (about 3300 tokens) to what the next request sends. */
 const ZOOM_TOKENS = 3300
 
@@ -70,11 +82,11 @@ for (const entry of readManifest(dataset)) {
   if (ids && !ids.includes(entry.id)) continue
   // The PDF forms are only for plans that came as a PDF.
   if (input !== 'picture' && !isPdf(entry)) continue
-  for (let round = 1; round <= Number(values.repeat); round++) {
-    const variant = `${model.replace('claude-', '')}.${effort}.${prompt}.${input}${zoom ? '.zoom' : ''}${round > 1 ? `.r${round}` : ''}`
+  for (const round of rounds) {
+    const variant = `${model.replace('claude-', '')}.${effort}.${prompt}.${input}${zoom ? '.zoom' : ''}${tiles ? '.tiles' : ''}${round > 1 ? `.r${round}` : ''}`
     const out = at.run(values.stage, entry.id, variant)
     if (existsSync(out)) continue
-    const worst = worstCaseOf(model, INPUT_ESTIMATE[input], MAX_TOKENS)
+    const worst = worstCaseOf(model, inputEstimate, MAX_TOKENS)
     const before = spent(at.ledger)
     if (before + worst > BUDGET_USD) {
       console.log(
@@ -94,6 +106,11 @@ for (const entry of readManifest(dataset)) {
           data: readFileSync(at.page(entry.id)).toString('base64'),
         },
       })
+    if (tiles)
+      content.push({
+        type: 'text',
+        text: `Picture 1: the whole sheet, ${width} × ${height} px.`,
+      })
     if (input !== 'pdf')
       content.push({
         type: 'image',
@@ -103,13 +120,36 @@ for (const entry of readManifest(dataset)) {
           data: picture.toString('base64'),
         },
       })
+    if (tiles)
+      for (const [i, tile] of cutTiles(
+        at.picture(entry.id),
+        width,
+        height,
+      ).entries())
+        content.push(
+          {
+            type: 'text',
+            text: `Picture ${i + 2}: the ${tile.name} quarter, from x ${tile.rect.x}, y ${tile.rect.y}, ${tile.rect.width} × ${tile.rect.height} px of picture 1, shown ${tile.factor.toFixed(2)} times larger.`,
+          },
+          {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: 'image/png',
+              data: tile.png.toString('base64'),
+            },
+          },
+        )
     const frame =
       input === 'pdf'
         ? frameOf({ kind: 'pdf' })
         : frameOf({ kind: 'picture', width, height })
     content.push({
       type: 'text',
-      text: promptText(prompt, frame) + (zoom ? ZOOM_NOTE : ''),
+      text:
+        promptText(prompt, frame) +
+        (zoom ? ZOOM_NOTE : '') +
+        (tiles ? TILES_NOTE : ''),
     })
 
     const started = Date.now()
@@ -127,7 +167,7 @@ for (const entry of readManifest(dataset)) {
       for (;;) {
         const worstNow = worstCaseOf(
           model,
-          INPUT_ESTIMATE[input] + looks * ZOOM_TOKENS,
+          inputEstimate + looks * ZOOM_TOKENS,
           MAX_TOKENS,
         )
         if (spent(at.ledger) + worstNow > BUDGET_USD)
@@ -235,6 +275,7 @@ for (const entry of readManifest(dataset)) {
             usd,
             usage: total,
             zooms: looks,
+            tiles,
             draft: parsed?.success ? parsed.data : null,
             raw: parsed?.success ? undefined : text.slice(0, 4000),
           },
