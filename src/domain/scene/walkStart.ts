@@ -9,6 +9,7 @@ import {
 import { distanceToSegment } from '../geometry/segment'
 import { add, distance, normalize, scale, sub } from '../geometry/vec'
 import { openingHostLine, pointOnHost } from '../plan/openings'
+import { itemsInRoom } from '../plan/roomItems'
 import { isFreeAt } from './walk'
 import type { Point } from '../geometry/vec'
 import type { HostLine } from '../plan/openings'
@@ -129,6 +130,48 @@ function standable(
   return best ? { ...pose, position: best } : pose
 }
 
+/** Furniture nearer than this is not what one turns to look at: the room beyond it is. */
+const NEAR_FURNITURE = 1000
+
+/**
+ * Where a person standing at `from` in `room` looks to see the most of it (owner, 2026-12-05): at
+ * the middle of the room's furniture when that is at least a metre away, else at the room's point
+ * farthest away (the first of equal ones); `fallback` for a room with neither.
+ */
+export function viewHeading(
+  plan: PlanDocument,
+  room: Room,
+  from: Point,
+  fallback: Point,
+): Point {
+  const items = itemsInRoom(plan, room.id)
+  if (items.length > 0) {
+    const middle = {
+      x: items.reduce((sum, item) => sum + item.x, 0) / items.length,
+      y: items.reduce((sum, item) => sum + item.y, 0) / items.length,
+    }
+    if (distance(middle, from) >= NEAR_FURNITURE)
+      return normalize(sub(middle, from))
+  }
+  let farthest: Point | null = null
+  for (const point of room.points)
+    if (!farthest || distance(point, from) > distance(farthest, from) + 1e-6)
+      farthest = point
+  return farthest && distance(farthest, from) > 0
+    ? normalize(sub(farthest, from))
+    : fallback
+}
+
+/** The pose turned to look at the most of its room. */
+const lookingIn = (
+  plan: PlanDocument,
+  room: Room,
+  pose: WalkPose,
+): WalkPose => ({
+  ...pose,
+  heading: viewHeading(plan, room, pose.position, pose.heading),
+})
+
 const isIndoor = (room: Room) => room.kind === 'room'
 
 /**
@@ -158,7 +201,11 @@ export function walkStart(
   if (entrances.length > 0) {
     const { way, side } = entrances[0]
     if (side.room)
-      return standable(plan, world, side.room, poseThrough(way, side))
+      return lookingIn(
+        plan,
+        side.room,
+        standable(plan, world, side.room, poseThrough(way, side)),
+      )
   }
 
   const largest = plan.rooms
@@ -166,7 +213,9 @@ export function walkStart(
     .sort((a, b) => polygonArea(b.points) - polygonArea(a.points))
     .at(0)
   const pose = largest ? innerPose(largest) : null
-  return pose && largest ? standable(plan, world, largest, pose) : null
+  return pose && largest
+    ? lookingIn(plan, largest, standable(plan, world, largest, pose))
+    : null
 }
 
 /**
@@ -197,5 +246,5 @@ export function roomEntry(
     doors.length > 0
       ? poseThrough(doors[0].way, doors[0].side)
       : innerPose(room)
-  return pose ? standable(plan, world, room, pose) : null
+  return pose ? lookingIn(plan, room, standable(plan, world, room, pose)) : null
 }

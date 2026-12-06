@@ -9,7 +9,7 @@ import {
 } from '../plan/factory'
 import { createOpening, openingHostLine } from '../plan/openings'
 import { isFreeAt, walkWorld } from './walk'
-import { roomAtPoint, roomEntry, walkStart } from './walkStart'
+import { roomAtPoint, roomEntry, viewHeading, walkStart } from './walkStart'
 import type { Opening, PlanDocument, Room } from '../plan/schema'
 
 // A hall (2 x 1.5 m) at the origin; a living room to its right, one wall (150 mm) away; a balcony below it.
@@ -77,7 +77,7 @@ describe('walkStart', () => {
     expect(walkStart(plan, walkWorld(plan))).toBeNull()
   })
 
-  it('starts at the entrance door of the smallest room, looking in', () => {
+  it('starts at the entrance door of the smallest room, looking to its farthest corner', () => {
     const plan = withOpenings(rooms, [
       // The living room's own door out, the balcony door, and the hall's door out (top, 600 to 1400).
       opening(rooms, living, 0, 1000),
@@ -87,8 +87,9 @@ describe('walkStart', () => {
     const pose = walkStart(plan, walkWorld(plan))
     near(pose?.position.x ?? NaN, 1000)
     near(pose?.position.y ?? NaN, 600)
-    near(pose?.heading.x ?? NaN, 0, 1e-9)
-    near(pose?.heading.y ?? NaN, 1, 1e-9)
+    // The empty hall's farthest point from (1000, 600) is a bottom corner, (2000, 1500) first.
+    near(pose?.heading.x ?? NaN, 1000 / Math.hypot(1000, 900), 1e-9)
+    near(pose?.heading.y ?? NaN, 900 / Math.hypot(1000, 900), 1e-9)
   })
 
   it('prefers the wider of two entrance doors, then the first by id', () => {
@@ -120,8 +121,9 @@ describe('walkStart', () => {
       ),
     )
     expect(toWalls).toBeGreaterThan(1000)
-    // Along its longest side, the 4 m one.
-    near(Math.abs(pose.heading.x), 1, 1e-9)
+    // Towards a corner, not along a wall.
+    expect(Math.abs(pose.heading.x)).toBeGreaterThan(0.5)
+    expect(Math.abs(pose.heading.y)).toBeGreaterThan(0.3)
   })
 
   it('without doors, starts in the largest room', () => {
@@ -212,6 +214,70 @@ describe('walkStart (review fixes)', () => {
   })
 })
 
+describe('viewHeading', () => {
+  const sofa = (x: number, y: number) =>
+    createItem({
+      kind: 'sofa',
+      name: 'Sofa',
+      x,
+      y,
+      width: 2000,
+      depth: 900,
+      height: 800,
+      color: '#cccccc',
+    })
+
+  it('looks at the centre of the room’s furniture', () => {
+    // Standing by the living room's top wall, the furniture in its bottom left part.
+    const plan = { ...rooms, items: [sofa(3000, 2400), sofa(3400, 1800)] }
+    const heading = viewHeading(
+      plan,
+      living,
+      { x: 5000, y: 400 },
+      { x: 0, y: -1 },
+    )
+    const to = { x: 3200 - 5000, y: 2100 - 400 }
+    near(heading.x, to.x / Math.hypot(to.x, to.y), 1e-9)
+    near(heading.y, to.y / Math.hypot(to.x, to.y), 1e-9)
+  })
+
+  it('an empty room: towards its farthest point', () => {
+    const heading = viewHeading(
+      rooms,
+      living,
+      { x: 2500, y: 400 },
+      { x: 0, y: -1 },
+    )
+    // The farthest corner of the living room (2150..6150, 0..3000) is (6150, 3000).
+    const to = { x: 6150 - 2500, y: 3000 - 400 }
+    near(heading.x, to.x / Math.hypot(to.x, to.y), 1e-9)
+    near(heading.y, to.y / Math.hypot(to.x, to.y), 1e-9)
+  })
+
+  it('furniture less than a metre away: towards the farthest point', () => {
+    const plan = { ...rooms, items: [sofa(2900, 1000)] }
+    const heading = viewHeading(
+      plan,
+      living,
+      { x: 2700, y: 600 },
+      { x: 0, y: -1 },
+    )
+    const to = { x: 6150 - 2700, y: 3000 - 600 }
+    near(heading.x, to.x / Math.hypot(to.x, to.y), 1e-9)
+  })
+
+  it('furniture of another room does not count', () => {
+    const plan = { ...rooms, items: [sofa(1000, 700)] }
+    const heading = viewHeading(
+      plan,
+      living,
+      { x: 2500, y: 400 },
+      { x: 0, y: -1 },
+    )
+    expect(heading.x).toBeGreaterThan(0)
+  })
+})
+
 describe('roomEntry', () => {
   it('comes in through the shared door nearest, a step inside', () => {
     // The hall's right edge (2000, 0) -> (2000, 1500): a door from 300 to 1100, its middle at y = 700.
@@ -225,7 +291,9 @@ describe('roomEntry', () => {
     })
     near(pose?.position.x ?? NaN, 2750, 50)
     near(pose?.position.y ?? NaN, 700)
-    near(pose?.heading.x ?? NaN, 1, 1e-9)
+    // Into the room, at its farthest corner (6150, 3000).
+    const to = { x: 6150 - (pose?.position.x ?? 0), y: 3000 - 700 }
+    near(pose?.heading.x ?? NaN, to.x / Math.hypot(to.x, to.y), 0.01)
   })
 
   it('a room without doors gets its inner point', () => {
