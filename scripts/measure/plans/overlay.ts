@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { chromium } from '@playwright/test'
 import { datasetArg, paths } from './dataset'
-import { draftSchema } from './draft'
+import { readDraft } from './draft'
 import { toPixels } from './scoring'
 import type { Frame, Pt } from './scoring'
 import { truthSchema } from './truth'
@@ -52,7 +52,7 @@ if (values.run) {
     frame: Frame
     draft: unknown
   }
-  const draft = draftSchema.nullable().parse(answer.draft)
+  const draft = readDraft(answer.draft)
   if (draft)
     layers.push({
       polygons: draft.rooms.map((r) =>
