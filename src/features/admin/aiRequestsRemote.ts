@@ -65,6 +65,11 @@ export interface AiDecisionInput {
   count?: number
 }
 
+/** A decision as the page holds it: with the account's address, for the status line (not sent). */
+export interface AiRowDecision extends AiDecisionInput {
+  email: string
+}
+
 /** One decision of the owner; rejects when the server did not take it. */
 export async function decideAiRequest(input: AiDecisionInput): Promise<void> {
   const response = await fetch(

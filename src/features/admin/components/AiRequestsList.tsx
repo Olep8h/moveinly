@@ -5,7 +5,7 @@ import { m } from '#/paraglide/messages'
 import { AiRequestsSkeleton } from './AiRequestsSkeleton'
 import { AiRequestsTable } from './AiRequestsTable'
 import type { AiRequestFilter } from '#/server/aiAccess/limits'
-import type { AdminAiRequest, AiDecisionInput } from '../aiRequestsRemote'
+import type { AdminAiRequest, AiRowDecision } from '../aiRequestsRemote'
 
 /** The access requests for the filter: loading, could not load, none, or the table. */
 export function AiRequestsList(props: {
@@ -15,7 +15,7 @@ export function AiRequestsList(props: {
   limit: number | null
   error: Error | null
   onRetry: () => void
-  onDecide: (input: AiDecisionInput) => void
+  onDecide: (input: AiRowDecision) => void
   busyOwnerId: string | null
   /** The address of the account just decided on. */
   savedEmail: string | null

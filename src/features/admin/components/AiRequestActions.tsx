@@ -3,7 +3,7 @@ import { m } from '#/paraglide/messages'
 import { DEFAULT_ATTEMPTS } from '#/server/aiAccess/limits'
 import { actionsFor } from '../aiRequestsView'
 import { AttemptsForm } from './AttemptsForm'
-import type { AdminAiRequest, AiDecisionInput } from '../aiRequestsRemote'
+import type { AdminAiRequest, AiRowDecision } from '../aiRequestsRemote'
 
 /** What the owner can do with one account in its state: approve or add with a number, reject, revoke. */
 export function AiRequestActions(props: {
@@ -11,12 +11,12 @@ export function AiRequestActions(props: {
   /** The address's element: every action names whom it is for. */
   describedBy: string
   isBusy: boolean
-  onDecide: (input: AiDecisionInput) => void
+  onDecide: (input: AiRowDecision) => void
 }) {
   const { row } = props
   const can = actionsFor(row.state)
-  const decide = (action: AiDecisionInput['action'], count?: number) =>
-    props.onDecide({ ownerId: row.ownerId, action, count })
+  const decide = (action: AiRowDecision['action'], count?: number) =>
+    props.onDecide({ ownerId: row.ownerId, email: row.email, action, count })
   return (
     <div className="flex flex-wrap items-center gap-2 md:justify-end">
       {can.approve && (

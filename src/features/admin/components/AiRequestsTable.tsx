@@ -1,6 +1,6 @@
 import { m } from '#/paraglide/messages'
 import { AiRequestRow } from './AiRequestRow'
-import type { AdminAiRequest, AiDecisionInput } from '../aiRequestsRemote'
+import type { AdminAiRequest, AiRowDecision } from '../aiRequestsRemote'
 
 const HEAD = 'px-4 py-3 text-left text-xs font-medium border-b border-border'
 
@@ -10,7 +10,7 @@ const HEAD = 'px-4 py-3 text-left text-xs font-medium border-b border-border'
  */
 export function AiRequestsTable(props: {
   rows: readonly AdminAiRequest[]
-  onDecide: (input: AiDecisionInput) => void
+  onDecide: (input: AiRowDecision) => void
   busyOwnerId: string | null
 }) {
   const now = new Date()

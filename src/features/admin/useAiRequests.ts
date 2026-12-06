@@ -7,7 +7,7 @@ import {
 import { AdminNotFoundError } from './remote'
 import { decideAiRequest, fetchAiRequests } from './aiRequestsRemote'
 import type { AiRequestFilter } from '#/server/aiAccess/limits'
-import type { AdminAiRequest, AiDecisionInput } from './aiRequestsRemote'
+import type { AiRowDecision } from './aiRequestsRemote'
 
 const LIST_KEY = ['admin', 'ai-requests'] as const
 
@@ -28,13 +28,15 @@ export function useAiRequests(filter: AiRequestFilter) {
       !(error instanceof AdminNotFoundError) && count < 1,
   })
   const decide = useMutation({
-    mutationFn: decideAiRequest,
+    mutationFn: (input: AiRowDecision) =>
+      decideAiRequest({
+        ownerId: input.ownerId,
+        action: input.action,
+        count: input.count,
+      }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: LIST_KEY }),
   })
   const last = decide.variables
-  const emailOf = (ownerId: string | undefined) =>
-    list.data?.rows.find((row: AdminAiRequest) => row.ownerId === ownerId)
-      ?.email ?? null
 
   return {
     page: list.data,
@@ -43,11 +45,12 @@ export function useAiRequests(filter: AiRequestFilter) {
     error: list.error,
     isNotOwner: list.error instanceof AdminNotFoundError,
     refetch: () => void list.refetch(),
-    decide: (input: AiDecisionInput) => decide.mutate(input),
+    /** `email` names the account in the status line: the row may leave the list once decided. */
+    decide: (input: AiRowDecision) => decide.mutate(input),
     /** The account a decision is being sent for. */
     busyOwnerId: decide.isPending ? (last?.ownerId ?? null) : null,
     /** The address of the account just decided on, for the status line. */
-    savedEmail: decide.isSuccess ? emailOf(last?.ownerId) : null,
+    savedEmail: decide.isSuccess ? (last?.email ?? null) : null,
     failed: decide.isError,
   }
 }

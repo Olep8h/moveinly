@@ -4,7 +4,7 @@ import { whenOf } from '../feedbackView'
 import { AI_STATUS_NAMES } from '../labels'
 import { AiRequestActions } from './AiRequestActions'
 import type { ReactNode } from 'react'
-import type { AdminAiRequest, AiDecisionInput } from '../aiRequestsRemote'
+import type { AdminAiRequest, AiRowDecision } from '../aiRequestsRemote'
 
 const CELL =
   'block px-4 py-1.5 align-top md:table-cell md:py-3.5 md:border-b md:border-border'
@@ -26,7 +26,7 @@ export function AiRequestRow(props: {
   row: AdminAiRequest
   now: Date
   isBusy: boolean
-  onDecide: (input: AiDecisionInput) => void
+  onDecide: (input: AiRowDecision) => void
 }) {
   const { row } = props
   const locale = getLocale()
