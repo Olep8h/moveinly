@@ -173,6 +173,18 @@ test('walking in glides; a tap makes a step, a held key walks on; drags and swip
     await expect(model).not.toHaveAttribute('data-walk-heading', before ?? '')
   }
 
+  // Command down stops a held key: macOS sends no key-up for it while Command is held.
+  // (The key's own key-up comes late here; until then it would keep turning.)
+  await page.keyboard.down('ArrowLeft')
+  await page.waitForTimeout(300)
+  await page.keyboard.down('Meta')
+  await page.keyboard.up('Meta')
+  const stopped = await model.getAttribute('data-walk-heading')
+  await page.waitForTimeout(600)
+  await page.keyboard.up('ArrowLeft')
+  await page.waitForTimeout(200)
+  await expect(model).toHaveAttribute('data-walk-heading', stopped ?? '')
+
   // A sideways swipe (or a wheel) turns the head: 100 px, 25° to the right.
   const before = Number(await model.getAttribute('data-walk-heading'))
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -180,6 +192,26 @@ test('walking in glides; a tap makes a step, a held key walks on; drags and swip
   await expect
     .poll(async () => Number(await model.getAttribute('data-walk-heading')))
     .toBe((before + 25) % 360)
+
+  // The walk takes the swipe (a sideways one would go back a page); a pinch (ctrl + wheel) does not
+  // turn the head.
+  const taken = await model.evaluate((element) => {
+    const swipe = new WheelEvent('wheel', {
+      deltaX: 10,
+      bubbles: true,
+      cancelable: true,
+    })
+    element.dispatchEvent(swipe)
+    return swipe.defaultPrevented
+  })
+  expect(taken).toBe(true)
+  await page.waitForTimeout(300)
+  const beforePinch = await model.getAttribute('data-walk-heading')
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, 100)
+  await page.keyboard.up('Control')
+  await page.waitForTimeout(300)
+  await expect(model).toHaveAttribute('data-walk-heading', beforePinch ?? '')
 
   // Leaving narrows the view back to the model's.
   await page.keyboard.press('Escape')
