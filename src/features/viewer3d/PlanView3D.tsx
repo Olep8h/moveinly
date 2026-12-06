@@ -6,6 +6,7 @@ import { FloorShadows } from './FloorShadows'
 import { Lighting } from './Lighting'
 import { MODEL_FOV } from './walk/walkFov'
 import { useWalkWheel } from './walk/useWalkWheel'
+import { showsDaylight } from './walk/walkLimits'
 import { daylightPatches, itemShadows, planScene, roomLights } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { CameraSwing } from './CameraSwing'
@@ -208,7 +209,7 @@ export default function PlanView3D({
             wantsMotion={wantsMotion}
           />
           <FloorShadows shadows={shadows} />
-          <Daylight patches={daylight} />
+          {showsDaylight(walk.mode) && <Daylight patches={daylight} />}
           <Model
             scene={scene}
             wallLimit={

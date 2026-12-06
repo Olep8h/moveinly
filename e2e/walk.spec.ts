@@ -151,10 +151,10 @@ test('walking in glides; a tap makes a step, a held key walks on; drags and swip
   await page.keyboard.press('a')
   await expect.poll(async () => (await at(model)).y).toBeLessThanOrEqual(300)
 
-  // Held S walks on, back along the top wall to the hall's left one, and stops before it. (Held long:
-  // CI draws in software, slowly, and a slow frame walks less than its real time.)
+  // Held S walks on, back along the top wall to the hall's left one, and stops before it. CI draws in
+  // software, a few frames a second: the walk goes by time (`walkFrame`), so 1.5 s is enough there too.
   await page.keyboard.down('s')
-  await page.waitForTimeout(6000)
+  await page.waitForTimeout(1500)
   await page.keyboard.up('s')
   await expect.poll(async () => (await at(model)).x).toBeLessThanOrEqual(300)
   expect((await at(model)).x).toBeGreaterThanOrEqual(249)
