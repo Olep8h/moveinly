@@ -1,7 +1,8 @@
 // S0: asks a model for a draft of each plan and keeps the answer, its usage and its cost.
-// Stops before a call that could take the spend past BUDGET_USD.
+// Stops before a call that could take the spend past BUDGET_USD (S0), or, with --budget=<usd>, past
+// what was spent before this run plus that much (a regression run).
 //   pnpm tsx --env-file=.env.measure.local scripts/measure/plans/run.ts <dataset> \
-//     --stage=1 --model=claude-opus-5-5 --effort=high --prompt=A --input=picture [--tool=zoom | --tiles [--tile-cap=<n>|none]] [--ids=n1,n2] [--repeat=1 | --rounds=2,3]
+//     --stage=1 --model=claude-opus-5-5 --effort=high --prompt=A --input=picture [--tool=zoom | --tiles [--tile-cap=<n>|none]] [--ids=n1,n2] [--repeat=1 | --rounds=2,3] [--budget=<usd>]
 // The key is read from ANTHROPIC_MEASURE_KEY and never printed.
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
@@ -53,6 +54,7 @@ const { values } = parseArgs({
     tiles: { type: 'boolean', default: false },
     'tile-cap': { type: 'string' },
     rounds: { type: 'string' },
+    budget: { type: 'string' },
   },
 })
 const model = values.model as ModelId
@@ -65,6 +67,10 @@ const key = process.env.ANTHROPIC_MEASURE_KEY
 if (!key) throw new Error('ANTHROPIC_MEASURE_KEY is not set')
 const client = new Anthropic({ apiKey: key })
 const at = paths(dataset)
+const allowance = values.budget === undefined ? null : Number(values.budget)
+if (allowance !== null && !(allowance > 0))
+  throw new Error('--budget must be a positive number')
+const limit = allowance === null ? BUDGET_USD : spent(at.ledger) + allowance
 const ids = values.ids?.split(',')
 const zoom = values.tool === 'zoom'
 if (values.tool && !zoom) throw new Error('--tool can only be zoom')
@@ -103,7 +109,7 @@ for (const entry of readManifest(dataset)) {
     if (existsSync(out)) continue
     const worst = worstCaseOf(model, inputEstimate, MAX_TOKENS)
     const before = spent(at.ledger)
-    if (before + worst > BUDGET_USD) {
+    if (before + worst > limit) {
       console.log(
         `stop: spent ${before.toFixed(2)} USD, the next call could reach ${(before + worst).toFixed(2)}`,
       )
@@ -186,7 +192,7 @@ for (const entry of readManifest(dataset)) {
           inputEstimate + looks * ZOOM_TOKENS,
           MAX_TOKENS,
         )
-        if (spent(at.ledger) + worstNow > BUDGET_USD)
+        if (spent(at.ledger) + worstNow > limit)
           throw new Error('budget: the next request could pass the limit')
         const stream = client.messages.stream({
           model,
@@ -310,7 +316,9 @@ for (const entry of readManifest(dataset)) {
     }
   }
 }
-console.log(`spent so far: ${spent(at.ledger).toFixed(2)} of ${BUDGET_USD} USD`)
+console.log(
+  `spent so far: ${spent(at.ledger).toFixed(2)} USD, this run's limit ${limit.toFixed(2)}`,
+)
 
 function safeJson(text: string): unknown {
   try {
