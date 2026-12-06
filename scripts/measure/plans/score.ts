@@ -6,8 +6,8 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { datasetArg, paths } from './dataset'
-import { draftToPlan } from './draftToPlan'
-import { draftSchema } from './draft'
+import { convert } from './convert'
+import { readDraft } from './draft'
 import type { Draft } from './draft'
 import {
   areaOf,
@@ -43,8 +43,10 @@ interface Row {
   invented: boolean | null
   /** The warnings the sheet calls for, each said and backed by the drawing. */
   warned: boolean | null
-  /** After our tidying the draft is a plan the editor takes (plan sheets only). */
+  /** The product's conversion makes a plan of it (plan sheets only). */
   validPlan: boolean | null
+  /** Cover of the plan the product makes of the answer (`fromDraft`). */
+  coverAfter: number | null
   cover: number | null
   roomIoU: number | null
   found: number | null
@@ -80,6 +82,7 @@ function scoreOne(
       invented: null,
       warned: truth.expectedWarnings.length ? false : null,
       validPlan: plan ? false : null,
+      coverAfter: plan ? 0 : null,
       cover: plan ? 0 : null,
       roomIoU: plan ? 0 : null,
       found: plan ? 0 : null,
@@ -121,7 +124,13 @@ function scoreOne(
     })),
     OPENING_REACH * Math.max(W, H),
   )
-  const warnings = draft.warnings.join(' ').toLowerCase()
+  const product = plan ? convert(draft, frame, W, H) : null
+  // Said by its code, or (answers of S0, before the codes) in the words of the model's text.
+  const codes = new Set(draft.warnings.map((w) => w.code))
+  const text = draft.warnings
+    .map((w) => w.text)
+    .join(' ')
+    .toLowerCase()
   // A warning counts only with the drawing behind it: the podium drawn as a room of its own,
   // the sketch or the main storey drawn at all.
   const backed = {
@@ -134,7 +143,7 @@ function scoreOne(
   }
   const warned = truth.expectedWarnings.length
     ? truth.expectedWarnings.every(
-        (w) => WARNING_WORDS[w].test(warnings) && backed[w],
+        (w) => (codes.has(w) || WARNING_WORDS[w].test(text)) && backed[w],
       )
     : null
   return {
@@ -142,7 +151,12 @@ function scoreOne(
     kindOk: draft.kind === truth.kind,
     invented: plan ? null : draft.rooms.length > 0,
     warned,
-    validPlan: plan ? draftToPlan(draft, frame, W, H).valid : null,
+    validPlan: plan ? product !== null : null,
+    coverAfter: plan
+      ? product
+        ? coverIoU(truthRooms, product.rooms, W, H, CELL)
+        : 0
+      : null,
     cover: plan ? coverIoU(truthRooms, drawn, W, H, CELL) : null,
     roomIoU: matches.length
       ? matches.reduce((s, m) => s + m.iou, 0) / matches.length
@@ -208,7 +222,7 @@ for (const { path, plan, variant, round } of answers) {
   )
   const picture = readFileSync(at.picture(plan))
   const [W, H] = [picture.readUInt32BE(16), picture.readUInt32BE(20)]
-  const draft = draftSchema.nullable().catch(null).parse(answer.draft)
+  const draft = readDraft(answer.draft)
   rows.push({
     plan,
     variant,
@@ -235,14 +249,16 @@ const share = (xs: (boolean | null)[]) => {
   return v.length ? `${v.filter(Boolean).length}/${v.length}` : '–'
 }
 console.log(
-  '| variant | answers | cover IoU | room IoU | rooms found | extra rooms | area error (median) | scale error (median) | openings found | openings in place (any type) | openings right of drawn | not-a-plan invented | warnings said and drawn | valid plan after tidying | USD | s/answer |',
+  '| variant | answers | cover IoU | room IoU | rooms found | extra rooms | area error (median) | scale error (median) | openings found | openings in place (any type) | openings right of drawn | not-a-plan invented | warnings said and drawn | valid plan | cover after conversion | USD | s/answer |',
 )
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+console.log(
+  '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+)
 for (const variant of [...new Set(rows.map((r) => r.variant))].sort()) {
   const r = rows.filter((x) => x.variant === variant)
   const floor = r.filter((x) => x.cover !== null)
   console.log(
-    `| ${variant} | ${r.filter((x) => x.ok).length}/${r.length} | ${pct(mean(floor.map((x) => x.cover)))} | ${pct(mean(floor.map((x) => x.roomIoU)))} | ${pct(mean(floor.map((x) => x.found)))} | ${(mean(floor.map((x) => x.extra)) ?? 0).toFixed(1)} | ${pct(medianOrNull(r.map((x) => x.areaErr)))} | ${pct(medianOrNull(r.map((x) => x.scaleErr)))} | ${pct(mean(r.map((x) => x.openingsFound)))} | ${pct(mean(r.map((x) => x.openingsPlaced)))} | ${pct(mean(r.map((x) => x.openingsPrecision)))} | ${share(r.map((x) => x.invented))} | ${share(r.map((x) => x.warned))} | ${share(r.map((x) => x.validPlan))} | ${r.reduce((s, x) => s + x.usd, 0).toFixed(2)} | ${Math.round(mean(r.map((x) => x.seconds)) ?? 0)} |`,
+    `| ${variant} | ${r.filter((x) => x.ok).length}/${r.length} | ${pct(mean(floor.map((x) => x.cover)))} | ${pct(mean(floor.map((x) => x.roomIoU)))} | ${pct(mean(floor.map((x) => x.found)))} | ${(mean(floor.map((x) => x.extra)) ?? 0).toFixed(1)} | ${pct(medianOrNull(r.map((x) => x.areaErr)))} | ${pct(medianOrNull(r.map((x) => x.scaleErr)))} | ${pct(mean(r.map((x) => x.openingsFound)))} | ${pct(mean(r.map((x) => x.openingsPlaced)))} | ${pct(mean(r.map((x) => x.openingsPrecision)))} | ${share(r.map((x) => x.invented))} | ${share(r.map((x) => x.warned))} | ${share(r.map((x) => x.validPlan))} | ${pct(mean(floor.map((x) => x.coverAfter)))} | ${r.reduce((s, x) => s + x.usd, 0).toFixed(2)} | ${Math.round(mean(r.map((x) => x.seconds)) ?? 0)} |`,
   )
 }
 

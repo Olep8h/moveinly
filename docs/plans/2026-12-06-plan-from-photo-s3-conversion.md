@@ -1,6 +1,6 @@
 # Plan from a photo, S3: from the model's draft to a plan (pure domain code)
 
-Status: the owner answered 2026-12-06 (Q1 A, Q2 A with `other`, Q3 A plus exterior walls); being built on `feat/plan-from-draft`. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S3,
+Status: the owner answered 2026-12-06 (Q1 A, Q2 A with `other`, Q3 A plus exterior walls); built on `feat/plan-from-draft` (`src/domain/draft/`); the regression run of the changed prompt is in the measurement report. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S3,
 "Main technical risk"). Measured input: `docs/reviews/2026-12-06-plan-recognition-measure.md`.
 
 ## What S3 delivers
@@ -48,7 +48,13 @@ The draft has only the rooms' inner contours and the openings; nothing in it say
   is image code in S4, and it fails on walls drawn as two thin lines (common on developers' sheets).
 - C. Only the room-to-balcony gaps; without a balcony a default of 300 mm. No new field, but most flats without a balcony get the default.
 
-Until the answer: S3 takes the outline when the draft has one and otherwise the room-to-balcony gaps, then 300 mm (my call for the default).
+Built as A (my reading of "along the outer contour"; the owner may still choose B or C): the outline is in the schema and the prompt, the regression run measures it,
+and without an outline S3 takes the room-to-balcony gaps, then 300 mm (my call for the default).
+
+Without a scale the thicknesses are measured in made-up millimetres: S4 calibrates first and then runs `fromDraft` again with the
+person's scale (it is pure and fast), so the walls come out right.
+
+The texts of the warning codes in en and cs come with S4, where they are shown (`src/domain` has no messages).
 
 ## Decisions taken (options and recommendation, as asked)
 

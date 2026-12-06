@@ -18,11 +18,13 @@ Return a draft of ONE level: the main level of the apartment.
 - Openings: doors, windows and wall gaps (passages), each as the segment it occupies along its wall.
 - Scale: millimetres per coordinate unit, from written dimensions (best), a scale bar, or labelled areas; say which and quote what you used. If nothing gives a scale, null with source "none".
 - labelledArea: the area written in that room on the sheet (m²), else null. Never compute it yourself.
+- Outline: the outer face of the walls around the apartment, corner by corner: the outside of the exterior walls and of the walls to the neighbours and the staircase. Null when the sheet does not show it.
+- Warnings: what the person must check, each with a code: "other-levels" (storeys you left out), "height-step" (a podium or steps inside the storey; room is the raised room's name), "sketch" (a hand-drawn sketch, sizes approximate), "curved-walls" (curved walls drawn as straight pieces), "cut-off" (the sheet cuts off part of the apartment), "other" (anything else). room: the room it is about, else null. text: one short sentence in English.
 
 Rules:
-- One storey per draft. Several storeys on one sheet (floors, a gallery above, a cellar): draw only the main one (with the entrance, else the largest), set levelsOnSheet, and add a warning naming the storeys you left out.
-- A podium or steps inside the storey (up to about 1.5 m) are part of it: draw the raised area as its own room and add a warning about the difference in height.
-- A hand-drawn sketch: kind "sketch", draw what is there, and add the warning "Sketch: sizes are approximate, set the scale".
+- One storey per draft. Several storeys on one sheet (floors, a gallery above, a cellar): draw only the main one (with the entrance, else the largest), set levelsOnSheet, and add the warning "other-levels" naming the storeys you left out.
+- A podium or steps inside the storey (up to about 1.5 m) are part of it: draw the raised area as its own room and add the warning "height-step" for it.
+- A hand-drawn sketch: kind "sketch", draw what is there, and add the warning "sketch".
 - Not a floor plan (a photo of a room, a render, a document): kind "not-a-plan", no rooms, no openings. Never invent an apartment.
 - Furniture, fixtures, hatching, dimension lines and text are not walls.`
 

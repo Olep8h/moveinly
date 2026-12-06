@@ -17,6 +17,7 @@ const draftOf = (
   kind: 'floor-plan',
   levelsOnSheet: 1,
   warnings: [],
+  outline: null,
   scale: {
     mmPerPixel,
     source: mmPerPixel ? 'dimension' : 'none',
