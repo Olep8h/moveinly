@@ -34,6 +34,7 @@ export const privacyEn: LegalDocument = {
             'We use only the cookies that keep you signed in. No tracking, analytics or advertising cookies.',
             'We count visits without cookies, and we note a few steps of your use of the app (never what your plans contain) to see where it is hard to use.',
             'If you send us feedback, only we read it, and it is deleted automatically.',
+            'If you use “Plan from a picture”, the picture goes to our AI provider, Anthropic, in the United States; the draft it returns is deleted after 30 days.',
             'We do not sell your data and do not show ads.',
             'Some links to shops are partner links: if you buy, the shop may pay us a commission. You pay the same.',
             'You can download all your projects and delete your account on the account page at any time.',
@@ -103,6 +104,23 @@ export const privacyEn: LegalDocument = {
       ],
     },
     {
+      id: 'plan-from-picture',
+      heading: 'Plan from a picture (beta)',
+      blocks: [
+        'You can ask for early access to “Plan from a picture”: our AI provider reads a floor plan you upload (a picture or a page of a PDF) and returns a draft of the rooms, doors and windows, which you then check and correct in the editor.',
+        {
+          list: [
+            'Your request for access: the e-mail address of your account (taken from your sign-in, so that we know who asks), the note you add, if any, the time, and our decision with the number of attempts. Why: to give the beta to people one by one and to answer you. Basis: our contract with you (Art. 6(1)(b) GDPR).',
+            'Each attempt: when it ran, whether it finished, the model used, how many tokens it took and what it cost us. Why: to count your attempts and to keep within our monthly budget. Basis: the contract.',
+            'What is sent to our AI provider, Anthropic: only the picture of the plan, prepared in your browser (the whole sheet and four enlarged quarters), with our instructions to read it. Nothing else about you or your account is sent. A plan may show an address or a name: crop it out before sending if you prefer.',
+            'The draft that comes back: kept on our server for 30 days, so that you can come back to it if you close the page, then deleted automatically. A draft you use becomes part of your project.',
+          ],
+        },
+        'We do not keep a copy of the picture you send for reading; the plan image of your project is kept as described under “Your projects and where they are kept”. Anthropic does not use what we send to train its models, and deletes it within 30 days, unless its systems flag a request as breaking its usage policy (then it may keep it up to 2 years) or the law requires otherwise.',
+        'No decision about you is made by this reading: it only proposes a draft that you check.',
+      ],
+    },
+    {
       id: 'projects',
       heading: 'Your projects and where they are kept',
       blocks: [
@@ -130,7 +148,7 @@ export const privacyEn: LegalDocument = {
           { text: 'account page', to: '/account' },
           ' (“Delete my account”). Deleting first brings everything your account has into this browser and checks that nothing exists only here. If a project has changes your account does not have yet, nothing is deleted: we name the project, so that you can download a copy, send it to your account or delete it, and try again.',
         ],
-        'Then we delete, in this order: your taste profile, your steps of use, your feedback messages and their screenshots, your account settings, all your projects (deleted ones included) and plan images, your account at the sign-in service, and the copies in this browser. If a step fails, the rest waits, and you can try again.',
+        'Then we delete, in this order: your taste profile, your steps of use, your feedback messages and their screenshots, your request for “Plan from a picture” with its attempts and drafts, your account settings, all your projects (deleted ones included) and plan images, your account at the sign-in service, and the copies in this browser. If a step fails, the rest waits, and you can try again.',
         'Copies kept by our database provider for recovering from failures may hold deleted data for a short time, until they expire.',
       ],
     },
@@ -141,7 +159,7 @@ export const privacyEn: LegalDocument = {
         [
           'On the ',
           { text: 'account page', to: '/account' },
-          ', “Download all my projects” gives you one file (JSON) with your account’s e-mail and name, all your projects, your taste profile and your account settings. It leaves out projects you deleted that are still stored, and plan images: each project can be exported on its own, with its plan image, from the projects page; an image larger than 5 MB is left out of that file too.',
+          ', “Download all my projects” gives you one file (JSON) with your account’s e-mail and name, all your projects, your taste profile, your account settings, and your request for “Plan from a picture” with its attempts (without pictures or drafts). It leaves out projects you deleted that are still stored, and plan images: each project can be exported on its own, with its plan image, from the projects page; an image larger than 5 MB is left out of that file too.',
         ],
       ],
     },
@@ -203,6 +221,14 @@ export const privacyEn: LegalDocument = {
               { text: 'Resend’s DPA', href: 'https://resend.com/legal/dpa' },
               '.',
             ],
+            [
+              'Anthropic (Anthropic Ireland, Limited, with Anthropic, PBC in the United States): reads the plans you send with “Plan from a picture” and returns drafts. It does not train its models on them. Its terms: ',
+              {
+                text: 'Anthropic’s Data Processing Addendum',
+                href: 'https://www.anthropic.com/legal/data-processing-addendum',
+              },
+              '.',
+            ],
           ],
         },
         [
@@ -243,6 +269,7 @@ export const privacyEn: LegalDocument = {
             'Resend: listed as “PLUS FIVE FIVE” (Resend), active, its re-certification under review.',
           ],
         },
+        'Anthropic stores what we send in the United States and may process it in other countries where it runs its service. These transfers rely on the European Commission’s standard contractual clauses (Commission Implementing Decision (EU) 2021/914), which are part of Anthropic’s Data Processing Addendum.',
       ],
     },
     {
@@ -255,6 +282,7 @@ export const privacyEn: LegalDocument = {
             'Deleted projects: hidden, kept in our database until you delete the account.',
             'A quiz taken without an account: only in your browser tab, until it closes.',
             'Server logs (Cloudflare Workers Logs): 7 days.',
+            '“Plan from a picture”: drafts on our server 30 days; what Anthropic receives, at most 30 days (up to 2 years if flagged as breaking its usage policy); your request and the record of attempts, while you have the account.',
             'Feedback: until we mark the message done, and one more year. Screenshots: 90 days. The e-mail telling us about a message is not kept longer than the message. Deleted automatically every night.',
             'Steps of use: 13 months; signing up with an address never confirmed: 30 days. Weekly totals without account ids: longer, as they are about no one.',
             'Visits counted by Cloudflare Web Analytics: only totals, about no one.',
