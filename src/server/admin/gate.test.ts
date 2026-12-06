@@ -18,6 +18,10 @@ describe('isAdminPath', () => {
       '/api/admin/feedback/3b1f7a52-8c6e-4f0a-9d4e-1a2b3c4d5e6f/done',
       '/api/admin/funnel',
       '/cs/api/admin/funnel',
+      '/admin/ai-requests',
+      '/cs/admin/ai-requests',
+      '/api/admin/ai-requests',
+      '/api/admin/ai-requests/user-1/approve',
     ])
       expect(isAdminPath(path), path).toBe(true)
   })

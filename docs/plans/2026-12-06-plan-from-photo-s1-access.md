@@ -1,6 +1,6 @@
 # Plan from a photo, S1: access (requests, approval, limit)
 
-Status: the owner answered 2026-12-06 (Q1-Q4: A each); being built on `feat/ai-access`. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S1).
+Status: the owner answered 2026-12-06 (Q1-Q4: A each); built on `feat/ai-access`, migration 0009 not applied. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S1).
 Model choice is settled (`docs/reviews/2026-12-06-plan-recognition-measure.md`): Opus 5.5 high, tiles in one request, about 0.15 USD per attempt.
 
 ## What S1 delivers

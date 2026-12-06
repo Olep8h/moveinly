@@ -1152,6 +1152,5 @@
   "admin_ai_list_loading": "Loading the requests…",
   "admin_ai_list_error": "The requests could not be loaded.",
   "admin_ai_list_empty_waiting": "No requests are waiting.",
-  "admin_ai_list_empty": "No requests here.",
-  "admin_ai_summary_error": "This month's spend could not be loaded."
+  "admin_ai_list_empty": "No requests here."
 }

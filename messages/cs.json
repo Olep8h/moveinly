@@ -1152,6 +1152,5 @@
   "admin_ai_list_loading": "Načítají se žádosti…",
   "admin_ai_list_error": "Žádosti se nepodařilo načíst.",
   "admin_ai_list_empty_waiting": "Žádné žádosti nečekají.",
-  "admin_ai_list_empty": "Tady nejsou žádné žádosti.",
-  "admin_ai_summary_error": "Útratu za tento měsíc se nepodařilo načíst."
+  "admin_ai_list_empty": "Tady nejsou žádné žádosti."
 }
