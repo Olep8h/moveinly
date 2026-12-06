@@ -40,3 +40,8 @@ export function limitsOf(mode: WalkMode, model: ModelLimits) {
     enableDamping: false,
   }
 }
+
+/** The daylight on the floor is part of the walk only (owner, 2026-12-06); shadows stay in the model too. */
+export function showsDaylight(mode: WalkMode): boolean {
+  return mode !== 'model'
+}

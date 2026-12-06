@@ -3,20 +3,20 @@ import { useFrame, useThree } from '@react-three/fiber'
 import type { PerspectiveCamera, Vector3 } from 'three'
 import { LOOK_AHEAD } from './walkCamera'
 import { fovStep, fovTarget } from './walkFov'
-import { stepView } from './walkMoves'
-import { framePieces } from './walkPresses'
+import { walkFrame } from './walkFrame'
 import type { Walk } from './useWalk'
+import type { WalkKey } from './walkCamera'
 import type { OrbitControls } from '@react-three/drei'
 import type { ComponentRef, RefObject } from 'react'
 
 type Controls = ComponentRef<typeof OrbitControls>
 
-/** A frame longer than this (a tab in the background) moves no farther than this, seconds. */
-const MAX_FRAME = 0.1
+/** The field of view eases by at most this much time per frame, seconds (walking: `walkFrame`). */
+const MAX_FOV_FRAME = 0.1
 
 /**
  * Inside the 3D canvas: while walking keys are held, each frame walks and turns the camera by the
- * time it took (sliding along walls and furniture), and asks for the next frame.
+ * time it took, sliding along walls and furniture (`walkFrame`), and asks for the next frame.
  */
 export function WalkMotion(props: {
   walk: Walk
@@ -79,7 +79,7 @@ export function WalkMotion(props: {
     const target = fovTarget(walk.mode)
     if (camera.fov === target) return
     camera.fov = walk.wantsMotion()
-      ? fovStep(camera.fov, target, Math.min(delta, MAX_FRAME))
+      ? fovStep(camera.fov, target, Math.min(delta, MAX_FOV_FRAME))
       : target
     camera.updateProjectionMatrix()
     state.gl.domElement.dataset.fov = String(Math.round(camera.fov))
@@ -90,18 +90,22 @@ export function WalkMotion(props: {
     const controls = controlsRef.current
     const keys = walk.heldKeys.current
     if (!controls || keys.size === 0 || !walk.isWalking) return
-    const { pieces, done, finished } = framePieces(
-      keys,
-      walk.pressDone.current,
-      walk.early.current,
-      Math.min(delta, MAX_FRAME),
-    )
-    let next = {
-      target: controls.target.clone(),
-      position: controls.object.position.clone(),
-    }
-    for (const piece of pieces)
-      next = stepView(next, walk.world, piece.keys, piece.seconds)
+    const {
+      view: next,
+      done,
+      finished,
+    } = walkFrame({
+      view: {
+        target: controls.target.clone(),
+        position: controls.object.position.clone(),
+      },
+      world: walk.world,
+      held: keys,
+      done: walk.pressDone.current,
+      early: walk.early.current,
+      ages: agesOf(walk.pressedAt.current),
+      delta,
+    })
     walk.pressDone.current = done
     controls.target.copy(next.target)
     controls.object.position.copy(next.position)
@@ -111,4 +115,10 @@ export function WalkMotion(props: {
     invalidate()
   })
   return null
+}
+
+/** Seconds since each held key went down. */
+function agesOf(pressedAt: ReadonlyMap<WalkKey, number>): Map<WalkKey, number> {
+  const now = performance.now()
+  return new Map([...pressedAt].map(([key, at]) => [key, (now - at) / 1000]))
 }

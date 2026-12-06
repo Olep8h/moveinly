@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LOOK_AHEAD, MAX_LOOK } from './walkCamera'
-import { limitsOf } from './walkLimits'
+import { limitsOf, showsDaylight } from './walkLimits'
 
 const model = { minDistance: 1, maxDistance: 50, maxPolarAngle: 1.5 }
 
@@ -31,5 +31,14 @@ describe('limitsOf', () => {
       expect(limits.maxDistance).toBe(50)
       expect([limits.minPolarAngle, limits.maxPolarAngle]).toEqual([0, Math.PI])
     }
+  })
+})
+
+describe('showsDaylight', () => {
+  it('lays the daylight on the floor only in the walk, from going in until out (owner, 2026-12-06)', () => {
+    expect(showsDaylight('model')).toBe(false)
+    expect(showsDaylight('entering')).toBe(true)
+    expect(showsDaylight('walking')).toBe(true)
+    expect(showsDaylight('leaving')).toBe(true)
   })
 })
