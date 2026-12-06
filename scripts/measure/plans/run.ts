@@ -1,7 +1,7 @@
 // S0: asks a model for a draft of each plan and keeps the answer, its usage and its cost.
 // Stops before a call that could take the spend past BUDGET_USD.
 //   pnpm tsx --env-file=.env.measure.local scripts/measure/plans/run.ts <dataset> \
-//     --stage=1 --model=claude-opus-5-5 --effort=high --prompt=A --input=picture [--tool=zoom | --tiles] [--ids=n1,n2] [--repeat=1 | --rounds=2,3]
+//     --stage=1 --model=claude-opus-5-5 --effort=high --prompt=A --input=picture [--tool=zoom | --tiles [--tile-cap=<n>|none]] [--ids=n1,n2] [--repeat=1 | --rounds=2,3]
 // The key is read from ANTHROPIC_MEASURE_KEY and never printed.
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
@@ -29,7 +29,7 @@ import {
   zoomInto,
 } from './zoom'
 import type { PromptId } from './prompts'
-import { TILES_NOTE, cutTiles } from './tiles'
+import { DEFAULT_MAX_FACTOR, TILES_NOTE, cutTiles } from './tiles'
 
 /** Stage 3 lowered it from 32000: no answer has used more than 5000 tokens, and the budget check counts all of it. */
 const MAX_TOKENS = 16000
@@ -51,6 +51,7 @@ const { values } = parseArgs({
     repeat: { type: 'string', default: '1' },
     tool: { type: 'string' },
     tiles: { type: 'boolean', default: false },
+    'tile-cap': { type: 'string' },
     rounds: { type: 'string' },
   },
 })
@@ -68,6 +69,20 @@ const ids = values.ids?.split(',')
 const zoom = values.tool === 'zoom'
 if (values.tool && !zoom) throw new Error('--tool can only be zoom')
 const tiles = values.tiles
+const capArg = values['tile-cap']
+const tileCap =
+  capArg === undefined
+    ? DEFAULT_MAX_FACTOR
+    : capArg === 'none'
+      ? Infinity
+      : Number(capArg)
+if (!(tileCap >= 1))
+  throw new Error('--tile-cap is a number of at least 1, or none')
+const tilesSuffix = !tiles
+  ? ''
+  : capArg === undefined
+    ? '.tiles'
+    : `.tiles-cap${capArg}`
 if ((zoom || tiles) && input !== 'picture')
   throw new Error('zoom and tiles work on the picture only')
 if (zoom && tiles) throw new Error('zoom or tiles, not both')
@@ -83,7 +98,7 @@ for (const entry of readManifest(dataset)) {
   // The PDF forms are only for plans that came as a PDF.
   if (input !== 'picture' && !isPdf(entry)) continue
   for (const round of rounds) {
-    const variant = `${model.replace('claude-', '')}.${effort}.${prompt}.${input}${zoom ? '.zoom' : ''}${tiles ? '.tiles' : ''}${round > 1 ? `.r${round}` : ''}`
+    const variant = `${model.replace('claude-', '')}.${effort}.${prompt}.${input}${zoom ? '.zoom' : ''}${tilesSuffix}${round > 1 ? `.r${round}` : ''}`
     const out = at.run(values.stage, entry.id, variant)
     if (existsSync(out)) continue
     const worst = worstCaseOf(model, inputEstimate, MAX_TOKENS)
@@ -125,6 +140,7 @@ for (const entry of readManifest(dataset)) {
         at.picture(entry.id),
         width,
         height,
+        tileCap,
       ).entries())
         content.push(
           {

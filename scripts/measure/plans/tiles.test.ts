@@ -30,6 +30,12 @@ describe('how much a quarter is enlarged', () => {
   it('stops at 3 times for a small sheet', () => {
     expect(tileScale({ x: 0, y: 0, width: 260, height: 207 })).toBe(3)
   })
+  it('without a cap fills the model limit on a small sheet', () => {
+    const s = tileScale({ x: 0, y: 0, width: 317, height: 190 }, Infinity)
+    expect(317 * s).toBeLessThanOrEqual(2576)
+    expect(317 * s * 190 * s).toBeLessThanOrEqual(3_750_000)
+    expect(317 * s * 190 * s).toBeGreaterThan(3_700_000)
+  })
   it('never makes a quarter smaller', () => {
     expect(tileScale({ x: 0, y: 0, width: 2576, height: 2000 })).toBe(1)
   })

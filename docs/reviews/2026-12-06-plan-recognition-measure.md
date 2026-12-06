@@ -2,7 +2,9 @@
 
 The plan (`docs/plans/2026-12-06-plan-from-photo.md`, slice S0) asks which model, input form and prompt read a flat's plan best,
 before any product code. This report gives the numbers of three stages and a recommendation with options.
-Spent: **13.95 USD of 15** (stage 1: 1.06, stage 2: 2.86, stage 3: 10.03).
+Spent: **14.41 USD of 15** (stage 1: 1.06, stage 2: 2.86, stage 3: 10.03, the small-sheet check: 0.46).
+
+**Decision (owner, 2026-12-06): option 1, Opus 5.5 high, prompt A, tiles in one request; the quarters are enlarged to the model's limit with no cap.** The zoom tool and prompt B are not taken.
 
 ## How it was measured
 
@@ -82,6 +84,10 @@ Each run's means (cover / openings found):
   The one clear difference is c2, a 577 px picture: tiles give 87% cover and 90% of openings, zoom 96% and 100%.
   Its quarters were enlarged only 3 times (the cap), while zoom enlarges a small part much more. *Not measured:* a higher cap for small sheets
   costs little (c2's request cost 0.11 USD) and may close that gap.
+- **Small sheets without the cap (checked after the report, owner's request).** c2 three times, quarters enlarged to the model's limit
+  (7.9 times, 2500 × 1500 px): cover 96%, 88%, 95% (mean 93%, against 87% with the 3× cap and 96% with zoom), openings 100% in every run
+  (90% with the cap), every answer a valid plan; 0.15 USD per attempt, like a large sheet. So the product rule is: **every quarter is enlarged
+  to 2576 px on its long edge within 3.75 megapixels, whatever the sheet's size.**
 - **B without help** is the cheapest and nearly as good on rooms. It falls behind on openings (87%), most on the small sheets:
   c1 56% and c2 73% of openings, against 100% with zoom.
 - **B with zoom is no better than either alone.** Its cover is lower, h1 fell to 59% once, and it is the slowest. Not worth its complexity.
@@ -129,7 +135,7 @@ What it costs in design:
    - Quality as good as the zoom tool: cover 96%, openings 93%, every answer a valid plan in 3 runs, n1 solved.
    - The simplest backend: one request, no rounds, nothing waits on the browser.
    - Costs 0.14 USD per attempt. 5 attempts per person cost at most about 0.7 USD; 100 USD a month pays for about 700 attempts including our tests.
-   - The weak spot is very small pictures (c2); a higher enlargement cap for them is a cheap change to check in S2 with the S0 scripts.
+   - Very small pictures need the quarters enlarged to the full limit (checked on c2, above); then every attempt costs about 0.15 USD.
 2. **Opus 5.5 high, prompt A, zoom tool executed by the browser.**
    - Measurably the same quality, the best areas (1%), and a third cheaper (0.10 USD).
    - Costs the most to build and run safely: rounds, kept conversation, a generation that depends on an open tab.
@@ -158,6 +164,14 @@ Not recommended:
   - MuPDF in WebAssembly: renders well but is AGPL, which does not fit a closed paid product without a commercial licence.
 
   Rendering on the server is ruled out by the Workers' CPU limit. The tiles need no library: canvas, `createImageBitmap` and `toBlob` are enough.
+
+## Regression set (owner, 2026-12-06)
+
+The S0 scripts and the 11 truths stay as the regression set: any change of the prompt, the model id or the way pictures are prepared is run
+on all 11 plans again (`run.ts --tiles --tile-cap=none`, then `score.ts`) and must hold the bar of the chosen option: cover at least 95%,
+openings found at least 90%, every answer a valid plan after tidying, the two warnings backed, nothing invented on the control picture.
+The model is named by its exact id (`claude-opus-5-5`), never by an alias for the latest one. A run costs about 1.7 USD (12 requests).
+The n1 answer whose two rooms overlap is kept outside the repository as a test case for S3 (the conversion must snap the shared wall and repair it).
 
 ## Limits of this measurement
 

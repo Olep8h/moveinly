@@ -12,8 +12,8 @@ const SHARE = 0.55
 /** The model's own limits for one picture: the long edge and the area. */
 const MAX_EDGE = 2576
 const MAX_PIXELS = 3_750_000
-/** A small sheet is not blown up past this; more only costs tokens. */
-const MAX_FACTOR = 3
+/** Stage 3's cap on enlarging a quarter; stage 4 checks a small sheet without it (`Infinity`). */
+export const DEFAULT_MAX_FACTOR = 3
 
 const NAMES = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
 
@@ -28,11 +28,11 @@ export function tileRects(width: number, height: number): Rect[] {
   ]
 }
 
-export function tileScale(rect: Rect): number {
+export function tileScale(rect: Rect, maxFactor = DEFAULT_MAX_FACTOR): number {
   return Math.max(
     1,
     Math.min(
-      MAX_FACTOR,
+      maxFactor,
       MAX_EDGE / Math.max(rect.width, rect.height),
       Math.sqrt(MAX_PIXELS / (rect.width * rect.height)) * 0.999,
     ),
@@ -50,6 +50,7 @@ export function cutTiles(
   picturePath: string,
   width: number,
   height: number,
+  maxFactor = DEFAULT_MAX_FACTOR,
 ): Tile[] {
   const dir = mkdtempSync(join(tmpdir(), 'tiles-'))
   try {
@@ -71,7 +72,7 @@ export function cutTiles(
         ],
         { stdio: 'ignore' },
       )
-      const factor = tileScale(rect)
+      const factor = tileScale(rect, maxFactor)
       execFileSync(
         'sips',
         [
