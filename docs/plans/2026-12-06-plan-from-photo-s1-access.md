@@ -1,6 +1,6 @@
 # Plan from a photo, S1: access (requests, approval, limit)
 
-Status: plan with questions for the owner, 2026-12-06; nothing built. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S1).
+Status: the owner answered 2026-12-06 (Q1-Q4: A each); being built on `feat/ai-access`. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S1).
 Model choice is settled (`docs/reviews/2026-12-06-plan-recognition-measure.md`): Opus 5.5 high, tiles in one request, about 0.15 USD per attempt.
 
 ## What S1 delivers
@@ -24,7 +24,16 @@ Model choice is settled (`docs/reviews/2026-12-06-plan-recognition-measure.md`):
   state change must be one statement.
 - Closing an account (`closeAccount.ts`) removes each kind of data in turn; S1 adds a step for its rows.
 
-## Decisions to take (options and recommendation)
+## The owner's answers (2026-12-06)
+
+- Q1: A. The address is stored on the request, read from the server session, removed with the account. The line in the privacy policy (en, cs)
+  comes in S5, before anything of the feature is released (S1 is not released alone).
+- Q2: A. No new request after a rejection; the owner can still approve from the list; a revoke ends the remaining attempts at once.
+- Q3: A. Not counted when the attempt never reached the model; counted once the model started.
+- Q4: A. Our cap is 85 USD of generations a month.
+- Claude's calls below: no objection.
+
+## Decisions taken (options and recommendation, as asked)
 
 ### Q1. The requester's e-mail address
 
@@ -77,7 +86,7 @@ The owner's own test accounts (`FUNNEL_EXCLUDED_IDS`) count in the spend: it is 
   No new rate limiter: a request is one row per account, asking twice changes nothing.
 - No new funnel events in S1 (each widens the owner's funnel table); S2 may add one for a finished generation.
 - Closing an account and `DELETE /api/ai-access` remove the account's rows (S2 adds its stored pictures and answers).
-- Privacy policy en and cs: the request with the address and the note, kept until the account is closed (S5 adds the AI provider itself).
+- Privacy policy en and cs: the request with the address and the note, kept until the account is closed; written in S5 together with the AI provider (owner, 2026-12-06).
 - The person is not e-mailed when approved (Resend can mail only the owner until we have our own domain); they see it on `/account`.
 
 ## Rollout

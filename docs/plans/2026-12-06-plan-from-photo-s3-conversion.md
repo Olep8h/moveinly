@@ -1,6 +1,6 @@
 # Plan from a photo, S3: from the model's draft to a plan (pure domain code)
 
-Status: plan with questions for the owner, 2026-12-06; nothing built. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S3,
+Status: the owner answered 2026-12-06 (Q1 A, Q2 A with `other`, Q3 A plus exterior walls); being built on `feat/plan-from-draft`. Parent plan: `docs/plans/2026-12-06-plan-from-photo.md` (S3,
 "Main technical risk"). Measured input: `docs/reviews/2026-12-06-plan-recognition-measure.md`.
 
 ## What S3 delivers
@@ -28,7 +28,29 @@ with the picture placed as the underlay so the draft lies exactly over it. No UI
 - Nothing squares a polygon, simplifies it, or offsets it inward: that is new code.
 - The underlay is `{ imageId, x, y, mmPerPixel, opacity, locked }`: with x = y = 0 and the draft's scale, plan mm = pixel × scale.
 
-## Decisions to take (options and recommendation)
+## The owner's answers (2026-12-06)
+
+- Q1: A, square and snap as drawn. Rebuilding from a wall graph (B) only later, if the drafts turn out bad.
+- Q2: A, warning codes in the schema and our own text in en and cs, plus the code `other` that carries the model's own text,
+  shown as it is, so a new kind of warning is never lost. The regression run after the prompt change: yes.
+- Q3: A for partitions (one thickness per plan, the median gap, 80-300 mm). Exterior walls are measured separately: their own median
+  along the outer contour, 200-600 mm, set as the thickness of the outer edges (the per-edge `wallThickness`), so outer walls are not
+  thin and windows and doors in 3D not shallow.
+- Claude's calls below: no objection.
+
+### Open (asked 2026-12-06): where the outer contour comes from
+
+The draft has only the rooms' inner contours and the openings; nothing in it says where the outside face of an exterior wall is.
+- **A. A new field `outline` in the draft: the outer face of the exterior walls, corner by corner (recommended).** It goes into the same
+  prompt change as the warning codes, so one regression run covers both. The thickness is the distance from each outer room edge to the
+  outline, plus the gaps between a room and a balcony or loggia (that wall is an exterior one too); the median, rounded to 10 mm, 200-600.
+- B. Measure it in the browser from the picture: from each outer edge, the run of wall-coloured pixels outward. No prompt change, but it
+  is image code in S4, and it fails on walls drawn as two thin lines (common on developers' sheets).
+- C. Only the room-to-balcony gaps; without a balcony a default of 300 mm. No new field, but most flats without a balcony get the default.
+
+Until the answer: S3 takes the outline when the draft has one and otherwise the room-to-balcony gaps, then 300 mm (my call for the default).
+
+## Decisions taken (options and recommendation, as asked)
 
 ### Q1. How far the conversion goes
 
