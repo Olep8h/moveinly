@@ -29,7 +29,13 @@ const at = paths(dataset)
 const picture = readFileSync(at.picture(id))
 const [W, H] = [picture.readUInt32BE(16), picture.readUInt32BE(20)]
 
-const layers: { polygons: Pt[][]; colour: string; names: string[] }[] = []
+type Segment = { type: string; from: Pt; to: Pt }
+const layers: {
+  polygons: Pt[][]
+  colour: string
+  names: string[]
+  openings: Segment[]
+}[] = []
 if (values.truth && existsSync(at.truth(id))) {
   const truth = truthSchema.parse(
     JSON.parse(readFileSync(at.truth(id), 'utf8')),
@@ -38,6 +44,7 @@ if (values.truth && existsSync(at.truth(id))) {
     polygons: truth.rooms.map((r) => r.contour),
     colour: '0,150,80',
     names: truth.rooms.map((r) => r.name),
+    openings: truth.openings,
   })
 }
 if (values.run) {
@@ -53,6 +60,11 @@ if (values.run) {
       ),
       colour: '220,40,40',
       names: draft.rooms.map((r) => r.name),
+      openings: draft.openings.map((o) => ({
+        type: o.type,
+        from: toPixels(o.from, answer.frame, W, H),
+        to: toPixels(o.to, answer.frame, W, H),
+      })),
     })
 }
 
@@ -86,13 +98,31 @@ const shapes = layers.flatMap((layer) =>
     )
   }),
 )
+// Openings: a door a solid bar, a window a dashed one, a passage dotted; each with its first letter.
+const DASH = { door: 'none', window: '6 3', passage: '2 3' } as const
+const bars = layers.flatMap((layer) =>
+  layer.openings.map((o) => {
+    const dash = DASH[o.type as keyof typeof DASH] ?? 'none'
+    return (
+      `<line x1="${o.from.x}" y1="${o.from.y}" x2="${o.to.x}" y2="${o.to.y}" style="stroke:rgb(${layer.colour});stroke-width:${6 / scale};stroke-dasharray:${
+        dash === 'none'
+          ? 'none'
+          : dash
+              .split(' ')
+              .map((n) => Number(n) / scale)
+              .join(' ')
+      };opacity:.85"/>` +
+      `<text x="${(o.from.x + o.to.x) / 2}" y="${(o.from.y + o.to.y) / 2 - 6 / scale}" class="o" style="fill:rgb(${layer.colour})">${o.type[0]?.toUpperCase() ?? ''}</text>`
+    )
+  }),
+)
 const html = `<!doctype html><html><body style="margin:0">
 <div style="position:relative;width:${W}px;height:${H}px;transform:scale(${scale}) translate(${-cx}px,${-cy}px);transform-origin:0 0">
 <img src="data:image/png;base64,${picture.toString('base64')}" style="position:absolute;inset:0">
 <svg width="${W}" height="${H}" style="position:absolute;inset:0"><style>
 .g{stroke:rgba(0,90,255,.35);stroke-width:${1 / scale}}.major{stroke:rgba(0,90,255,.7)}
-.t{fill:#0050ff;font:${11 / scale}px sans-serif}.n{font:bold ${13 / scale}px sans-serif;text-anchor:middle}
-</style>${lines.join('')}${shapes.join('')}</svg></div></body></html>`
+.t{fill:#0050ff;font:${11 / scale}px sans-serif}.n{font:bold ${13 / scale}px sans-serif;text-anchor:middle}.o{font:bold ${12 / scale}px sans-serif;text-anchor:middle}
+</style>${lines.join('')}${shapes.join('')}${bars.join('')}</svg></div></body></html>`
 
 const browser = await chromium.launch()
 const page = await browser.newPage({

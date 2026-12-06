@@ -22,13 +22,11 @@ test('every truth opens in the editor with all its rooms', async ({ page }) => {
     const expected = (JSON.parse(text) as { plan: { rooms: unknown[] } }).plan
       .rooms.length
     await page.goto('/projects')
-    await page
-      .getByTestId('project-file-input')
-      .setInputFiles({
-        name: file,
-        mimeType: 'application/json',
-        buffer: Buffer.from(text),
-      })
+    await page.getByTestId('project-file-input').setInputFiles({
+      name: file,
+      mimeType: 'application/json',
+      buffer: Buffer.from(text),
+    })
     await expect(
       page.getByRole('textbox', { name: 'Project name' }),
     ).toHaveValue(`Truth ${id}`)

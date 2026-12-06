@@ -155,3 +155,57 @@ export function areaOf(polygon: readonly Pt[]): number {
   }
   return Math.abs(sum) / 2
 }
+
+export interface Opening {
+  type: 'door' | 'window' | 'passage'
+  from: Pt
+  to: Pt
+}
+
+/**
+ * Each truth opening's drawn opening: the nearest one whose middle lies within `tolerance` pixels or
+ * half the truth opening's length of the truth's middle, each drawn opening used once.
+ * `found` needs the same type too; `foundAnyType` only the place.
+ */
+export function matchOpenings(
+  truth: readonly Opening[],
+  drawn: readonly Opening[],
+  tolerance: number,
+) {
+  const mid = (o: Opening) => ({
+    x: (o.from.x + o.to.x) / 2,
+    y: (o.from.y + o.to.y) / 2,
+  })
+  const count = (sameType: boolean) => {
+    const used = new Set<number>()
+    let found = 0
+    for (const t of truth) {
+      const m = mid(t)
+      const reach = Math.max(
+        tolerance,
+        Math.hypot(t.to.x - t.from.x, t.to.y - t.from.y) / 2,
+      )
+      let best = -1
+      let bestDistance = Infinity
+      drawn.forEach((d, j) => {
+        if (used.has(j) || (sameType && d.type !== t.type)) return
+        const distance = Math.hypot(mid(d).x - m.x, mid(d).y - m.y)
+        if (distance <= reach && distance < bestDistance) {
+          best = j
+          bestDistance = distance
+        }
+      })
+      if (best >= 0) {
+        used.add(best)
+        found++
+      }
+    }
+    return found
+  }
+  return {
+    truth: truth.length,
+    drawn: drawn.length,
+    found: count(true),
+    foundAnyType: count(false),
+  }
+}

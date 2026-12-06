@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { coverIoU, matchRooms, rasterize, toPixels } from './scoring'
+import {
+  coverIoU,
+  matchOpenings,
+  matchRooms,
+  rasterize,
+  toPixels,
+} from './scoring'
 
 const square = (x: number, y: number, s: number) => [
   { x, y },
@@ -76,5 +82,45 @@ describe('scoring a draft against the truth', () => {
         1000,
       ),
     ).toEqual({ x: 7, y: 9 })
+  })
+})
+
+describe('matching openings', () => {
+  const door = (x: number, y: number, len = 20) => ({
+    type: 'door' as const,
+    from: { x, y },
+    to: { x: x + len, y },
+  })
+  const win = (x: number, y: number, len = 20) => ({
+    type: 'window' as const,
+    from: { x, y },
+    to: { x: x + len, y },
+  })
+
+  it('finds an opening drawn at the same place, by its middle', () => {
+    const r = matchOpenings([door(0, 0)], [door(3, 2)], 10)
+    expect(r).toEqual({ truth: 1, drawn: 1, found: 1, foundAnyType: 1 })
+  })
+
+  it('counts a right place with the wrong type only as found in place', () => {
+    expect(matchOpenings([door(0, 0)], [win(0, 0)], 10)).toEqual({
+      truth: 1,
+      drawn: 1,
+      found: 0,
+      foundAnyType: 1,
+    })
+  })
+
+  it('does not take an opening too far away, nor one drawn opening twice', () => {
+    expect(matchOpenings([door(0, 0)], [door(100, 0)], 10).found).toBe(0)
+    expect(
+      matchOpenings([door(0, 0), door(2, 0)], [door(1, 0)], 10).found,
+    ).toBe(1)
+  })
+
+  it('accepts a middle within the opening’s own half length', () => {
+    expect(matchOpenings([door(0, 0, 100)], [door(40, 0, 100)], 10).found).toBe(
+      1,
+    )
   })
 })

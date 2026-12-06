@@ -16,8 +16,16 @@ export const truthSchema = z.object({
       contour: z.array(point).min(3),
     }),
   ),
-  doors: z.number().int().nonnegative(),
-  windows: z.number().int().nonnegative(),
+  /** Doors, windows and wall gaps, each as the segment it takes along its wall. */
+  openings: z.array(
+    z.object({
+      type: z.enum(['door', 'window', 'passage']),
+      from: point,
+      to: point,
+    }),
+  ),
+  /** What the draft must warn about: a step in the floor (a podium), a sketch's rough sizes. */
+  expectedWarnings: z.array(z.enum(['height-step', 'sketch', 'other-levels'])),
 })
 
 export type Truth = z.infer<typeof truthSchema>

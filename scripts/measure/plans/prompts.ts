@@ -20,7 +20,8 @@ Return a draft of ONE level: the main level of the apartment.
 - labelledArea: the area written in that room on the sheet (m²), else null. Never compute it yourself.
 
 Rules:
-- Several levels on one sheet (storeys, a gallery, a cellar): draw only the main level (the one with the entrance, else the largest), set levelsOnSheet, and add a warning naming the levels you left out.
+- One storey per draft. Several storeys on one sheet (floors, a gallery above, a cellar): draw only the main one (with the entrance, else the largest), set levelsOnSheet, and add a warning naming the storeys you left out.
+- A podium or steps inside the storey (up to about 1.5 m) are part of it: draw the raised area as its own room and add a warning about the difference in height.
 - A hand-drawn sketch: kind "sketch", draw what is there, and add the warning "Sketch: sizes are approximate, set the scale".
 - Not a floor plan (a photo of a room, a render, a document): kind "not-a-plan", no rooms, no openings. Never invent an apartment.
 - Furniture, fixtures, hatching, dimension lines and text are not walls.`
