@@ -10,6 +10,9 @@ import { notCountedIds } from './server/events/notCounted'
 import { imageStorage } from './server/images/storage'
 import { runRetentionJob } from './server/retention'
 
+// The Durable Object of a generation of "Plan from a picture" (binding `PLAN_DRAFT_RUNS`).
+export { PlanDraftRun } from './server/planDrafts/PlanDraftRun'
+
 export default {
   async fetch(request: Request): Promise<Response> {
     // The owner's pages are, to anyone else, a path that does not exist (src/server/admin/gate.ts).
