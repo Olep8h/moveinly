@@ -247,9 +247,7 @@ describe('the owner list', () => {
         run('2026-12-05T09:00:00Z', null),
       ])
     // A row with no cost yet (running, or lost) counts as the most one call can cost.
-    expect(await aiSpendThisMonth(db, NOW)).toBe(
-      310_000 + WORST_CASE_MICRO_USD,
-    )
+    expect(await aiSpendThisMonth(db, NOW)).toBe(310_000 + WORST_CASE_MICRO_USD)
   })
 })
 
