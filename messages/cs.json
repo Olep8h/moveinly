@@ -1245,6 +1245,7 @@
   "picture_crop_bottom": "Spodní okraj oříznutí",
   "picture_crop_reset": "Zrušit oříznutí",
   "picture_sideways_hint": "Leží obrázek na boku? Otočte ho, aby se text četl rovně.",
+  "picture_pdf_incomplete": "Část tohoto PDF se nepodařilo zobrazit. Udělejte snímek obrazovky s plánem a nahrajte ho jako obrázek.",
   "picture_privacy_note": "Aby šlo plán přečíst, obrázek odejde našemu poskytovateli AI, společnosti Anthropic (USA). Výsledek čtení uchováváme 30 dní kvůli řešení chyb, pak ho smažeme.",
   "picture_privacy_link": "Zásady ochrany osobních údajů",
   "picture_uses_one": "Spotřebuje jeden pokus.",

@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import { showLeftTab } from './support/editorPanels'
-import { makePlanPdf } from './support/pdf'
+import { makeJpxPdf, makePlanPdf, planJp2 } from './support/pdf'
 import { approvedAccess } from './support/planDrafts'
 import { makePlanPng } from './support/png'
 import type { Locator, Page } from '@playwright/test'
@@ -441,6 +441,64 @@ test.describe('with access', () => {
       page.getByRole('heading', { name: 'Here is the draft' }),
     ).toBeVisible({ timeout: 15_000 })
     expect(planDrafts.sent).toHaveLength(1)
+  })
+
+  test('a PDF whose plan is a JPEG 2000 picture is drawn, and read like any other', async ({
+    page,
+  }) => {
+    await page.goto('/projects/new')
+    await page.getByTestId('picture-file-input').setInputFiles({
+      name: 'brochure.pdf',
+      mimeType: 'application/pdf',
+      buffer: makeJpxPdf(planJp2()),
+    })
+    await expect(
+      page.getByRole('heading', { name: 'Prepare the picture' }),
+    ).toBeVisible({ timeout: 15_000 })
+    // The plan's dark walls are on the page: the decoder drew the picture.
+    const dark = await page
+      .getByRole('img', { name: 'Your plan picture, as it will be read' })
+      .evaluate(async (element) => {
+        const image = element as HTMLImageElement
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = image.naturalWidth
+        canvas.height = image.naturalHeight
+        const context = canvas.getContext('2d')
+        if (!context) return 0
+        context.drawImage(image, 0, 0)
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+        let count = 0
+        for (let i = 0; i < data.length; i += 4) if (data[i] < 80) count++
+        return count / (canvas.width * canvas.height)
+      })
+    expect(dark).toBeGreaterThan(0.02)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(
+      page.getByRole('button', { name: 'Read the plan' }),
+    ).toBeEnabled()
+  })
+
+  test('a PDF with a picture that cannot be drawn is not read: it asks for a screenshot', async ({
+    page,
+    planDrafts,
+  }) => {
+    await page.goto('/projects/new')
+    await page.getByTestId('picture-file-input').setInputFiles({
+      name: 'brochure.pdf',
+      mimeType: 'application/pdf',
+      buffer: makeJpxPdf(Buffer.from('not a JPEG 2000 picture at all')),
+    })
+    await expect(
+      page.getByRole('heading', { name: 'Prepare the picture' }),
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('alert')).toHaveText(
+      'Part of this PDF could not be shown. Take a screenshot of the plan and upload it as a picture.',
+    )
+    await expect(
+      page.getByRole('button', { name: 'Read the plan' }),
+    ).toBeDisabled()
+    expect(planDrafts.sent).toHaveLength(0)
   })
 })
 
