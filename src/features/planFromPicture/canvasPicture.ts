@@ -3,12 +3,10 @@
 // `tiles.ts`.
 import { toBase64 } from './base64'
 import { preparedFrame, turnTransform } from './prepare'
+import { JPEG_QUALITIES, fitsRequest } from './requestLimits'
 import { sourceRectOf, tilePlan } from './tiles'
 import type { PrepareState, SheetPicture, SourcePicture } from './flow'
 import type { StartBody, TileBody } from './remote'
-
-/** JPEG quality of the tiles: plans are line drawings, so this keeps thin lines and small text clear. */
-const JPEG_QUALITY = 0.9
 
 function canvasOf(width: number, height: number) {
   const canvas = document.createElement('canvas')
@@ -23,9 +21,12 @@ function canvasOf(width: number, height: number) {
   return { canvas, context }
 }
 
-async function jpegOf(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+async function jpegOf(
+  canvas: HTMLCanvasElement,
+  quality: number,
+): Promise<Uint8Array> {
   const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
+    canvas.toBlob(resolve, 'image/jpeg', quality),
   )
   if (!blob) throw new Error('not encoded')
   return new Uint8Array(await blob.arrayBuffer())
@@ -66,9 +67,7 @@ export async function cutTiles(
 ): Promise<{ body: StartBody; sheet: Omit<SheetPicture, 'url'> }> {
   const size = { width: prepared.width, height: prepared.height }
   const { sheet, tiles } = tilePlan(size)
-  const bodies: TileBody[] = []
-  let whole: Uint8Array | null = null
-  for (const tile of tiles) {
+  const canvases = tiles.map((tile) => {
     const source = sourceRectOf(tile.rect, sheet, size)
     const { canvas, context } = canvasOf(tile.width, tile.height)
     context.drawImage(
@@ -82,14 +81,25 @@ export async function cutTiles(
       tile.width,
       tile.height,
     )
-    const jpeg = await jpegOf(canvas)
-    if (tile.role === 'whole') whole = jpeg
-    bodies.push({
-      role: tile.role,
-      mediaType: 'image/jpeg',
-      data: toBase64(jpeg),
-      ...tile.rect,
-    })
+    return canvas
+  })
+  let bodies: TileBody[] = []
+  let whole: Uint8Array | null = null
+  // A step lower in quality until the tiles fit what the server takes (the last is sent anyway:
+  // the server then says "too large", and nothing is counted).
+  for (const quality of JPEG_QUALITIES) {
+    bodies = []
+    for (const [i, tile] of tiles.entries()) {
+      const jpeg = await jpegOf(canvases[i], quality)
+      if (tile.role === 'whole') whole = jpeg
+      bodies.push({
+        role: tile.role,
+        mediaType: 'image/jpeg',
+        data: toBase64(jpeg),
+        ...tile.rect,
+      })
+    }
+    if (fitsRequest(bodies.map((body) => body.data.length))) break
   }
   if (!whole) throw new Error('no whole sheet')
   return {
