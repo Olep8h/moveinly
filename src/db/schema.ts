@@ -412,6 +412,11 @@ export const aiGenerations = pgTable(
       .notNull()
       .default(sql`now()`),
     finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }),
+    /** Of a `done` generation (null otherwise): the rooms and openings the person was shown. */
+    rooms: integer('rooms'),
+    openings: integer('openings'),
+    /** Of a `done` generation: the codes of the warnings shown, never the model's own text. */
+    warnings: text('warnings').array(),
   },
   (table) => [
     index('ai_generations_owner_idx').on(table.ownerId),

@@ -48,3 +48,17 @@ export const INPUT_ESTIMATE_TOKENS = 27_000
 
 /** How many of an account's generations the list shows, newest first. */
 export const DRAFT_LIST_LIMIT = 50
+
+/**
+ * A generation's row: `running` until the object finishes; then `done` (a draft, counted),
+ * `failed` (counted, nothing usable), `refunded` (the model never started: given back) or `lost`
+ * (never finished: given back by the sweep).
+ */
+export const GENERATION_STATUSES = [
+  'running',
+  'done',
+  'failed',
+  'refunded',
+  'lost',
+] as const
+export type GenerationStatus = (typeof GENERATION_STATUSES)[number]

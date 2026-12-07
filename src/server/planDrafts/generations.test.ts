@@ -246,6 +246,36 @@ describe('finishGeneration', () => {
     expect(await used('ann')).toBe(1)
   })
 
+  it('records what the person was shown, for a draft only', async () => {
+    await finishGeneration(db, ID(1), done, minutes(1), {
+      rooms: 3,
+      openings: 5,
+      warnings: ['no-scale', 'area-mismatch'],
+    })
+    expect(await row(ID(1))).toMatchObject({
+      rooms: 3,
+      openings: 5,
+      warnings: ['no-scale', 'area-mismatch'],
+    })
+    await reserveGeneration(
+      db,
+      { id: ID(2), ownerId: 'ann', model: MODEL },
+      NOW,
+    )
+    await finishGeneration(
+      db,
+      ID(2),
+      { kind: 'failed', error: 'refusal', usage: null, costMicroUsd: 1 },
+      minutes(1),
+      { rooms: 1, openings: 1, warnings: [] },
+    )
+    expect(await row(ID(2))).toMatchObject({
+      rooms: null,
+      openings: null,
+      warnings: null,
+    })
+  })
+
   it('records a failure that counts with its error', async () => {
     await finishGeneration(
       db,

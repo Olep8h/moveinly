@@ -267,6 +267,9 @@ describe('removeAiAccessOf', () => {
         costMicroUsd: 150_000,
         resultKey: 'k1',
         startedAt: NOW,
+        rooms: 4,
+        openings: 7,
+        warnings: ['no-scale'],
       },
       {
         ownerId: 'ann',
@@ -295,6 +298,15 @@ describe('removeAiAccessOf', () => {
     ).toEqual([
       [150_000, null, null],
       [100_000, null, null],
+    ])
+    // The owner's log keeps the counts and codes (nothing personal) with the anonymous row.
+    expect(
+      rows
+        .filter((row) => row.ownerId === REMOVED_OWNER)
+        .map((row) => [row.rooms, row.openings, row.warnings]),
+    ).toEqual([
+      [4, 7, ['no-scale']],
+      [null, null, null],
     ])
     // The month's spend stays: the money was paid.
     expect(await aiSpendThisMonth(db, NOW)).toBe(spent)
