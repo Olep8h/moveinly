@@ -1,7 +1,8 @@
 // An account's own access to "Plan from a picture (beta)" over HTTP (`/api/ai-access`): GET its
-// state (with `?export=1` the whole record and attempts, for "Download my data"), POST a request (`{ note? }`; the address comes from the session, never from the
-// browser), DELETE its request and generations (closing the account). The browser names the
-// account it works for in `x-owner-id`; only the app's own pages may write.
+// state (with `?export=1` the whole record and attempts, for "Download my data"), POST a request
+// (`{ note? }`; the address comes from the session, never from the browser), DELETE its request
+// and generations (closing the account; the generations' objects forget their answers first).
+// The browser names the account it works for in `x-owner-id`; only the app's own pages may write.
 import { z } from 'zod'
 import { readUpTo } from '#/server/images/api'
 import { MAX_NOTE_LENGTH } from './limits'
@@ -21,6 +22,11 @@ export interface AiAccessContext {
   /** Tells the owner about a new request (`notifyAiRequest`); run after the answer. */
   notify: (access: AiAccessRow) => Promise<void>
   waitUntil: (promise: Promise<unknown>) => void
+  /**
+   * Asks each of the account's generation objects to forget its answer (`forgetDraftsOf`, S2)
+   * before the rows naming them go; rejects when one cannot be told, and nothing is removed.
+   */
+  forgetDrafts?: (db: ProjectsDb, ownerId: string) => Promise<unknown>
   now?: () => Date
 }
 
@@ -82,11 +88,13 @@ export async function answerAiAccessRequest(
         access: row === null ? null : aiAccessViewOf(row),
       })
     }
-    if (method === 'DELETE')
+    if (method === 'DELETE') {
+      await context.forgetDrafts?.(db, user.id)
       return answer(200, {
         status: 'ok',
         removed: await removeAiAccessOf(db, user.id),
       })
+    }
     return await ask(request, { ...context, db }, user)
   } catch {
     // A failing database is "not now"; its message (hosts, queries) stays here.

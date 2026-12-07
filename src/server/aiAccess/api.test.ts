@@ -292,6 +292,40 @@ describe('DELETE /api/ai-access', () => {
     })
     expect(await db.select().from(aiGenerations)).toHaveLength(0)
   })
+
+  it('has the generations’ objects forget their answers first', async () => {
+    await requestAccess(
+      db,
+      { ownerId: 'ann', email: ANN.email, note: null },
+      NOW,
+    )
+    const forgotten: string[] = []
+    const response = await answerAiAccessRequest(
+      request('DELETE'),
+      context({
+        forgetDrafts: (_db, ownerId) => {
+          forgotten.push(ownerId)
+          return Promise.resolve()
+        },
+      }),
+    )
+    expect(response.status).toBe(200)
+    expect(forgotten).toEqual(['ann'])
+  })
+
+  it('removes nothing when an object cannot be told', async () => {
+    await requestAccess(
+      db,
+      { ownerId: 'ann', email: ANN.email, note: null },
+      NOW,
+    )
+    const response = await answerAiAccessRequest(
+      request('DELETE'),
+      context({ forgetDrafts: () => Promise.reject(new Error('down')) }),
+    )
+    expect(response.status).toBe(503)
+    expect(await accessOf(db, 'ann')).not.toBeNull()
+  })
 })
 
 describe('the checks, in order', () => {
