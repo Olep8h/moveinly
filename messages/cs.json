@@ -1307,5 +1307,7 @@
   "picture_running_text": "Čtení běží; můžete ho sledovat, nebo se vrátit později.",
   "picture_check_draft": "Zkontrolovat návrh",
   "picture_watch_reading": "Ukázat čtení",
-  "picture_editor_start": "Začít z vašeho plánu"
+  "picture_editor_start": "Začít z vašeho plánu",
+  "picture_slowdown_title": "Příliš mnoho spuštění za minutu",
+  "picture_slowdown_text": "Za poslední minutu bylo spuštěno příliš mnoho čtení. Zkuste to za chvíli znovu; nic se nezapočítalo."
 }

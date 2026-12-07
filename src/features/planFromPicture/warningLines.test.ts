@@ -12,7 +12,7 @@ describe('the line of a warning', () => {
     ] as const)
       expect(warningLine({ code })).toEqual({ key: code })
   })
-  it('has a text for scale-doubt before the schema knows it', () => {
+  it('has our own text for scale-doubt', () => {
     expect(warningLine({ code: 'scale-doubt' })).toEqual({ key: 'scale-doubt' })
   })
   it('quotes the model for other', () => {

@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import { DRAFT_WARNING_CODES, draftSchema } from '#/domain'
 import type { Draft } from '#/domain'
-import type { TileRole } from './tiles'
+import type { TileMediaType, TileRole } from '#/server/planDrafts/limits'
 
 const listSchema = z.object({
   enabled: z.boolean(),
@@ -17,7 +17,7 @@ export type DraftListEntry = DraftList['drafts'][number]
 
 export interface TileBody {
   role: TileRole
-  mediaType: 'image/jpeg'
+  mediaType: TileMediaType
   /** Base64, without a `data:` prefix. */
   data: string
   x: number
@@ -42,6 +42,8 @@ export const START_REFUSALS = [
   'no-attempts',
   'too-large',
   'unavailable',
+  /** More than six starts in a minute (S2's limiter). */
+  'slow-down',
 ] as const
 export type StartRefusal = (typeof START_REFUSALS)[number]
 

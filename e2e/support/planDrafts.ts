@@ -79,7 +79,6 @@ export function syntheticDraft(
     labels: [],
     warnings: withScale
       ? [
-          // S2's code: our own text once the branch knows it, the model's sentence until then.
           { code: 'scale-doubt', room: null, text: 'The sizes disagree.' },
           {
             code: 'other',

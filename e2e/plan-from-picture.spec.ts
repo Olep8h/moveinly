@@ -81,7 +81,9 @@ test.describe('with access', () => {
       page.getByText('Rooms: 2 · doors: 1 · windows: 1'),
     ).toBeVisible()
     await expect(
-      page.getByText(/do not agree with each other|The sizes disagree/),
+      page.getByText(
+        /^The numbers on the sheet do not agree with each other\./,
+      ),
     ).toBeVisible()
     await expect(
       page.getByText('The balcony door is drawn faintly.'),
@@ -190,6 +192,22 @@ test.describe('with access', () => {
       page.getByRole('heading', { name: 'Temporarily unavailable' }),
     ).toBeVisible()
     expect(planDrafts.runs).toHaveLength(0)
+  })
+
+  test('too many starts in a minute: its own words, nothing counted', async ({
+    page,
+    planDrafts,
+  }) => {
+    planDrafts.refuse = { status: 429, reason: 'slow-down' }
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await page.getByRole('button', { name: 'Read the plan' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Too many starts in a minute' }),
+    ).toBeVisible()
+    await expect(
+      page.getByText('nothing was counted', { exact: false }),
+    ).toBeVisible()
   })
 
   test('a file of another kind is refused before anything is sent', async ({

@@ -4,20 +4,18 @@
 // on enlarging. The whole sheet as sent is the frame of the answer: the model's pixels are its
 // pixels, and the plan image under the draft is that same picture. Pure.
 
+import { TILE_ROLES } from '#/server/planDrafts/limits'
+import type { TileRole } from '#/server/planDrafts/limits'
+
 /** The model's limits for one picture: the long edge and the area. */
 export const MODEL_MAX_EDGE = 2576
 export const MODEL_MAX_PIXELS = 3_750_000
 /** Each quarter is this share of the side, so neighbours overlap by a tenth of the sheet. */
 export const QUARTER_SHARE = 0.55
 
-export const TILE_ROLES = [
-  'whole',
-  'top-left',
-  'top-right',
-  'bottom-left',
-  'bottom-right',
-] as const
-export type TileRole = (typeof TILE_ROLES)[number]
+// The roles and their order are the server's (S2).
+export { TILE_ROLES }
+export type { TileRole }
 
 export interface Rect {
   x: number

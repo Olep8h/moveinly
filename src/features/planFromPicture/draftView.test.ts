@@ -6,6 +6,7 @@ import {
   labelPoint,
   scaleFromLine,
 } from './draftView'
+import { warningLine } from './warningLines'
 import type { Draft } from '#/domain'
 
 const sheet = { width: 1000, height: 800 }
@@ -139,5 +140,19 @@ describe('the preview', () => {
         { x: 0, y: 20 },
       ]),
     ).toEqual({ x: 5, y: 10 })
+  })
+})
+
+describe("the model's scale-doubt", () => {
+  it("reaches the person in our own words, not the model's", () => {
+    const draft = draftOf(10)
+    draft.warnings = [
+      { code: 'scale-doubt', room: null, text: 'The sizes disagree.' },
+    ]
+    const { result } = convertDraft(draft, sheet, null)
+    if (result.status !== 'ok') throw new Error('no plan')
+    expect(result.warnings.map(warningLine)).toContainEqual({
+      key: 'scale-doubt',
+    })
   })
 })

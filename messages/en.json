@@ -1307,5 +1307,7 @@
   "picture_running_text": "The reading goes on; you can watch it or come back later.",
   "picture_check_draft": "Check the draft",
   "picture_watch_reading": "Show the reading",
-  "picture_editor_start": "Start from your plan"
+  "picture_editor_start": "Start from your plan",
+  "picture_slowdown_title": "Too many starts in a minute",
+  "picture_slowdown_text": "Too many readings were started in the last minute. Try again shortly; nothing was counted."
 }

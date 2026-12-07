@@ -46,6 +46,11 @@ function wordsOf(failure: Failure): { title: string; text: string } {
             title: m.picture_notcounted_title(),
             text: m.picture_notcounted_text(),
           }
+    case 'slow-down':
+      return {
+        title: m.picture_slowdown_title(),
+        text: m.picture_slowdown_text(),
+      }
     case 'not-sent':
       return {
         title: m.picture_notsent_title(),
