@@ -126,7 +126,7 @@ export function usePictureFlow(target: FlowTarget) {
     if (!pdf.current || isBusy) return
     setIsBusy(true)
     try {
-      const canvas = await drawPage(pdf.current, page)
+      const { canvas, incomplete } = await drawPage(pdf.current, page)
       dispatch({
         type: 'page-ready',
         picture: {
@@ -135,6 +135,7 @@ export function usePictureFlow(target: FlowTarget) {
           width: canvas.width,
           height: canvas.height,
           image: canvas,
+          incomplete,
         },
       })
     } catch (error) {
@@ -179,7 +180,7 @@ export function usePictureFlow(target: FlowTarget) {
         dispatch({ type: 'chose-pdf', pdf: source })
         // One page: nothing to pick.
         if (opened.pages === 1) {
-          const canvas = await drawPage(opened.document, 1)
+          const { canvas, incomplete } = await drawPage(opened.document, 1)
           dispatch({
             type: 'page-ready',
             picture: {
@@ -187,6 +188,7 @@ export function usePictureFlow(target: FlowTarget) {
               width: canvas.width,
               height: canvas.height,
               image: canvas,
+              incomplete,
             },
           })
         }
@@ -208,7 +210,8 @@ export function usePictureFlow(target: FlowTarget) {
 
     /** Sends the prepared picture; until the server answers it can be cancelled, and nothing counts. */
     send: async () => {
-      if (state.step !== 'prepare' || isBusy) return
+      // A page with a picture pdf.js could not draw is never sent: it may have no plan on it.
+      if (state.step !== 'prepare' || isBusy || state.picture.incomplete) return
       const controller = new AbortController()
       sending.current = controller
       // Read at each step: "Cancel" may come while the page waits.

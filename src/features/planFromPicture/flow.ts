@@ -14,6 +14,11 @@ export interface SourcePicture extends Size {
   /** The file's size in bytes, shown to the person. */
   bytes: number
   image: ImageBitmap | HTMLCanvasElement
+  /**
+   * A page of a PDF on which pdf.js could not draw every picture (pdfPages.ts): the plan may be
+   * missing from it, so it is not read.
+   */
+  incomplete?: boolean
 }
 
 /** An opened PDF: its pages are drawn on demand. */

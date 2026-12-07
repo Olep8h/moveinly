@@ -140,6 +140,11 @@ export function PrepareStep(props: {
                 size: megabytes(state.picture.bytes),
               })}
         </p>
+        {state.picture.incomplete && (
+          <p role="alert" className="text-destructive text-sm text-pretty">
+            {m.picture_pdf_incomplete()}
+          </p>
+        )}
         <div className="mt-auto flex flex-col gap-3 border-t pt-4">
           <PrivacyNote id={privacyId} />
           <p id={costId} className="text-sm font-medium">
@@ -149,7 +154,7 @@ export function PrepareStep(props: {
           </p>
           <Button
             size="lg"
-            disabled={props.isSending}
+            disabled={props.isSending || state.picture.incomplete === true}
             aria-describedby={`${costId} ${privacyId}`}
             onClick={props.onSend}
           >
