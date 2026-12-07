@@ -149,10 +149,11 @@ test.describe('with access', () => {
     await expect(wholeSheet).not.toBeChecked()
     await expect.poll(() => canvasPixels(page)).toBe(opened)
 
-    // Undo takes the rooms away; the picture stays under the plan.
+    // The toolbar's Undo (Ctrl+Z; the message went with the picture's change) takes the rooms
+    // away; the picture stays under the plan.
     await page
+      .getByRole('group', { name: 'History' })
       .getByRole('button', { name: 'Undo', exact: true })
-      .first()
       .click()
     await expect(project.getByText('Living room')).toHaveCount(0)
     await expect(
@@ -166,6 +167,35 @@ test.describe('with access', () => {
     await expect(wholeSheet).toHaveAccessibleDescription(
       'Draw a room over the image to show only the part around it.',
     )
+  })
+
+  test('"Undo" in the message takes the whole draft back: no rooms, the whole sheet', async ({
+    page,
+  }) => {
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await readThePlan(page)
+    await page
+      .getByRole('button', { name: 'Use this draft' })
+      .click({ timeout: 15_000 })
+    await expect(page).toHaveURL(/\/projects\/(?!new)[^/]+$/)
+    const toast = page.getByTestId('action-toast')
+    await expect(toast.getByText(/^Draft added: rooms 2/)).toBeVisible()
+    await toast.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(toast.getByRole('status')).toBeEmpty()
+
+    const project = await showLeftTab(page, 'Project')
+    await expect(project.getByText('Living room')).toHaveCount(0)
+    await expect(project.getByText('Bedroom')).toHaveCount(0)
+    // The picture stays, shown whole: with nothing drawn it cannot be cut down again.
+    await expect(
+      project.getByRole('button', { name: 'Add plan image' }),
+    ).toHaveCount(0)
+    const wholeSheet = project.getByRole('checkbox', {
+      name: 'Show the whole sheet',
+    })
+    await expect(wholeSheet).toBeChecked()
+    await expect(wholeSheet).toBeDisabled()
   })
 
   test('a plan without dimensions: the scale is set first', async ({
