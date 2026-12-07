@@ -6,8 +6,10 @@ import { aiGenerations } from '#/db/schema'
 import { removeAiAccessOf, requestAccess } from '#/server/aiAccess/store'
 import {
   ATTEMPTS_LOG_LIMIT,
+  OTHER_ERROR,
   keptResultKeyOf,
   listAttempts,
+  shownErrorOf,
 } from './attemptsLog'
 import type { ProjectsDb } from '#/server/projects/store'
 
@@ -71,6 +73,7 @@ describe('listAttempts', () => {
       rooms: 4,
       openings: 9,
       warnings: ['no-scale', 'area-mismatch'],
+      error: null,
       resultKept: true,
     })
     expect(rows[0]).toMatchObject({
@@ -80,6 +83,27 @@ describe('listAttempts', () => {
       resultKept: false,
     })
     expect(rows[1].resultKept).toBe(false)
+  })
+
+  it('says why an attempt did not end in a draft, as its code', async () => {
+    await db.insert(aiGenerations).values([
+      generation(1, 'ann', 'failed', daysAgo(4), { error: 'max-tokens' }),
+      generation(2, 'ann', 'refunded', daysAgo(3), {
+        error: 'stream-overloaded_error',
+      }),
+      generation(3, 'bob', 'lost', daysAgo(2), { error: 'lost' }),
+      // Not a code (never written so, but the log does not trust it): shown as `other`.
+      generation(4, 'bob', 'failed', daysAgo(1), {
+        error: 'The model said: <b>no</b>',
+      }),
+    ])
+    const rows = await listAttempts(db, {}, NOW)
+    expect(rows.map((row) => row.error)).toEqual([
+      OTHER_ERROR,
+      'lost',
+      'stream-overloaded_error',
+      'max-tokens',
+    ])
   })
 
   it('filters by account', async () => {
@@ -134,6 +158,45 @@ describe('listAttempts', () => {
         ),
       )
     expect(await listAttempts(db, {}, NOW)).toHaveLength(ATTEMPTS_LOG_LIMIT)
+  })
+})
+
+describe('shownErrorOf', () => {
+  it('keeps every code the writers store', () => {
+    for (const code of [
+      'refusal',
+      'max-tokens',
+      'schema',
+      'stream-broken',
+      'stream-empty',
+      'stream-overloaded_error',
+      'stop-pause_turn',
+      'stop-none',
+      'lost',
+      'network',
+      'internal',
+      'rate-limited',
+      'overloaded',
+      'server',
+      'auth',
+      'spend-limit',
+      'invalid-request',
+      'http-418',
+    ])
+      expect(shownErrorOf(code)).toBe(code)
+    expect(shownErrorOf(null)).toBeNull()
+  })
+
+  it('shows anything else as `other`', () => {
+    for (const text of [
+      '',
+      'Stop',
+      'stop-model said no',
+      'stream-<script>',
+      `stop-${'x'.repeat(80)}`,
+      '-leading-dash',
+    ])
+      expect(shownErrorOf(text)).toBe(OTHER_ERROR)
   })
 })
 

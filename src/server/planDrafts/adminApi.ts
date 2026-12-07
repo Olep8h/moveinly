@@ -36,6 +36,8 @@ export interface AdminAttempt {
   rooms: number | null
   openings: number | null
   warnings: string[] | null
+  /** Why it did not end in a draft, as a code; null when it did. */
+  error: string | null
   resultKept: boolean
 }
 

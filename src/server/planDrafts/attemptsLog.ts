@@ -1,6 +1,7 @@
 // The owner's log of attempts at "Plan from a picture" (`/admin/ai-requests`, "Attempts"): every
 // generation, newest first, with the account's address while the account exists, and whether its
-// answer is still kept in its object (a `done` one, for 30 days). Plain reads of `ai_generations`.
+// answer is still kept in its object (a `done` one, for 30 days), and why one that did not end in a
+// draft did not (its `error` code). Plain reads of `ai_generations`.
 import { and, desc, eq, gte } from 'drizzle-orm'
 import { aiAccess, aiGenerations } from '#/db/schema'
 import { REMOVED_OWNER } from '#/server/aiAccess/store'
@@ -24,8 +25,30 @@ export interface AttemptRow {
   rooms: number | null
   openings: number | null
   warnings: string[] | null
+  /** Why it did not end in a draft, as a code (`shownErrorOf`); null when it did, or still runs. */
+  error: string | null
   /** Its answer can still be read from its object. */
   resultKept: boolean
+}
+
+/**
+ * What a stored `error` may look like to be shown: a short code of lower-case letters, digits,
+ * `-` and `_` (`refusal`, `max-tokens`, `stream-overloaded_error`, `stop-pause_turn`, `http-418`).
+ */
+const ERROR_CODE = /^[a-z0-9][a-z0-9_-]{0,63}$/
+
+/** Shown in place of a stored `error` that is not a code. */
+export const OTHER_ERROR = 'other'
+
+/**
+ * The code the log shows for a stored `error`. Every writer stores a code (`generate.ts`,
+ * `outcome.ts`, `runObject.ts`, the sweep's `lost`), but two of them carry a word the model API
+ * sent (an error event's type, a stop reason): anything that is not a code is shown as `other`,
+ * so no text from outside reaches the page as it came.
+ */
+export function shownErrorOf(stored: string | null): string | null {
+  if (stored === null) return null
+  return ERROR_CODE.test(stored) ? stored : OTHER_ERROR
 }
 
 const statusOf = (value: string): GenerationStatus =>
@@ -62,6 +85,7 @@ export async function listAttempts(
       rooms: aiGenerations.rooms,
       openings: aiGenerations.openings,
       warnings: aiGenerations.warnings,
+      error: aiGenerations.error,
     })
     .from(aiGenerations)
     .leftJoin(aiAccess, eq(aiAccess.ownerId, aiGenerations.ownerId))
@@ -76,6 +100,7 @@ export async function listAttempts(
     ...row,
     ownerId: row.ownerId === REMOVED_OWNER ? null : row.ownerId,
     status: statusOf(row.status),
+    error: shownErrorOf(row.error),
     resultKept: isKept({ ...row, resultKey }, now),
   }))
 }

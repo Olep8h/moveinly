@@ -1,9 +1,15 @@
 import { getLocale } from '#/paraglide/runtime'
 import { m } from '#/paraglide/messages'
 import { usdOf } from '../aiRequestsView'
-import { CHARGED, attemptAccountOf, durationSecondsOf } from '../aiAttemptsView'
+import {
+  CHARGED,
+  attemptAccountOf,
+  durationSecondsOf,
+  reasonOf,
+} from '../aiAttemptsView'
 import { ATTEMPT_STATUS_NAMES, CHARGED_NAMES } from '../labels'
 import { AdminTime } from './AdminTime'
+import { AttemptReason } from './AttemptReason'
 import { AttemptResultLink } from './AttemptResultLink'
 import { AttemptWarnings } from './AttemptWarnings'
 import { CELL, CellLabel } from './CellLabel'
@@ -65,6 +71,10 @@ export function AiAttemptRow(props: { row: AdminAttempt; now: Date }) {
       <td role="cell" className={`${CELL} md:min-w-40`}>
         <CellLabel>{m.admin_attempts_col_warnings()}</CellLabel>
         <AttemptWarnings codes={row.warnings} />
+      </td>
+      <td role="cell" className={`${CELL} md:min-w-32`}>
+        <CellLabel>{m.admin_attempts_col_reason()}</CellLabel>
+        <AttemptReason code={reasonOf(row)} />
       </td>
       <td role="cell" className={`${CELL} md:whitespace-nowrap`}>
         <CellLabel>{m.admin_attempts_col_result()}</CellLabel>

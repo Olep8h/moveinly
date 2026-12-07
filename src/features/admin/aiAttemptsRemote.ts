@@ -17,6 +17,8 @@ const attemptSchema = z.object({
   rooms: z.number().nullable(),
   openings: z.number().nullable(),
   warnings: z.array(z.string()).nullable(),
+  /** Why it did not end in a draft, as a code (`refusal`, `lost`...); null when it did. */
+  error: z.string().nullable(),
   resultKept: z.boolean(),
 })
 export type AdminAttempt = z.infer<typeof attemptSchema>
