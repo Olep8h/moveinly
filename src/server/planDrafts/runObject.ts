@@ -21,6 +21,7 @@ import { readDraftRequest } from './request'
 import type { Draft } from '#/domain'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { DraftOutcome, GenerateDeps } from './generate'
+import type { Reservation } from './generations'
 import type { DraftInput } from './request'
 import type { StreamPhase } from './stream'
 
@@ -114,7 +115,7 @@ async function startRun(
   const { db, apiKey } = deps
   if (db === null || apiKey === null) return refuse(503, 'unavailable')
   const startedAt = deps.now()
-  let reserved: { attemptsLeft: number } | null
+  let reserved: Reservation
   try {
     reserved = await reserveGeneration(
       db,
@@ -124,8 +125,9 @@ async function startRun(
   } catch {
     return refuse(503, 'unavailable')
   }
-  // The Worker checked the access; another tab took the last attempt meanwhile.
-  if (reserved === null) return refuse(403, 'no-attempts')
+  // The Worker checked the access and the cap; another tab or account came in meanwhile.
+  if (reserved.result === 'over-cap') return refuse(503, 'unavailable')
+  if (reserved.result === 'no-attempts') return refuse(403, 'no-attempts')
   const meta: RunMeta = { ownerId, startedAt, state: 'running' }
   await deps.storage.put('meta', meta)
   await deps.storage.setAlarm(startedAt + WATCHDOG_AFTER_MS)

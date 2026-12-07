@@ -12,6 +12,8 @@ import {
   reserveGeneration,
   sweepStaleGenerations,
 } from './generations'
+import { AI_MONTHLY_CAP_MICRO_USD } from '#/server/aiAccess/limits'
+import { WORST_CASE_MICRO_USD } from './cost'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { DraftOutcome } from './generate'
 
@@ -72,7 +74,7 @@ describe('reserveGeneration', () => {
         { id: ID(1), ownerId: 'ann', model: MODEL },
         NOW,
       ),
-    ).toEqual({ attemptsLeft: 1 })
+    ).toEqual({ result: 'ok', attemptsLeft: 1 })
     expect(await used('ann')).toBe(1)
     expect(await row(ID(1))).toMatchObject({
       ownerId: 'ann',
@@ -96,7 +98,7 @@ describe('reserveGeneration', () => {
         { id: ID(2), ownerId: 'ann', model: MODEL },
         NOW,
       ),
-    ).toBeNull()
+    ).toEqual({ result: 'no-attempts' })
     await requestAccess(
       db,
       { ownerId: 'bob', email: 'bob@example.com', note: null },
@@ -108,14 +110,14 @@ describe('reserveGeneration', () => {
         { id: ID(3), ownerId: 'bob', model: MODEL },
         NOW,
       ),
-    ).toBeNull()
+    ).toEqual({ result: 'no-attempts' })
     expect(
       await reserveGeneration(
         db,
         { id: ID(4), ownerId: 'nobody', model: MODEL },
         NOW,
       ),
-    ).toBeNull()
+    ).toEqual({ result: 'no-attempts' })
     expect(await db.select().from(aiGenerations)).toHaveLength(1)
     expect(await used('ann')).toBe(1)
   })
@@ -126,8 +128,92 @@ describe('reserveGeneration', () => {
       reserveGeneration(db, { id: ID(1), ownerId: 'ann', model: MODEL }, NOW),
       reserveGeneration(db, { id: ID(2), ownerId: 'ann', model: MODEL }, NOW),
     ])
-    expect(both.filter((r) => r !== null)).toHaveLength(1)
+    expect(both.filter((r) => r.result === 'ok')).toHaveLength(1)
     expect(await used('ann')).toBe(1)
+  })
+})
+
+describe('reserveGeneration and the monthly cap', () => {
+  const spent = (costMicroUsd: number | null) =>
+    db.insert(aiGenerations).values({
+      ownerId: 'bob',
+      status: costMicroUsd === null ? 'running' : 'done',
+      model: MODEL,
+      costMicroUsd,
+      startedAt: NOW,
+    })
+
+  it('refuses, taking nothing, when this call could pass the cap', async () => {
+    await approve('ann', 5)
+    await spent(AI_MONTHLY_CAP_MICRO_USD - WORST_CASE_MICRO_USD + 1)
+    expect(
+      await reserveGeneration(
+        db,
+        { id: ID(1), ownerId: 'ann', model: MODEL },
+        NOW,
+      ),
+    ).toEqual({ result: 'over-cap' })
+    expect(await used('ann')).toBe(0)
+    expect(await row(ID(1))).toBeUndefined()
+  })
+
+  it('takes the last call that fits under the cap', async () => {
+    await approve('ann', 5)
+    await spent(AI_MONTHLY_CAP_MICRO_USD - WORST_CASE_MICRO_USD)
+    expect(
+      (
+        await reserveGeneration(
+          db,
+          { id: ID(1), ownerId: 'ann', model: MODEL },
+          NOW,
+        )
+      ).result,
+    ).toBe('ok')
+  })
+
+  it('counts the calls still running at the most they can cost', async () => {
+    await approve('ann', 5)
+    await spent(AI_MONTHLY_CAP_MICRO_USD - 2 * WORST_CASE_MICRO_USD)
+    await spent(null)
+    expect(
+      (
+        await reserveGeneration(
+          db,
+          { id: ID(1), ownerId: 'ann', model: MODEL },
+          NOW,
+        )
+      ).result,
+    ).toBe('ok')
+    // Now two calls without a cost: the next one could pass the cap.
+    expect(
+      (
+        await reserveGeneration(
+          db,
+          { id: ID(2), ownerId: 'ann', model: MODEL },
+          NOW,
+        )
+      ).result,
+    ).toBe('over-cap')
+  })
+
+  it('counts only this UTC month', async () => {
+    await approve('ann', 5)
+    await db.insert(aiGenerations).values({
+      ownerId: 'bob',
+      status: 'done',
+      model: MODEL,
+      costMicroUsd: AI_MONTHLY_CAP_MICRO_USD,
+      startedAt: new Date('2026-11-30T23:00:00Z'),
+    })
+    expect(
+      (
+        await reserveGeneration(
+          db,
+          { id: ID(1), ownerId: 'ann', model: MODEL },
+          NOW,
+        )
+      ).result,
+    ).toBe('ok')
   })
 })
 
@@ -219,9 +305,11 @@ describe('sweepStaleGenerations', () => {
     expect(await sweepStaleGenerations(db, minutes(11), 'ann')).toBe(2)
     expect(await used('ann')).toBe(1)
     expect(await used('bob')).toBe(1)
+    // A lost call may have been paid: it counts as the most one call can cost.
     expect(await row(ID(1))).toMatchObject({
       status: 'lost',
       finishedAt: minutes(11),
+      costMicroUsd: WORST_CASE_MICRO_USD,
     })
     expect(await sweepStaleGenerations(db, minutes(16))).toBe(2)
     expect(await used('ann')).toBe(0)

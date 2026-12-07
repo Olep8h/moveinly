@@ -10,9 +10,11 @@ import {
   attemptsLeft,
   decideAccess,
   listAiAccess,
+  REMOVED_OWNER,
   removeAiAccessOf,
   requestAccess,
 } from './store'
+import { WORST_CASE_MICRO_USD } from '#/server/planDrafts/cost'
 import type { ProjectsDb } from '#/server/projects/store'
 
 let db: ProjectsDb
@@ -244,12 +246,15 @@ describe('the owner list', () => {
         run('2026-12-05T08:00:00Z', 160_000),
         run('2026-12-05T09:00:00Z', null),
       ])
-    expect(await aiSpendThisMonth(db, NOW)).toBe(310_000)
+    // A row with no cost yet (running, or lost) counts as the most one call can cost.
+    expect(await aiSpendThisMonth(db, NOW)).toBe(
+      310_000 + WORST_CASE_MICRO_USD,
+    )
   })
 })
 
 describe('removeAiAccessOf', () => {
-  it("removes the account's request and generations, nobody else's", async () => {
+  it("removes the account's request and keeps its generations only as anonymous spend", async () => {
     await requestAccess(db, ann, NOW)
     await requestAccess(
       db,
@@ -257,17 +262,44 @@ describe('removeAiAccessOf', () => {
       NOW,
     )
     await db.insert(aiGenerations).values([
-      { ownerId: 'ann', status: 'done', model: 'm' },
-      { ownerId: 'ann', status: 'failed', model: 'm' },
-      { ownerId: 'bob', status: 'done', model: 'm' },
+      {
+        ownerId: 'ann',
+        status: 'done',
+        model: 'm',
+        costMicroUsd: 150_000,
+        resultKey: 'k1',
+        startedAt: NOW,
+      },
+      {
+        ownerId: 'ann',
+        status: 'failed',
+        model: 'm',
+        costMicroUsd: 100_000,
+        error: 'refusal',
+        resultKey: 'k2',
+        startedAt: NOW,
+      },
+      { ownerId: 'bob', status: 'done', model: 'm', resultKey: 'k3' },
     ])
+    const spent = await aiSpendThisMonth(db, NOW)
     expect(await removeAiAccessOf(db, 'ann')).toEqual({
       access: 1,
       generations: 2,
     })
     expect(await accessOf(db, 'ann')).toBeNull()
     expect(await accessOf(db, 'bob')).not.toBeNull()
-    expect(await db.select().from(aiGenerations)).toHaveLength(1)
+    const rows = await db.select().from(aiGenerations)
+    expect(rows.filter((row) => row.ownerId === 'ann')).toHaveLength(0)
+    expect(
+      rows
+        .filter((row) => row.ownerId === REMOVED_OWNER)
+        .map((row) => [row.costMicroUsd, row.resultKey, row.error]),
+    ).toEqual([
+      [150_000, null, null],
+      [100_000, null, null],
+    ])
+    // The month's spend stays: the money was paid.
+    expect(await aiSpendThisMonth(db, NOW)).toBe(spent)
     expect(await removeAiAccessOf(db, 'ann')).toEqual({
       access: 0,
       generations: 0,

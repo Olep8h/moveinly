@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { aiGenerations } from '#/db/schema'
 import { accessOf, decideAccess, requestAccess } from '#/server/aiAccess/store'
+import { AI_MONTHLY_CAP_MICRO_USD } from '#/server/aiAccess/limits'
 import { DAY_MS } from './limits'
 import { onRunAlarm } from './runObject'
 import { planDraftRunsOver } from './runs'
@@ -178,6 +179,22 @@ describe('the generation object', () => {
     expect(response.status).toBe(403)
     expect(await response.json()).toEqual({ status: 'no-attempts' })
     expect(stand.calls).toHaveLength(0)
+  })
+
+  it('is unavailable, taking nothing, when the call could pass the monthly cap', async () => {
+    await db.insert(aiGenerations).values({
+      ownerId: 'bob',
+      status: 'done',
+      model: 'claude-opus-5-5',
+      costMicroUsd: AI_MONTHLY_CAP_MICRO_USD,
+      startedAt: new Date(START),
+    })
+    const { runs, stand } = setUp({ stream: fullStream() })
+    const response = await runs.start(ID, startRequest())
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({ status: 'unavailable' })
+    expect(stand.calls).toHaveLength(0)
+    expect((await accessOf(db, 'ann'))?.used).toBe(0)
   })
 
   it('is unavailable without a key', async () => {

@@ -4,6 +4,9 @@
 // The answer itself is not here: it is in the generation's Durable Object (`result_key`).
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { aiAccess, aiGenerations } from '#/db/schema'
+import { AI_MONTHLY_CAP_MICRO_USD } from '#/server/aiAccess/limits'
+import { monthStartOf, spendOfGeneration } from '#/server/aiAccess/store'
+import { WORST_CASE_MICRO_USD } from './cost'
 import {
   DAY_MS,
   DRAFT_KEPT_DAYS,
@@ -47,24 +50,40 @@ function rowsOf<T>(result: unknown): T[] {
   return Array.isArray(rows) ? (rows as T[]) : []
 }
 
+export type Reservation =
+  | { result: 'ok'; attemptsLeft: number }
+  /** No approved access with an attempt left (another tab may have taken the last). */
+  | { result: 'no-attempts' }
+  /** This call could take the month's spend past our cap: nothing is counted. */
+  | { result: 'over-cap' }
+
 /**
- * Takes one attempt and records the generation, in one statement: only an approved account with
- * an attempt left gets one (two tabs at once cannot both take the last). Null: none was taken.
+ * Takes one attempt and records the generation, in one statement, only when the account is
+ * approved with an attempt left (two tabs at once cannot both take the last) and the month's
+ * spend, every call without a cost counted at the most one call can cost, leaves room for this
+ * call under `AI_MONTHLY_CAP_MICRO_USD`. Two accounts starting in the same instant may each see
+ * the other's call not yet written, so the cap can be passed by one call per such start.
  */
 export async function reserveGeneration(
   db: ProjectsDb,
   generation: { id: string; ownerId: string; model: string },
   now: Date,
-): Promise<{ attemptsLeft: number } | null> {
+): Promise<Reservation> {
   const result = await db.execute<{
     left: number | null
     inserted: number
+    over_cap: boolean
   }>(sql`
-    with reserved as (
+    with spend as (
+      select coalesce(sum(${spendOfGeneration}), 0) + ${WORST_CASE_MICRO_USD} > ${AI_MONTHLY_CAP_MICRO_USD} as over_cap
+      from ${aiGenerations}
+      where ${aiGenerations.startedAt} >= ${monthStartOf(now).toISOString()}::timestamptz
+    ), reserved as (
       update ${aiAccess} set used = ${aiAccess.used} + 1
       where ${aiAccess.ownerId} = ${generation.ownerId}
         and ${aiAccess.status} = 'approved'
         and ${aiAccess.used} < ${aiAccess.granted}
+        and not (select over_cap from spend)
       returning ${aiAccess.ownerId} as owner_id, ${aiAccess.granted} - ${aiAccess.used} as left_after
     ), inserted as (
       insert into ${aiGenerations} (id, owner_id, status, model, result_key, started_at)
@@ -73,11 +92,19 @@ export async function reserveGeneration(
       returning 1
     )
     select (select left_after from reserved)::int as left,
-      (select count(*) from inserted)::int as inserted
+      (select count(*) from inserted)::int as inserted,
+      (select over_cap from spend) as over_cap
   `)
-  const row = rowsOf<{ left: number | null; inserted: number }>(result).at(0)
-  if (!row || Number(row.inserted) !== 1) return null
-  return { attemptsLeft: Number(row.left ?? 0) }
+  const row = rowsOf<{
+    left: number | null
+    inserted: number
+    over_cap: boolean
+  }>(result).at(0)
+  if (row && Number(row.inserted) === 1)
+    return { result: 'ok', attemptsLeft: Number(row.left ?? 0) }
+  return row?.over_cap === true
+    ? { result: 'over-cap' }
+    : { result: 'no-attempts' }
 }
 
 /** The tokens and cost of an outcome, for the row. */
@@ -131,8 +158,8 @@ export async function finishGeneration(
 }
 
 /**
- * Generations still running after 10 minutes never finish (the object was lost): `lost`, and
- * their attempts given back, in one statement. Of one account, or of all (the nightly job).
+ * Generations still running after 10 minutes never finish (the object was lost): `lost`, at the
+ * most one call can cost (it may have been paid), and their attempts given back, in one statement. Of one account, or of all (the nightly job).
  */
 export async function sweepStaleGenerations(
   db: ProjectsDb,
@@ -147,7 +174,8 @@ export async function sweepStaleGenerations(
   const result = await db.execute<{ lost: number }>(sql`
     with lost as (
       update ${aiGenerations}
-      set status = 'lost', error = 'lost', finished_at = ${now.toISOString()}::timestamptz
+      set status = 'lost', error = 'lost', finished_at = ${now.toISOString()}::timestamptz,
+        cost_micro_usd = coalesce(${aiGenerations.costMicroUsd}, ${WORST_CASE_MICRO_USD})
       where ${aiGenerations.status} = 'running'
         and ${aiGenerations.startedAt} < ${cutoff}::timestamptz ${ofOwner}
       returning owner_id

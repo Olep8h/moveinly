@@ -85,7 +85,7 @@ The owner's own test accounts (`FUNNEL_EXCLUDED_IDS`) count in the spend: it is 
   `POST /api/admin/ai-requests/<owner id>/<approve|reject|add|revoke>`; the usual order of checks (origin, signed in, `x-owner-id`, database).
   No new rate limiter: a request is one row per account, asking twice changes nothing.
 - No new funnel events in S1 (each widens the owner's funnel table); S2 may add one for a finished generation.
-- Closing an account and `DELETE /api/ai-access` remove the account's rows (S2 adds its stored pictures and answers).
+- Closing an account and `DELETE /api/ai-access` remove the account's request (S2 adds its stored pictures and answers). Changed in S2 (review, 2026-12-07): the generations are not deleted but kept as anonymous spend (`owner_id` `removed`, no object name, no error), so the month's spend, and with it the cap, does not drop when an account goes.
 - Privacy policy en and cs: the request with the address and the note, kept until the account is closed; written in S5 together with the AI provider (owner, 2026-12-06).
 - The person is not e-mailed when approved (Resend can mail only the owner until we have our own domain); they see it on `/account`.
 

@@ -290,7 +290,10 @@ describe('DELETE /api/ai-access', () => {
       status: 'ok',
       removed: { access: 1, generations: 1 },
     })
-    expect(await db.select().from(aiGenerations)).toHaveLength(0)
+    // Kept only as anonymous spend for the month's cap.
+    expect(
+      (await db.select().from(aiGenerations)).map((row) => row.ownerId),
+    ).toEqual(['removed'])
   })
 
   it('has the generations’ objects forget their answers first', async () => {
