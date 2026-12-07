@@ -96,9 +96,14 @@ export function ReadingStep(props: {
         )}
         <div className="mt-auto flex flex-col items-start gap-1 border-t pt-4">
           {isSending ? (
-            <Button variant="secondary" onClick={props.onCancel}>
-              {m.picture_cancel_free()}
-            </Button>
+            <>
+              <Button variant="secondary" onClick={props.onCancel}>
+                {m.picture_cancel_free()}
+              </Button>
+              <p className="text-muted-foreground text-xs text-pretty">
+                {m.picture_cancel_note()}
+              </p>
+            </>
           ) : (
             <>
               <Button variant="ghost" onClick={props.onStop}>

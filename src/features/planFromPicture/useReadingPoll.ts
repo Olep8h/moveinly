@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isOffline } from './flow'
+import { startPolling } from './pollLoop'
 import type { Dispatch } from 'react'
 import type { FlowEvent, FlowState } from './flow'
 import type { planDraftsOf } from './remote'
@@ -23,30 +24,17 @@ export function useReadingPoll(
 
   useEffect(() => {
     if (id === null) return
-    let isCurrent = true
-    let timer = 0
-    const ask = async () => {
-      try {
-        const status = await remote.status(id)
-        if (!isCurrent) return
-        dispatch({ type: 'polled', status })
-        if (status.state !== 'running') return
-      } catch {
-        if (!isCurrent) return
-        dispatch({ type: 'poll-missed' })
-      }
-      timer = window.setTimeout(() => void ask(), POLL_MS)
-    }
-    void ask()
-    const online = () => {
-      window.clearTimeout(timer)
-      void ask()
-    }
-    window.addEventListener('online', online)
+    const poll = startPolling({
+      ask: () => remote.status(id),
+      every: POLL_MS,
+      onStatus: (status) => dispatch({ type: 'polled', status }),
+      onMiss: () => dispatch({ type: 'poll-missed' }),
+    })
+    // Back online: ask at once, in the same chain.
+    window.addEventListener('online', poll.now)
     return () => {
-      isCurrent = false
-      window.clearTimeout(timer)
-      window.removeEventListener('online', online)
+      poll.stop()
+      window.removeEventListener('online', poll.now)
     }
     // `remote` is made per render; only the reading and a nudge start the asking again.
     // eslint-disable-next-line react-hooks/exhaustive-deps

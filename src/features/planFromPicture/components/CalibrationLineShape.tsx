@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { m } from '#/paraglide/messages'
 import { endStep, moveEnd } from '../calibrationLine'
 import type { CalibrationLineState } from '../useCalibrationLine'
@@ -12,8 +13,13 @@ export function CalibrationLineShape(props: {
   sheet: Size
   unit: number
 }) {
-  const { line } = props.calibration
+  const { line, placed } = props.calibration
   const { unit, sheet } = props
+  const first = useRef<SVGCircleElement>(null)
+  // The button that placed the line is gone: the focus goes to the line's first end.
+  useEffect(() => {
+    if (placed > 0) first.current?.focus()
+  }, [placed])
   const ends = (['a', 'b'] as const).flatMap((end) => {
     const point = line[end]
     return point ? [{ end, point }] : []
@@ -33,11 +39,16 @@ export function CalibrationLineShape(props: {
       {ends.map(({ end, point }) => (
         <circle
           key={end}
-          role="button"
+          ref={end === 'a' ? first : undefined}
+          role="slider"
           tabIndex={0}
           aria-label={
             end === 'a' ? m.picture_line_start() : m.picture_line_end()
           }
+          aria-valuemin={0}
+          aria-valuemax={sheet.width}
+          aria-valuenow={point.x}
+          aria-valuetext={m.picture_line_at({ x: point.x, y: point.y })}
           cx={point.x}
           cy={point.y}
           r={unit * 3}

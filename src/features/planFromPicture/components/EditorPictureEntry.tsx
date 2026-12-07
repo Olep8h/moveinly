@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { ScanLine } from 'lucide-react'
+import { isBlankPlan } from '#/domain'
 import { useEditor } from '#/features/editor/state/EditorStoreProvider'
 import { m } from '#/paraglide/messages'
 import { usePlanDrafts } from '../usePlanDrafts'
-import { isEmptyPlan } from '../useUseDraft'
 
 /**
  * In the editor, while the project is empty: "Start from your plan" leads to the guided page with
@@ -14,7 +14,7 @@ export function EditorPictureEntry(props: {
   projectId: string
 }) {
   const drafts = usePlanDrafts(props.ownerId)
-  const isEmpty = useEditor((state) => isEmptyPlan(state.plan))
+  const isEmpty = useEditor((state) => isBlankPlan(state.plan))
   if (drafts.isOn !== true || !isEmpty) return null
   return (
     <div className="bg-secondary text-secondary-foreground flex items-center justify-center gap-2 px-4 py-1.5 text-sm">

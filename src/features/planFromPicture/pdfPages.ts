@@ -2,6 +2,7 @@
 // only when a PDF is chosen: the library and its worker are separate chunks nobody else fetches.
 // Browser only.
 import { MAX_PREPARED_EDGE, MAX_PREPARED_PIXELS } from './prepare'
+import { DeviceLimitError } from './release'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 
 export type OpenedPdf =
@@ -73,7 +74,7 @@ export async function drawPage(
   canvas.width = Math.max(1, Math.floor(viewport.width))
   canvas.height = Math.max(1, Math.floor(viewport.height))
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('no canvas')
+  if (!context) throw new DeviceLimitError()
   await page.render({ canvas, canvasContext: context, viewport }).promise
   page.cleanup()
   return canvas

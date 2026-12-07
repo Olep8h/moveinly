@@ -128,9 +128,16 @@ test.describe('with access', () => {
     await scale
       .getByRole('button', { name: 'Place a line to move with the keyboard' })
       .click()
-    const end = page.getByRole('button', { name: /^End of the line/ })
-    await end.focus()
+    // The first end has the focus; Tab goes on to the other.
+    await expect(
+      page.getByRole('slider', { name: /^Start of the line/ }),
+    ).toBeFocused()
+    await page.keyboard.press('Tab')
+    const end = page.getByRole('slider', { name: /^End of the line/ })
+    await expect(end).toBeFocused()
+    const before = await end.getAttribute('aria-valuenow')
     await page.keyboard.press('ArrowLeft')
+    await expect(end).not.toHaveAttribute('aria-valuenow', before ?? '')
     await scale.getByLabel('Real length in centimetres').fill('300')
     await scale.getByRole('button', { name: 'Apply' }).click()
 
@@ -208,6 +215,31 @@ test.describe('with access', () => {
     await expect(
       page.getByText('nothing was counted', { exact: false }),
     ).toBeVisible()
+  })
+
+  test('a tall picture keeps its proportions, so the crop sits on it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto('/projects/new')
+    await page.getByTestId('picture-file-input').setInputFiles({
+      name: 'tall.png',
+      mimeType: 'image/png',
+      buffer: makePlanPng(300, 900),
+    })
+    await page.getByRole('button', { name: 'Crop' }).click()
+    const box = await page.getByTestId('prepare-frame').boundingBox()
+    expect(box).not.toBeNull()
+    if (!box) return
+    expect(box.height).toBeLessThanOrEqual(720 * 0.7 + 1)
+    expect(box.width / box.height).toBeCloseTo(300 / 900, 2)
+    // The bottom handle is on the picture's bottom edge.
+    const handle = await page
+      .getByRole('slider', { name: 'Bottom edge of the crop' })
+      .boundingBox()
+    expect(handle).not.toBeNull()
+    if (handle)
+      expect(handle.y + handle.height / 2).toBeCloseTo(box.y + box.height, 0)
   })
 
   test('a file of another kind is refused before anything is sent', async ({

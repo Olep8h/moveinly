@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { turnTransform, turnedSize } from './prepare'
+import { releaseCanvas } from './release'
 import type { QuarterTurns } from './prepare'
 import type { SourcePicture } from './flow'
 
@@ -31,6 +32,7 @@ export function usePreviewUrl(
     context.transform(...turnTransform(picture, turns))
     context.drawImage(picture.image, 0, 0)
     canvas.toBlob((blob) => {
+      releaseCanvas(canvas)
       if (!blob || !isCurrent) return
       made = URL.createObjectURL(blob)
       setUrl(made)

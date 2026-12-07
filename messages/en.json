@@ -1232,7 +1232,7 @@
   "picture_p_checking": "Checking the draft",
   "picture_p_found": "Found {rooms} rooms and {openings} doors and windows. Checking the draft.",
   "picture_close_tab_note": "You can close this tab. The reading goes on, and the result waits in your projects.",
-  "picture_cancel_free": "Cancel (no attempt used)",
+  "picture_cancel_free": "Cancel",
   "picture_stop": "Stop reading",
   "picture_stop_note": "Stopping now still uses the attempt.",
   "picture_offline_title": "Connection lost",
@@ -1309,5 +1309,13 @@
   "picture_watch_reading": "Show the reading",
   "picture_editor_start": "Start from your plan",
   "picture_slowdown_title": "Too many starts in a minute",
-  "picture_slowdown_text": "Too many readings were started in the last minute. Try again shortly; nothing was counted."
+  "picture_slowdown_text": "Too many readings were started in the last minute. Try again shortly; nothing was counted.",
+  "picture_error_device": "This picture is too large for this device to prepare. Try it on a computer, or save a smaller copy or a screenshot of the plan.",
+  "picture_session_out_title": "Signed out on this page",
+  "picture_session_out_text": "You are no longer signed in here. The reading goes on: sign in again with the same account to see it.",
+  "picture_session_other_title": "Another account is signed in",
+  "picture_session_other_text": "Another account is signed in on this page now. The reading goes on: sign in with the account that started it to see it.",
+  "picture_sign_in": "Sign in",
+  "picture_line_at": "{x} across, {y} down (pixels of the sheet)",
+  "picture_cancel_note": "Nothing counts while the picture is on its way. If it has just reached us, the attempt may still count."
 }

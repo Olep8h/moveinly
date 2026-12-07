@@ -6,9 +6,10 @@ import { browserStorage } from '#/features/projects/browserStorage'
 import { m } from '#/paraglide/messages'
 import { cutTiles, decodePicture, drawPrepared, headOf } from './canvasPicture'
 import { MAX_FILE_BYTES, sniffFileKind } from './fileKind'
-import { START, flowReducer } from './flow'
+import { START, flowReducer, heldPicture } from './flow'
 import { keptPicturesOf } from './keptPictures'
 import { drawPage, openPdf } from './pdfPages'
+import { chooseErrorOf, releaseCanvas, releasePicture } from './release'
 import {
   DraftsUnreachableError,
   PLAN_DRAFTS_QUERY_KEY,
@@ -106,6 +107,21 @@ export function usePictureFlow(target: FlowTarget) {
 
   const reading = useReadingPoll(state, dispatch, remote)
 
+  // The decoded picture is let go of as soon as the page no longer needs it (another file, the
+  // reading started, the page left), and so is the PDF once a reading has started.
+  const held = heldPicture(state)
+  useEffect(() => {
+    if (!held) return
+    return () => releasePicture(held)
+  }, [held])
+  const hasStarted = state.step === 'reading' || state.step === 'result'
+  useEffect(() => {
+    if (!hasStarted) return
+    void closePdf.current?.()
+    closePdf.current = null
+    pdf.current = null
+  }, [hasStarted])
+
   const drawPdfPage = async (page: number) => {
     if (!pdf.current || isBusy) return
     setIsBusy(true)
@@ -121,8 +137,8 @@ export function usePictureFlow(target: FlowTarget) {
           image: canvas,
         },
       })
-    } catch {
-      dispatch({ type: 'choose-failed', error: 'unreadable' })
+    } catch (error) {
+      dispatch({ type: 'choose-failed', error: chooseErrorOf(error) })
     } finally {
       setIsBusy(false)
     }
@@ -174,8 +190,8 @@ export function usePictureFlow(target: FlowTarget) {
             },
           })
         }
-      } catch {
-        dispatch({ type: 'choose-failed', error: 'unreadable' })
+      } catch (error) {
+        dispatch({ type: 'choose-failed', error: chooseErrorOf(error) })
       }
     },
     pdfDocument: () => pdf.current,
@@ -200,9 +216,14 @@ export function usePictureFlow(target: FlowTarget) {
       setIsBusy(true)
       let cut: Awaited<ReturnType<typeof cutTiles>>
       try {
-        cut = await cutTiles(drawPrepared(state), state.picture.name)
-      } catch {
-        return dispatch({ type: 'choose-failed', error: 'unreadable' })
+        const prepared = drawPrepared(state)
+        try {
+          cut = await cutTiles(prepared, state.picture.name)
+        } finally {
+          releaseCanvas(prepared)
+        }
+      } catch (error) {
+        return dispatch({ type: 'choose-failed', error: chooseErrorOf(error) })
       } finally {
         setIsBusy(false)
       }
@@ -267,15 +288,14 @@ export function usePictureFlow(target: FlowTarget) {
       showInAddress(undefined)
     },
     /** Another attempt at the same picture: the same preparation, or the sheet that was read. */
+    /** Reads the same picture again: as prepared when it was not sent, else the sheet as sent. */
     tryAgain: async () => {
-      if (
-        (state.step === 'result' ||
-          state.step === 'failed' ||
-          state.step === 'refused') &&
-        state.back
-      )
+      // A new attempt is not the reading the address named.
+      showInAddress(undefined)
+      if (state.step === 'refused' && state.back)
         return dispatch({ type: 'try-again', back: state.back })
-      if (state.step !== 'result') return dispatch({ type: 'restart' })
+      if (state.step !== 'result' && state.step !== 'failed')
+        return dispatch({ type: 'restart' })
       try {
         const image = await createImageBitmap(
           new Blob([state.sheet.data], { type: state.sheet.type }),
@@ -290,10 +310,9 @@ export function usePictureFlow(target: FlowTarget) {
             image,
           },
         })
-      } catch {
-        dispatch({ type: 'restart' })
+      } catch (error) {
+        dispatch({ type: 'choose-failed', error: chooseErrorOf(error) })
       }
-      showInAddress(undefined)
     },
     calibrated: (mmPerPixel: number) =>
       dispatch({ type: 'calibrated', mmPerPixel }),

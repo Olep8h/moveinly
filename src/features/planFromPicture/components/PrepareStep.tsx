@@ -45,11 +45,14 @@ export function PrepareStep(props: {
   return (
     <div className="motion-safe:animate-screen-in grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="bg-card flex items-center justify-center rounded-xl border p-3">
+        {/* The box keeps the picture's own proportions within the width and 70 % of the
+            screen's height, so the crop handles sit exactly on the picture. */}
         <div
-          className="relative w-full max-w-full"
+          data-testid="prepare-frame"
+          className="relative max-w-full"
           style={{
             aspectRatio: `${turned.width} / ${turned.height}`,
-            maxHeight: '70vh',
+            width: `min(100%, calc(70vh * ${turned.width} / ${turned.height}))`,
           }}
         >
           {url ? (

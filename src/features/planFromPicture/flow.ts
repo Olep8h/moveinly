@@ -36,7 +36,9 @@ export interface SheetPicture extends Size {
 /** Why a reading did not start: the server's answer, or the picture never got there. Nothing counted. */
 export type RefusalReason = StartRefusal | 'not-sent'
 
-export type ChooseError = 'type' | 'password' | 'unreadable' | 'too-large'
+/** `device`: the picture is readable, but too large for this device's canvas. */
+export type ChooseError =
+  'type' | 'password' | 'unreadable' | 'too-large' | 'device'
 
 export interface PrepareState {
   step: 'prepare'
@@ -74,7 +76,6 @@ export type FlowState =
       progress: ReadingProgress
       /** Polls in a row that got no answer. */
       misses: number
-      back: PrepareState | null
     }
   | {
       step: 'result'
@@ -84,17 +85,19 @@ export type FlowState =
       attemptsLeft: number
       /** The scale the person set by calibrating; null while it is the draft's own. */
       mmPerPixel: number | null
-      back: PrepareState | null
     }
   | {
       step: 'failed'
       reason: 'unavailable' | 'failed'
       counted: boolean
       attemptsLeft: number
-      back: PrepareState | null
+      /** The sheet as it was sent, for "Try again" (the decoded picture is let go of). */
+      sheet: SheetPicture
     }
   /** The reading is not there any more (past 30 days), or its picture is not in this browser. */
   | { step: 'gone' }
+  /** Following a reading, the page's session ended or another account signed in. */
+  | { step: 'session'; reason: 'signed-out' | 'other-user'; id: string }
   /** Opening a reading started earlier: its kept picture is being read. */
   | { step: 'resuming' }
 
@@ -208,7 +211,6 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
             startedAt: event.now,
             progress: { phase: 'waiting', rooms: 0, openings: 0 },
             misses: 0,
-            back: state.back,
           }
         default:
           return state
@@ -222,7 +224,6 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
             startedAt: event.startedAt,
             progress: { phase: 'waiting', rooms: 0, openings: 0 },
             misses: 0,
-            back: null,
           }
         : state
     case 'reading':
@@ -252,7 +253,6 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
             draft: event.status.draft,
             attemptsLeft: event.status.attemptsLeft,
             mmPerPixel: null,
-            back: state.back,
           }
         case 'failed':
           return {
@@ -260,10 +260,12 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
             reason: event.status.reason,
             counted: event.status.counted,
             attemptsLeft: event.status.attemptsLeft,
-            back: state.back,
+            sheet: state.sheet,
           }
         case 'gone':
           return { step: 'gone' }
+        case 'session':
+          return { step: 'session', reason: event.status.reason, id: state.id }
       }
       return state
     case 'result':
@@ -289,10 +291,29 @@ export function stepNumberOf(state: FlowState): 1 | 2 | 3 | 4 {
     case 'reading':
     case 'resuming':
     case 'failed':
+    case 'session':
       return 3
     case 'result':
     case 'gone':
       return 4
+  }
+}
+
+/**
+ * The decoded picture the page holds (a large one is tens of megabytes): only while it is being
+ * prepared, sent, or was refused before it got anywhere. Once a reading has started, only the
+ * sheet's JPEG bytes stay; "Try again" decodes those.
+ */
+export function heldPicture(state: FlowState): SourcePicture | null {
+  switch (state.step) {
+    case 'prepare':
+      return state.picture
+    case 'sending':
+      return state.back.picture
+    case 'refused':
+      return state.back?.picture ?? null
+    default:
+      return null
   }
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { drawPage } from './pdfPages'
+import { releaseCanvas } from './release'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 
 /** Pages drawn as thumbnails, at most this many (a brochure's plan is rarely further in). */
@@ -21,8 +22,9 @@ export function usePdfThumbnails(
       for (let page = 1; page <= Math.min(pageCount, MAX_THUMBNAILS); page++) {
         try {
           const canvas = await drawPage(document, page, THUMBNAIL_EDGE)
-          if (!run.isCurrent) return
           const url = canvas.toDataURL('image/png')
+          releaseCanvas(canvas)
+          if (!run.isCurrent) return
           setThumbnails((current) =>
             current.map((entry, i) => (i === page - 1 ? url : entry)),
           )

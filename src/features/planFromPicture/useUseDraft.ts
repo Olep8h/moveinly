@@ -1,22 +1,15 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { DEFAULT_UNDERLAY_OPACITY, createEmptyPlan } from '#/domain'
+import { createEmptyPlan, isBlankPlan } from '#/domain'
 import {
   browserStorage,
   requestPersistentStorage,
 } from '#/features/projects/browserStorage'
 import { handOffDraft } from './draftHandOff'
+import { sheetUnderlay } from './sheetUnderlay'
 import type { PlanDocument } from '#/domain'
 import type { ProjectRepository } from '#/features/projects/repository'
 import type { SheetPicture } from './flow'
-
-/** Nothing is on a plan the person could lose: no rooms, walls, columns, doors, windows or furniture. */
-export const isEmptyPlan = (plan: PlanDocument): boolean =>
-  plan.rooms.length === 0 &&
-  plan.walls.length === 0 &&
-  plan.structures.length === 0 &&
-  plan.openings.length === 0 &&
-  plan.items.length === 0
 
 /**
  * Puts the sheet into a project as its plan image, at the draft's scale and place (its top-left
@@ -38,7 +31,8 @@ export function useUseDraft(props: {
 
   const put = async (
     sheet: SheetPicture,
-    mmPerPixel: number,
+    /** The draft's scale, or 'guess' when it is not known (drawing by hand before calibrating). */
+    scale: number | 'guess',
     draft: PlanDocument | null,
   ) => {
     if (isBusy) return
@@ -52,18 +46,16 @@ export function useUseDraft(props: {
         }),
       )
       if (!added.ok) throw new Error(added.reason)
-      const underlay = {
-        imageId: added.image.id,
-        x: 0,
-        y: 0,
-        mmPerPixel,
-        opacity: DEFAULT_UNDERLAY_OPACITY,
-        // With a draft over it, the picture must not move away from the rooms.
-        locked: draft !== null,
-      }
+      const underlay = sheetUnderlay(
+        added.image.id,
+        sheet,
+        scale,
+        draft !== null,
+      )
       const target = props.into ? await props.repository.get(props.into) : null
       let projectId: string
-      if (target?.plan && isEmptyPlan(target.plan)) {
+      // Its plan image counts too: a picture the person put there is not replaced.
+      if (target?.plan && isBlankPlan(target.plan)) {
         await props.repository.save({
           id: target.id,
           name: target.name,

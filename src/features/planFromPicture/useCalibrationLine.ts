@@ -18,6 +18,8 @@ export function useCalibrationLine(
   const [text, setText] = useState('')
   const [isInvalid, setIsInvalid] = useState(false)
   const [isRefused, setIsRefused] = useState(false)
+  /** Grows when the keyboard's line is placed: the first end takes the focus. */
+  const [placed, setPlaced] = useState(0)
   return {
     line,
     text,
@@ -28,7 +30,11 @@ export function useCalibrationLine(
       setLine((current) => clickLine(current, at))
       setIsRefused(false)
     },
-    placeMiddle: () => setLine(middleLine(sheet)),
+    placed,
+    placeMiddle: () => {
+      setLine(middleLine(sheet))
+      setPlaced((n) => n + 1)
+    },
     moveEnd: (end: 'a' | 'b', to: Point) =>
       setLine((current) => ({ ...current, [end]: to })),
     type: (value: string) => {

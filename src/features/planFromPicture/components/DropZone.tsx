@@ -11,6 +11,7 @@ const ERRORS: Record<ChooseError, () => string> = {
   password: m.picture_error_password,
   unreadable: m.picture_error_unreadable,
   'too-large': m.picture_error_too_large,
+  device: m.picture_error_device,
 }
 
 /**

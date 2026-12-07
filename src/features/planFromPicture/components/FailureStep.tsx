@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { CircleAlert, PauseCircle } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
@@ -13,8 +14,19 @@ export type Failure =
       attemptsLeft: number
     }
   | { kind: 'gone' }
+  | { kind: 'session'; reason: 'signed-out' | 'other-user'; id: string }
 
 function wordsOf(failure: Failure): { title: string; text: string } {
+  if (failure.kind === 'session')
+    return failure.reason === 'signed-out'
+      ? {
+          title: m.picture_session_out_title(),
+          text: m.picture_session_out_text(),
+        }
+      : {
+          title: m.picture_session_other_title(),
+          text: m.picture_session_other_text(),
+        }
   if (failure.kind === 'gone')
     return { title: m.picture_gone_title(), text: m.picture_gone_text() }
   if (failure.kind === 'failed') {
@@ -99,6 +111,16 @@ export function FailureStep(props: {
         {words.text}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
+        {props.failure.kind === 'session' && (
+          <Button asChild>
+            <Link
+              to="/account"
+              search={{ next: `/projects/new?draft=${props.failure.id}` }}
+            >
+              {m.picture_sign_in()}
+            </Link>
+          </Button>
+        )}
         {props.canTryAgain && (
           <Button onClick={props.onTryAgain}>
             {props.failure.kind === 'failed' && props.failure.counted
@@ -106,9 +128,11 @@ export function FailureStep(props: {
               : m.picture_try_now()}
           </Button>
         )}
-        <Button variant="secondary" onClick={props.onDrawMyself}>
-          {m.picture_draw_myself()}
-        </Button>
+        {props.failure.kind !== 'session' && (
+          <Button variant="secondary" onClick={props.onDrawMyself}>
+            {m.picture_draw_myself()}
+          </Button>
+        )}
       </div>
     </div>
   )

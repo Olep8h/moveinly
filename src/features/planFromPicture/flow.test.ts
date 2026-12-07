@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { FULL_CROP } from './prepare'
-import { START, flowReducer, isOffline, stepNumberOf } from './flow'
+import {
+  START,
+  flowReducer,
+  heldPicture,
+  isOffline,
+  stepNumberOf,
+} from './flow'
 import type { Draft } from '#/domain'
 import type { FlowEvent, FlowState, SheetPicture, SourcePicture } from './flow'
 
@@ -188,16 +194,48 @@ describe('reading', () => {
         ],
         reading,
       ),
-    ).toMatchObject({ step: 'failed', counted: true, attemptsLeft: 2 })
+    ).toMatchObject({
+      step: 'failed',
+      counted: true,
+      attemptsLeft: 2,
+      sheet,
+    })
     expect(
       run([{ type: 'polled', status: { state: 'gone' } }], reading),
     ).toEqual({ step: 'gone' })
+    expect(
+      run(
+        [
+          {
+            type: 'polled',
+            status: { state: 'session', reason: 'signed-out' },
+          },
+        ],
+        reading,
+      ),
+    ).toEqual({ step: 'session', reason: 'signed-out', id: 'g1' })
   })
   it('a reading started earlier resumes without a preparation to go back to', () => {
     const resumed = run([{ type: 'resumed', id: 'g2', sheet, startedAt: 5 }], {
       step: 'resuming',
     })
-    expect(resumed).toMatchObject({ step: 'reading', id: 'g2', back: null })
+    expect(resumed).toMatchObject({ step: 'reading', id: 'g2' })
+    expect(heldPicture(resumed)).toBeNull()
+  })
+})
+
+describe('the decoded picture', () => {
+  it('is held while preparing and sending, and let go of once the reading has started', () => {
+    expect(heldPicture(prepared)).toBe(picture)
+    const sending = run([{ type: 'send', sheet, now: 1 }], prepared)
+    expect(heldPicture(sending)).toBe(picture)
+    expect(
+      heldPicture(run([{ type: 'refused', reason: 'not-sent' }], sending)),
+    ).toBe(picture)
+    expect(
+      heldPicture(run([{ type: 'started', id: 'g1', now: 2 }], sending)),
+    ).toBeNull()
+    expect(heldPicture(reading)).toBeNull()
   })
 })
 

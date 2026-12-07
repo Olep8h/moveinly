@@ -105,7 +105,11 @@ const unusableDoneSchema = z.object({
   state: z.literal('done'),
   attemptsLeft: z.number().int().nonnegative(),
 })
-export type DraftStatus = z.infer<typeof statusSchema> | { state: 'gone' }
+export type DraftStatus =
+  | z.infer<typeof statusSchema>
+  | { state: 'gone' }
+  /** The page's session ended, or another account is signed in now: the reading goes on. */
+  | { state: 'session'; reason: 'signed-out' | 'other-user' }
 export type DoneDraft = { draft: Draft; attemptsLeft: number }
 
 /** A request that did not get an answer we can use: the connection, or the server. */
@@ -177,6 +181,10 @@ export function planDraftsOf(ownerId: string) {
     status: async (id: string): Promise<DraftStatus> => {
       const response = await get(`/api/plan-drafts/${encodeURIComponent(id)}`)
       if (response.status === 404) return { state: 'gone' }
+      if (response.status === 401)
+        return { state: 'session', reason: 'signed-out' }
+      if (response.status === 409)
+        return { state: 'session', reason: 'other-user' }
       if (!response.ok)
         throw new DraftsUnreachableError(String(response.status))
       const json: unknown = await response.json().catch(() => null)

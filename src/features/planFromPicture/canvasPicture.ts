@@ -3,6 +3,7 @@
 // `tiles.ts`.
 import { toBase64 } from './base64'
 import { preparedFrame, turnTransform } from './prepare'
+import { DeviceLimitError, releaseCanvas } from './release'
 import { JPEG_QUALITIES, fitsRequest } from './requestLimits'
 import { sourceRectOf, tilePlan } from './tiles'
 import type { PrepareState, SheetPicture, SourcePicture } from './flow'
@@ -13,7 +14,7 @@ function canvasOf(width: number, height: number) {
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('no canvas')
+  if (!context) throw new DeviceLimitError()
   // A transparent PNG would turn black in a JPEG: plans are drawn on paper.
   context.fillStyle = '#ffffff'
   context.fillRect(0, 0, width, height)
@@ -28,7 +29,8 @@ async function jpegOf(
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/jpeg', quality),
   )
-  if (!blob) throw new Error('not encoded')
+  // A canvas past the device's limits encodes to nothing.
+  if (!blob) throw new DeviceLimitError()
   return new Uint8Array(await blob.arrayBuffer())
 }
 
@@ -101,6 +103,7 @@ export async function cutTiles(
     }
     if (fitsRequest(bodies.map((body) => body.data.length))) break
   }
+  canvases.forEach(releaseCanvas)
   if (!whole) throw new Error('no whole sheet')
   return {
     body: { tiles: bodies, ...sheet },

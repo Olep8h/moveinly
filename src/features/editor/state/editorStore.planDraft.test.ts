@@ -60,3 +60,19 @@ describe('applyPlanDraft', () => {
     expect(store.getState().canUndo).toBe(false)
   })
 })
+
+describe('applyPlanDraft over work', () => {
+  it('refuses a plan that holds anything, a product alone included', () => {
+    const store = createEditorStore({
+      images: createMemoryImageStore(),
+      plan: {
+        ...createEmptyPlan(),
+        underlay,
+        products: [{ id: 'p1', name: 'Sofa', bought: false }],
+      },
+    })
+    expect(store.getState().applyPlanDraft(draft)).toBe(false)
+    expect(store.getState().plan.products.map((p) => p.id)).toEqual(['p1'])
+    expect(store.getState().plan.rooms).toEqual([])
+  })
+})

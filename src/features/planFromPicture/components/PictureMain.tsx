@@ -111,10 +111,10 @@ export function PictureMain(props: {
           onUse={(plan, mmPerPixel) =>
             void screen.use.put(state.sheet, mmPerPixel, plan)
           }
-          onDrawMyself={(mmPerPixel) =>
-            mmPerPixel === null
+          onDrawMyself={(scale) =>
+            scale === null
               ? void screen.draw.open()
-              : void screen.use.put(state.sheet, mmPerPixel, null)
+              : void screen.use.put(state.sheet, scale, null)
           }
           onTryAgain={() => void flow.tryAgain()}
           onOtherPicture={flow.restart}
@@ -122,6 +122,7 @@ export function PictureMain(props: {
       )}
       {(state.step === 'refused' ||
         state.step === 'failed' ||
+        state.step === 'session' ||
         state.step === 'gone') && (
         <FailureStep
           focus={focus}
@@ -130,7 +131,9 @@ export function PictureMain(props: {
               ? { kind: 'refused', reason: state.reason }
               : state.step === 'failed'
                 ? { kind: 'failed', ...state }
-                : { kind: 'gone' }
+                : state.step === 'session'
+                  ? { kind: 'session', reason: state.reason, id: state.id }
+                  : { kind: 'gone' }
           }
           canTryAgain={screen.canTryAgain}
           onTryAgain={() => void flow.tryAgain()}

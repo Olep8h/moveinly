@@ -24,8 +24,11 @@ export function ResultStep(props: {
   use: { isBusy: boolean; failed: boolean }
   onScale: (mmPerPixel: number) => void
   onUse: (plan: PlanDocument, mmPerPixel: number) => void
-  /** With the scale to put the picture at; null: an empty plan, without the picture. */
-  onDrawMyself: (mmPerPixel: number | null) => void
+  /**
+   * With the scale to put the picture at ('guess': not known yet, the editor's first guess);
+   * null: an empty plan, without the picture.
+   */
+  onDrawMyself: (scale: number | 'guess' | null) => void
   onTryAgain: () => void
   onOtherPicture: () => void
 }) {
@@ -91,7 +94,9 @@ export function ResultStep(props: {
             failed={props.use.failed}
             onUse={() => props.onUse(result.plan, result.mmPerPixel)}
             onTryAgain={props.onTryAgain}
-            onDrawMyself={() => props.onDrawMyself(result.mmPerPixel)}
+            onDrawMyself={() =>
+              props.onDrawMyself(check.needsScale ? 'guess' : result.mmPerPixel)
+            }
           />
         </div>
       </div>

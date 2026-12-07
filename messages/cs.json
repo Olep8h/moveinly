@@ -1232,7 +1232,7 @@
   "picture_p_checking": "Kontrola návrhu",
   "picture_p_found": "Nalezeno místností: {rooms}, dveří a oken: {openings}. Kontrolujeme návrh.",
   "picture_close_tab_note": "Tuto kartu můžete zavřít. Čtení poběží dál a výsledek na vás počká v projektech.",
-  "picture_cancel_free": "Zrušit (pokus se nespotřebuje)",
+  "picture_cancel_free": "Zrušit",
   "picture_stop": "Zastavit čtení",
   "picture_stop_note": "Zastavení teď pokus stejně spotřebuje.",
   "picture_offline_title": "Spojení se přerušilo",
@@ -1309,5 +1309,13 @@
   "picture_watch_reading": "Ukázat čtení",
   "picture_editor_start": "Začít z vašeho plánu",
   "picture_slowdown_title": "Příliš mnoho spuštění za minutu",
-  "picture_slowdown_text": "Za poslední minutu bylo spuštěno příliš mnoho čtení. Zkuste to za chvíli znovu; nic se nezapočítalo."
+  "picture_slowdown_text": "Za poslední minutu bylo spuštěno příliš mnoho čtení. Zkuste to za chvíli znovu; nic se nezapočítalo.",
+  "picture_error_device": "Tento obrázek je pro toto zařízení příliš velký na přípravu. Zkuste to na počítači, nebo uložte menší kopii či snímek obrazovky plánu.",
+  "picture_session_out_title": "Na této stránce jste odhlášeni",
+  "picture_session_out_text": "Už tu nejste přihlášeni. Čtení pokračuje: přihlaste se znovu stejným účtem a uvidíte ho.",
+  "picture_session_other_title": "Je přihlášen jiný účet",
+  "picture_session_other_text": "Na této stránce je teď přihlášen jiný účet. Čtení pokračuje: přihlaste se účtem, který ho spustil, a uvidíte ho.",
+  "picture_sign_in": "Přihlásit se",
+  "picture_line_at": "{x} zleva, {y} shora (pixely listu)",
+  "picture_cancel_note": "Dokud je obrázek na cestě, nic se nepočítá. Pokud k nám právě dorazil, pokus se může započítat."
 }
