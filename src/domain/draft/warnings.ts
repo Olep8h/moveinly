@@ -6,7 +6,10 @@ import type { Draft } from './schema'
 import type { Point } from '../geometry/vec'
 
 export type DraftWarning =
-  | { code: 'other-levels' | 'sketch' | 'curved-walls' | 'cut-off' }
+  | {
+      code:
+        'other-levels' | 'sketch' | 'curved-walls' | 'cut-off' | 'scale-doubt'
+    }
   | { code: 'height-step'; room: string | null }
   | { code: 'other'; text: string }
   | { code: 'no-scale' }

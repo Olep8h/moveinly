@@ -1,5 +1,6 @@
 // The owner's page's names for topics, states and funnel steps: one place, both languages.
 import { m } from '#/paraglide/messages'
+import type { AiAccessStatus } from '#/server/aiAccess/limits'
 import type { EventName } from '#/server/events/names'
 import type { Topic } from '#/server/feedback/schema'
 import type { FeedbackState } from './adminSearch'
@@ -46,4 +47,12 @@ export const STEP_NAMES: Record<EventName, () => string> = {
   shop_opened: m.admin_step_shop_opened,
   feedback_sent: m.admin_step_feedback_sent,
   returned: m.admin_step_returned,
+}
+
+/** The access states of "Plan from a picture", as the owner's list tags them. */
+export const AI_STATUS_NAMES: Record<AiAccessStatus, () => string> = {
+  requested: m.admin_ai_status_requested,
+  approved: m.admin_ai_status_approved,
+  rejected: m.admin_ai_status_rejected,
+  revoked: m.admin_ai_status_revoked,
 }

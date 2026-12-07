@@ -195,6 +195,23 @@ scored with the product's conversion (`fromDraft`):
   (chosen variant: 0.3, at most 2), and the n1 answer with two rooms overlapping comes out valid.
 - Spent on the measurement in all: 16.45 USD (S0 14.41, this run 2.04).
 
+## Regression run 2 (scale-doubt), 2026-12-07
+
+The prompt moved into the product (`src/server/planDrafts/prompt.ts`; the measurement reads it from there) and gained the warning code `scale-doubt`
+("the sheet's numbers disagree with each other or with the areas: check the scale"). One run of the 12 pictures (`run.ts --tiles --tile-cap=none --budget=2.4`, stage 5):
+
+| | cover | room IoU | rooms found | openings found | valid plan | warnings said and drawn | control invented | USD | s/answer |
+|---|---|---|---|---|---|---|---|---|---|
+| bar | ≥ 95% | | | ≥ 90% | all | 2/2 | no | | |
+| stage 4 | 96% | 95% | 100% | 94% | 11/11 | 2/2 | 0/1 | 2.04 | 37 |
+| stage 5 | 96% | 90% | 95% | 94% | 11/11 | 2/2 | 0/1 | 2.02 | 36 |
+
+- The bar holds. Room IoU and rooms found are lower than in stage 4 (one run each; a single plan moves a mean by several points), cover is the same.
+- `scale-doubt` came 5 times on 4 of the 12 answers; `other` fell from 21 to 16.
+- One live call of the product's own code (`scripts/plan-drafts/live-check.ts`: the request checks and `generateDraft`, as the Durable Object runs them) on one plan of the set:
+  `done`, 40 s, about 26 000 tokens in and 3 900 out, 0.18 USD, a valid plan after conversion.
+- Spent on the measurement in all: 18.65 USD (this run 2.02, the live call 0.18).
+
 ## Limits of this measurement
 
 - 11 plans: enough to rank the options; a single plan moves a mean by several points.

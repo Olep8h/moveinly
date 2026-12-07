@@ -22,6 +22,7 @@ function sources(
       dismissed: false,
       choseFromCatalogue: true,
     }),
+    aiAccess: async () => null,
     ...over,
   }
 }
@@ -71,5 +72,18 @@ describe('collectAccountData', () => {
       sources({ pull: async () => 'not-sent' }),
     )
     expect(result.kind).toBe('complete')
+  })
+
+  it('carries the AI access record, and is partial when it could not be read', async () => {
+    const record = { email: 'ann@example.com', attempts: [] }
+    const complete = await collectAccountData(
+      sources({ aiAccess: async () => record }),
+    )
+    if (complete.kind === 'failed') throw new Error('unexpected')
+    expect(complete.data.aiAccess).toEqual(record)
+    const failed = await collectAccountData(
+      sources({ aiAccess: () => Promise.reject(new Error('503')) }),
+    )
+    expect(failed.kind).toBe('partial')
   })
 })

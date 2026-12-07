@@ -21,17 +21,19 @@ function steps(overrides: Partial<Parameters<typeof closeAccount>[0]> = {}) {
       removeTaste: record('removeTaste', undefined),
       removeEvents: record('removeEvents', undefined),
       removeFeedback: record('removeFeedback', undefined),
+      removeAiAccess: record('removeAiAccess', undefined),
       removeSettings: record('removeSettings', undefined),
       purge: record('purge', undefined),
       deleteAccount: record('deleteAccount', null),
       removeProjects: record('removeProjects', undefined),
+      removePictures: record('removePictures', undefined),
       ...overrides,
     },
   }
 }
 
 describe('closeAccount', () => {
-  it('takes everything down, removes the taste profile, the events and the messages, then the projects, then the account', async () => {
+  it('takes everything down, removes the taste profile, the events, the messages and the access request, then the projects, then the account', async () => {
     const { calls, steps: all } = steps()
     await closeAccount(all)
     expect(calls).toEqual([
@@ -40,16 +42,33 @@ describe('closeAccount', () => {
       'removeTaste',
       'removeEvents',
       'removeFeedback',
+      'removeAiAccess',
       'removeSettings',
       'purge',
       'deleteAccount',
       'removeProjects',
+      'removePictures',
     ])
   })
 
   it('stops before the projects when the settings cannot be removed', async () => {
     const { calls, steps: all } = steps({
       removeSettings: () => Promise.reject(new Error('unavailable')),
+    })
+    await expect(closeAccount(all)).rejects.toThrow()
+    expect(calls).toEqual([
+      'pull',
+      'unsent',
+      'removeTaste',
+      'removeEvents',
+      'removeFeedback',
+      'removeAiAccess',
+    ])
+  })
+
+  it('stops before the settings and the projects when the access request cannot be removed', async () => {
+    const { calls, steps: all } = steps({
+      removeAiAccess: () => Promise.reject(new Error('unavailable')),
     })
     await expect(closeAccount(all)).rejects.toThrow()
     expect(calls).toEqual([
@@ -119,6 +138,7 @@ describe('closeAccount', () => {
       'removeTaste',
       'removeEvents',
       'removeFeedback',
+      'removeAiAccess',
       'removeSettings',
       'purge',
     ])

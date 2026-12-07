@@ -1,0 +1,4379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plan from a picture · Variant B: inside the editor</title>
+    <style>
+      /* Tokens from src/styles.css (docs/DESIGN.md, "How moveinly applies it"). */
+      :root {
+        --background: #f6f5f4;
+        --card: #ffffff;
+        --fg: rgb(0 0 0 / 0.95);
+        --fg2: rgb(0 0 0 / 0.6);
+        --muted-fg: #615d59;
+        --primary: #0066c0;
+        --secondary: #e6f3fe;
+        --accent: rgb(0 0 0 / 0.05);
+        --muted: rgb(0 0 0 / 0.04);
+        --border: rgb(0 0 0 / 0.08);
+        --input: rgb(0 0 0 / 0.16);
+        --destructive: #c4260f;
+        --fit: #1a7f4b;
+        --snug: #9a5800;
+        --ring: #0066c0;
+        --r-s: 4px;
+        --r: 8px;
+        --r-l: 12px;
+        --shadow: 0 8px 24px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.06);
+        --duration-base: 200ms;
+        --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          --duration-base: 0ms;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      html {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--fg);
+        font:
+          14px/1.45 Inter,
+          'Inter Variable',
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      a {
+        color: var(--primary);
+      }
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .ic {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .ic.lg {
+        width: 22px;
+        height: 22px;
+      }
+
+      /* ---------- the document around the frames ---------- */
+      .doc {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 32px;
+        max-width: 1560px;
+        margin: 0 auto;
+        padding: 32px 24px 80px;
+      }
+      .toc {
+        position: sticky;
+        top: 24px;
+        align-self: start;
+        font-size: 13px;
+      }
+      .toc a {
+        display: block;
+        padding: 4px 8px;
+        border-radius: var(--r-s);
+        color: var(--fg2);
+        text-decoration: none;
+      }
+      .toc a:hover {
+        background: var(--accent);
+        color: var(--fg);
+      }
+      .toc .home {
+        color: var(--primary);
+        margin-bottom: 8px;
+      }
+      .doc h1 {
+        font-size: 24px;
+        font-weight: 600;
+        margin: 0 0 8px;
+        letter-spacing: -0.01em;
+      }
+      .lead {
+        color: var(--muted-fg);
+        max-width: 900px;
+        margin: 0 0 8px;
+      }
+      .lead b {
+        color: var(--fg);
+        font-weight: 500;
+      }
+      .tradeoffs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        max-width: 900px;
+        margin: 16px 0 0;
+      }
+      .tradeoffs div {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+        padding: 12px 14px;
+        font-size: 13px;
+        color: var(--muted-fg);
+      }
+      .tradeoffs h3 {
+        margin: 0 0 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--fg);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .tradeoffs ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .fsec {
+        margin-top: 56px;
+        scroll-margin-top: 16px;
+      }
+      .fcap {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        margin-bottom: 4px;
+      }
+      .fcap .n {
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        background: var(--fg);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .fcap h2 {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0;
+      }
+      .fnote {
+        color: var(--muted-fg);
+        font-size: 13px;
+        margin: 0 0 12px 38px;
+        max-width: 900px;
+      }
+      .fnote b {
+        color: var(--fg);
+        font-weight: 500;
+      }
+      .row-frames {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .grid-states {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 16px;
+      }
+      .state-cap {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--fg2);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin: 0 0 6px;
+      }
+
+      /* ---------- screens ---------- */
+      .screen {
+        position: relative;
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+        background: var(--background);
+        overflow: hidden;
+        width: 100%;
+        max-width: 1280px;
+      }
+      .screen.phone {
+        width: 390px;
+        max-width: 390px;
+        flex: none;
+      }
+      .appbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 52px;
+        padding: 0 20px;
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+      }
+      .logo {
+        font-weight: 600;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+      .logo i {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2.5px solid #0075de;
+        border-radius: 3px;
+        margin-right: 6px;
+        vertical-align: -2px;
+        font-style: normal;
+      }
+      .navl {
+        color: var(--fg2);
+        font-size: 14px;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: var(--secondary);
+        color: var(--primary);
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      /* ---------- controls ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: var(--r);
+        border: 1px solid var(--border);
+        background: var(--card);
+        font-weight: 500;
+        font-size: 14px;
+        white-space: nowrap;
+        transition: background var(--duration-base);
+      }
+      .btn:hover {
+        background: #f3f2f1;
+      }
+      .btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .btn.primary:hover {
+        background: #005aa9;
+      }
+      .btn.primary[aria-disabled='true'] {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .btn.soft {
+        background: var(--secondary);
+        border-color: transparent;
+        color: var(--primary);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--primary);
+        padding: 0 8px;
+      }
+      .btn.ghost:hover {
+        background: var(--secondary);
+      }
+      .btn.quiet {
+        border-color: transparent;
+        background: transparent;
+        color: var(--fg2);
+      }
+      .btn.quiet:hover {
+        background: var(--accent);
+      }
+      .btn.sm {
+        height: 30px;
+        font-size: 13px;
+        padding: 0 10px;
+      }
+      .btn.lg {
+        height: 42px;
+        font-size: 15px;
+        padding: 0 18px;
+      }
+      .iconbtn {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: var(--r);
+        border: 1px solid var(--border);
+        background: var(--card);
+      }
+      .iconbtn.plain {
+        border-color: transparent;
+        background: transparent;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--fg2);
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .pill.blue {
+        background: var(--secondary);
+        color: var(--primary);
+      }
+      .pill.beta {
+        background: transparent;
+        border: 1px solid var(--input);
+        color: var(--fg2);
+        font-size: 11px;
+        padding: 0 7px;
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+      .field label {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .input {
+        height: 36px;
+        border: 1px solid var(--input);
+        border-radius: var(--r);
+        padding: 0 10px;
+        background: var(--card);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .input.focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgb(0 102 192 / 0.15);
+      }
+      .textarea {
+        min-height: 64px;
+        border: 1px solid var(--input);
+        border-radius: var(--r);
+        padding: 8px 10px;
+        background: var(--card);
+        color: var(--fg2);
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--muted-fg);
+      }
+      .muted {
+        color: var(--fg2);
+      }
+      .small {
+        font-size: 12px;
+      }
+      .kbd {
+        display: inline-block;
+        border: 1px solid var(--border);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        padding: 0 5px;
+        font-size: 11px;
+        color: var(--fg2);
+        background: var(--card);
+      }
+
+      /* ---------- cards and notes ---------- */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+      }
+      .pad {
+        padding: 24px;
+      }
+      .note {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        font-size: 13px;
+        color: var(--muted-fg);
+        background: var(--muted);
+        border-radius: var(--r);
+        padding: 10px 12px;
+      }
+      .note .ic {
+        margin-top: 1px;
+        color: var(--fg2);
+      }
+      .note.info {
+        background: var(--secondary);
+        color: #18466f;
+      }
+      .note.info .ic {
+        color: var(--primary);
+      }
+      .note.warn {
+        background: #fbf3e6;
+        color: #5c3800;
+      }
+      .note.warn .ic {
+        color: var(--snug);
+      }
+      .note.err {
+        background: #fdf1ee;
+        color: #7d1a0a;
+      }
+      .note.err .ic {
+        color: var(--destructive);
+      }
+      .note.ok {
+        background: #ebf6f0;
+        color: #0f4d2d;
+      }
+      .note.ok .ic {
+        color: var(--fit);
+      }
+      .note b {
+        font-weight: 600;
+      }
+
+      /* the two ways to start */
+      .choices {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 16px;
+      }
+      .choice {
+        text-align: left;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition:
+          border-color var(--duration-base),
+          box-shadow var(--duration-base);
+      }
+      .choice:hover {
+        border-color: rgb(0 102 192 / 0.4);
+      }
+      .choice.main {
+        border-color: rgb(0 102 192 / 0.35);
+        box-shadow: 0 0 0 3px rgb(0 102 192 / 0.06);
+      }
+      .choice h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .choice p {
+        margin: 0;
+        color: var(--muted-fg);
+      }
+      .choice .icon-tile {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--r);
+        background: var(--secondary);
+        color: var(--primary);
+        display: grid;
+        place-items: center;
+      }
+      .choice .icon-tile.gray {
+        background: var(--accent);
+        color: var(--fg);
+      }
+      .dropzone {
+        border: 1.5px dashed rgb(0 102 192 / 0.4);
+        border-radius: var(--r);
+        background: #f8fbfe;
+        padding: 22px 16px;
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        text-align: center;
+        color: var(--muted-fg);
+      }
+      .dropzone.over {
+        background: var(--secondary);
+        border-color: var(--primary);
+      }
+      .dropzone b {
+        color: var(--fg);
+        font-weight: 500;
+      }
+
+      /* ---------- picture viewer ---------- */
+      .viewer {
+        position: relative;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+        overflow: hidden;
+      }
+      .viewer svg.sheet {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .viewer .vbar {
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        display: flex;
+        gap: 4px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        padding: 3px;
+        box-shadow: var(--shadow);
+      }
+      .viewer .vbar .iconbtn {
+        border: 0;
+        width: 30px;
+        height: 30px;
+      }
+      .viewer .vbar .iconbtn.on {
+        background: var(--secondary);
+        color: var(--primary);
+      }
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        padding: 2px;
+        gap: 2px;
+        background: var(--card);
+      }
+      .seg span {
+        padding: 3px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--fg2);
+      }
+      .seg span.on {
+        background: var(--accent);
+        color: var(--fg);
+        font-weight: 500;
+      }
+      .pages {
+        display: flex;
+        gap: 12px;
+      }
+      .page {
+        display: grid;
+        gap: 6px;
+        justify-items: center;
+        font-size: 12px;
+        color: var(--fg2);
+      }
+      .page .thumb {
+        width: 96px;
+        height: 128px;
+        border-radius: var(--r-s);
+        background: #fff;
+        border: 1px solid var(--border);
+        padding: 8px;
+        display: grid;
+        align-content: start;
+        gap: 5px;
+        overflow: hidden;
+      }
+      .page .thumb i {
+        display: block;
+        height: 4px;
+        border-radius: 2px;
+        background: rgb(0 0 0 / 0.12);
+      }
+      .page .thumb svg {
+        width: 100%;
+        height: auto;
+      }
+      .page.on .thumb {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+      .page.on {
+        color: var(--primary);
+        font-weight: 500;
+      }
+
+      /* ---------- progress from the stream ---------- */
+      .progress {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 2px;
+      }
+      .progress li {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: 10px;
+        padding: 8px 0;
+        align-items: start;
+      }
+      .progress .mk {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        border: 1.5px solid var(--input);
+        background: var(--card);
+      }
+      .progress li.done .mk {
+        background: var(--fit);
+        border-color: var(--fit);
+        color: #fff;
+      }
+      .progress li.done .mk .ic {
+        width: 12px;
+        height: 12px;
+        stroke-width: 2.4;
+      }
+      .progress li.now .mk {
+        border-color: var(--primary);
+      }
+      .progress li.now .mk::after {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--primary);
+        animation: breathe 1.6s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .progress li.now .mk::after {
+          animation: none;
+        }
+      }
+      .progress li.wait {
+        color: var(--fg2);
+      }
+      .progress .t {
+        font-weight: 500;
+      }
+      .progress li.wait .t {
+        font-weight: 400;
+      }
+      .progress .d {
+        font-size: 12px;
+        color: var(--muted-fg);
+        margin-top: 2px;
+      }
+      .progress .counts {
+        display: inline-flex;
+        gap: 6px;
+        margin-left: 6px;
+      }
+      .counter {
+        font-variant-numeric: tabular-nums;
+        color: var(--fg2);
+        font-size: 13px;
+      }
+      .divider-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--fg2);
+        margin: 2px 0 2px 34px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .divider-line::after {
+        content: '';
+        flex: 1;
+        border-top: 1px dashed var(--input);
+      }
+
+      /* ---------- warnings ---------- */
+      .warns {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .warns li {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        background: var(--card);
+        font-size: 13px;
+      }
+      .warns li.active {
+        border-color: var(--snug);
+        box-shadow: inset 3px 0 0 var(--snug);
+      }
+      .pin {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--snug);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        display: grid;
+        place-items: center;
+      }
+      .pin.info {
+        background: var(--fg2);
+      }
+      .quote {
+        font-style: italic;
+        color: var(--muted-fg);
+        margin-top: 4px;
+      }
+      .warns .go {
+        font-size: 12px;
+        color: var(--primary);
+        margin-top: 4px;
+        display: inline-block;
+      }
+
+      /* ---------- calibration ---------- */
+      .calib-box {
+        display: grid;
+        gap: 12px;
+      }
+      .lenrow {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .lenrow .input {
+        width: 120px;
+        font-weight: 600;
+      }
+      .lenrow .input span {
+        color: var(--fg2);
+        font-weight: 400;
+      }
+
+      /* ---------- toasts ---------- */
+      .toast {
+        position: absolute;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        background: var(--card);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        border-radius: var(--r-l);
+        padding: 8px 8px 8px 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        white-space: nowrap;
+        z-index: 30;
+        font-size: 13px;
+      }
+
+      /* ---------- editor chrome (B, and the hand-over in A and C) ---------- */
+      .ed {
+        display: grid;
+        grid-template-rows: 48px minmax(0, 1fr);
+        height: 720px;
+      }
+      .ed .topbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px;
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+      }
+      .ed .body {
+        display: grid;
+        grid-template-columns: 48px minmax(0, 1fr);
+        min-height: 0;
+      }
+      .ed .body.withpanel {
+        grid-template-columns: 48px minmax(0, 1fr) 380px;
+      }
+      .ed .tools {
+        background: var(--card);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 0;
+      }
+      .ed .tools .t {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--r);
+        display: grid;
+        place-items: center;
+        color: var(--fg2);
+      }
+      .ed .tools .t.on {
+        background: var(--secondary);
+        color: var(--primary);
+      }
+      .ed .tools.off .t {
+        opacity: 0.35;
+      }
+      .canvas {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        background-color: var(--background);
+        background-image:
+          linear-gradient(rgb(0 0 0 / 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(0 0 0 / 0.04) 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      .canvas > svg {
+        position: absolute;
+        inset: 24px;
+        width: calc(100% - 48px);
+        height: calc(100% - 48px);
+      }
+      .side {
+        background: var(--card);
+        border-left: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .side .sh {
+        padding: 14px 16px 12px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .side .sh h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .side .sb {
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+        align-content: start;
+        overflow: auto;
+        flex: 1;
+      }
+      .side .sf {
+        border-top: 1px solid var(--border);
+        padding: 12px 16px;
+        display: grid;
+        gap: 8px;
+      }
+
+      /* ---------- modal dialogs (C) ---------- */
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgb(15 15 15 / 0.32);
+      }
+      .dialog {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--card);
+        border-radius: var(--r-l);
+        box-shadow: 0 24px 64px rgb(0 0 0 / 0.2);
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100% - 48px);
+        overflow: hidden;
+      }
+      .dialog .dh {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .dialog .dh h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .dialog .db {
+        padding: 20px;
+        overflow: auto;
+      }
+      .dialog .df {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 20px;
+        border-top: 1px solid var(--border);
+      }
+      .dots-steps {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--fg2);
+      }
+      .dots-steps i {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--input);
+      }
+      .dots-steps i.on {
+        background: var(--primary);
+        width: 16px;
+      }
+
+      /* ---------- Czech strings ---------- */
+      details.cs {
+        margin-top: 64px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+        padding: 12px 16px;
+      }
+      details.cs summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details.cs table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+        font-size: 13px;
+      }
+      details.cs th,
+      details.cs td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 8px;
+        border-top: 1px solid var(--border);
+      }
+      details.cs th {
+        font-weight: 600;
+        color: var(--fg2);
+        font-size: 12px;
+      }
+      details.cs td:first-child {
+        color: var(--fg2);
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      .center-card {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(640px, calc(100% - 48px));
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+        box-shadow: var(--shadow);
+        padding: 24px;
+        display: grid;
+        gap: 16px;
+      }
+      .center-card h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .center-card .choices {
+        grid-template-columns: 1.3fr 1fr;
+      }
+      .center-card .choice {
+        padding: 16px;
+      }
+      .canvas-badge {
+        position: absolute;
+        left: 50%;
+        top: 12px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        background: var(--card);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        border-radius: 999px;
+        padding: 4px 6px 4px 12px;
+        font-size: 13px;
+        z-index: 5;
+        white-space: nowrap;
+      }
+      .canvas-badge .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--primary);
+      }
+      .canvas-tools {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        display: flex;
+        gap: 4px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        padding: 3px;
+        box-shadow: var(--shadow);
+        z-index: 5;
+      }
+      .canvas-tools .iconbtn {
+        border: 0;
+        width: 30px;
+        height: 30px;
+      }
+      .canvas-tools .iconbtn.on {
+        background: var(--secondary);
+        color: var(--primary);
+      }
+      .panel-steps {
+        display: flex;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--fg2);
+      }
+      .panel-steps span {
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .panel-steps span.on {
+        background: var(--secondary);
+        color: var(--primary);
+        font-weight: 500;
+      }
+      .panel-steps span.done {
+        color: var(--fit);
+      }
+      .pages-v {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      .pages-v .page .thumb {
+        width: 100%;
+        height: 150px;
+      }
+      .state-panel {
+        width: 380px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+        overflow: hidden;
+      }
+      .state-panel .sb {
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .state-panel h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .state-panel p {
+        margin: 0;
+        color: var(--muted-fg);
+      }
+      .sheet-bottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -8px 24px rgb(0 0 0 / 0.08);
+        padding: 8px 16px 16px;
+        display: grid;
+        gap: 10px;
+      }
+      .sheet-bottom .grab {
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--input);
+        justify-self: center;
+      }
+      .phone .ed {
+        height: 844px;
+        grid-template-rows: 48px minmax(0, 1fr);
+      }
+      .phone .ed .body {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .phone .canvas > svg {
+        inset: 12px;
+        width: calc(100% - 24px);
+        height: auto;
+      }
+      .projgrid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        padding: 24px;
+      }
+      .pcard {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--r-l);
+        overflow: hidden;
+      }
+      .pcard .ph {
+        background: var(--background);
+        border-bottom: 1px solid var(--border);
+        height: 150px;
+        display: grid;
+        place-items: center;
+      }
+      .pcard .ph svg {
+        width: 80%;
+        height: auto;
+      }
+      .pcard .pb {
+        padding: 12px 14px;
+        display: grid;
+        gap: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Shared drawings: icons and a made-up floor plan (drawn for these mockups, not a real flat). -->
+    <svg
+      width="0"
+      height="0"
+      style="position: absolute"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <symbol id="i-upload" viewBox="0 0 24 24">
+          <path
+            d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"
+          />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 24 24">
+          <path
+            d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5"
+          />
+        </symbol>
+        <symbol id="i-rotl" viewBox="0 0 24 24">
+          <path d="M4 4v5h5M4.6 9A8 8 0 1 1 6 17" />
+        </symbol>
+        <symbol id="i-rotr" viewBox="0 0 24 24">
+          <path d="M20 4v5h-5M19.4 9A8 8 0 1 0 18 17" />
+        </symbol>
+        <symbol id="i-crop" viewBox="0 0 24 24">
+          <path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="M5 12l5 5 9-10" />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </symbol>
+        <symbol id="i-warn" viewBox="0 0 24 24">
+          <path d="M12 3l10 18H2zM12 10v4M12 17.5v.01" />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v6M12 7.5v.01" />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24">
+          <path d="M4 20l4-1 11-11-3-3L5 16z" />
+        </symbol>
+        <symbol id="i-plan" viewBox="0 0 24 24">
+          <path d="M3 3h18v18H3zM3 12h8M11 3v13M15 12h6" />
+        </symbol>
+        <symbol id="i-ruler" viewBox="0 0 24 24">
+          <path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </symbol>
+        <symbol id="i-back" viewBox="0 0 24 24">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24">
+          <path
+            d="M20 11A8 8 0 0 0 5.3 7M4 4v4h4M4 13a8 8 0 0 0 14.7 4M20 20v-4h-4"
+          />
+        </symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24">
+          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+          <circle cx="12" cy="12" r="3" />
+        </symbol>
+        <symbol id="i-select" viewBox="0 0 24 24">
+          <path d="M5 3l14 7-6 2-2 6z" />
+        </symbol>
+        <symbol id="i-room" viewBox="0 0 24 24">
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+        </symbol>
+        <symbol id="i-wall" viewBox="0 0 24 24">
+          <path d="M3 12h18M3 9v6M21 9v6" />
+        </symbol>
+        <symbol id="i-door" viewBox="0 0 24 24">
+          <path d="M5 21V4h9v17M14 21h5M11 12v.01" />
+        </symbol>
+        <symbol id="i-sofa" viewBox="0 0 24 24">
+          <path
+            d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v2M19 17v2"
+          />
+        </symbol>
+        <symbol id="i-cube" viewBox="0 0 24 24">
+          <path d="M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7" />
+        </symbol>
+        <symbol id="i-undo" viewBox="0 0 24 24">
+          <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
+        </symbol>
+        <symbol id="i-msg" viewBox="0 0 24 24">
+          <path d="M4 4h16v12H8l-4 4z" />
+        </symbol>
+        <symbol id="i-pages" viewBox="0 0 24 24">
+          <path d="M8 3h11v15H8zM5 6v15h11" />
+        </symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M10 9v6M14 9v6" />
+        </symbol>
+        <symbol id="i-chev" viewBox="0 0 24 24">
+          <path d="M9 6l6 6-6 6" />
+        </symbol>
+
+        <!-- The sheet: 820 x 520, 20 mm per unit. -->
+        <g id="sh-walls">
+          <rect width="820" height="520" fill="#fff" />
+          <rect x="120" y="80" width="500" height="360" fill="#2b2b2b" />
+          <g fill="#fff">
+            <rect x="135" y="95" width="260" height="205" />
+            <rect x="401" y="95" width="204" height="205" />
+            <rect x="135" y="306" width="135" height="119" />
+            <rect x="276" y="306" width="194" height="119" />
+            <rect x="476" y="306" width="129" height="119" />
+          </g>
+          <!-- balcony -->
+          <rect x="620" y="95" width="80" height="205" fill="#f4f3f1" />
+          <path
+            d="M620 95h80v205h-80"
+            fill="none"
+            stroke="#2b2b2b"
+            stroke-width="2"
+          />
+          <path d="M697 95v205" stroke="#2b2b2b" stroke-width="1" />
+          <!-- door gaps -->
+          <g fill="#fff">
+            <rect x="360" y="424" width="45" height="17" />
+            <rect x="300" y="299" width="40" height="8" />
+            <rect x="420" y="299" width="40" height="8" />
+            <rect x="269" y="340" width="8" height="40" />
+            <rect x="469" y="340" width="8" height="40" />
+            <rect x="604" y="240" width="17" height="40" />
+          </g>
+          <g fill="none" stroke="#2b2b2b" stroke-width="1">
+            <path d="M360 425V380M360 380A45 45 0 0 1 405 425" />
+            <path d="M300 300V260M300 260A40 40 0 0 1 340 300" />
+            <path d="M460 300V260M460 260A40 40 0 0 0 420 300" />
+            <path d="M270 340H230M230 340A40 40 0 0 0 270 380" />
+            <path d="M476 380H516M516 380A40 40 0 0 0 476 340" />
+            <path d="M605 280H565M565 280A40 40 0 0 1 605 240" />
+          </g>
+          <!-- windows -->
+          <g fill="#fff" stroke="#2b2b2b" stroke-width="1">
+            <rect x="170" y="80" width="80" height="15" />
+            <rect x="120" y="150" width="15" height="80" />
+            <rect x="460" y="80" width="90" height="15" />
+            <rect x="605" y="335" width="15" height="60" />
+          </g>
+          <g stroke="#2b2b2b" stroke-width="0.8">
+            <path d="M170 86h80M170 89h80M460 86h90M460 89h90" />
+            <path d="M126 150v80M129 150v80M611 335v60M614 335v60" />
+          </g>
+          <!-- furniture, light -->
+          <g fill="none" stroke="#8a8a8a" stroke-width="0.9">
+            <rect x="136" y="236" width="24" height="63" />
+            <circle cx="148" cy="252" r="6" />
+            <circle cx="148" cy="270" r="6" />
+            <rect x="210" y="205" width="100" height="40" rx="4" />
+            <rect x="215" y="210" width="90" height="10" rx="3" />
+            <rect x="225" y="130" width="60" height="40" rx="2" />
+            <rect x="500" y="190" width="80" height="100" rx="3" />
+            <path d="M505 200h30v14h-30zM545 200h30v14h-30z" />
+            <rect x="140" y="311" width="40" height="88" rx="10" />
+            <ellipse cx="245" cy="410" rx="10" ry="12" />
+            <rect x="236" y="311" width="30" height="22" rx="4" />
+            <rect x="540" y="312" width="60" height="30" />
+          </g>
+        </g>
+        <g id="sh-legend">
+          <rect
+            x="716"
+            y="36"
+            width="92"
+            height="132"
+            fill="none"
+            stroke="#bdbdbd"
+          />
+          <g fill="#cfcfcf">
+            <rect x="724" y="46" width="60" height="5" />
+            <rect x="724" y="62" width="74" height="4" />
+            <rect x="724" y="74" width="66" height="4" />
+            <rect x="724" y="86" width="70" height="4" />
+            <rect x="724" y="98" width="52" height="4" />
+            <rect x="724" y="110" width="72" height="4" />
+            <rect x="724" y="122" width="60" height="4" />
+            <rect x="724" y="146" width="40" height="8" />
+          </g>
+        </g>
+        <g
+          id="sh-names"
+          font-family="Inter, Arial, sans-serif"
+          fill="#333"
+          text-anchor="middle"
+          font-size="11"
+        >
+          <text x="300" y="118">Living room + kitchen</text>
+          <text x="503" y="128">Bedroom</text>
+          <text x="215" y="366">Bathroom</text>
+          <text x="380" y="345">Hall</text>
+          <text x="548" y="372">Study</text>
+          <text x="660" y="186" font-size="10">Balcony</text>
+        </g>
+        <g
+          id="sh-areas"
+          font-family="Inter, Arial, sans-serif"
+          fill="#333"
+          text-anchor="middle"
+          font-size="10"
+        >
+          <text x="300" y="131">21.3 m²</text>
+          <text x="503" y="141">16.7 m²</text>
+          <text x="215" y="379">5.9 m²</text>
+          <text x="380" y="358">9.2 m²</text>
+          <text x="548" y="385">6.1 m²</text>
+          <text x="660" y="199">6.6 m²</text>
+        </g>
+        <g
+          id="sh-dims"
+          font-family="Inter, Arial, sans-serif"
+          fill="#333"
+          font-size="11"
+        >
+          <g stroke="#555" stroke-width="0.8">
+            <path d="M120 58h500M120 52v12M620 52v12M116 62l8-8M616 62l8-8" />
+            <path d="M96 80v360M90 80h12M90 440h12M92 84l8-8M92 444l8-8" />
+            <path
+              d="M135 470h135M276 470h194M135 464v12M270 464v12M276 464v12M470 464v12"
+            />
+          </g>
+          <text x="370" y="52" text-anchor="middle">10 000</text>
+          <text
+            x="86"
+            y="260"
+            text-anchor="middle"
+            transform="rotate(-90 86 260)"
+          >
+            7 200
+          </text>
+          <text x="202" y="488" text-anchor="middle">2 700</text>
+          <text x="373" y="488" text-anchor="middle">3 880</text>
+        </g>
+        <g id="sh-title" font-family="Inter, Arial, sans-serif" fill="#333">
+          <text x="24" y="30" font-size="14" font-weight="600">
+            Type B · 2nd floor
+          </text>
+          <text x="24" y="48" font-size="10" fill="#777">
+            Scale 1:100 · net areas
+          </text>
+          <g transform="translate(770 468)" stroke="#333" fill="none">
+            <circle r="16" />
+            <path d="M0 -12L6 8L0 4L-6 8Z" fill="#333" />
+          </g>
+          <text x="770" y="502" font-size="10" text-anchor="middle">N</text>
+        </g>
+        <g id="sheet">
+          <use href="#sh-walls" />
+          <use href="#sh-legend" />
+          <use href="#sh-names" />
+          <use href="#sh-areas" />
+          <use href="#sh-dims" />
+          <use href="#sh-title" />
+        </g>
+        <!-- a pencil-free sketch with names only: no dimensions, no areas, no scale -->
+        <g id="sheet-bare">
+          <use href="#sh-walls" />
+          <use href="#sh-names" />
+        </g>
+
+        <!-- the draft as the reading gives it (blue = ours) -->
+        <g
+          id="dr-rooms"
+          fill="rgb(0 102 192 / 0.1)"
+          stroke="#0066c0"
+          stroke-width="2"
+        >
+          <rect x="135" y="95" width="260" height="205" />
+          <rect x="401" y="95" width="204" height="205" />
+          <rect x="135" y="306" width="135" height="119" />
+          <rect x="276" y="306" width="194" height="119" />
+          <rect x="476" y="306" width="129" height="119" />
+          <path d="M620 95h80v205h-80z" stroke-dasharray="6 4" />
+        </g>
+        <g id="dr-openings" stroke="#0066c0" fill="none">
+          <g stroke-width="5">
+            <path
+              d="M360 432.5h45M300 303h40M420 303h40M273 340v40M473 340v40M612.5 240v40"
+            />
+          </g>
+          <g stroke-width="5" stroke-opacity="0.45">
+            <path d="M170 87.5h80M127.5 150v80M460 87.5h90M612.5 335v60" />
+          </g>
+        </g>
+        <g id="draft">
+          <use href="#dr-rooms" />
+          <use href="#dr-openings" />
+        </g>
+        <g
+          id="draft-pins"
+          font-family="Inter, Arial, sans-serif"
+          font-size="13"
+          font-weight="600"
+          text-anchor="middle"
+        >
+          <circle
+            cx="215"
+            cy="335"
+            r="12"
+            fill="#9a5800"
+            stroke="#fff"
+            stroke-width="2"
+          />
+          <text x="215" y="340" fill="#fff">1</text>
+          <circle
+            cx="176"
+            cy="267"
+            r="12"
+            fill="#615d59"
+            stroke="#fff"
+            stroke-width="2"
+          />
+          <text x="176" y="272" fill="#fff">2</text>
+        </g>
+        <!-- raw rooms as they arrive in the stream (before squaring) -->
+        <g
+          id="draft-rough"
+          fill="rgb(0 102 192 / 0.08)"
+          stroke="#0066c0"
+          stroke-width="2"
+          stroke-dasharray="5 4"
+        >
+          <path d="M137 97L394 94L396 298L134 301Z" />
+          <path d="M403 96L606 97L604 299L400 301Z" />
+          <path d="M136 307L269 305L271 424L134 426Z" />
+          <path d="M277 305L469 307L471 425L275 424Z" />
+        </g>
+        <!-- a room photo: not a plan -->
+        <g id="roomphoto">
+          <rect width="820" height="520" fill="#e9e4dc" />
+          <path d="M0 520L180 360H640L820 520Z" fill="#cdbfa9" />
+          <path d="M180 360V40H640V360" fill="#efebe5" />
+          <rect
+            x="330"
+            y="90"
+            width="170"
+            height="200"
+            fill="#dfe9f1"
+            stroke="#fff"
+            stroke-width="6"
+          />
+          <path d="M415 90v200M330 190h170" stroke="#fff" stroke-width="4" />
+          <rect x="560" y="300" width="28" height="60" fill="#b9ab96" />
+        </g>
+      </defs>
+    </svg>
+
+    <div class="doc">
+      <nav class="toc" aria-label="Frames">
+        <a class="home" href="index.html">← All variants</a
+        ><a href="#b-entry">1. Entry: a new project opens the editor</a
+        ><a href="#b-access">2. Without access</a
+        ><a href="#b-file">3. Choosing a file: what can go wrong</a
+        ><a href="#b-rotate">4. Prepare: the picture lands on the canvas</a
+        ><a href="#b-crop">5. Prepare: crop on the canvas, then read</a
+        ><a href="#b-pdf">6. Prepare: pick the PDF page</a
+        ><a href="#b-read-early">7. Reading: sent, the model is reading</a
+        ><a href="#b-read-late">8. Reading: rooms appear on the picture</a
+        ><a href="#b-result">9. Result: the draft on the canvas</a
+        ><a href="#b-calib"
+          >10. Result without a scale: the editor’s “Set scale”</a
+        ><a href="#b-after">11. After “Use this draft”</a
+        ><a href="#b-back">12. The tab was closed: the result waits</a
+        ><a href="#b-fail">13. When it does not work</a
+        ><a href="#czech">Czech strings</a>
+      </nav>
+      <main>
+        <h1>Plan from a picture · Variant B: inside the editor</h1>
+        <p class="lead">
+          <b>Idea:</b> no new screen. A new project opens the editor; the empty
+          canvas offers “Start from your plan”. The picture lands on the canvas
+          as the plan image, a side panel walks through Prepare, Read and Check,
+          rooms appear on the picture as the stream finds them, and calibration
+          is the editor’s own “Set scale”.
+        </p>
+        <div class="tradeoffs">
+          <div>
+            <h3>Gives</h3>
+            <ul>
+              <li>
+                The person sees the draft where they will fix it, at the
+                editor’s zoom, over their own picture.
+              </li>
+              <li>
+                Rooms appear on the picture while reading: progress that is real
+                and easy to believe.
+              </li>
+              <li>
+                Reuses the most: the plan image, the canvas, calibration, undo.
+                No second preview to build.
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Costs</h3>
+            <ul>
+              <li>
+                The editor is busy for a first visit; tools must be switched off
+                while the panel is open (a new editor mode).
+              </li>
+              <li>
+                Phones get only the reading (bottom sheet); the editor is
+                desktop and tablet first, and many plan photos come from phones.
+              </li>
+              <li>
+                More state in the editor store (draft, prepare, reading), and
+                every editor feature must ignore the draft until it is used.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <section class="fsec" id="b-entry">
+          <div class="fcap">
+            <span class="n">1</span>
+            <h2>Entry: a new project opens the editor</h2>
+          </div>
+          <p class="fnote">
+            “New project” opens the editor as today; an empty plan shows this
+            card in the middle of the canvas (Escape or “Open the empty plan”
+            closes it, and the tools are there at once). Below:
+            <b>a project that already has rooms</b> can reach the same panel
+            from the Project tab; the panel says the draft goes into a new
+            project.
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body">
+                <div class="tools">
+                  <span class="t on"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <div class="center-card" role="dialog" aria-labelledby="bt">
+                    <h2 id="bt">This plan is empty</h2>
+                    <p class="muted" style="margin: 0">
+                      Start from a picture of your plan, or draw the rooms with
+                      the tools on the left.
+                    </p>
+                    <div class="choices">
+                      <div class="choice main">
+                        <h3>
+                          <svg class="ic" aria-hidden="true">
+                            <use href="#i-plan" /></svg
+                          >Start from your plan
+                          <span class="pill beta">Beta</span>
+                        </h3>
+                        <p class="small">
+                          Upload a picture or PDF of the floor plan. We draw the
+                          rooms, doors and windows, and you check them.
+                        </p>
+                        <div class="dropzone" style="padding: 16px">
+                          <svg class="ic lg" aria-hidden="true">
+                            <use href="#i-upload" /></svg
+                          ><b>Drop a picture or PDF here</b
+                          ><span class="small">PNG, JPG, WebP or PDF</span
+                          ><button class="btn soft sm">Choose a file</button>
+                        </div>
+                        <div
+                          style="
+                            display: flex;
+                            gap: 6px;
+                            align-items: center;
+                            flex-wrap: wrap;
+                          "
+                        >
+                          <span class="pill blue">4 of 5 attempts left</span
+                          ><span class="hint"
+                            >Each reading uses one attempt, whatever the
+                            result.</span
+                          >
+                        </div>
+                      </div>
+                      <div class="choice">
+                        <h3>
+                          <svg class="ic" aria-hidden="true">
+                            <use href="#i-pencil" /></svg
+                          >Draw it yourself
+                        </h3>
+                        <p>
+                          Draw rooms on a grid, or trace them over a picture of
+                          the plan.
+                        </p>
+                        <div class="spacer"></div>
+                        <div>
+                          <button class="btn sm">Open the empty plan</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="height: 16px"></div>
+          <div class="state-panel">
+            <div
+              class="sh"
+              style="
+                padding: 14px 16px;
+                border-bottom: 1px solid var(--border);
+                display: flex;
+                gap: 8px;
+                align-items: center;
+              "
+            >
+              <h3>Plan from a picture</h3>
+              <span class="pill beta">Beta</span>
+            </div>
+            <div class="sb">
+              <div class="note info">
+                <svg class="ic" aria-hidden="true"><use href="#i-info" /></svg>
+                <div>
+                  This project already has rooms, so the draft will go into a
+                  new project. Nothing here changes.
+                </div>
+              </div>
+              <div class="dropzone" style="padding: 14px">
+                <svg class="ic" aria-hidden="true"><use href="#i-upload" /></svg
+                ><b>Drop a picture or PDF here</b
+                ><button class="btn soft sm">Choose a file</button>
+              </div>
+              <span class="pill blue" style="justify-self: start"
+                >4 of 5 attempts left</span
+              >
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-access">
+          <div class="fcap">
+            <span class="n">2</span>
+            <h2>Without access</h2>
+          </div>
+          <p class="fnote">
+            The plan half of the start card shows the access state instead;
+            “Draw it yourself” stays next to it.
+          </p>
+          <div class="grid-states">
+            <div>
+              <p class="state-cap">No access yet</p>
+              <div class="card pad" style="display: grid; gap: 12px">
+                <h3 style="margin: 0; font-size: 15px">
+                  Plan from a picture (beta)
+                </h3>
+                <p class="muted" style="margin: 0">
+                  Upload a picture of a floor plan and get its rooms drawn for
+                  you. While it is in beta, access is given by hand, with a few
+                  attempts.
+                </p>
+                <div class="field">
+                  <label>Note (optional)</label>
+                  <div class="textarea">
+                    What would you like to use it for? At most 500 characters.
+                  </div>
+                </div>
+                <div>
+                  <button class="btn primary sm">Ask for access</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="state-cap">Waiting for approval</p>
+              <div class="card pad" style="display: grid; gap: 12px">
+                <h3 style="margin: 0; font-size: 15px">
+                  Plan from a picture (beta)
+                </h3>
+                <div class="note info">
+                  <svg class="ic" aria-hidden="true">
+                    <use href="#i-clock" />
+                  </svg>
+                  <div>
+                    Your request is waiting for approval. The answer will be
+                    shown here. You can also see this on your account page.
+                  </div>
+                </div>
+                <p class="small muted" style="margin: 0">
+                  Meanwhile you can draw the plan by hand. A reading later goes
+                  into a new project, so nothing you draw is replaced.
+                </p>
+              </div>
+            </div>
+            <div>
+              <p class="state-cap">No attempts left</p>
+              <div class="card pad" style="display: grid; gap: 12px">
+                <h3 style="margin: 0; font-size: 15px">
+                  Plan from a picture (beta)
+                </h3>
+                <div class="note">
+                  <svg class="ic" aria-hidden="true">
+                    <use href="#i-info" />
+                  </svg>
+                  <div>
+                    You have used all 5 attempts.
+                    <a href="#">Need more? Tell us</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="state-cap">Rejected · ended · not confirmed</p>
+              <div class="card pad" style="display: grid; gap: 8px">
+                <div class="note">
+                  <svg class="ic" aria-hidden="true">
+                    <use href="#i-info" />
+                  </svg>
+                  <div>Not approved for now.</div>
+                </div>
+                <div class="note">
+                  <svg class="ic" aria-hidden="true">
+                    <use href="#i-info" />
+                  </svg>
+                  <div>Access ended.</div>
+                </div>
+                <div class="note">
+                  <svg class="ic" aria-hidden="true">
+                    <use href="#i-info" />
+                  </svg>
+                  <div>
+                    Confirm your e-mail address first, then you can ask for
+                    access.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-file">
+          <div class="fcap">
+            <span class="n">3</span>
+            <h2>Choosing a file: what can go wrong</h2>
+          </div>
+          <p class="fnote">Checked in the browser; no attempt used.</p>
+          <div class="grid-states">
+            <div class="card pad" style="display: grid; gap: 10px">
+              <div class="dropzone" style="padding: 14px">
+                <svg class="ic" aria-hidden="true"><use href="#i-upload" /></svg
+                ><b>Drop a picture or PDF here</b>
+              </div>
+              <div class="note err" role="alert">
+                <svg class="ic" aria-hidden="true"><use href="#i-warn" /></svg>
+                <div>
+                  This PDF is protected by a password. Save a copy without it,
+                  or take a screenshot of the page with the plan. No attempt was
+                  used.
+                </div>
+              </div>
+            </div>
+            <div class="card pad" style="display: grid; gap: 10px">
+              <div class="dropzone" style="padding: 14px">
+                <svg class="ic" aria-hidden="true"><use href="#i-upload" /></svg
+                ><b>Drop a picture or PDF here</b>
+              </div>
+              <div class="note err" role="alert">
+                <svg class="ic" aria-hidden="true"><use href="#i-warn" /></svg>
+                <div>
+                  This file cannot be read. Use PNG, JPG, WebP or PDF. No
+                  attempt was used.
+                </div>
+              </div>
+            </div>
+            <div class="card pad">
+              <div class="note info">
+                <svg class="ic" aria-hidden="true"><use href="#i-info" /></svg>
+                <div>
+                  Large pictures are made smaller in your browser before
+                  sending; the plan stays sharp enough to read.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-rotate">
+          <div class="fcap">
+            <span class="n">4</span>
+            <h2>Prepare: the picture lands on the canvas</h2>
+          </div>
+          <p class="fnote">
+            The chosen picture becomes the plan image at once (as with “Add plan
+            image”), so the person sees it where the plan will be. The drawing
+            tools are off while the panel is open; the canvas still zooms and
+            pans.
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body withpanel">
+                <div class="tools off">
+                  <span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <svg
+                    viewBox="0 0 520 820"
+                    style="
+                      inset: 24px auto 24px 50%;
+                      transform: translateX(-50%);
+                      width: auto;
+                      height: calc(100% - 48px);
+                    "
+                  >
+                    <g transform="translate(520 0) rotate(90)">
+                      <use href="#sheet" />
+                    </g>
+                  </svg>
+                </div>
+                <aside class="side" aria-label="Plan from a picture">
+                  <div class="sh">
+                    <h3>Plan from a picture</h3>
+                    <span class="pill beta">Beta</span
+                    ><span class="spacer"></span
+                    ><button class="iconbtn plain" aria-label="Close">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-x" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sb">
+                    <div class="panel-steps" aria-label="Steps">
+                      <span class="on">Prepare</span><span class="">Read</span
+                      ><span class="">Check</span>
+                    </div>
+                    <p class="muted" style="margin: 0">
+                      Turn it so the text reads upright, and crop away anything
+                      that is not this flat.
+                    </p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                      <button class="btn sm">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-rotl" /></svg
+                        >Rotate left</button
+                      ><button class="btn sm">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-rotr" /></svg
+                        >Rotate right</button
+                      ><button class="btn sm soft">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-crop" /></svg
+                        >Crop
+                      </button>
+                    </div>
+                    <div class="note warn">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-rotl" />
+                      </svg>
+                      <div>
+                        The text runs sideways. Turn the picture so it reads
+                        upright.
+                      </div>
+                    </div>
+                    <p class="hint" style="margin: 0">
+                      plan-photo.jpg · 4.8 MB
+                    </p>
+                    <div class="note">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-lock" />
+                      </svg>
+                      <div>
+                        To read the plan, the picture goes to our AI provider,
+                        Anthropic (USA). We keep the picture and the reading for
+                        30 days to look into mistakes, then delete them.
+                        <a href="#">Privacy policy</a>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sf">
+                    <div style="display: flex; gap: 8px; align-items: center">
+                      <span class="hint">Uses 1 of your 4 attempts</span
+                      ><span class="spacer"></span>
+                    </div>
+                    <button class="btn primary" style="width: 100%">
+                      Read the plan</button
+                    ><button class="btn quiet sm">Choose another file</button>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-crop">
+          <div class="fcap">
+            <span class="n">5</span>
+            <h2>Prepare: crop on the canvas, then read</h2>
+          </div>
+          <p class="fnote">
+            The crop frame is drawn on the canvas; the panel holds the buttons,
+            the privacy note and the price of the action.
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body withpanel">
+                <div class="tools off">
+                  <span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="The picture on the plan with a crop frame"
+                  >
+                    <use href="#sheet" />
+                    <path
+                      d="M0 0H820V520H0ZM40 20V505H712V20Z"
+                      fill="rgb(0 0 0 / 0.42)"
+                      fill-rule="evenodd"
+                    />
+                    <rect
+                      x="40"
+                      y="20"
+                      width="672"
+                      height="485"
+                      fill="none"
+                      stroke="#fff"
+                      stroke-width="2"
+                    />
+                    <g fill="#fff" stroke="#0066c0" stroke-width="2">
+                      <rect x="34" y="14" width="12" height="12" rx="2" />
+                      <rect x="706" y="14" width="12" height="12" rx="2" />
+                      <rect x="34" y="499" width="12" height="12" rx="2" />
+                      <rect x="706" y="499" width="12" height="12" rx="2" />
+                      <rect x="370" y="14" width="12" height="12" rx="2" />
+                      <rect x="370" y="499" width="12" height="12" rx="2" />
+                      <rect x="34" y="256" width="12" height="12" rx="2" />
+                      <rect x="706" y="256" width="12" height="12" rx="2" />
+                    </g>
+                  </svg>
+                </div>
+                <aside class="side" aria-label="Plan from a picture">
+                  <div class="sh">
+                    <h3>Plan from a picture</h3>
+                    <span class="pill beta">Beta</span
+                    ><span class="spacer"></span
+                    ><button class="iconbtn plain" aria-label="Close">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-x" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sb">
+                    <div class="panel-steps" aria-label="Steps">
+                      <span class="on">Prepare</span><span class="">Read</span
+                      ><span class="">Check</span>
+                    </div>
+                    <p class="muted" style="margin: 0">
+                      Turn it so the text reads upright, and crop away anything
+                      that is not this flat.
+                    </p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                      <button class="btn sm">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-rotl" /></svg
+                        >Rotate left</button
+                      ><button class="btn sm">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-rotr" /></svg
+                        >Rotate right</button
+                      ><button class="btn sm soft">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-crop" /></svg
+                        >Crop
+                      </button>
+                    </div>
+                    <p class="hint" style="margin: 0">
+                      plan-photo.jpg · 4.8 MB
+                    </p>
+                    <div>
+                      <button class="btn ghost sm">Remove the crop</button>
+                    </div>
+                    <div class="note">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-lock" />
+                      </svg>
+                      <div>
+                        To read the plan, the picture goes to our AI provider,
+                        Anthropic (USA). We keep the picture and the reading for
+                        30 days to look into mistakes, then delete them.
+                        <a href="#">Privacy policy</a>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sf">
+                    <div style="display: flex; gap: 8px; align-items: center">
+                      <span class="hint">Uses 1 of your 4 attempts</span
+                      ><span class="spacer"></span>
+                    </div>
+                    <button class="btn primary" style="width: 100%">
+                      Read the plan</button
+                    ><button class="btn quiet sm">Choose another file</button>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-pdf">
+          <div class="fcap">
+            <span class="n">6</span>
+            <h2>Prepare: pick the PDF page</h2>
+          </div>
+          <p class="fnote">
+            Thumbnails in the panel; the chosen page is shown on the canvas.
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body withpanel">
+                <div class="tools off">
+                  <span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="Page 2 of the PDF on the plan"
+                  >
+                    <use href="#sheet" />
+                  </svg>
+                </div>
+                <aside class="side" aria-label="Plan from a picture">
+                  <div class="sh">
+                    <h3>Plan from a picture</h3>
+                    <span class="pill beta">Beta</span
+                    ><span class="spacer"></span
+                    ><button class="iconbtn plain" aria-label="Close">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-x" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sb">
+                    <div class="panel-steps" aria-label="Steps">
+                      <span class="on">Prepare</span><span class="">Read</span
+                      ><span class="">Check</span>
+                    </div>
+                    <h3 style="margin: 0; font-size: 14px">
+                      Which page is the plan?
+                    </h3>
+                    <p class="hint" style="margin: 0">
+                      One page is read. If a page holds several flats or floors,
+                      crop to one in the next step.
+                    </p>
+                    <div class="pages-v">
+                      <div class="page">
+                        <div class="thumb">
+                          <i></i><i style="width: 80%"></i
+                          ><i style="width: 70%"></i><i></i
+                          ><i style="width: 50%"></i><i style="width: 85%"></i>
+                        </div>
+                        Page 1
+                      </div>
+                      <div class="page on">
+                        <div class="thumb">
+                          <i style="width: 60%"></i
+                          ><svg
+                            class="sheet"
+                            viewBox="0 0 820 520"
+                            role="img"
+                            aria-label="Floor plan picture"
+                          >
+                            <use href="#sheet" />
+                          </svg>
+                        </div>
+                        Page 2
+                      </div>
+                      <div class="page">
+                        <div class="thumb">
+                          <i style="width: 60%"></i
+                          ><svg
+                            class="sheet"
+                            viewBox="0 0 820 520"
+                            role="img"
+                            aria-label="Floor plan picture"
+                          >
+                            <use href="#sheet" />
+                          </svg>
+                        </div>
+                        Page 3
+                      </div>
+                      <div class="page">
+                        <div class="thumb">
+                          <i></i><i style="width: 80%"></i
+                          ><i style="width: 70%"></i><i></i
+                          ><i style="width: 50%"></i><i style="width: 85%"></i>
+                        </div>
+                        Page 4
+                      </div>
+                    </div>
+                    <p class="hint" style="margin: 0">
+                      brochure.pdf · page 2 of 4
+                    </p>
+                  </div>
+                  <div class="sf">
+                    <button class="btn primary" style="width: 100%">
+                      Continue
+                    </button>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-read-early">
+          <div class="fcap">
+            <span class="n">7</span>
+            <h2>Reading: sent, the model is reading</h2>
+          </div>
+          <p class="fnote">
+            The panel lists what the stream says (no percentage); the line shows
+            where the attempt starts to count; before it, the button is “Cancel
+            (no attempt used)”.
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body withpanel">
+                <div class="tools off">
+                  <span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <div class="canvas-badge">
+                    <span class="dot"></span>Reading your plan…
+                  </div>
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="Your picture on the plan, being read"
+                  >
+                    <use href="#sheet" opacity="0.45" />
+                  </svg>
+                </div>
+                <aside class="side" aria-label="Plan from a picture">
+                  <div class="sh">
+                    <h3>Plan from a picture</h3>
+                    <span class="pill beta">Beta</span
+                    ><span class="spacer"></span
+                    ><button class="iconbtn plain" aria-label="Close">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-x" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sb">
+                    <div class="panel-steps" aria-label="Steps">
+                      <span class="done">✓ Prepare</span
+                      ><span class="on">Read</span><span class="">Check</span>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 8px">
+                      <h3 style="margin: 0; font-size: 15px">
+                        Reading your plan
+                      </h3>
+                      <span class="spacer"></span
+                      ><span class="counter" aria-label="Time so far"
+                        >0:09</span
+                      >
+                    </div>
+                    <p class="hint" style="margin: 0">
+                      Usually 30–40 seconds, sometimes up to a minute.
+                    </p>
+                    <ol class="progress" aria-live="polite">
+                      <li class="done">
+                        <span class="mk"
+                          ><svg class="ic" aria-hidden="true">
+                            <use href="#i-check" /></svg
+                        ></span>
+                        <div><div class="t">Picture sent</div></div>
+                      </li>
+                      <li
+                        class="divider-line"
+                        aria-hidden="true"
+                        style="display: flex; padding: 0"
+                      >
+                        From here the attempt counts
+                      </li>
+                      <li class="now">
+                        <span class="mk"></span>
+                        <div>
+                          <div class="t">Reading the plan</div>
+                          <div class="d">
+                            The whole sheet and four enlarged quarters, so small
+                            labels are not missed.
+                          </div>
+                        </div>
+                      </li>
+                      <li class="wait">
+                        <span class="mk"></span>
+                        <div><div class="t">Rooms</div></div>
+                      </li>
+                      <li class="wait">
+                        <span class="mk"></span>
+                        <div><div class="t">Doors and windows</div></div>
+                      </li>
+                      <li class="wait">
+                        <span class="mk"></span>
+                        <div><div class="t">Checking the draft</div></div>
+                      </li>
+                    </ol>
+                    <div class="note info">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-info" />
+                      </svg>
+                      <div>
+                        You can close this tab. The reading goes on, and the
+                        result waits in your projects.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sf">
+                    <div><button class="btn">Stop reading</button></div>
+                    <span class="hint"
+                      >Stopping now still uses the attempt.</span
+                    >
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-read-late">
+          <div class="fcap">
+            <span class="n">8</span>
+            <h2>Reading: rooms appear on the picture</h2>
+          </div>
+          <p class="fnote">
+            Each room is drawn, dashed and rough, the moment the stream
+            completes it (the structured answer streams room by room). This is
+            the most convincing progress the stream allows: the person watches
+            their own flat being found. They become straight only after the
+            check. Phone (390 px): the same as a bottom sheet over the picture,
+            for reading only (the editor itself is not for phones).
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body withpanel">
+                <div class="tools off">
+                  <span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <div class="canvas-badge">
+                    <span class="dot"></span>Reading your plan…
+                  </div>
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="Four rough rooms drawn on the picture as they were found"
+                  >
+                    <use href="#sheet" opacity="0.45" />
+                    <use href="#draft-rough" />
+                  </svg>
+                </div>
+                <aside class="side" aria-label="Plan from a picture">
+                  <div class="sh">
+                    <h3>Plan from a picture</h3>
+                    <span class="pill beta">Beta</span
+                    ><span class="spacer"></span
+                    ><button class="iconbtn plain" aria-label="Close">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-x" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sb">
+                    <div class="panel-steps" aria-label="Steps">
+                      <span class="done">✓ Prepare</span
+                      ><span class="on">Read</span><span class="">Check</span>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 8px">
+                      <h3 style="margin: 0; font-size: 15px">
+                        Reading your plan
+                      </h3>
+                      <span class="spacer"></span
+                      ><span class="counter" aria-label="Time so far"
+                        >0:24</span
+                      >
+                    </div>
+                    <p class="hint" style="margin: 0">
+                      Usually 30–40 seconds, sometimes up to a minute.
+                    </p>
+                    <ol class="progress" aria-live="polite">
+                      <li class="done">
+                        <span class="mk"
+                          ><svg class="ic" aria-hidden="true">
+                            <use href="#i-check" /></svg
+                        ></span>
+                        <div><div class="t">Picture sent</div></div>
+                      </li>
+                      <li
+                        class="divider-line"
+                        aria-hidden="true"
+                        style="display: flex; padding: 0"
+                      >
+                        From here the attempt counts
+                      </li>
+                      <li class="done">
+                        <span class="mk"
+                          ><svg class="ic" aria-hidden="true">
+                            <use href="#i-check" /></svg
+                        ></span>
+                        <div><div class="t">Reading the plan</div></div>
+                      </li>
+                      <li class="now">
+                        <span class="mk"></span>
+                        <div>
+                          <div class="t">Rooms found: 4</div>
+                          <div class="d">
+                            Living room + kitchen, Bedroom, Bathroom, Hall
+                          </div>
+                        </div>
+                      </li>
+                      <li class="wait">
+                        <span class="mk"></span>
+                        <div><div class="t">Doors and windows</div></div>
+                      </li>
+                      <li class="wait">
+                        <span class="mk"></span>
+                        <div><div class="t">Checking the draft</div></div>
+                      </li>
+                    </ol>
+                    <p class="hint" style="margin: 0">
+                      Rooms appear on your picture as they are found. They are
+                      rough until the check straightens them.
+                    </p>
+                    <div class="note info">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-info" />
+                      </svg>
+                      <div>
+                        You can close this tab. The reading goes on, and the
+                        result waits in your projects.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sf">
+                    <div><button class="btn">Stop reading</button></div>
+                    <span class="hint"
+                      >Stopping now still uses the attempt.</span
+                    >
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+          <div style="height: 16px"></div>
+          <div class="screen phone">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i></span
+                ><span class="muted small">New flat</span
+                ><span class="spacer"></span
+                ><button class="btn quiet sm">Cancel</button>
+              </div>
+              <div class="body">
+                <div class="canvas" style="height: 796px">
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="Rough rooms on the picture"
+                  >
+                    <use href="#sheet" opacity="0.45" />
+                    <use href="#draft-rough" />
+                  </svg>
+                  <div class="sheet-bottom">
+                    <span class="grab" aria-hidden="true"></span>
+                    <div style="display: flex; align-items: baseline; gap: 8px">
+                      <b>Reading your plan</b><span class="spacer"></span
+                      ><span class="counter">0:24</span>
+                    </div>
+                    <p class="hint" style="margin: 0">
+                      Usually 30–40 seconds, sometimes up to a minute.
+                    </p>
+                    <ol class="progress" aria-live="polite">
+                      <li class="done">
+                        <span class="mk"
+                          ><svg class="ic" aria-hidden="true">
+                            <use href="#i-check" /></svg
+                        ></span>
+                        <div><div class="t">Picture sent</div></div>
+                      </li>
+                      <li
+                        class="divider-line"
+                        aria-hidden="true"
+                        style="display: flex; padding: 0"
+                      >
+                        From here the attempt counts
+                      </li>
+                      <li class="done">
+                        <span class="mk"
+                          ><svg class="ic" aria-hidden="true">
+                            <use href="#i-check" /></svg
+                        ></span>
+                        <div><div class="t">Reading the plan</div></div>
+                      </li>
+                      <li class="now">
+                        <span class="mk"></span>
+                        <div><div class="t">Rooms found: 4</div></div>
+                      </li>
+                      <li class="wait">
+                        <span class="mk"></span>
+                        <div><div class="t">Doors and windows</div></div>
+                      </li>
+                      <li class="wait">
+                        <span class="mk"></span>
+                        <div><div class="t">Checking the draft</div></div>
+                      </li>
+                    </ol>
+                    <div class="note info">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-info" />
+                      </svg>
+                      <div>
+                        You can close this tab. The reading goes on, and the
+                        result waits in your projects.
+                      </div>
+                    </div>
+                    <div><button class="btn sm">Stop reading</button></div>
+                    <span class="hint"
+                      >Stopping now still uses the attempt.</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-result">
+          <div class="fcap">
+            <span class="n">9</span>
+            <h2>Result: the draft on the canvas</h2>
+          </div>
+          <p class="fnote">
+            The draft is drawn in the editor’s own style, marked “Draft · not in
+            your plan yet”, and cannot be edited until it is used. Warnings
+            point to pins; “Show on the plan” zooms the canvas. Actions stacked
+            at the panel’s foot.
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body withpanel">
+                <div class="tools off">
+                  <span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <div class="canvas-badge">
+                    <span class="dot"></span>Draft · not in your plan yet<span
+                      class="seg"
+                      style="margin-left: 6px"
+                      ><span>Picture</span><span class="on">Both</span
+                      ><span>Draft</span></span
+                    >
+                  </div>
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="The draft on the plan over the faded picture, two places marked"
+                  >
+                    <use href="#sheet" opacity="0.45" />
+                    <use href="#draft" />
+                    <use href="#draft-pins" />
+                  </svg>
+                </div>
+                <aside class="side" aria-label="Plan from a picture">
+                  <div class="sh">
+                    <h3>Plan from a picture</h3>
+                    <span class="pill beta">Beta</span
+                    ><span class="spacer"></span
+                    ><button class="iconbtn plain" aria-label="Close">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-x" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sb">
+                    <div class="panel-steps" aria-label="Steps">
+                      <span class="done">✓ Prepare</span
+                      ><span class="done">✓ Read</span
+                      ><span class="on">Check</span>
+                    </div>
+                    <div>
+                      <h3 style="margin: 0 0 2px; font-size: 16px">
+                        Here is the draft
+                      </h3>
+                      <p class="hint" style="margin: 0">
+                        6 rooms · 6 doors · 4 windows · 59.7 m² inside + balcony
+                        6.6 m²
+                      </p>
+                    </div>
+                    <p class="muted" style="margin: 0">
+                      Compare it with your picture. Small things are quicker to
+                      fix in the editor than with another attempt.
+                    </p>
+                    <h3 style="margin: 0; font-size: 14px">Worth a look (2)</h3>
+                    <ul class="warns">
+                      <li class="active">
+                        <span class="pin">1</span>
+                        <div>
+                          Bathroom: 6.4 m² here, 5.9 m² on the plan.<br /><a
+                            class="go"
+                            href="#"
+                            >Show on the plan</a
+                          >
+                        </div>
+                      </li>
+                      <li class="">
+                        <span class="pin info">2</span>
+                        <div>
+                          A note from the reading, as written:
+                          <div class="quote">
+                            “Kitchen units along the left wall are drawn on the
+                            sheet but were not read as furniture.”
+                          </div>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="sf">
+                    <button class="btn primary" style="width: 100%">
+                      Use this draft
+                    </button>
+                    <p class="hint" style="margin: 0">
+                      The picture stays under the plan, so you can compare and
+                      fix. Undo works as usual.
+                    </p>
+                    <div style="display: flex; gap: 8px">
+                      <button class="btn sm" style="flex: 1">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-refresh" /></svg
+                        >Try again (3 left)</button
+                      ><button class="btn quiet sm" style="flex: 1">
+                        I’ll draw it myself
+                      </button>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-calib">
+          <div class="fcap">
+            <span class="n">10</span>
+            <h2>Result without a scale: the editor’s “Set scale”</h2>
+          </div>
+          <p class="fnote">
+            The ruler tool starts by itself: click two ends on the picture, type
+            the length (the existing calibration, same texts). After applying,
+            the draft is converted again with that scale. Below: after the
+            length is set.
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body withpanel">
+                <div class="tools off">
+                  <span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <div class="canvas-badge">
+                    <span class="dot"></span>Click both ends of a wall whose
+                    real length you know.
+                  </div>
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="Measuring a line across the hall on the picture"
+                  >
+                    <use href="#sheet-bare" />
+                    <use href="#draft" />
+                    <g>
+                      <path
+                        d="M276 410H430"
+                        stroke="#0066c0"
+                        stroke-width="3"
+                        stroke-dasharray="6 4"
+                      />
+                      <circle
+                        cx="276"
+                        cy="410"
+                        r="7"
+                        fill="#fff"
+                        stroke="#0066c0"
+                        stroke-width="3"
+                      />
+                      <path
+                        d="M430 404l14 18-7-1-3 7z"
+                        fill="#111"
+                        stroke="#fff"
+                        stroke-width="1.2"
+                      />
+                    </g>
+                  </svg>
+                  <div class="canvas-tools">
+                    <button
+                      class="iconbtn on"
+                      aria-label="Set the scale"
+                      aria-pressed="true"
+                    >
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-ruler" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <aside class="side" aria-label="Plan from a picture">
+                  <div class="sh">
+                    <h3>Plan from a picture</h3>
+                    <span class="pill beta">Beta</span
+                    ><span class="spacer"></span
+                    ><button class="iconbtn plain" aria-label="Close">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-x" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sb">
+                    <div class="panel-steps" aria-label="Steps">
+                      <span class="done">✓ Prepare</span
+                      ><span class="done">✓ Read</span
+                      ><span class="on">Check</span>
+                    </div>
+                    <h3 style="margin: 0; font-size: 16px">
+                      Here is the draft
+                    </h3>
+                    <div
+                      class="card"
+                      style="
+                        padding: 14px;
+                        display: grid;
+                        gap: 10px;
+                        border-color: rgb(0 102 192 / 0.4);
+                      "
+                    >
+                      <h3
+                        style="
+                          margin: 0;
+                          font-size: 14px;
+                          display: flex;
+                          gap: 8px;
+                          align-items: center;
+                        "
+                      >
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-ruler" /></svg
+                        >Set the scale
+                      </h3>
+                      <p class="muted small" style="margin: 0">
+                        This plan has no dimensions, so the draft has no real
+                        size yet. Pick a length you know, such as a wall or the
+                        front door.
+                      </p>
+                      <div class="field">
+                        <label>Real length in centimetres</label>
+                        <div class="lenrow">
+                          <div class="input">— <span>cm</span></div>
+                          <button class="btn sm" aria-disabled="true">
+                            Apply
+                          </button>
+                        </div>
+                        <span class="hint"
+                          >Type the real length of the marked line.</span
+                        >
+                      </div>
+                      <p class="hint" style="margin: 0">
+                        Not sure? A front door is usually about 90 cm wide.
+                      </p>
+                    </div>
+                    <h3 style="margin: 0; font-size: 14px">Worth a look (1)</h3>
+                    <ul class="warns">
+                      <li class="active">
+                        <span class="pin">1</span>
+                        <div>
+                          No dimensions were found, so the real size is not
+                          known yet. Set it from one length you know.
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="sf">
+                    <button
+                      class="btn primary"
+                      style="width: 100%"
+                      aria-disabled="true"
+                    >
+                      Use this draft
+                    </button>
+                    <p class="hint" style="margin: 0">Set the scale first</p>
+                    <div style="display: flex; gap: 8px">
+                      <button class="btn sm" style="flex: 1">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-refresh" /></svg
+                        >Try again (3 left)</button
+                      ><button class="btn quiet sm" style="flex: 1">
+                        I’ll draw it myself
+                      </button>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+          <div style="height: 16px"></div>
+          <div class="state-panel">
+            <div class="sb">
+              <div class="note ok">
+                <svg class="ic" aria-hidden="true"><use href="#i-check" /></svg>
+                <div>
+                  Scale set from 1 length: 390 cm <a href="#">Change</a>
+                </div>
+              </div>
+              <p class="hint">
+                Then: Hall 3.90 × 2.39 m, the whole flat 60.3 m² + balcony 6.7
+                m².
+              </p>
+              <button class="btn primary">Use this draft</button>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-after">
+          <div class="fcap">
+            <span class="n">11</span>
+            <h2>After “Use this draft”</h2>
+          </div>
+          <p class="fnote">
+            The panel closes, the tools come back, the draft is the plan. One
+            undo step takes it away.
+          </p>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body">
+                <div class="tools">
+                  <span class="t on"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="The plan, now editable, over the faded picture"
+                  >
+                    <use href="#sheet" opacity="0.45" />
+                    <use href="#draft" />
+                  </svg>
+                  <div class="toast" role="status">
+                    <svg class="ic" aria-hidden="true">
+                      <use href="#i-check" /></svg
+                    ><span>Draft added: 6 rooms, 6 doors, 4 windows</span
+                    ><button class="btn ghost sm">Undo</button
+                    ><button class="btn ghost sm">Fade the picture</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-back">
+          <div class="fcap">
+            <span class="n">12</span>
+            <h2>The tab was closed: the result waits</h2>
+          </div>
+          <p class="fnote">
+            Project cards show the reading’s state; opening the project shows
+            the result panel with a line saying it finished while away.
+          </p>
+          <div class="screen">
+            <div class="appbar">
+              <span class="logo"><i></i>moveinly</span>
+              <span class="navl">Projects</span
+              ><span class="navl">Catalogue</span><span class="spacer"></span
+              ><span class="avatar">A</span>
+            </div>
+            <div class="projgrid">
+              <div class="pcard">
+                <div class="ph">
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="Floor plan picture"
+                  >
+                    <use href="#sheet" opacity="0.45" />
+                    <use href="#draft-rough" />
+                  </svg>
+                </div>
+                <div class="pb">
+                  <b>New flat</b
+                  ><span class="pill blue" style="justify-self: start"
+                    >Reading the plan · Rooms found: 4</span
+                  >
+                </div>
+              </div>
+              <div class="pcard">
+                <div class="ph">
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="Floor plan picture"
+                  >
+                    <use href="#sheet" opacity="0.45" />
+                    <use href="#draft" />
+                  </svg>
+                </div>
+                <div class="pb">
+                  <b>Cottage</b
+                  ><span class="pill blue" style="justify-self: start"
+                    >Draft ready to check</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="height: 16px"></div>
+          <div class="screen">
+            <div class="ed">
+              <div class="topbar">
+                <span class="logo"><i></i>moveinly</span
+                ><span class="muted">/ New flat</span
+                ><span class="spacer"></span
+                ><span class="seg"
+                  ><span class="on">2D</span><span>3D</span></span
+                >
+              </div>
+              <div class="body withpanel">
+                <div class="tools off">
+                  <span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-select" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-room" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-wall" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-door" /></svg></span
+                  ><span class="t"
+                    ><svg class="ic" aria-hidden="true">
+                      <use href="#i-sofa" /></svg
+                  ></span>
+                </div>
+                <div class="canvas">
+                  <div class="canvas-badge">
+                    <span class="dot"></span>Draft · not in your plan yet<span
+                      class="seg"
+                      style="margin-left: 6px"
+                      ><span>Picture</span><span class="on">Both</span
+                      ><span>Draft</span></span
+                    >
+                  </div>
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 820 520"
+                    role="img"
+                    aria-label="Floor plan picture"
+                  >
+                    <use href="#sheet" opacity="0.45" />
+                    <use href="#draft" />
+                    <use href="#draft-pins" />
+                  </svg>
+                </div>
+                <aside class="side" aria-label="Plan from a picture">
+                  <div class="sh">
+                    <h3>Plan from a picture</h3>
+                    <span class="pill beta">Beta</span
+                    ><span class="spacer"></span
+                    ><button class="iconbtn plain" aria-label="Close">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-x" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sb">
+                    <div class="panel-steps" aria-label="Steps">
+                      <span class="done">✓ Prepare</span
+                      ><span class="done">✓ Read</span
+                      ><span class="on">Check</span>
+                    </div>
+                    <div class="note ok">
+                      <svg class="ic" aria-hidden="true">
+                        <use href="#i-check" />
+                      </svg>
+                      <div>
+                        <b>Your plan has been read.</b> The reading finished
+                        while you were away. Check the draft before it goes into
+                        the project.
+                      </div>
+                    </div>
+                    <h3 style="margin: 0; font-size: 14px">Worth a look (2)</h3>
+                    <ul class="warns">
+                      <li class="">
+                        <span class="pin">1</span>
+                        <div>Bathroom: 6.4 m² here, 5.9 m² on the plan.</div>
+                      </li>
+                      <li class="">
+                        <span class="pin info">2</span>
+                        <div>
+                          A note from the reading, as written:
+                          <div class="quote">
+                            “Kitchen units along the left wall are drawn on the
+                            sheet but were not read as furniture.”
+                          </div>
+                        </div>
+                      </li>
+                    </ul>
+                    <p class="hint" style="margin: 0">
+                      The draft is kept for 30 days.
+                    </p>
+                  </div>
+                  <div class="sf">
+                    <button class="btn primary" style="width: 100%">
+                      Use this draft
+                    </button>
+                    <p class="hint" style="margin: 0">
+                      The picture stays under the plan, so you can compare and
+                      fix. Undo works as usual.
+                    </p>
+                    <div style="display: flex; gap: 8px">
+                      <button class="btn sm" style="flex: 1">
+                        <svg class="ic" aria-hidden="true">
+                          <use href="#i-refresh" /></svg
+                        >Try again (3 left)</button
+                      ><button class="btn quiet sm" style="flex: 1">
+                        I’ll draw it myself
+                      </button>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="fsec" id="b-fail">
+          <div class="fcap">
+            <span class="n">13</span>
+            <h2>When it does not work</h2>
+          </div>
+          <p class="fnote">
+            Shown in the panel; every message says whether an attempt was used.
+          </p>
+          <div
+            class="grid-states"
+            style="grid-template-columns: repeat(auto-fill, minmax(380px, 1fr))"
+          >
+            <div>
+              <p class="state-cap">
+                Our monthly cap or the provider’s limit · nothing counted
+              </p>
+              <div class="state-panel">
+                <div class="sb">
+                  <h3>
+                    <span style="color: var(--muted-fg)"
+                      ><svg class="ic" aria-hidden="true">
+                        <use href="#i-pause" /></svg></span
+                    >Temporarily unavailable
+                  </h3>
+                  <p>
+                    Readings are paused for a while. No attempt was used. Try
+                    again later, or draw the plan by hand.
+                  </p>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button class="btn quiet sm">I’ll draw it myself</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="state-cap">
+                Failed before the model started · not counted
+              </p>
+              <div class="state-panel">
+                <div class="sb">
+                  <h3>
+                    <span style="color: var(--snug)"
+                      ><svg class="ic" aria-hidden="true">
+                        <use href="#i-warn" /></svg></span
+                    >The reading could not start
+                  </h3>
+                  <p>
+                    Something went wrong on our side before the plan was read.
+                    No attempt was used.
+                  </p>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button class="btn primary sm">Try again</button
+                    ><button class="btn quiet sm">I’ll draw it myself</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="state-cap">Failed after the model started · counted</p>
+              <div class="state-panel">
+                <div class="sb">
+                  <h3>
+                    <span style="color: var(--destructive)"
+                      ><svg class="ic" aria-hidden="true">
+                        <use href="#i-warn" /></svg></span
+                    >The reading stopped partway
+                  </h3>
+                  <p>
+                    The plan was already being read when it failed, so this
+                    attempt counts. You have 3 left.
+                  </p>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button class="btn primary sm">Try again (3 left)</button
+                    ><button class="btn quiet sm">I’ll draw it myself</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="state-cap">
+                Not a plan · counted (the photo stays on the canvas)
+              </p>
+              <div class="state-panel">
+                <div class="sb">
+                  <div
+                    style="
+                      border: 1px solid var(--border);
+                      border-radius: var(--r);
+                      overflow: hidden;
+                      max-width: 200px;
+                    "
+                  >
+                    <svg
+                      class="sheet"
+                      viewBox="0 0 820 520"
+                      role="img"
+                      aria-label="A photo of a room"
+                    >
+                      <use href="#roomphoto" />
+                    </svg>
+                  </div>
+                  <h3>This doesn’t look like a floor plan</h3>
+                  <p>
+                    No rooms were found on this picture. A plan seen from above,
+                    with walls drawn as lines, works best. This attempt counts;
+                    you have 3 left.
+                  </p>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button class="btn primary sm">
+                      Choose another picture</button
+                    ><button class="btn quiet sm">I’ll draw it myself</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="state-cap">Several levels · warnings on the result</p>
+              <div class="state-panel">
+                <div class="sb">
+                  <h3>Several levels on one sheet</h3>
+                  <ul class="warns">
+                    <li class="active">
+                      <span class="pin">1</span>
+                      <div>
+                        The sheet shows more than one level. The main one was
+                        drawn; draw the other in another project.
+                      </div>
+                    </li>
+                    <li class="">
+                      <span class="pin">2</span>
+                      <div>
+                        Living room has a step in the floor. The plan has one
+                        floor height, so the step is not drawn.
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="state-cap">Connection lost while reading</p>
+              <div class="state-panel">
+                <div class="sb">
+                  <h3>
+                    <span style="color: var(--muted-fg)"
+                      ><svg class="ic" aria-hidden="true">
+                        <use href="#i-info" /></svg></span
+                    >Connection lost
+                  </h3>
+                  <p>
+                    The reading goes on without you. When you are back online,
+                    the result is shown here.
+                  </p>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card pad" style="margin-top: 16px">
+            <p class="state-cap">Every other warning the result can carry</p>
+            <ul class="warns">
+              <li class="">
+                <span class="pin">1</span>
+                <div>
+                  This looks like a hand sketch. Sizes may be rough: check the
+                  main walls.
+                </div>
+              </li>
+              <li class="">
+                <span class="pin">2</span>
+                <div>Curved walls were drawn as short straight pieces.</div>
+              </li>
+              <li class="">
+                <span class="pin">3</span>
+                <div>
+                  Part of the plan seems cut off at the edge of the sheet.
+                </div>
+              </li>
+              <li class="">
+                <span class="pin">4</span>
+                <div>
+                  The dimensions and the room areas on the plan disagree by 7 %.
+                  Check one length you know.
+                </div>
+              </li>
+              <li class="">
+                <span class="pin">5</span>
+                <div>Study could not be placed. Draw it by hand.</div>
+              </li>
+              <li class="">
+                <span class="pin">6</span>
+                <div>1 door could not be placed in a wall.</div>
+              </li>
+            </ul>
+          </div>
+        </section>
+        <div id="czech">
+          <details class="cs">
+            <summary>Czech text of every string in this file (135)</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>English</th>
+                  <th>Czech</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>choice_plan_text</td>
+                  <td>
+                    Upload a picture or PDF of the floor plan. We draw the
+                    rooms, doors and windows, and you check them.
+                  </td>
+                  <td>
+                    Nahrajte obrázek nebo PDF půdorysu. Místnosti, dveře a okna
+                    nakreslíme, vy je zkontrolujete.
+                  </td>
+                </tr>
+                <tr>
+                  <td>drop_here</td>
+                  <td>Drop a picture or PDF here</td>
+                  <td>Přetáhněte sem obrázek nebo PDF</td>
+                </tr>
+                <tr>
+                  <td>drop_formats</td>
+                  <td>PNG, JPG, WebP or PDF</td>
+                  <td>PNG, JPG, WebP nebo PDF</td>
+                </tr>
+                <tr>
+                  <td>choose_file</td>
+                  <td>Choose a file</td>
+                  <td>Vybrat soubor</td>
+                </tr>
+                <tr>
+                  <td>attempts_left_4</td>
+                  <td>4 of 5 attempts left</td>
+                  <td>Zbývají 4 z 5 pokusů</td>
+                </tr>
+                <tr>
+                  <td>attempt_counts_note</td>
+                  <td>Each reading uses one attempt, whatever the result.</td>
+                  <td>
+                    Každé čtení spotřebuje jeden pokus, ať dopadne jakkoli.
+                  </td>
+                </tr>
+                <tr>
+                  <td>empty_project_title</td>
+                  <td>This plan is empty</td>
+                  <td>Tento plán je prázdný</td>
+                </tr>
+                <tr>
+                  <td>empty_project_text</td>
+                  <td>
+                    Start from a picture of your plan, or draw the rooms with
+                    the tools on the left.
+                  </td>
+                  <td>
+                    Začněte z obrázku vašeho plánu, nebo nakreslete místnosti
+                    nástroji vlevo.
+                  </td>
+                </tr>
+                <tr>
+                  <td>choice_plan_title</td>
+                  <td>Start from your plan</td>
+                  <td>Začít z vašeho plánu</td>
+                </tr>
+                <tr>
+                  <td>beta</td>
+                  <td>Beta</td>
+                  <td>Beta</td>
+                </tr>
+                <tr>
+                  <td>choice_draw_title</td>
+                  <td>Draw it yourself</td>
+                  <td>Nakreslit ručně</td>
+                </tr>
+                <tr>
+                  <td>choice_draw_text</td>
+                  <td>
+                    Draw rooms on a grid, or trace them over a picture of the
+                    plan.
+                  </td>
+                  <td>
+                    Nakreslete místnosti na mřížce, nebo je obkreslete podle
+                    obrázku plánu.
+                  </td>
+                </tr>
+                <tr>
+                  <td>choice_draw_go</td>
+                  <td>Open the empty plan</td>
+                  <td>Otevřít prázdný plán</td>
+                </tr>
+                <tr>
+                  <td>project_name_value</td>
+                  <td>New flat</td>
+                  <td>Nový byt</td>
+                </tr>
+                <tr>
+                  <td>feature_name</td>
+                  <td>Plan from a picture</td>
+                  <td>Plán z obrázku</td>
+                </tr>
+                <tr>
+                  <td>into_new_project</td>
+                  <td>
+                    This project already has rooms, so the draft will go into a
+                    new project. Nothing here changes.
+                  </td>
+                  <td>
+                    Tento projekt už místnosti má, takže návrh půjde do nového
+                    projektu. Tady se nic nezmění.
+                  </td>
+                </tr>
+                <tr>
+                  <td>access_title</td>
+                  <td>Plan from a picture (beta)</td>
+                  <td>Plán z obrázku (beta)</td>
+                </tr>
+                <tr>
+                  <td>access_intro</td>
+                  <td>
+                    Upload a picture of a floor plan and get its rooms drawn for
+                    you. While it is in beta, access is given by hand, with a
+                    few attempts.
+                  </td>
+                  <td>
+                    Nahrajte obrázek půdorysu a místnosti se nakreslí za vás.
+                    Během bety přístup dáváme ručně, s několika pokusy.
+                  </td>
+                </tr>
+                <tr>
+                  <td>access_note_label</td>
+                  <td>Note (optional)</td>
+                  <td>Poznámka (nepovinná)</td>
+                </tr>
+                <tr>
+                  <td>access_note_hint</td>
+                  <td>
+                    What would you like to use it for? At most 500 characters.
+                  </td>
+                  <td>K čemu byste to chtěli použít? Nejvýše 500 znaků.</td>
+                </tr>
+                <tr>
+                  <td>access_request</td>
+                  <td>Ask for access</td>
+                  <td>Požádat o přístup</td>
+                </tr>
+                <tr>
+                  <td>access_waiting</td>
+                  <td>
+                    Your request is waiting for approval. The answer will be
+                    shown here.
+                  </td>
+                  <td>Vaše žádost čeká na schválení. Odpověď uvidíte tady.</td>
+                </tr>
+                <tr>
+                  <td>access_status_on_account</td>
+                  <td>You can also see this on your account page.</td>
+                  <td>Stav uvidíte i na stránce účtu.</td>
+                </tr>
+                <tr>
+                  <td>access_waiting_meanwhile</td>
+                  <td>
+                    Meanwhile you can draw the plan by hand. A reading later
+                    goes into a new project, so nothing you draw is replaced.
+                  </td>
+                  <td>
+                    Mezitím můžete plán nakreslit ručně. Pozdější čtení půjde do
+                    nového projektu, takže nic nakresleného se nepřepíše.
+                  </td>
+                </tr>
+                <tr>
+                  <td>access_none_left</td>
+                  <td>You have used all 5 attempts.</td>
+                  <td>Využili jste všech 5 pokusů.</td>
+                </tr>
+                <tr>
+                  <td>access_none_left_more</td>
+                  <td>Need more? Tell us</td>
+                  <td>Potřebujete další? Napište nám</td>
+                </tr>
+                <tr>
+                  <td>access_rejected</td>
+                  <td>Not approved for now.</td>
+                  <td>Zatím neschváleno.</td>
+                </tr>
+                <tr>
+                  <td>access_revoked</td>
+                  <td>Access ended.</td>
+                  <td>Přístup skončil.</td>
+                </tr>
+                <tr>
+                  <td>access_unconfirmed</td>
+                  <td>
+                    Confirm your e-mail address first, then you can ask for
+                    access.
+                  </td>
+                  <td>
+                    Nejdřív potvrďte svou e-mailovou adresu, pak můžete o
+                    přístup požádat.
+                  </td>
+                </tr>
+                <tr>
+                  <td>err_pdf_password</td>
+                  <td>
+                    This PDF is protected by a password. Save a copy without it,
+                    or take a screenshot of the page with the plan.
+                  </td>
+                  <td>
+                    Toto PDF je chráněné heslem. Uložte si kopii bez hesla, nebo
+                    udělejte snímek obrazovky stránky s plánem.
+                  </td>
+                </tr>
+                <tr>
+                  <td>err_nothing_used</td>
+                  <td>No attempt was used.</td>
+                  <td>Žádný pokus se nespotřeboval.</td>
+                </tr>
+                <tr>
+                  <td>err_type</td>
+                  <td>This file cannot be read. Use PNG, JPG, WebP or PDF.</td>
+                  <td>
+                    Tento soubor nejde přečíst. Použijte PNG, JPG, WebP nebo
+                    PDF.
+                  </td>
+                </tr>
+                <tr>
+                  <td>big_file_note</td>
+                  <td>
+                    Large pictures are made smaller in your browser before
+                    sending; the plan stays sharp enough to read.
+                  </td>
+                  <td>
+                    Velké obrázky se před odesláním zmenší přímo v prohlížeči;
+                    plán zůstane dost ostrý na čtení.
+                  </td>
+                </tr>
+                <tr>
+                  <td>read_button_uses</td>
+                  <td>Uses 1 of your 4 attempts</td>
+                  <td>Spotřebuje 1 ze 4 zbývajících pokusů</td>
+                </tr>
+                <tr>
+                  <td>read_button</td>
+                  <td>Read the plan</td>
+                  <td>Přečíst plán</td>
+                </tr>
+                <tr>
+                  <td>change_file</td>
+                  <td>Choose another file</td>
+                  <td>Vybrat jiný soubor</td>
+                </tr>
+                <tr>
+                  <td>rotate_left</td>
+                  <td>Rotate left</td>
+                  <td>Otočit doleva</td>
+                </tr>
+                <tr>
+                  <td>rotate_right</td>
+                  <td>Rotate right</td>
+                  <td>Otočit doprava</td>
+                </tr>
+                <tr>
+                  <td>crop</td>
+                  <td>Crop</td>
+                  <td>Oříznout</td>
+                </tr>
+                <tr>
+                  <td>prepare_hint</td>
+                  <td>
+                    Turn it so the text reads upright, and crop away anything
+                    that is not this flat.
+                  </td>
+                  <td>
+                    Otočte ho tak, aby se text četl rovně, a ořízněte vše, co k
+                    tomuto bytu nepatří.
+                  </td>
+                </tr>
+                <tr>
+                  <td>prepare_rotated_hint</td>
+                  <td>
+                    The text runs sideways. Turn the picture so it reads
+                    upright.
+                  </td>
+                  <td>Text vede bokem. Otočte obrázek, aby se četl rovně.</td>
+                </tr>
+                <tr>
+                  <td>file_name_img</td>
+                  <td>plan-photo.jpg · 4.8 MB</td>
+                  <td>plan-photo.jpg · 4,8 MB</td>
+                </tr>
+                <tr>
+                  <td>privacy_note</td>
+                  <td>
+                    To read the plan, the picture goes to our AI provider,
+                    Anthropic (USA). We keep the picture and the reading for 30
+                    days to look into mistakes, then delete them.
+                  </td>
+                  <td>
+                    Aby šlo plán přečíst, obrázek odejde našemu poskytovateli
+                    AI, společnosti Anthropic (USA). Obrázek i výsledek čtení
+                    uchováváme 30 dní kvůli řešení chyb, pak je smažeme.
+                  </td>
+                </tr>
+                <tr>
+                  <td>privacy_link</td>
+                  <td>Privacy policy</td>
+                  <td>Zásady ochrany osobních údajů</td>
+                </tr>
+                <tr>
+                  <td>close</td>
+                  <td>Close</td>
+                  <td>Zavřít</td>
+                </tr>
+                <tr>
+                  <td>step_prepare</td>
+                  <td>Prepare</td>
+                  <td>Příprava</td>
+                </tr>
+                <tr>
+                  <td>step_read</td>
+                  <td>Read</td>
+                  <td>Čtení</td>
+                </tr>
+                <tr>
+                  <td>step_check</td>
+                  <td>Check</td>
+                  <td>Kontrola</td>
+                </tr>
+                <tr>
+                  <td>crop_reset</td>
+                  <td>Remove the crop</td>
+                  <td>Zrušit oříznutí</td>
+                </tr>
+                <tr>
+                  <td>pdf_pages_title</td>
+                  <td>Which page is the plan?</td>
+                  <td>Na které stránce je plán?</td>
+                </tr>
+                <tr>
+                  <td>pdf_pages_hint</td>
+                  <td>
+                    One page is read. If a page holds several flats or floors,
+                    crop to one in the next step.
+                  </td>
+                  <td>
+                    Čte se jedna stránka. Pokud je na ní víc bytů nebo podlaží,
+                    v dalším kroku ořízněte na jeden.
+                  </td>
+                </tr>
+                <tr>
+                  <td>page_1</td>
+                  <td>Page 1</td>
+                  <td>Strana 1</td>
+                </tr>
+                <tr>
+                  <td>page_2</td>
+                  <td>Page 2</td>
+                  <td>Strana 2</td>
+                </tr>
+                <tr>
+                  <td>page_3</td>
+                  <td>Page 3</td>
+                  <td>Strana 3</td>
+                </tr>
+                <tr>
+                  <td>page_4</td>
+                  <td>Page 4</td>
+                  <td>Strana 4</td>
+                </tr>
+                <tr>
+                  <td>file_name_pdf</td>
+                  <td>brochure.pdf · page 2 of 4</td>
+                  <td>brochure.pdf · strana 2 ze 4</td>
+                </tr>
+                <tr>
+                  <td>continue</td>
+                  <td>Continue</td>
+                  <td>Pokračovat</td>
+                </tr>
+                <tr>
+                  <td>reading_title</td>
+                  <td>Reading your plan</td>
+                  <td>Čteme váš plán</td>
+                </tr>
+                <tr>
+                  <td>elapsed_label</td>
+                  <td>Time so far</td>
+                  <td>Uplynulo</td>
+                </tr>
+                <tr>
+                  <td>reading_time</td>
+                  <td>Usually 30–40 seconds, sometimes up to a minute.</td>
+                  <td>Obvykle 30–40 sekund, někdy až minutu.</td>
+                </tr>
+                <tr>
+                  <td>p_sent</td>
+                  <td>Picture sent</td>
+                  <td>Obrázek odeslán</td>
+                </tr>
+                <tr>
+                  <td>counts_from_here</td>
+                  <td>From here the attempt counts</td>
+                  <td>Odtud se pokus počítá</td>
+                </tr>
+                <tr>
+                  <td>p_model</td>
+                  <td>Reading the plan</td>
+                  <td>Čtení plánu</td>
+                </tr>
+                <tr>
+                  <td>p_model_detail</td>
+                  <td>
+                    The whole sheet and four enlarged quarters, so small labels
+                    are not missed.
+                  </td>
+                  <td>
+                    Celý list a čtyři zvětšené čtvrtiny, aby se nepřehlédly
+                    drobné popisky.
+                  </td>
+                </tr>
+                <tr>
+                  <td>p_rooms_wait</td>
+                  <td>Rooms</td>
+                  <td>Místnosti</td>
+                </tr>
+                <tr>
+                  <td>p_openings_wait</td>
+                  <td>Doors and windows</td>
+                  <td>Dveře a okna</td>
+                </tr>
+                <tr>
+                  <td>p_check_wait</td>
+                  <td>Checking the draft</td>
+                  <td>Kontrola návrhu</td>
+                </tr>
+                <tr>
+                  <td>close_tab_note</td>
+                  <td>
+                    You can close this tab. The reading goes on, and the result
+                    waits in your projects.
+                  </td>
+                  <td>
+                    Tuto kartu můžete zavřít. Čtení poběží dál a výsledek na vás
+                    počká v projektech.
+                  </td>
+                </tr>
+                <tr>
+                  <td>stop_reading</td>
+                  <td>Stop reading</td>
+                  <td>Zastavit čtení</td>
+                </tr>
+                <tr>
+                  <td>stop_note</td>
+                  <td>Stopping now still uses the attempt.</td>
+                  <td>Zastavení teď pokus stejně spotřebuje.</td>
+                </tr>
+                <tr>
+                  <td>draft_appears_note</td>
+                  <td>
+                    Rooms appear on your picture as they are found. They are
+                    rough until the check straightens them.
+                  </td>
+                  <td>
+                    Místnosti se objevují na obrázku, jak je nacházíme. Hrubé
+                    zůstanou, dokud je kontrola nevyrovná.
+                  </td>
+                </tr>
+                <tr>
+                  <td>p_rooms_4</td>
+                  <td>Rooms found: 4</td>
+                  <td>Nalezené místnosti: 4</td>
+                </tr>
+                <tr>
+                  <td>p_rooms_names_4</td>
+                  <td>Living room + kitchen, Bedroom, Bathroom, Hall</td>
+                  <td>Obývací pokoj + kuchyň, Ložnice, Koupelna, Chodba</td>
+                </tr>
+                <tr>
+                  <td>cancel</td>
+                  <td>Cancel</td>
+                  <td>Zrušit</td>
+                </tr>
+                <tr>
+                  <td>use_draft</td>
+                  <td>Use this draft</td>
+                  <td>Použít tento návrh</td>
+                </tr>
+                <tr>
+                  <td>use_note</td>
+                  <td>
+                    The picture stays under the plan, so you can compare and
+                    fix. Undo works as usual.
+                  </td>
+                  <td>
+                    Obrázek zůstane pod plánem, takže můžete porovnávat a
+                    opravovat. Zpět funguje jako obvykle.
+                  </td>
+                </tr>
+                <tr>
+                  <td>try_again_3</td>
+                  <td>Try again (3 left)</td>
+                  <td>Zkusit znovu (zbývají 3)</td>
+                </tr>
+                <tr>
+                  <td>draw_myself</td>
+                  <td>I’ll draw it myself</td>
+                  <td>Raději nakreslím ručně</td>
+                </tr>
+                <tr>
+                  <td>draft_badge</td>
+                  <td>Draft · not in your plan yet</td>
+                  <td>Návrh · zatím není ve vašem plánu</td>
+                </tr>
+                <tr>
+                  <td>show_picture</td>
+                  <td>Picture</td>
+                  <td>Obrázek</td>
+                </tr>
+                <tr>
+                  <td>show_both</td>
+                  <td>Both</td>
+                  <td>Obojí</td>
+                </tr>
+                <tr>
+                  <td>show_draft</td>
+                  <td>Draft</td>
+                  <td>Návrh</td>
+                </tr>
+                <tr>
+                  <td>result_title</td>
+                  <td>Here is the draft</td>
+                  <td>Tady je návrh</td>
+                </tr>
+                <tr>
+                  <td>result_summary</td>
+                  <td>
+                    6 rooms · 6 doors · 4 windows · 59.7 m² inside + balcony 6.6
+                    m²
+                  </td>
+                  <td>
+                    6 místností · 6 dveří · 4 okna · 59,7 m² uvnitř + balkon 6,6
+                    m²
+                  </td>
+                </tr>
+                <tr>
+                  <td>result_hint</td>
+                  <td>
+                    Compare it with your picture. Small things are quicker to
+                    fix in the editor than with another attempt.
+                  </td>
+                  <td>
+                    Porovnejte ho s obrázkem. Drobnosti opravíte v editoru
+                    rychleji než dalším pokusem.
+                  </td>
+                </tr>
+                <tr>
+                  <td>warnings_title</td>
+                  <td>Worth a look (2)</td>
+                  <td>Stojí za kontrolu (2)</td>
+                </tr>
+                <tr>
+                  <td>w_area</td>
+                  <td>Bathroom: 6.4 m² here, 5.9 m² on the plan.</td>
+                  <td>Koupelna: zde 6,4 m², na plánu 5,9 m².</td>
+                </tr>
+                <tr>
+                  <td>show_on_plan</td>
+                  <td>Show on the plan</td>
+                  <td>Ukázat na plánu</td>
+                </tr>
+                <tr>
+                  <td>w_other_label</td>
+                  <td>A note from the reading, as written:</td>
+                  <td>Poznámka ze čtení, jak byla napsána:</td>
+                </tr>
+                <tr>
+                  <td>w_other_text</td>
+                  <td>
+                    “Kitchen units along the left wall are drawn on the sheet
+                    but were not read as furniture.”
+                  </td>
+                  <td>
+                    “Kitchen units along the left wall are drawn on the sheet
+                    but were not read as furniture.” (the model’s sentence,
+                    shown as written)
+                  </td>
+                </tr>
+                <tr>
+                  <td>calib_step1</td>
+                  <td>Click both ends of a wall whose real length you know.</td>
+                  <td>
+                    Klikněte na oba konce stěny, jejíž skutečnou délku znáte.
+                  </td>
+                </tr>
+                <tr>
+                  <td>calib_title</td>
+                  <td>Set the scale</td>
+                  <td>Nastavit měřítko</td>
+                </tr>
+                <tr>
+                  <td>calib_text</td>
+                  <td>
+                    This plan has no dimensions, so the draft has no real size
+                    yet. Pick a length you know, such as a wall or the front
+                    door.
+                  </td>
+                  <td>
+                    Tento plán nemá kóty, takže návrh zatím nemá skutečnou
+                    velikost. Vyberte délku, kterou znáte, třeba stěnu nebo
+                    vchodové dveře.
+                  </td>
+                </tr>
+                <tr>
+                  <td>calib_label</td>
+                  <td>Real length in centimetres</td>
+                  <td>Skutečná délka v centimetrech</td>
+                </tr>
+                <tr>
+                  <td>calib_apply</td>
+                  <td>Apply</td>
+                  <td>Použít</td>
+                </tr>
+                <tr>
+                  <td>calib_step2</td>
+                  <td>Type the real length of the marked line.</td>
+                  <td>Zadejte skutečnou délku vyznačené úsečky.</td>
+                </tr>
+                <tr>
+                  <td>calib_tip</td>
+                  <td>Not sure? A front door is usually about 90 cm wide.</td>
+                  <td>Nevíte jistě? Vchodové dveře bývají široké asi 90 cm.</td>
+                </tr>
+                <tr>
+                  <td>warnings_one</td>
+                  <td>Worth a look (1)</td>
+                  <td>Stojí za kontrolu (1)</td>
+                </tr>
+                <tr>
+                  <td>w_noscale</td>
+                  <td>
+                    No dimensions were found, so the real size is not known yet.
+                    Set it from one length you know.
+                  </td>
+                  <td>
+                    Nenašli jsme žádné kóty, takže skutečnou velikost zatím
+                    neznáme. Nastavte ji podle jedné délky, kterou znáte.
+                  </td>
+                </tr>
+                <tr>
+                  <td>calib_first</td>
+                  <td>Set the scale first</td>
+                  <td>Nejdřív nastavte měřítko</td>
+                </tr>
+                <tr>
+                  <td>calib_done</td>
+                  <td>Scale set from 1 length: 390 cm</td>
+                  <td>Měřítko nastaveno podle 1 délky: 390 cm</td>
+                </tr>
+                <tr>
+                  <td>calib_change</td>
+                  <td>Change</td>
+                  <td>Změnit</td>
+                </tr>
+                <tr>
+                  <td>calib_then</td>
+                  <td>
+                    Then: Hall 3.90 × 2.39 m, the whole flat 60.3 m² + balcony
+                    6.7 m².
+                  </td>
+                  <td>
+                    Pak: Chodba 3,90 × 2,39 m, celý byt 60,3 m² + balkon 6,7 m².
+                  </td>
+                </tr>
+                <tr>
+                  <td>added_toast</td>
+                  <td>Draft added: 6 rooms, 6 doors, 4 windows</td>
+                  <td>Návrh přidán: 6 místností, 6 dveří, 4 okna</td>
+                </tr>
+                <tr>
+                  <td>undo</td>
+                  <td>Undo</td>
+                  <td>Zpět</td>
+                </tr>
+                <tr>
+                  <td>fade_picture</td>
+                  <td>Fade the picture</td>
+                  <td>Ztlumit obrázek</td>
+                </tr>
+                <tr>
+                  <td>nav_projects</td>
+                  <td>Projects</td>
+                  <td>Projekty</td>
+                </tr>
+                <tr>
+                  <td>nav_catalogue</td>
+                  <td>Catalogue</td>
+                  <td>Katalog</td>
+                </tr>
+                <tr>
+                  <td>card_reading</td>
+                  <td>Reading the plan · Rooms found: 4</td>
+                  <td>Čteme plán · Nalezené místnosti: 4</td>
+                </tr>
+                <tr>
+                  <td>card_name_2</td>
+                  <td>Cottage</td>
+                  <td>Chalupa</td>
+                </tr>
+                <tr>
+                  <td>card_ready</td>
+                  <td>Draft ready to check</td>
+                  <td>Návrh je připravený ke kontrole</td>
+                </tr>
+                <tr>
+                  <td>came_back_title</td>
+                  <td>Your plan has been read</td>
+                  <td>Váš plán je přečtený</td>
+                </tr>
+                <tr>
+                  <td>came_back_text</td>
+                  <td>
+                    The reading finished while you were away. Check the draft
+                    before it goes into the project.
+                  </td>
+                  <td>
+                    Čtení skončilo, když jste byli pryč. Zkontrolujte návrh, než
+                    ho vložíme do projektu.
+                  </td>
+                </tr>
+                <tr>
+                  <td>draft_kept</td>
+                  <td>The draft is kept for 30 days.</td>
+                  <td>Návrh uchováme 30 dní.</td>
+                </tr>
+                <tr>
+                  <td>unavailable_title</td>
+                  <td>Temporarily unavailable</td>
+                  <td>Dočasně nedostupné</td>
+                </tr>
+                <tr>
+                  <td>unavailable_text</td>
+                  <td>
+                    Readings are paused for a while. No attempt was used. Try
+                    again later, or draw the plan by hand.
+                  </td>
+                  <td>
+                    Čtení je na chvíli pozastavené. Žádný pokus se
+                    nespotřeboval. Zkuste to později, nebo plán nakreslete
+                    ručně.
+                  </td>
+                </tr>
+                <tr>
+                  <td>notcounted_title</td>
+                  <td>The reading could not start</td>
+                  <td>Čtení se nepodařilo spustit</td>
+                </tr>
+                <tr>
+                  <td>notcounted_text</td>
+                  <td>
+                    Something went wrong on our side before the plan was read.
+                    No attempt was used.
+                  </td>
+                  <td>
+                    Něco se pokazilo u nás ještě před čtením plánu. Žádný pokus
+                    se nespotřeboval.
+                  </td>
+                </tr>
+                <tr>
+                  <td>try_now</td>
+                  <td>Try again</td>
+                  <td>Zkusit znovu</td>
+                </tr>
+                <tr>
+                  <td>counted_title</td>
+                  <td>The reading stopped partway</td>
+                  <td>Čtení se v půlce zastavilo</td>
+                </tr>
+                <tr>
+                  <td>counted_text</td>
+                  <td>
+                    The plan was already being read when it failed, so this
+                    attempt counts. You have 3 left.
+                  </td>
+                  <td>
+                    Plán se už četl, když čtení selhalo, takže se tento pokus
+                    počítá. Zbývají vám 3.
+                  </td>
+                </tr>
+                <tr>
+                  <td>notplan_title</td>
+                  <td>This doesn’t look like a floor plan</td>
+                  <td>Tohle nevypadá jako půdorys</td>
+                </tr>
+                <tr>
+                  <td>notplan_text</td>
+                  <td>
+                    No rooms were found on this picture. A plan seen from above,
+                    with walls drawn as lines, works best. This attempt counts;
+                    you have 3 left.
+                  </td>
+                  <td>
+                    Na obrázku jsme nenašli žádné místnosti. Nejlépe funguje
+                    plán shora se stěnami nakreslenými čarami. Tento pokus se
+                    počítá; zbývají vám 3.
+                  </td>
+                </tr>
+                <tr>
+                  <td>other_picture</td>
+                  <td>Choose another picture</td>
+                  <td>Vybrat jiný obrázek</td>
+                </tr>
+                <tr>
+                  <td>levels_title</td>
+                  <td>Several levels on one sheet</td>
+                  <td>Víc podlaží na jednom listu</td>
+                </tr>
+                <tr>
+                  <td>w_levels</td>
+                  <td>
+                    The sheet shows more than one level. The main one was drawn;
+                    draw the other in another project.
+                  </td>
+                  <td>
+                    Na listu je víc podlaží. Nakreslili jsme hlavní, další
+                    nakreslete v jiném projektu.
+                  </td>
+                </tr>
+                <tr>
+                  <td>w_height</td>
+                  <td>
+                    Living room has a step in the floor. The plan has one floor
+                    height, so the step is not drawn.
+                  </td>
+                  <td>
+                    V obývacím pokoji je v podlaze schod. Plán má jednu výšku
+                    podlahy, takže schod nakreslený není.
+                  </td>
+                </tr>
+                <tr>
+                  <td>offline_title</td>
+                  <td>Connection lost</td>
+                  <td>Spojení se přerušilo</td>
+                </tr>
+                <tr>
+                  <td>offline_text</td>
+                  <td>
+                    The reading goes on without you. When you are back online,
+                    the result is shown here.
+                  </td>
+                  <td>
+                    Čtení pokračuje i bez vás. Až budete zase online, výsledek
+                    se zobrazí tady.
+                  </td>
+                </tr>
+                <tr>
+                  <td>w_sketch</td>
+                  <td>
+                    This looks like a hand sketch. Sizes may be rough: check the
+                    main walls.
+                  </td>
+                  <td>
+                    Vypadá to jako ruční náčrt. Rozměry můžou být přibližné:
+                    zkontrolujte hlavní stěny.
+                  </td>
+                </tr>
+                <tr>
+                  <td>w_curved</td>
+                  <td>Curved walls were drawn as short straight pieces.</td>
+                  <td>
+                    Zakřivené stěny jsme nakreslili jako krátké rovné úseky.
+                  </td>
+                </tr>
+                <tr>
+                  <td>w_cutoff</td>
+                  <td>
+                    Part of the plan seems cut off at the edge of the sheet.
+                  </td>
+                  <td>Část plánu je asi oříznutá okrajem listu.</td>
+                </tr>
+                <tr>
+                  <td>w_scalemismatch</td>
+                  <td>
+                    The dimensions and the room areas on the plan disagree by 7
+                    %. Check one length you know.
+                  </td>
+                  <td>
+                    Kóty a plochy místností na plánu se liší o 7 %. Ověřte jednu
+                    délku, kterou znáte.
+                  </td>
+                </tr>
+                <tr>
+                  <td>w_roomleft</td>
+                  <td>Study could not be placed. Draw it by hand.</td>
+                  <td>Pracovnu se nepodařilo umístit. Nakreslete ji ručně.</td>
+                </tr>
+                <tr>
+                  <td>w_openingsleft</td>
+                  <td>1 door could not be placed in a wall.</td>
+                  <td>1 dveře se nepodařilo umístit do stěny.</td>
+                </tr>
+              </tbody>
+            </table>
+          </details>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

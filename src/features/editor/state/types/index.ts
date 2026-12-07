@@ -9,6 +9,7 @@ import type { HistorySlice } from './history'
 import type { ItemsSlice } from './items'
 import type { LocksSlice } from './locks'
 import type { OpeningsSlice } from './openings'
+import type { PlanDraftSlice } from './planDraft'
 import type { ProductsSlice } from './products'
 import type { RoomBudgetSlice } from './roomBudget'
 import type { RoomsSlice } from './rooms'
@@ -24,6 +25,7 @@ export type { HistorySlice } from './history'
 export type { ItemTemplate, ItemsSlice } from './items'
 export type { LocksSlice } from './locks'
 export type { DoorKind, DraftOpening, OpeningsSlice } from './openings'
+export type { PlanDraftSlice } from './planDraft'
 export type {
   ProductEditorTarget,
   ProductInput,
@@ -50,6 +52,7 @@ export type EditorState = HistorySlice &
   AlignSlice &
   CatalogueSlice &
   RoomBudgetSlice &
+  PlanDraftSlice &
   UnderlaySlice
 
 /** What every slice gets to read and change the whole editor state. */

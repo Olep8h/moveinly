@@ -160,11 +160,130 @@ export function sampleFunnel(): Array<{
   }))
 }
 
+/** An account as `/api/admin/ai-requests` lists it (`AdminAiRequest` on the server). */
+export interface AdminAiRequest {
+  ownerId: string
+  email: string
+  note: string | null
+  state: 'requested' | 'approved' | 'rejected' | 'revoked'
+  granted: number
+  used: number
+  requestedAt: string
+  decidedAt: string | null
+}
+
+/** Two waiting, one approved with two of five used, one rejected. */
+export function sampleAiRequests(): AdminAiRequest[] {
+  const base = { granted: 0, used: 0, decidedAt: null, note: null }
+  return [
+    {
+      ...base,
+      ownerId: 'user-21',
+      email: 'eva@example.com',
+      note: 'A new-build flat in Brno, the plan is a scan from the developer.',
+      state: 'requested',
+      requestedAt: hoursAgo(2),
+    },
+    {
+      ...base,
+      ownerId: 'user-22',
+      email: 'tom@example.com',
+      state: 'requested',
+      requestedAt: hoursAgo(30),
+    },
+    {
+      ...base,
+      ownerId: 'user-23',
+      email: 'lena@example.com',
+      note: 'Two flats to compare.',
+      state: 'approved',
+      granted: 5,
+      used: 2,
+      requestedAt: hoursAgo(60),
+      decidedAt: hoursAgo(50),
+    },
+    {
+      ...base,
+      ownerId: 'user-24',
+      email: 'spam@example.com',
+      state: 'rejected',
+      requestedAt: hoursAgo(90),
+      decidedAt: hoursAgo(80),
+    },
+  ]
+}
+
 /** What the fixture's owner has, and what the page asked of it. */
 export interface AdminState {
   messages: AdminMessage[]
   /** Ids the page marked done, in order. */
   marked: string[]
+  aiRequests: AdminAiRequest[]
+  /** The decisions the page sent, in order. */
+  aiDecisions: Array<{ ownerId: string; action: string; count?: number }>
+}
+
+/** This month's spend the stand-in reports: 12.35 USD. */
+export const SAMPLE_SPEND_MICRO_USD = 12_345_678
+
+/** Answers the owner's access requests as the server would: the list, and a decision. */
+function answerAiRequests(route: Route, state: AdminState, url: URL) {
+  const request = route.request()
+  const decision = /^\/api\/admin\/ai-requests\/([^/]+)\/([^/]+)$/.exec(
+    url.pathname,
+  )
+  if (url.pathname === '/api/admin/ai-requests' && request.method() === 'GET') {
+    const wanted = url.searchParams.get('state') ?? 'waiting'
+    const requests = state.aiRequests
+      .filter(
+        (row) =>
+          wanted === 'all' ||
+          (wanted === 'waiting'
+            ? row.state === 'requested'
+            : row.state === 'approved'),
+      )
+      .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
+    const attemptsLeft = state.aiRequests
+      .filter((row) => row.state === 'approved')
+      .reduce((sum, row) => sum + row.granted - row.used, 0)
+    return route.fulfill({
+      json: {
+        status: 'ok',
+        requests,
+        limit: 200,
+        spend: { microUsd: SAMPLE_SPEND_MICRO_USD, capUsd: 85 },
+        attemptsLeft,
+      },
+    })
+  }
+  if (decision && request.method() === 'POST') {
+    const ownerId = decodeURIComponent(decision[1])
+    const action = decision[2]
+    const body = request.postDataJSON() as { count?: number } | null
+    state.aiDecisions.push({ ownerId, action, count: body?.count })
+    const row = state.aiRequests.find((each) => each.ownerId === ownerId)
+    if (row === undefined)
+      return route.fulfill({ status: 404, json: { status: 'not-found' } })
+    const count = body?.count ?? 0
+    if (action === 'approve' && row.state !== 'approved') {
+      row.state = 'approved'
+      row.granted = row.used + count
+    } else if (action === 'add' && row.state === 'approved')
+      row.granted += count
+    else if (action === 'reject' && row.state === 'requested')
+      row.state = 'rejected'
+    else if (action === 'revoke' && row.state === 'approved') {
+      row.state = 'revoked'
+      row.granted = row.used
+    } else
+      return route.fulfill({
+        status: 409,
+        json: { status: 'wrong-state', request: row },
+      })
+    row.decidedAt = new Date().toISOString()
+    return route.fulfill({ json: { status: 'ok', request: row } })
+  }
+  return answerAsNobody(route)
 }
 
 /**
@@ -204,6 +323,8 @@ export async function answerAsOwner(route: Route, state: AdminState) {
       headers: { 'cache-control': 'private, no-store' },
       body: makePlanPng(40, 30),
     })
+  if (url.pathname.startsWith('/api/admin/ai-requests'))
+    return answerAiRequests(route, state, url)
   if (url.pathname === '/api/admin/funnel')
     return route.fulfill({ json: { status: 'ok', weeks: sampleFunnel() } })
   return answerAsNobody(route)
@@ -236,8 +357,14 @@ interface RouterWindow {
  */
 export async function openAdminPage(
   page: Page,
-  options: { locale?: 'en' | 'cs'; search?: Record<string, string> } = {},
+  options: {
+    locale?: 'en' | 'cs'
+    search?: Record<string, string>
+    /** The owner's page to open; the feedback list by default. */
+    path?: '/admin/feedback' | '/admin/ai-requests'
+  } = {},
 ) {
+  const path = options.path ?? '/admin/feedback'
   await page.goto(options.locale === 'cs' ? '/cs' : '/')
   await page.waitForFunction(
     () =>
@@ -246,13 +373,10 @@ export async function openAdminPage(
   )
   await expect(async () => {
     await page.evaluate(
-      (search) =>
-        (window as RouterWindow).__TSR_ROUTER__?.navigate({
-          to: '/admin/feedback',
-          search,
-        }),
-      options.search ?? {},
+      ({ to, search }) =>
+        (window as RouterWindow).__TSR_ROUTER__?.navigate({ to, search }),
+      { to: path, search: options.search ?? {} },
     )
-    await expect(page).toHaveURL(/\/admin\/feedback/, { timeout: 2000 })
+    await expect(page).toHaveURL(new RegExp(path), { timeout: 2000 })
   }).toPass()
 }

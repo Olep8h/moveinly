@@ -37,6 +37,7 @@ describe('accountExportOf', () => {
       tasteProfile: null,
       catalogueMarket: null,
       gettingStarted: null,
+      aiAccess: null,
     })
   })
 
@@ -90,5 +91,19 @@ describe('accountExportOf', () => {
         new Date(Date.UTC(2026, 10, 30)),
       ).gettingStarted,
     ).toEqual({ dismissed: true, choseFromCatalogue: false })
+  })
+
+  it('carries the AI access record as the server gave it', () => {
+    const record = { email: 'ann@example.com', attempts: [] }
+    const exported = accountExportOf(
+      { email: 'ann@example.com', name: 'Ann' },
+      [],
+      null,
+      null,
+      null,
+      new Date(Date.UTC(2026, 11, 7)),
+      record,
+    )
+    expect(exported.aiAccess).toEqual(record)
   })
 })

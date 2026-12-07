@@ -19,6 +19,8 @@ export function accountExportOf(
   catalogueMarket: 'cz' | 'sk' | null,
   gettingStarted: GettingStartedFlags | null,
   now: Date,
+  /** The request for "Plan from a picture" and its attempts (`/api/ai-access?export=1`). */
+  aiAccess: unknown = null,
 ) {
   return {
     format: 'moveinly-account-export',
@@ -40,5 +42,6 @@ export function accountExportOf(
       : null,
     catalogueMarket,
     gettingStarted,
+    aiAccess,
   }
 }

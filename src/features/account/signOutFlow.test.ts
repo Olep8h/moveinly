@@ -56,6 +56,10 @@ function work(): SignOutWork {
       copyName: (name) => `${name} (copy)`,
     }),
     forgetAccount: () => void calls.push('forget'),
+    removePictures: () => {
+      calls.push('pictures')
+      return Promise.resolve()
+    },
     signOut: () => {
       calls.push('sign-out')
       return Promise.resolve(signOutAnswer)
@@ -91,7 +95,7 @@ describe('signing out', () => {
     expect(await startSignOut(work())).toEqual({ kind: 'signed-out' })
     expect(await base.get(flat.id)).toBeNull()
     expect(await states.get(flat.id)).toBeUndefined()
-    expect(calls).toEqual(['sign-out', 'forget'])
+    expect(calls).toEqual(['sign-out', 'pictures', 'forget'])
   })
 
   it('asks about a project the account does not have yet, and removes nothing before the answer', async () => {
@@ -129,7 +133,7 @@ describe('signing out', () => {
     await startSignOut(work())
 
     expect(await finishSignOut(work())).toBe('signed-out')
-    expect(calls).toEqual(['sign-out', 'forget'])
+    expect(calls).toEqual(['sign-out', 'pictures', 'forget'])
     expect(await base.get(flat.id)).toBeNull()
     expect(await states.get(flat.id)).toBeUndefined()
     expect(await base.get(draft.id)).not.toBeNull()
@@ -167,6 +171,15 @@ describe('signing out', () => {
       ...failing.sync,
       removeFromBrowser: () => Promise.reject(new Error('blocked')),
     }
+
+    expect(await finishSignOut(failing)).toBe('signed-out')
+    expect(calls).toEqual(['sign-out'])
+  })
+
+  it('keeps the account remembered when its kept plan pictures cannot be removed', async () => {
+    await inAccount('Karlín')
+    const failing = work()
+    failing.removePictures = () => Promise.reject(new Error('blocked'))
 
     expect(await finishSignOut(failing)).toBe('signed-out')
     expect(calls).toEqual(['sign-out'])

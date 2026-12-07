@@ -31,6 +31,7 @@ import {
 } from './zoom'
 import type { PromptId } from './prompts'
 import { DEFAULT_MAX_FACTOR, TILES_NOTE, cutTiles } from './tiles'
+import { tileCaption, wholeCaption } from '#/server/planDrafts/prompt'
 
 /** Stage 3 lowered it from 32000: no answer has used more than 5000 tokens, and the budget check counts all of it. */
 const MAX_TOKENS = 16000
@@ -130,7 +131,7 @@ for (const entry of readManifest(dataset)) {
     if (tiles)
       content.push({
         type: 'text',
-        text: `Picture 1: the whole sheet, ${width} × ${height} px.`,
+        text: wholeCaption(width, height),
       })
     if (input !== 'pdf')
       content.push({
@@ -151,7 +152,7 @@ for (const entry of readManifest(dataset)) {
         content.push(
           {
             type: 'text',
-            text: `Picture ${i + 2}: the ${tile.name} quarter, from x ${tile.rect.x}, y ${tile.rect.y}, ${tile.rect.width} × ${tile.rect.height} px of picture 1, shown ${tile.factor.toFixed(2)} times larger.`,
+            text: tileCaption(i, tile.name, tile.rect, tile.factor),
           },
           {
             type: 'image',

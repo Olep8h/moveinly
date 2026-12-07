@@ -16,6 +16,8 @@ export type EditorToast = {
   | { kind: 'moved'; cm: number; awayFrom: Placement['awayFrom'] }
   /** A room's set from "Furnish within a budget": how many products, and the room's name. */
   | { kind: 'room-set'; count: number; room: string }
+  /** A draft from "Plan from a picture": its rooms, doors (passages too) and windows. */
+  | { kind: 'draft-added'; rooms: number; doors: number; windows: number }
 )
 
 /** Products from the catalogue on the plan: the ghost of one, and choosing it (C4). */

@@ -1,0 +1,153 @@
+{
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": ["x", "y"]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["text", "at"]
+      }
+    },
+    "kind": {
+      "enum": ["floor-plan", "sketch", "not-a-plan"]
+    },
+    "levelsOnSheet": {
+      "type": "number"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "other-levels",
+              "height-step",
+              "sketch",
+              "curved-walls",
+              "cut-off",
+              "scale-doubt",
+              "other"
+            ]
+          },
+          "room": {
+            "type": ["string", "null"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["code", "room", "text"]
+      }
+    },
+    "scale": {
+      "type": "object",
+      "properties": {
+        "mmPerPixel": {
+          "type": ["number", "null"]
+        },
+        "source": {
+          "enum": ["dimension", "scale-bar", "area", "none"]
+        },
+        "evidence": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": ["mmPerPixel", "source", "evidence"]
+    },
+    "outline": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rooms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["room", "balcony", "loggia", "terrace"]
+          },
+          "labelledArea": {
+            "type": ["number", "null"]
+          },
+          "contour": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema0"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": ["name", "kind", "labelledArea", "contour"]
+      }
+    },
+    "openings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": ["door", "window", "passage"]
+          },
+          "from": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "to": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["type", "from", "to"]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "labels",
+    "kind",
+    "levelsOnSheet",
+    "warnings",
+    "scale",
+    "outline",
+    "rooms",
+    "openings"
+  ]
+}

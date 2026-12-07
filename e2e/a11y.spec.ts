@@ -4,6 +4,8 @@ import { showLeftTab } from './support/editorPanels'
 import { WALK_FLAT } from './support/walkFlat'
 import { openAdminPage } from './support/admin'
 import { answerProducts, productDetail } from './support/catalogueProduct'
+import { approvedAccess } from './support/planDrafts'
+import { makePlanPng } from './support/png'
 import type { Page, TestInfo } from '@playwright/test'
 
 /**
@@ -309,10 +311,95 @@ test.describe('signed in', () => {
     )
   })
 
+  // The default signed-in audit above has the section's request form; this is its status.
+  test('the account page, "Plan from a picture" approved', async ({
+    page,
+    aiAccess,
+    browserName,
+  }, testInfo) => {
+    aiAccess.access = {
+      state: 'approved',
+      granted: 5,
+      used: 2,
+      requestedAt: '2026-12-06T10:00:00.000Z',
+    }
+    await page.goto('/account')
+    await expect(page.getByText('Attempts left: 3 of 5.')).toBeVisible()
+    await audit(
+      page,
+      testInfo,
+      '/account (Plan from a picture, approved)',
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : [],
+    )
+  })
+
   test('the projects page with no project', async ({ page }, testInfo) => {
     await page.goto('/projects')
     await expect(page.getByText('Getting started').first()).toBeVisible()
     await audit(page, testInfo, '/projects (signed in)')
+  })
+
+  test.describe('Plan from a picture', () => {
+    test.beforeEach(({ planDrafts, aiAccess }) => {
+      planDrafts.enabled = true
+      aiAccess.access = approvedAccess()
+    })
+    // The page has a form (the project's name, the length): Firefox crashes as on /account.
+    const skip = (browserName: string) =>
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : []
+    const choose = (page: Page) =>
+      page.getByTestId('picture-file-input').setInputFiles({
+        name: 'plan.png',
+        mimeType: 'image/png',
+        buffer: makePlanPng(600, 400),
+      })
+
+    test('the start and the prepared picture', async ({
+      page,
+      browserName,
+    }, testInfo) => {
+      await page.goto('/projects/new')
+      await expect(page.getByText('Attempts left: 3 of 3')).toBeVisible()
+      await audit(page, testInfo, '/projects/new (start)', skip(browserName))
+      await choose(page)
+      await expect(
+        page.getByRole('heading', { name: 'Prepare the picture' }),
+      ).toBeVisible()
+      await page.getByRole('button', { name: 'Crop' }).click()
+      await audit(
+        page,
+        testInfo,
+        '/projects/new (prepare, crop)',
+        skip(browserName),
+      )
+    })
+
+    test('reading, and the draft to check', async ({
+      page,
+      planDrafts,
+      browserName,
+    }, testInfo) => {
+      planDrafts.outcome = 'plan-without-scale'
+      await page.goto('/projects/new')
+      await choose(page)
+      await page.getByRole('button', { name: 'Read the plan' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'Reading your plan' }),
+      ).toBeVisible()
+      await audit(page, testInfo, '/projects/new (reading)', skip(browserName))
+      await expect(
+        page.getByRole('region', { name: 'Set the scale' }),
+      ).toBeVisible({ timeout: 15_000 })
+      await page
+        .getByRole('button', { name: 'Place a line to move with the keyboard' })
+        .click()
+      await audit(
+        page,
+        testInfo,
+        '/projects/new (check, set the scale)',
+        skip(browserName),
+      )
+    })
   })
 
   test('the feedback dialog', async ({ page }, testInfo) => {
@@ -408,5 +495,20 @@ test.describe('the owner', () => {
     await audit(page, testInfo, '/admin/feedback (owner)')
     await page.setViewportSize({ width: 390, height: 844 })
     await audit(page, testInfo, '/admin/feedback (owner, phone)')
+  })
+
+  test('the access requests for Plan from a picture', async ({
+    page,
+  }, testInfo) => {
+    await openAdminPage(page, {
+      path: '/admin/ai-requests',
+      search: { state: 'all' },
+    })
+    await expect(
+      page.getByRole('button', { name: 'Approve' }).first(),
+    ).toBeVisible()
+    await audit(page, testInfo, '/admin/ai-requests (owner)')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await audit(page, testInfo, '/admin/ai-requests (owner, phone)')
   })
 })
