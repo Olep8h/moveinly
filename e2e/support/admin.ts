@@ -225,6 +225,8 @@ export interface AdminAttempt {
   rooms: number | null
   openings: number | null
   warnings: string[] | null
+  /** Why it did not end in a draft, as a code; null when it did. */
+  error: string | null
   resultKept: boolean
 }
 
@@ -234,15 +236,17 @@ const secondsAfter = (iso: string, seconds: number) =>
   new Date(Date.parse(iso) + seconds * 1000).toISOString()
 
 /**
- * Lena's done attempt (kept), a done one past 30 days, a failed one and one given back, Eva's
- * running one, and one of a closed account; newest first.
+ * Lena's done attempt (kept), a done one past 30 days, a failed one (`max-tokens`) and one given
+ * back (`overloaded`), Eva's running one, and one of a closed account; newest first.
  */
 export function sampleAiAttempts(): AdminAttempt[] {
   const lena = { ownerId: 'user-23', email: 'lena@example.com' }
   const none = { rooms: null, openings: null, warnings: null }
+  const ended = { error: null }
   return [
     {
       ...none,
+      ...ended,
       id: ATTEMPT(1),
       ownerId: 'user-21',
       email: 'eva@example.com',
@@ -254,6 +258,7 @@ export function sampleAiAttempts(): AdminAttempt[] {
     },
     {
       ...lena,
+      ...ended,
       id: ATTEMPT(2),
       status: 'done',
       costMicroUsd: 152_300,
@@ -269,6 +274,7 @@ export function sampleAiAttempts(): AdminAttempt[] {
       ...none,
       id: ATTEMPT(3),
       status: 'refunded',
+      error: 'overloaded',
       costMicroUsd: 0,
       startedAt: hoursAgo(6),
       finishedAt: secondsAfter(hoursAgo(6), 2),
@@ -279,6 +285,7 @@ export function sampleAiAttempts(): AdminAttempt[] {
       ...none,
       id: ATTEMPT(4),
       status: 'failed',
+      error: 'max-tokens',
       costMicroUsd: 428_000,
       startedAt: hoursAgo(7),
       finishedAt: secondsAfter(hoursAgo(7), 95),
@@ -287,6 +294,7 @@ export function sampleAiAttempts(): AdminAttempt[] {
     {
       ownerId: null,
       email: null,
+      ...ended,
       id: ATTEMPT(5),
       status: 'done',
       costMicroUsd: 140_000,
@@ -299,6 +307,7 @@ export function sampleAiAttempts(): AdminAttempt[] {
     },
     {
       ...lena,
+      ...ended,
       id: ATTEMPT(6),
       status: 'done',
       costMicroUsd: 150_000,

@@ -20,6 +20,7 @@ export function AiAttemptsTable(props: { rows: readonly AdminAttempt[] }) {
     m.admin_attempts_col_rooms(),
     m.admin_attempts_col_openings(),
     m.admin_attempts_col_warnings(),
+    m.admin_attempts_col_reason(),
     m.admin_attempts_col_result(),
   ]
   return (

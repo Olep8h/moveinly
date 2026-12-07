@@ -216,16 +216,53 @@ test.describe('as the owner', () => {
     await expect(givenBack).toContainText('Given back')
     await expect(givenBack).toContainText('No')
     await expect(givenBack).toContainText('2 s')
+    await expect(givenBack).toContainText('overloaded')
+    // A failed attempt says why, as the server's code, in the column "Reason".
     const failed = attemptRow(page, 4)
     await expect(failed).toContainText('Failed')
     await expect(failed).toContainText('Yes')
     await expect(failed).toContainText('0.43')
+    const reasonColumn = attempts(page).getByRole('columnheader', {
+      name: 'Reason',
+    })
+    await expect(reasonColumn).toBeVisible()
+    const reasonAt = await reasonColumn.evaluate(
+      (head) => (head as HTMLTableCellElement).cellIndex,
+    )
+    // The cell also holds the label the narrow card shows ("Reason").
+    await expect(failed.getByRole('cell').nth(reasonAt)).toContainText(
+      'max-tokens',
+    )
+    // A done one has nothing to explain: a dash, read as "None".
+    await expect(done.getByRole('cell').nth(reasonAt)).toContainText('—None')
+    await expect(done.getByRole('cell').nth(reasonAt)).not.toContainText(
+      'max-tokens',
+    )
     const closed = attemptRow(page, 5)
     await expect(closed).toContainText('Closed account')
     await expect(closed).toContainText('None')
     // Past 30 days the answer is gone: no link.
     await expect(attemptRow(page, 6)).toContainText('sketch')
     await expect(attemptRow(page, 6).getByRole('link')).toHaveCount(0)
+  })
+
+  test('on a narrow screen each attempt is a card that names its reason', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openAdminPage(page, { path: PATH })
+    const failed = attemptRow(page, 4)
+    await expect(failed).toContainText('Failed')
+    const reason = failed.getByText('max-tokens', { exact: true })
+    await expect(reason).toBeVisible()
+    // The column's name stands over the code in the card.
+    const label = failed.getByText('Reason', { exact: true })
+    await expect(label).toBeVisible()
+    const [labelBox, reasonBox] = await Promise.all([
+      label.boundingBox(),
+      reason.boundingBox(),
+    ])
+    expect(labelBox && reasonBox && labelBox.y < reasonBox.y).toBe(true)
   })
 
   test('the attempts are filtered by account, kept in the address', async ({

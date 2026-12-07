@@ -50,6 +50,7 @@ beforeEach(async () => {
       model: 'm',
       resultKey: ID(2),
       startedAt: new Date('2026-12-07T10:00:00Z'),
+      error: 'refusal',
     },
     {
       id: ID(3),
@@ -111,9 +112,12 @@ describe('GET /api/admin/ai-generations', () => {
       rooms: 2,
       openings: 3,
       warnings: ['no-scale'],
+      error: null,
       resultKept: true,
     })
     expect(body.attempts[0].email).toBeNull()
+    // A failed attempt says why, as its code.
+    expect(body.attempts[0].error).toBe('refusal')
   })
 
   it('filters by account; an empty value is no filter', async () => {

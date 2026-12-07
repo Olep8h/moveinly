@@ -5,6 +5,7 @@ import {
   accountOptionsOf,
   attemptAccountOf,
   durationSecondsOf,
+  reasonOf,
   warningGroupsOf,
 } from './aiAttemptsView'
 import { attemptResultUrl, attemptsUrl } from './aiAttemptsRemote'
@@ -92,6 +93,24 @@ describe('attemptAccountOf', () => {
     expect(attemptAccountOf({ ownerId: null, email: null })).toEqual({
       kind: 'closed',
     })
+  })
+})
+
+describe('reasonOf', () => {
+  it('gives the code of an attempt that did not end in a draft', () => {
+    expect(reasonOf({ status: 'failed', error: 'max-tokens' })).toBe(
+      'max-tokens',
+    )
+    expect(reasonOf({ status: 'refunded', error: 'overloaded' })).toBe(
+      'overloaded',
+    )
+    expect(reasonOf({ status: 'lost', error: 'lost' })).toBe('lost')
+  })
+  it('gives none for a done or running one, or a row without a code', () => {
+    expect(reasonOf({ status: 'done', error: 'schema' })).toBeNull()
+    expect(reasonOf({ status: 'running', error: null })).toBeNull()
+    expect(reasonOf({ status: 'failed', error: null })).toBeNull()
+    expect(reasonOf({ status: 'failed', error: '' })).toBeNull()
   })
 })
 
