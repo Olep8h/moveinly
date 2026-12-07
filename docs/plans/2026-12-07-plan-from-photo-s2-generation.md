@@ -50,7 +50,7 @@ progress and fetches the result by the generation's id. A closed tab loses nothi
   409 `other-user`, 403 `no-access`, 403 `no-attempts`, 413 `too-large`, 503 `unavailable`.
 - `GET /api/plan-drafts/<id>` → `{ state: 'running', phase, rooms, openings, startedAt }` | `{ state: 'done', draft, attemptsLeft }` | `{ state: 'failed', reason: 'unavailable' | 'failed', counted, attemptsLeft }`
   (`draft` is the model's answer, parsed by `draftSchema` in the browser again; `not-a-plan` is a done draft of that kind). 404 for another account's id or one past 30 days.
-- `GET /api/plan-drafts` → the account's generations of the last 30 days, newest first (`id`, `state`, `startedAt`), so a person who closed the tab is offered the answer.
+- `GET /api/plan-drafts` → `{ enabled, drafts: [{ id, state, startedAt }] }`: `enabled` is the switch (`PLAN_DRAFTS` is `on`) and a key (S4 hides the whole entry when it is false: production with the switch off shows nothing; nothing is read then and `drafts` is empty); `drafts` are the account's generations of the last 30 days, newest first, so a person who closed the tab is offered the answer. 401 signed out, 409 `other-user` (coordinator, 2026-12-07).
 - Closing the account: `DELETE /api/ai-access` (S1) also asks each generation's object to forget.
 
 ## Tests
@@ -59,6 +59,21 @@ progress and fetches the result by the generation's id. A closed tab loses nothi
   a break), the cost from usage (`costOf`, Opus 5.5 prices).
 - The route and the object's logic with PGlite and a stand-in `fetch` that plays recorded streams (synthetic plans in the repo; no real plan or answer is committed).
 - One live run locally with the measure key (a plan of the owner's dataset outside the repo), within 3 USD for the night together with the regression run; the key is never printed.
+
+## As built (2026-12-07), where it differs from the above
+
+- The tiles are exactly five, one of each role (the tiles note names pictures 2 to 5). Picture 1 must be the sheet itself: at 0, 0, and its own pixels equal to `width` × `height`
+  (every coordinate is in them). Each tile's type and size are read from its first bytes: up to 48 KB are decoded (a JPEG's frame header can sit after its tables), not 16 characters;
+  the size gives "shown N times larger" in the caption, as the measurement wrote it.
+- The Worker does not read the body (JSON.parse of up to 20 MB is far over the free plan's 10 ms of CPU): it checks the session, the switch, the access, the cap and the stated
+  length, then streams the body to the generation's object, which parses and checks the tiles and only then takes the attempt (one statement: the reservation and the row).
+  A request that fails the checks takes nothing.
+- An `error` event before `message_start` (the API refused inside the stream before the model started) is given back like a refusal before the stream; after `message_start`
+  everything counts. A stream that breaks before the final `message_delta` has no output count: the row gets the input tokens and the cost of every output token the call
+  could write (16 000), so the cap never sees less than was paid.
+- No server-side `fallbacks` (the API skill's default for Opus 5.5): the measured variant did not use them and a fallback model would bill at other prices.
+- Closing the account: `DELETE /api/ai-access` asks every object of the account to forget before the rows go; one that cannot be told answers 503 and removes nothing.
+- The object keeps progress in memory only; a watchdog alarm 11 minutes after the start marks a run that never finished as lost (the database's sweep gives the attempt back).
 
 ## Not in S2
 
