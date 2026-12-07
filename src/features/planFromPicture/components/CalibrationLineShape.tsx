@@ -56,7 +56,8 @@ export function CalibrationLineShape(props: {
           stroke="#0066c0"
           strokeWidth={unit * 1.2}
           className="focus-visible:stroke-[#111111] outline-none"
-          onClick={(event) => event.stopPropagation()}
+          // Pressing an end neither marks a point nor moves the view.
+          onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => {
             const moved = moveEnd(
               point,

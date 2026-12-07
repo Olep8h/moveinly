@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { convertDraft, draftShapes, draftSummary } from './draftView'
+import { defaultFrame } from './previewFrame'
 import { useCalibrationLine } from './useCalibrationLine'
 import { warningLine } from './warningLines'
 import type { FlowState } from './flow'
@@ -30,12 +31,19 @@ export function useDraftCheck(
     () => (ok ? draftShapes(ok.plan, ok.mmPerPixel) : null),
     [ok],
   )
+  const frame = useMemo(
+    () =>
+      defaultFrame(state.sheet, shapes, ok?.scaleKnown ? ok.mmPerPixel : null),
+    [state.sheet, shapes, ok],
+  )
   return {
     result,
     /** The scale the person set was not plausible for a flat: the draft keeps its own. */
     scaleRefused,
     needsScale: ok !== null && !ok.scaleKnown,
     shapes,
+    /** The view the preview opens with: the draft with a margin. */
+    frame,
     summary: ok ? draftSummary(ok.plan) : null,
     lines: ok ? ok.warnings.map(warningLine) : [],
     show,
