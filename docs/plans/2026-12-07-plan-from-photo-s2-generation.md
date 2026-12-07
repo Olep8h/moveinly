@@ -18,7 +18,7 @@ progress and fetches the result by the generation's id. A closed tab loses nothi
    `wrangler.jsonc` gets the binding and a `new_sqlite_classes` migration (a Cloudflare class migration, not a database one), for both environments.
 2. **The tiles travel inline, as base64 made by the browser; no copy of them is stored by us.** The parent plan preferred our storage plus signed URLs, but the preview has no
    storage (owner, 2026-12-02: production's bucket is never given to it), so the owner could not try the path there, and query-signed GETs of Neon's storage are not verified.
-   The Worker and the object only pass the strings on (no decoding: CPU). Limits: 5 tiles, each at most 5 MB of base64, 20 MB in all; only `image/jpeg`, `image/png`, `image/webp`
+   The Worker and the object only pass the strings on (no decoding: CPU). Limits: 5 tiles, each at most 4 MB of base64, 12 MB in all (lowered in review, see "As built"); only `image/jpeg`, `image/png`, `image/webp`
    (checked by the first bytes of each tile after decoding its first 16 characters). Signed URLs stay an option for later; the privacy text then says the picture is not kept by us.
 3. **The answer is kept in the object's own storage, not in Postgres** (no new migration tonight): `ai_generations.result_key` holds the object's name (the generation id).
    The object sets an alarm 30 days after the answer and removes everything it holds then; closing an account asks each of its objects to forget at once.
@@ -73,6 +73,13 @@ progress and fetches the result by the generation's id. A closed tab loses nothi
   could write (16 000), so the cap never sees less than was paid.
 - No server-side `fallbacks` (the API skill's default for Opus 5.5): the measured variant did not use them and a fallback model would bill at other prices.
 - Closing the account: `DELETE /api/ai-access` asks every object of the account to forget before the rows go; one that cannot be told answers 503 and removes nothing.
+- Review of 2026-12-07 (coordinator): the tiles are at most 4 MB of base64 each and 12 MB in all (not 5 and 20: an object holds a few copies while it reads and sends);
+  the object decodes the body as it comes and drops it once parsed, and the call lets go of the tiles once the request is built. The month's spend counts a row with no cost
+  yet (running, or lost) as the worst case of one call (0.428 USD), a lost row is given that cost, and the reservation itself refuses (`over-cap`, 503 `unavailable`) when the
+  spend plus one worst case would pass the cap; two accounts starting in the same instant can still each pass it by one call. Closing an account keeps its generations as
+  anonymous spend (`owner_id` `removed`, no object name, no error) instead of deleting them, so the month's sum never drops. A start is limited to 6 a minute per account
+  (`PLAN_DRAFTS_LIMITER`, 429 `slow-down`).
+- Not fixed (review finding 4): an account closed while a start is between the Worker and its object can leave that object's answer behind; its 30-day alarm removes it.
 - The object keeps progress in memory only; a watchdog alarm 11 minutes after the start marks a run that never finished as lost (the database's sweep gives the attempt back).
 
 ## Not in S2
