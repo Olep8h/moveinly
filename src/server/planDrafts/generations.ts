@@ -1,0 +1,228 @@
+// The generations of "Plan from a picture" in Postgres (`ai_generations`, S1's table) and the
+// attempts they use (`ai_access.used`). Production's driver runs one statement per request with no
+// transactions, so every change that touches both tables is one statement (data-modifying CTEs).
+// The answer itself is not here: it is in the generation's Durable Object (`result_key`).
+import { and, desc, eq, gte, sql } from 'drizzle-orm'
+import { aiAccess, aiGenerations } from '#/db/schema'
+import {
+  DAY_MS,
+  DRAFT_KEPT_DAYS,
+  DRAFT_LIST_LIMIT,
+  STALE_AFTER_MS,
+} from './limits'
+import type { ProjectsDb } from '#/server/projects/store'
+import type { DraftOutcome } from './generate'
+
+/**
+ * `running` until the object finishes; then `done` (a draft, counted), `failed` (counted, nothing
+ * usable), `refunded` (the model never started: given back) or `lost` (never finished: given back
+ * by the sweep).
+ */
+export const GENERATION_STATUSES = [
+  'running',
+  'done',
+  'failed',
+  'refunded',
+  'lost',
+] as const
+export type GenerationStatus = (typeof GENERATION_STATUSES)[number]
+
+export interface GenerationRow {
+  id: string
+  ownerId: string
+  status: GenerationStatus
+  startedAt: Date
+  finishedAt: Date | null
+}
+
+const statusOf = (value: string): GenerationStatus =>
+  (GENERATION_STATUSES as readonly string[]).includes(value)
+    ? (value as GenerationStatus)
+    : 'failed'
+
+/** `execute` answers rows directly (neon-http) or as `{ rows }` (PGlite). */
+function rowsOf<T>(result: unknown): T[] {
+  if (Array.isArray(result)) return result as T[]
+  const rows = (result as { rows?: unknown } | null)?.rows
+  return Array.isArray(rows) ? (rows as T[]) : []
+}
+
+/**
+ * Takes one attempt and records the generation, in one statement: only an approved account with
+ * an attempt left gets one (two tabs at once cannot both take the last). Null: none was taken.
+ */
+export async function reserveGeneration(
+  db: ProjectsDb,
+  generation: { id: string; ownerId: string; model: string },
+  now: Date,
+): Promise<{ attemptsLeft: number } | null> {
+  const result = await db.execute<{
+    left: number | null
+    inserted: number
+  }>(sql`
+    with reserved as (
+      update ${aiAccess} set used = ${aiAccess.used} + 1
+      where ${aiAccess.ownerId} = ${generation.ownerId}
+        and ${aiAccess.status} = 'approved'
+        and ${aiAccess.used} < ${aiAccess.granted}
+      returning ${aiAccess.ownerId} as owner_id, ${aiAccess.granted} - ${aiAccess.used} as left_after
+    ), inserted as (
+      insert into ${aiGenerations} (id, owner_id, status, model, result_key, started_at)
+      select ${generation.id}::uuid, owner_id, 'running', ${generation.model}, ${generation.id}, ${now.toISOString()}::timestamptz
+      from reserved
+      returning 1
+    )
+    select (select left_after from reserved)::int as left,
+      (select count(*) from inserted)::int as inserted
+  `)
+  const row = rowsOf<{ left: number | null; inserted: number }>(result).at(0)
+  if (!row || Number(row.inserted) !== 1) return null
+  return { attemptsLeft: Number(row.left ?? 0) }
+}
+
+/** The tokens and cost of an outcome, for the row. */
+const spendOf = (outcome: DraftOutcome) => ({
+  inputTokens: outcome.usage?.input_tokens ?? null,
+  outputTokens: outcome.usage?.output_tokens ?? null,
+  costMicroUsd: outcome.costMicroUsd,
+})
+
+/**
+ * Records how a generation ended. A counted one keeps its attempt; one given back returns it in
+ * the same statement. Only a running row changes state (so nothing is given back twice); a row
+ * the sweep already gave up still gets the spend, so the cap sees what was paid.
+ */
+export async function finishGeneration(
+  db: ProjectsDb,
+  id: string,
+  outcome: DraftOutcome,
+  now: Date,
+): Promise<void> {
+  const spend = spendOf(outcome)
+  const error = outcome.kind === 'done' ? null : outcome.error
+  let changed: number
+  if (outcome.kind === 'refunded') {
+    const result = await db.execute<{ finished: number }>(sql`
+      with finished as (
+        update ${aiGenerations}
+        set status = 'refunded', error = ${error}, input_tokens = ${spend.inputTokens},
+          output_tokens = ${spend.outputTokens}, cost_micro_usd = ${spend.costMicroUsd},
+          finished_at = ${now.toISOString()}::timestamptz
+        where ${aiGenerations.id} = ${id}::uuid and ${aiGenerations.status} = 'running'
+        returning owner_id
+      ), given_back as (
+        update ${aiAccess} set used = greatest(${aiAccess.used} - 1, 0)
+        where ${aiAccess.ownerId} in (select owner_id from finished)
+        returning 1
+      )
+      select (select count(*) from finished)::int as finished
+    `)
+    changed = Number(rowsOf<{ finished: number }>(result).at(0)?.finished ?? 0)
+  } else {
+    const rows = await db
+      .update(aiGenerations)
+      .set({ status: outcome.kind, error, ...spend, finishedAt: now })
+      .where(and(eq(aiGenerations.id, id), eq(aiGenerations.status, 'running')))
+      .returning({ id: aiGenerations.id })
+    changed = rows.length
+  }
+  if (changed === 0)
+    await db.update(aiGenerations).set(spend).where(eq(aiGenerations.id, id))
+}
+
+/**
+ * Generations still running after 10 minutes never finish (the object was lost): `lost`, and
+ * their attempts given back, in one statement. Of one account, or of all (the nightly job).
+ */
+export async function sweepStaleGenerations(
+  db: ProjectsDb,
+  now: Date,
+  ownerId?: string,
+): Promise<number> {
+  const cutoff = new Date(now.getTime() - STALE_AFTER_MS).toISOString()
+  const ofOwner =
+    ownerId === undefined
+      ? sql``
+      : sql`and ${aiGenerations.ownerId} = ${ownerId}`
+  const result = await db.execute<{ lost: number }>(sql`
+    with lost as (
+      update ${aiGenerations}
+      set status = 'lost', error = 'lost', finished_at = ${now.toISOString()}::timestamptz
+      where ${aiGenerations.status} = 'running'
+        and ${aiGenerations.startedAt} < ${cutoff}::timestamptz ${ofOwner}
+      returning owner_id
+    ), per_owner as (
+      select owner_id, count(*)::int as n from lost group by owner_id
+    ), given_back as (
+      update ${aiAccess} set used = greatest(${aiAccess.used} - per_owner.n, 0)
+      from per_owner where ${aiAccess.ownerId} = per_owner.owner_id
+      returning 1
+    )
+    select (select count(*) from lost)::int as lost
+  `)
+  return Number(rowsOf<{ lost: number }>(result).at(0)?.lost ?? 0)
+}
+
+const keptSince = (now: Date) =>
+  new Date(now.getTime() - DRAFT_KEPT_DAYS * DAY_MS)
+
+const columns = {
+  id: aiGenerations.id,
+  ownerId: aiGenerations.ownerId,
+  status: aiGenerations.status,
+  startedAt: aiGenerations.startedAt,
+  finishedAt: aiGenerations.finishedAt,
+}
+
+/** One of the account's generations of the last 30 days; null for another's or an older one. */
+export async function generationOf(
+  db: ProjectsDb,
+  id: string,
+  ownerId: string,
+  now: Date,
+): Promise<GenerationRow | null> {
+  const rows = await db
+    .select(columns)
+    .from(aiGenerations)
+    .where(
+      and(
+        eq(aiGenerations.id, id),
+        eq(aiGenerations.ownerId, ownerId),
+        gte(aiGenerations.startedAt, keptSince(now)),
+      ),
+    )
+  const row = rows.at(0)
+  return row ? { ...row, status: statusOf(row.status) } : null
+}
+
+/** The account's generations of the last 30 days, newest first. */
+export async function listGenerations(
+  db: ProjectsDb,
+  ownerId: string,
+  now: Date,
+): Promise<GenerationRow[]> {
+  const rows = await db
+    .select(columns)
+    .from(aiGenerations)
+    .where(
+      and(
+        eq(aiGenerations.ownerId, ownerId),
+        gte(aiGenerations.startedAt, keptSince(now)),
+      ),
+    )
+    .orderBy(desc(aiGenerations.startedAt), desc(aiGenerations.id))
+    .limit(DRAFT_LIST_LIMIT)
+  return rows.map((row) => ({ ...row, status: statusOf(row.status) }))
+}
+
+/** The names of the account's generation objects (each holds at most one answer). */
+export async function generationKeysOf(
+  db: ProjectsDb,
+  ownerId: string,
+): Promise<string[]> {
+  const rows = await db
+    .select({ key: aiGenerations.resultKey })
+    .from(aiGenerations)
+    .where(eq(aiGenerations.ownerId, ownerId))
+  return rows.flatMap((row) => (row.key === null ? [] : [row.key]))
+}
