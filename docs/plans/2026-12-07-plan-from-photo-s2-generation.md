@@ -65,7 +65,7 @@ progress and fetches the result by the generation's id. A closed tab loses nothi
 - The tiles are exactly five, one of each role (the tiles note names pictures 2 to 5). Picture 1 must be the sheet itself: at 0, 0, and its own pixels equal to `width` × `height`
   (every coordinate is in them). Each tile's type and size are read from its first bytes: up to 48 KB are decoded (a JPEG's frame header can sit after its tables), not 16 characters;
   the size gives "shown N times larger" in the caption, as the measurement wrote it.
-- The Worker does not read the body (JSON.parse of up to 20 MB is far over the free plan's 10 ms of CPU): it checks the session, the switch, the access, the cap and the stated
+- The Worker does not read the body (JSON.parse of up to 12 MB is far over the free plan's 10 ms of CPU): it checks the session, the switch, the access, the cap and the stated
   length, then streams the body to the generation's object, which parses and checks the tiles and only then takes the attempt (one statement: the reservation and the row).
   A request that fails the checks takes nothing.
 - An `error` event before `message_start` (the API refused inside the stream before the model started) is given back like a refusal before the stream; after `message_start`
