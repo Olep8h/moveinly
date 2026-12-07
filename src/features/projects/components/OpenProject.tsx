@@ -1,4 +1,5 @@
 import { EditorScreen } from '#/features/editor/EditorScreen'
+import { EditorPictureEntry } from '#/features/planFromPicture/components/EditorPictureEntry'
 import { useOpenProject } from '../useOpenProject'
 import { ProjectHeader } from './ProjectHeader'
 import { ProjectNotices } from './ProjectNotices'
@@ -16,13 +17,19 @@ export function OpenProject(props: {
     <EditorScreen
       store={open.store}
       banner={
-        <ProjectNotices
-          isNotInAccount={open.isNotInAccount}
-          hasConflict={open.hasConflict}
-          repairNotice={open.repairNotice}
-          onDismissRepair={open.dismissRepairNotice}
-          isOpenElsewhere={open.isOpenElsewhere}
-        />
+        <>
+          <ProjectNotices
+            isNotInAccount={open.isNotInAccount}
+            hasConflict={open.hasConflict}
+            repairNotice={open.repairNotice}
+            onDismissRepair={open.dismissRepairNotice}
+            isOpenElsewhere={open.isOpenElsewhere}
+          />
+          <EditorPictureEntry
+            ownerId={props.user.id}
+            projectId={props.project.id}
+          />
+        </>
       }
       header={
         <ProjectHeader

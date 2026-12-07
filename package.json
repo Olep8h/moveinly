@@ -55,6 +55,7 @@
     "konva": "^10.9.1",
     "lucide-react": "^0.577.0",
     "motion": "^14.14.0",
+    "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.8.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

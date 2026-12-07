@@ -21,6 +21,8 @@ export interface CloseAccountSteps {
   deleteAccount: () => Promise<unknown>
   /** The account's projects go from this browser too: they were the account's. */
   removeProjects: () => Promise<unknown>
+  /** And the pictures of its plan readings kept here ("Plan from a picture"). */
+  removePictures: () => Promise<unknown>
 }
 
 /** Closing stopped before anything was removed: these projects exist only in this browser. */
@@ -51,6 +53,7 @@ export async function closeAccount(steps: CloseAccountSteps): Promise<void> {
   await steps.purge()
   if ((await steps.deleteAccount()) !== null) throw new Error('not deleted')
   await steps.removeProjects()
+  await steps.removePictures()
 }
 
 /** What the account page says when closing stopped: which projects hold it, or that it failed. */

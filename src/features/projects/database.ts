@@ -34,11 +34,36 @@ export interface ImageRecord {
   refusedBy?: string
 }
 
+/**
+ * A picture prepared for "Plan from a picture", kept while its reading runs and until its draft is
+ * used, so a closed tab loses nothing: the whole sheet as it was sent (the frame of the draft),
+ * as bytes and a media type (never a Blob, as for plan images). Keyed by the reading's id.
+ */
+export interface PlanPictureRecord {
+  id: string
+  /** The account that started the reading: another one signed in here never sees it. */
+  ownerId: string
+  data: ArrayBuffer
+  type: string
+  /** File name, shown to the user. */
+  name: string
+  width: number
+  height: number
+  /** The name the project gets. */
+  projectName: string
+  /** An empty project the draft is meant for; null for a new project. */
+  into: string | null
+  /** When it was kept, in milliseconds since the epoch. */
+  keptAt: number
+}
+
 export type ProjectDatabase = Dexie & {
   projects: EntityTable<ProjectRecord, 'id'>
   images: EntityTable<ImageRecord, 'id'>
   /** What this browser knows about each project's copy in the account (see cloud/sync.ts). */
   sync: EntityTable<SyncState, 'id'>
+  /** Pictures of readings of "Plan from a picture" (see `features/planFromPicture/keptPictures.ts`). */
+  planPictures: EntityTable<PlanPictureRecord, 'id'>
 }
 
 export const PROJECT_DATABASE_NAME = 'moveinly'
@@ -57,5 +82,7 @@ export function createProjectDatabase(
   })
   // Version 2: projects can be kept in an account as well.
   database.version(2).stores({ sync: 'id' })
+  // Version 3: the pictures of plans being read.
+  database.version(3).stores({ planPictures: 'id, keptAt, ownerId' })
   return database
 }

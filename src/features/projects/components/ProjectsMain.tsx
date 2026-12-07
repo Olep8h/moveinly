@@ -1,4 +1,7 @@
+import { useNavigate } from '@tanstack/react-router'
 import { ErrorState } from '#/components/states/ErrorState'
+import { DraftWaitingNote } from '#/features/planFromPicture/components/DraftWaitingNote'
+import { usePlanDrafts } from '#/features/planFromPicture/usePlanDrafts'
 import { m } from '#/paraglide/messages'
 import { useGettingStarted } from '../useGettingStarted'
 import { useMoveProjects } from '../useMoveProjects'
@@ -29,6 +32,13 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
   const move = useMoveProjects(props.storage.user)
   const { projects } = screen
   const start = useGettingStarted(props.storage.user, projects.data)
+  const drafts = usePlanDrafts(props.storage.user.id)
+  const navigate = useNavigate()
+  /** With "Plan from a picture" on, a new project starts with the choice of how; else at once. */
+  const create = () =>
+    drafts.isOn === true
+      ? void navigate({ to: '/projects/new' })
+      : void screen.create()
 
   return (
     <>
@@ -38,8 +48,10 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
             isBusy={screen.isBusy}
             newButtonRef={screen.newButtonRef}
             onImport={(file) => void screen.importFile(file)}
-            onCreate={() => void screen.create()}
+            onCreate={create}
           />
+
+          {drafts.waiting && <DraftWaitingNote draft={drafts.waiting} />}
 
           {screen.error && (
             <p role="alert" className="text-destructive text-sm">
@@ -66,10 +78,7 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
           ) : projects.data === undefined ? (
             <ProjectCardsSkeleton />
           ) : projects.data.length === 0 ? (
-            <FirstProject
-              disabled={screen.isBusy}
-              onCreate={() => void screen.create()}
-            />
+            <FirstProject disabled={screen.isBusy} onCreate={create} />
           ) : (
             <ul className="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
               {projects.data.map((project) => (
