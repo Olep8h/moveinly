@@ -33,6 +33,9 @@ export interface SheetPicture extends Size {
   url: string
 }
 
+/** Why a reading did not start: the server's answer, or the picture never got there. Nothing counted. */
+export type RefusalReason = StartRefusal | 'not-sent'
+
 export type ChooseError = 'type' | 'password' | 'unreadable' | 'too-large'
 
 export interface PrepareState {
@@ -62,7 +65,7 @@ export type FlowState =
       back: PrepareState
       startedAt: number
     }
-  | { step: 'refused'; reason: StartRefusal; back: PrepareState | null }
+  | { step: 'refused'; reason: RefusalReason; back: PrepareState | null }
   | {
       step: 'reading'
       id: string
@@ -110,7 +113,7 @@ export type FlowEvent =
   | { type: 'send'; sheet: SheetPicture; now: number }
   | { type: 'cancel-send' }
   | { type: 'started'; id: string; now: number }
-  | { type: 'refused'; reason: StartRefusal }
+  | { type: 'refused'; reason: RefusalReason }
   | { type: 'polled'; status: DraftStatus }
   | { type: 'poll-missed' }
   | { type: 'resumed'; id: string; sheet: SheetPicture; startedAt: number }

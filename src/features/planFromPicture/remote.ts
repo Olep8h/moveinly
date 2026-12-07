@@ -140,7 +140,10 @@ export function planDraftsOf(ownerId: string) {
     },
 
     /** Sends the tiles; once this answers `ok`, the attempt counts. */
-    start: async (body: StartBody): Promise<StartAnswer> => {
+    start: async (
+      body: StartBody,
+      signal?: AbortSignal,
+    ): Promise<StartAnswer> => {
       let response: Response
       try {
         response = await fetch('/api/plan-drafts', {
@@ -148,6 +151,7 @@ export function planDraftsOf(ownerId: string) {
           credentials: 'same-origin',
           headers: headersOf(ownerId, true),
           body: JSON.stringify(body),
+          signal,
         })
       } catch {
         throw new DraftsUnreachableError('offline')

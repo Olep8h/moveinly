@@ -51,7 +51,8 @@ export function waitingDraftOf(
         kept.has(draft.id) &&
         (draft.state === 'running' || draft.state === 'done'),
     )
-    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    .at(0)
   return entry
     ? { id: entry.id, state: entry.state === 'done' ? 'done' : 'running' }
     : null

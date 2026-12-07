@@ -5,7 +5,13 @@ import { MAX_PREPARED_EDGE, MAX_PREPARED_PIXELS } from './prepare'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 
 export type OpenedPdf =
-  | { ok: true; pages: number; document: PDFDocumentProxy }
+  | {
+      ok: true
+      pages: number
+      document: PDFDocumentProxy
+      /** Lets go of the document and its worker. */
+      close: () => Promise<void>
+    }
   | { ok: false; reason: 'password' | 'unreadable' }
 
 async function library() {
@@ -20,13 +26,22 @@ async function library() {
 export async function openPdf(data: ArrayBuffer): Promise<OpenedPdf> {
   const pdfjs = await library()
   try {
-    const document = await pdfjs.getDocument({
+    const task = pdfjs.getDocument({
       data: new Uint8Array(data),
       // The fonts are drawn by pdf.js itself, never added to the page.
       disableFontFace: true,
-    }).promise
-    if (document.numPages < 1) return { ok: false, reason: 'unreadable' }
-    return { ok: true, pages: document.numPages, document }
+    })
+    const document = await task.promise
+    if (document.numPages < 1) {
+      await task.destroy()
+      return { ok: false, reason: 'unreadable' }
+    }
+    return {
+      ok: true,
+      pages: document.numPages,
+      document,
+      close: () => task.destroy(),
+    }
   } catch (error) {
     return {
       ok: false,

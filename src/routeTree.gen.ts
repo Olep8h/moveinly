@@ -26,6 +26,7 @@ import { Route as ApiProductImageRouteImport } from './routes/api/product-image'
 import { Route as ApiTasteRouteImport } from './routes/api/taste'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
+import { Route as ProjectsNewRouteImport } from './routes/projects.new'
 import { Route as ApiAccountGettingStartedRouteImport } from './routes/api/account_.getting-started'
 import { Route as ApiAdminAiRequestsRouteImport } from './routes/api/admin.ai-requests'
 import { Route as ApiAdminFeedbackRouteImport } from './routes/api/admin.feedback'
@@ -126,6 +127,11 @@ const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
   path: '/projects/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsNewRoute = ProjectsNewRouteImport.update({
+  id: '/projects/new',
+  path: '/projects/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAccountGettingStartedRoute =
   ApiAccountGettingStartedRouteImport.update({
     id: '/api/account_/getting-started',
@@ -217,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/new': typeof ProjectsNewRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/admin/ai-requests': typeof ApiAdminAiRequestsRoute
@@ -250,6 +257,7 @@ export interface FileRoutesByTo {
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/new': typeof ProjectsNewRoute
   '/projects': typeof ProjectsIndexRoute
   '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/admin/ai-requests': typeof ApiAdminAiRequestsRoute
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/new': typeof ProjectsNewRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/account_/getting-started': typeof ApiAccountGettingStartedRoute
   '/api/admin/ai-requests': typeof ApiAdminAiRequestsRoute
@@ -319,6 +328,7 @@ export interface FileRouteTypes {
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
+    | '/projects/new'
     | '/projects/'
     | '/api/account/getting-started'
     | '/api/admin/ai-requests'
@@ -352,6 +362,7 @@ export interface FileRouteTypes {
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
+    | '/projects/new'
     | '/projects'
     | '/api/account/getting-started'
     | '/api/admin/ai-requests'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
+    | '/projects/new'
     | '/projects/'
     | '/api/account_/getting-started'
     | '/api/admin/ai-requests'
@@ -419,6 +431,7 @@ export interface RootRouteChildren {
   ApiProductImageRoute: typeof ApiProductImageRoute
   ApiTasteRoute: typeof ApiTasteRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
+  ProjectsNewRoute: typeof ProjectsNewRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ApiAccountGettingStartedRoute: typeof ApiAccountGettingStartedRoute
   ApiAdminAiRequestsRoute: typeof ApiAdminAiRequestsRoute
@@ -557,6 +570,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/new': {
+      id: '/projects/new'
+      path: '/projects/new'
+      fullPath: '/projects/new'
+      preLoaderRoute: typeof ProjectsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/account_/getting-started': {
       id: '/api/account_/getting-started'
       path: '/api/account/getting-started'
@@ -675,6 +695,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProductImageRoute: ApiProductImageRoute,
   ApiTasteRoute: ApiTasteRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
+  ProjectsNewRoute: ProjectsNewRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ApiAccountGettingStartedRoute: ApiAccountGettingStartedRoute,
   ApiAdminAiRequestsRoute: ApiAdminAiRequestsRoute,

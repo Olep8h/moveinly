@@ -38,8 +38,7 @@ export function progressLines(stage: ReadingStage): {
     }
   const checking = stage.stage === 'checking'
   const { rooms, openings } = stage
-  const writing =
-    checking || (stage.stage === 'reading' && stage.phase === 'writing')
+  const writing = checking || stage.phase === 'writing'
   return {
     before: [{ id: 'sent', state: 'done' }],
     after: [
