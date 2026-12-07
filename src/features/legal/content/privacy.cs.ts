@@ -32,6 +32,7 @@ export const privacyCs: LegalDocument = {
             'Používáme jen cookies, které vás drží přihlášené. Žádné sledovací, analytické ani reklamní cookies.',
             'Návštěvy počítáme bez cookies a zaznamenáváme několik kroků vašeho používání aplikace (nikdy obsah vašich plánů), abychom viděli, kde je obtížné ji používat.',
             'Pokud nám pošlete zpětnou vazbu, čteme ji jen my a automaticky se maže.',
+            'Když použijete „Plán z obrázku“, obrázek jde našemu poskytovateli umělé inteligence, společnosti Anthropic, do Spojených států; návrh, který vrátí, se po 30 dnech maže.',
             'Vaše údaje neprodáváme a nezobrazujeme reklamy.',
             'Některé odkazy do obchodů jsou partnerské: když nakoupíte, obchod nám může zaplatit provizi. Vy zaplatíte stejně.',
             'Všechny projekty si můžete kdykoli stáhnout a účet smazat na stránce účtu.',
@@ -101,6 +102,23 @@ export const privacyCs: LegalDocument = {
       ],
     },
     {
+      id: 'plan-from-picture',
+      heading: 'Plán z obrázku (beta)',
+      blocks: [
+        'Můžete požádat o předběžný přístup k funkci „Plán z obrázku“: náš poskytovatel umělé inteligence přečte půdorys, který nahrajete (obrázek nebo stránku PDF), a vrátí návrh místností, dveří a oken, který pak v editoru zkontrolujete a opravíte.',
+        {
+          list: [
+            'Vaše žádost o přístup: e-mailová adresa vašeho účtu (bereme ji z přihlášení, abychom věděli, kdo žádá), poznámka, pokud ji připíšete, čas a naše rozhodnutí s počtem pokusů. Proč: abychom betu dávali lidem postupně a mohli vám odpovědět. Právní základ: naše smlouva s vámi (čl. 6 odst. 1 písm. b) GDPR).',
+            'Každý pokus: kdy proběhl, zda doběhl, jaký model se použil, kolik tokenů spotřeboval a kolik nás stál, a u hotového návrhu kolik místností a otvorů našel a kódy jeho upozornění (například „chybí měřítko“, nikdy název místnosti ani vlastní slova umělé inteligence). Proč: abychom počítali vaše pokusy, drželi se měsíčního rozpočtu a viděli, kde čtení chybuje. Právní základ: smlouva.',
+            'Co posíláme našemu poskytovateli umělé inteligence, společnosti Anthropic: jen obrázek plánu připravený ve vašem prohlížeči (celý list a čtyři zvětšené čtvrtiny) s našimi pokyny, jak ho číst. Nic dalšího o vás ani o vašem účtu se neposílá. Na plánu může být adresa nebo jméno: pokud chcete, před odesláním je ořízněte.',
+            'Návrh, který se vrátí: uchováváme ho na našem serveru 30 dní, abyste se k němu mohli vrátit, když stránku zavřete, potom se automaticky smaže. Návrh, který použijete, se stane součástí vašeho projektu.',
+          ],
+        },
+        'Náš server kopii obrázku odeslaného ke čtení neuchovává (váš prohlížeč ho drží, dokud návrh nepoužijete, jak uvádí oddíl o cookies a úložišti v prohlížeči); obrázek plánu vašeho projektu uchováváme tak, jak popisuje oddíl „Vaše projekty a kde jsou uložené“. Anthropic to, co mu pošleme, nepoužívá k trénování svých modelů a do 30 dní to smaže, ledaže jeho systémy označí požadavek za porušení jeho zásad používání (pak ho může uchovat až 2 roky) nebo zákon vyžaduje jinak.',
+        'Tímto čtením se o vás nic nerozhoduje: jen navrhuje návrh plánu, který zkontrolujete.',
+      ],
+    },
+    {
       id: 'projects',
       heading: 'Vaše projekty a kde jsou uložené',
       blocks: [
@@ -128,7 +146,7 @@ export const privacyCs: LegalDocument = {
           { text: 'stránce účtu', to: '/account' },
           ' („Smazat můj účet“). Mazání nejdřív stáhne do prohlížeče vše, co váš účet má, a ověří, že nic není jen tady. Pokud má projekt změny, které váš účet ještě nemá, nesmaže se nic: projekt vám pojmenujeme, abyste si mohli stáhnout kopii, poslat ho do účtu nebo ho smazat, a zkusit to znovu.',
         ],
-        'Potom smažeme v tomto pořadí: váš profil vkusu, vaše kroky používání, vaše zprávy zpětné vazby a jejich snímky obrazovky, nastavení účtu, všechny projekty (i ty smazané) a obrázky plánů, váš účet v přihlašovací službě a kopie v tomto prohlížeči. Když některý krok selže, zbytek počká a můžete to zkusit znovu.',
+        'Potom smažeme v tomto pořadí: váš profil vkusu, vaše kroky používání, vaše zprávy zpětné vazby a jejich snímky obrazovky, vaši žádost o „Plán z obrázku“ a její návrhy (pokusy zůstanou jen jako čísla bez vašeho účtu: viz „Jak dlouho údaje uchováváme“), nastavení účtu, všechny projekty (i ty smazané) a obrázky plánů, váš účet v přihlašovací službě a kopie v tomto prohlížeči. Když některý krok selže, zbytek počká a můžete to zkusit znovu.',
         'Kopie, které náš poskytovatel databáze uchovává pro obnovu po poruše, mohou smazané údaje obsahovat ještě krátkou dobu, než vyprší.',
       ],
     },
@@ -139,7 +157,7 @@ export const privacyCs: LegalDocument = {
         [
           'Na ',
           { text: 'stránce účtu', to: '/account' },
-          ' vám „Stáhnout všechny moje projekty“ dá jeden soubor (JSON) s e-mailem a jménem vašeho účtu, všemi projekty, profilem vkusu a nastavením účtu. Nejsou v něm projekty, které jste smazali a které jsou ještě uložené, ani obrázky plánů: každý projekt lze na stránce projektů exportovat zvlášť i s obrázkem plánu; obrázek větší než 5 MB ani v tom souboru nebude.',
+          ' vám „Stáhnout všechny moje projekty“ dá jeden soubor (JSON) s e-mailem a jménem vašeho účtu, všemi projekty, profilem vkusu, nastavením účtu a žádostí o „Plán z obrázku“ s pokusy (bez obrázků a návrhů). Nejsou v něm projekty, které jste smazali a které jsou ještě uložené, ani obrázky plánů: každý projekt lze na stránce projektů exportovat zvlášť i s obrázkem plánu; obrázek větší než 5 MB ani v tom souboru nebude.',
         ],
       ],
     },
@@ -204,6 +222,14 @@ export const privacyCs: LegalDocument = {
               },
               '.',
             ],
+            [
+              'Anthropic (Anthropic Ireland, Limited, se společností Anthropic, PBC ve Spojených státech): čte plány, které pošlete funkcí „Plán z obrázku“, a vrací návrhy. Netrénuje na nich své modely. Její podmínky: ',
+              {
+                text: 'smlouva o zpracování osobních údajů Anthropic',
+                href: 'https://www.anthropic.com/legal/data-processing-addendum',
+              },
+              '.',
+            ],
           ],
         },
         [
@@ -244,6 +270,7 @@ export const privacyCs: LegalDocument = {
             'Resend: uveden jako „PLUS FIVE FIVE“ (Resend), aktivní, s probíhajícím přezkumem obnovení certifikace.',
           ],
         },
+        'Anthropic ukládá, co mu pošleme, ve Spojených státech a může to zpracovávat i v dalších zemích, kde svou službu provozuje. Tyto přenosy se opírají o standardní smluvní doložky Evropské komise (prováděcí rozhodnutí Komise (EU) 2021/914), které jsou součástí smlouvy o zpracování osobních údajů Anthropic.',
       ],
     },
     {
@@ -256,6 +283,7 @@ export const privacyCs: LegalDocument = {
             'Smazané projekty: skryté, uložené v naší databázi, dokud účet nesmažete.',
             'Kvíz bez účtu: jen v záložce prohlížeče, dokud ji nezavřete.',
             'Záznamy serveru (Cloudflare Workers Logs): 7 dní.',
+            '„Plán z obrázku“: návrhy na našem serveru 30 dní; co dostane Anthropic, nejvýše 30 dní (až 2 roky, pokud je požadavek označen za porušení jeho zásad používání); vaše žádost a záznam pokusů po dobu trvání účtu; když účet smažete, záznam pokusů zůstane jen jako čísla pro naše účetnictví (kdy, jaký model, tokeny a cena, kolik místností a otvorů se našlo a kódy upozornění), bez čehokoli, co by ho spojovalo s vámi.',
             'Zpětná vazba: dokud zprávu neoznačíme jako vyřízenou, a potom ještě jeden rok. Snímky obrazovky: 90 dní. E-mail, který nám zprávu oznamuje, neuchováváme déle než zprávu samotnou. Maže se automaticky každou noc.',
             'Kroky používání: 13 měsíců; registrace s adresou, která nikdy nebyla ověřena: 30 dní. Týdenní souhrny bez id účtů: déle, protože se netýkají nikoho.',
             'Návštěvy počítané službou Cloudflare Web Analytics: jen souhrny, které se netýkají nikoho.',
