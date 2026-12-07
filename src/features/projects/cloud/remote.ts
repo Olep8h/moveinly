@@ -20,8 +20,9 @@ import type { RemoteProjects } from './sync'
  * 3: plans carry products (schema version 5); a page that does not know them would drop them.
  * 4: schema version 6 (what stands on what, locks): a page that does not know them would drop them.
  * 5: schema version 7 (a catalogue product's palette and materials): the same.
+ * 6: schema version 8 (the shown part of a plan image): the same.
  */
-export const SYNC_PROTOCOL = 5
+export const SYNC_PROTOCOL = 6
 
 const projectsRequest = createServerFn({ method: 'POST' })
   .validator(

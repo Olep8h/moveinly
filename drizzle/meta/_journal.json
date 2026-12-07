@@ -64,6 +64,20 @@
       "when": 1796378098535,
       "tag": "0008_neat_fenris",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796594418117,
+      "tag": "0009_simple_colonel_america",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796638129122,
+      "tag": "0010_eminent_supreme_intelligence",
+      "breakpoints": true
     }
   ]
 }

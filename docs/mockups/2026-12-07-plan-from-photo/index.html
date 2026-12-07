@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plan from a picture · S4 mockups</title>
+    <style>
+      :root {
+        --background: #f6f5f4;
+        --card: #fff;
+        --fg: rgb(0 0 0 / 0.95);
+        --fg2: rgb(0 0 0 / 0.6);
+        --muted-fg: #615d59;
+        --primary: #0066c0;
+        --secondary: #e6f3fe;
+        --border: rgb(0 0 0 / 0.08);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--fg);
+        font:
+          14px/1.5 Inter,
+          'Inter Variable',
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 40px 24px 80px;
+      }
+      h1 {
+        font-size: 24px;
+        font-weight: 600;
+        margin: 0 0 8px;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 32px 0 8px;
+      }
+      p,
+      li {
+        color: var(--muted-fg);
+      }
+      p b,
+      li b {
+        color: var(--fg);
+        font-weight: 500;
+      }
+      a {
+        color: var(--primary);
+      }
+      .list {
+        display: grid;
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .v {
+        display: block;
+        padding: 16px 18px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: inherit;
+        text-decoration: none;
+      }
+      .v:hover {
+        border-color: var(--primary);
+      }
+      .v.rec {
+        border-color: rgb(0 102 192 / 0.4);
+        box-shadow: 0 0 0 3px rgb(0 102 192 / 0.06);
+      }
+      .v b {
+        display: block;
+        font-size: 16px;
+        margin-bottom: 4px;
+        color: var(--fg);
+      }
+      .v .tag {
+        display: inline-block;
+        margin-left: 8px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: var(--secondary);
+        color: var(--primary);
+        font-size: 12px;
+        font-weight: 500;
+        vertical-align: 2px;
+      }
+      .v dl {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 4px 12px;
+        margin: 8px 0 0;
+      }
+      .v dt {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--fg2);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding-top: 2px;
+      }
+      .v dd {
+        margin: 0;
+        color: var(--muted-fg);
+      }
+      .box {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Plan from a picture: the whole path, three ways (S4 mockups)</h1>
+      <p>
+        For <code>docs/plans/2026-12-06-plan-from-photo.md</code>, slice S4.
+        Each file shows every step as static frames in order: the entry when a
+        project is created, the states without access, choosing a file,
+        preparing (turn, crop, PDF page), reading with progress from the stream,
+        the result with warnings, calibration when the scale is unknown, the
+        hand-over to the editor, coming back after closing the tab, and
+        everything that can go wrong. Each has a 390 px frame of the reading
+        step and, at the end, the Czech text of every string.
+      </p>
+      <p>
+        Common to all three: no percentage anywhere (the upload shows real
+        bytes, then what the stream says: the model started, rooms found, doors
+        and windows found, our check); a line marks where the attempt starts to
+        count; every failure says whether an attempt was used; “Draw it
+        yourself” is always one click away; the privacy note sits next to the
+        one button that sends the picture. The floor plan is drawn for these
+        mockups.
+      </p>
+
+      <div class="list">
+        <a class="v rec" href="variant-a.html"
+          ><b>A. A guided page <span class="tag">Recommended</span></b>
+          <dl>
+            <dt>Idea</dt>
+            <dd>
+              A calm full page out of the editor with four named steps (Picture,
+              Prepare, Read, Check). The editor opens only after “Use this
+              draft”.
+            </dd>
+            <dt>Trades off</dt>
+            <dd>
+              The draft is checked on a preview, not in the editor; needs a new
+              route, a read-only preview over the picture and a simple copy of
+              “Set scale”.
+            </dd>
+          </dl>
+        </a>
+        <a class="v" href="variant-b.html"
+          ><b>B. Inside the editor</b>
+          <dl>
+            <dt>Idea</dt>
+            <dd>
+              A new project opens the editor; the empty canvas offers the
+              choice; the picture lands on the canvas, a side panel walks the
+              steps, rooms appear on the picture as the stream finds them,
+              calibration is the editor’s own “Set scale”.
+            </dd>
+            <dt>Trades off</dt>
+            <dd>
+              Reuses the most and checks in context, but adds a draft mode to
+              the editor store, the editor is busy for a first visit, and phones
+              get only the reading.
+            </dd>
+          </dl>
+        </a>
+        <a class="v" href="variant-c.html"
+          ><b>C. A step dialog</b>
+          <dl>
+            <dt>Idea</dt>
+            <dd>
+              “New project” becomes a small dialog with the two ways; the plan
+              way continues in the dialog; the wait can go to the background,
+              where the project card and a corner card show progress.
+            </dd>
+            <dt>Trades off</dt>
+            <dd>
+              Lightest to add and never traps the wait, but a dialog is cramped
+              for cropping and checking (the result needs a nearly full-window
+              dialog anyway), and progress lives in three places.
+            </dd>
+          </dl>
+        </a>
+      </div>
+
+      <h2>Recommendation: A, with two things taken from B</h2>
+      <div class="box">
+        <p>
+          <b>Why A.</b> It answers the brief most directly: one task on the
+          screen, named steps, a page that holds the 30–40 s wait, and nothing
+          else to touch while waiting, so it feels safe. It works on a phone,
+          where many plan photos are taken, and the result waits on the projects
+          page when the tab is closed. The editor stays untouched until the
+          person accepts the draft, so drawing tools, undo history and autosave
+          never meet an unaccepted draft (B has to guard all of them).
+        </p>
+        <p>
+          <b>Take from B:</b> (1) draw the rough rooms on the picture during
+          reading, the moment each arrives in the stream (A’s reading screen
+          already shows the picture, so it costs little, and it is the most
+          believable progress there is); (2) build calibration as one shared
+          component with the editor’s “Set scale”, so A’s step is the same
+          interaction, not a copy.
+        </p>
+        <p>
+          <b>Choose B instead</b> if checking the draft at the editor’s zoom
+          matters more than phones and a calm first visit. C is the cheapest to
+          start, but its result step grows into a full-window dialog, which is A
+          with less room.
+        </p>
+      </div>
+
+      <h2>What I was not sure about</h2>
+      <ul>
+        <li>
+          The access button says “Ask for access”, as S1’s account section does,
+          not “Request early access”: one wording in both places.
+        </li>
+        <li>
+          “Need more? Tell us” (no attempts left) opens the feedback form; S1
+          has no way for a person to ask for more attempts.
+        </li>
+        <li>
+          “Stop reading” after the model started is shown as using the attempt
+          (S1, Q3 A). The owner may prefer to give it back.
+        </li>
+        <li>
+          “The draft is kept for 30 days”: how long an unused draft waits is not
+          decided; 30 days follows the pictures’ retention.
+        </li>
+        <li>
+          Room-by-room progress needs the draft schema to put rooms before
+          openings and the browser to read partial JSON from the stream; counts
+          and the rough rooms both depend on it (S2).
+        </li>
+        <li>
+          The warning <code>other</code> shows the model’s own sentence in
+          English on Czech pages, as S3 decided; the label says it is quoted as
+          written.
+        </li>
+        <li>
+          The privacy note names Anthropic (USA); its final wording belongs to
+          S5.
+        </li>
+        <li>
+          Inter is used only if it is installed locally (the files make no
+          network requests); otherwise the system font stands in.
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

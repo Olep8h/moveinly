@@ -33,9 +33,25 @@
       "namespace_id": "1004",
       "simple": { "limit": 30, "period": 60 },
     },
+    // How many plan drafts one account may start (src/server/planDrafts/api.ts): 6 a minute.
+    {
+      "name": "PLAN_DRAFTS_LIMITER",
+      "namespace_id": "1005",
+      "simple": { "limit": 6, "period": 60 },
+    },
   ],
+  // One Durable Object per generation of "Plan from a picture" (src/server/planDrafts/PlanDraftRun.ts):
+  // it makes the call to the model, keeps the answer 30 days and then removes it. SQLite-backed (free plan).
+  "durable_objects": {
+    "bindings": [{ "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" }],
+  },
+  // A Cloudflare class migration (not a database one): the first deploy with it creates the class.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] }],
   // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
   "vars": {
+    // "Plan from a picture" (beta) is on in production since the owner's "yes" of 2026-12-07 (the key:
+    // the secret `ANTHROPIC_API_KEY`, `moveinly-prod`). Anything but "on" turns it off.
+    "PLAN_DRAFTS": "on",
     "NEON_AUTH_URL": "https://ep-fragrant-dew-b99iks39.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
     // The eHUB partner link of each shop's program (src/server/catalogue/affiliate.ts): the
     // partner id (a_aid) and the program's banner (a_bid), from eHUB's "Defaultní odkazy".
@@ -71,8 +87,22 @@
           "namespace_id": "2004",
           "simple": { "limit": 30, "period": 60 },
         },
+        {
+          "name": "PLAN_DRAFTS_LIMITER",
+          "namespace_id": "2005",
+          "simple": { "limit": 6, "period": 60 },
+        },
       ],
+      // Bindings are not inherited by an environment either.
+      "durable_objects": {
+        "bindings": [
+          { "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" },
+        ],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] }],
       "vars": {
+        // "Plan from a picture" is on here (the key: `ANTHROPIC_API_KEY`, `scripts/preview/put-secrets.sh`).
+        "PLAN_DRAFTS": "on",
         // The auth service of the Neon branch `preview-d1` (never the production one).
         "NEON_AUTH_URL": "https://ep-sweet-band-b9sloj93.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
         "EHUB_DEEPLINKS": "{\"bonami-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=600e3982&desturl={url}\",\"bonami-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c4ba796c&desturl={url}\",\"nejlevnejsinabytek-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c63ddb4d&desturl={url}\",\"kondela-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=b38cd869&desturl={url}\",\"kondela-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=71bc1eb4&desturl={url}\",\"tvojregal-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=663d3659&desturl={url}\"}",

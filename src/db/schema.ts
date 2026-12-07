@@ -3,6 +3,7 @@ import {
   bigserial,
   boolean,
   char,
+  check,
   date,
   index,
   integer,
@@ -350,4 +351,75 @@ export const funnelWeeks = pgTable(
       .default(sql`now()`),
   },
   (table) => [primaryKey({ columns: [table.week, table.name] })],
+)
+
+/**
+ * Access to "Plan from a picture (beta)" (S1, `docs/plans/2026-12-06-plan-from-photo-s1-access.md`):
+ * one row per account carries the whole story. A confirmed account asks (`requested`, its address
+ * read from the session on the server, an optional note); the owner approves with a number of
+ * attempts, rejects, adds more or revokes. `used` counts the attempts that reached the model; an
+ * attempt is reserved with one `UPDATE ... WHERE used < granted` (S2). Removed with the account.
+ */
+export const aiAccess = pgTable(
+  'ai_access',
+  {
+    ownerId: text('owner_id').primaryKey(),
+    email: text('email').notNull(),
+    note: text('note'),
+    /** One of `AI_ACCESS_STATUSES` (`src/server/aiAccess/limits.ts`). */
+    status: text('status').notNull().default('requested'),
+    granted: integer('granted').notNull().default(0),
+    used: integer('used').notNull().default(0),
+    requestedAt: timestamp('requested_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .default(sql`now()`),
+    /** The owner's last decision (approve, reject, add, revoke). */
+    decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [
+    check(
+      'ai_access_status_check',
+      sql`${table.status} in ('requested', 'approved', 'rejected', 'revoked')`,
+    ),
+    check(
+      'ai_access_used_check',
+      sql`${table.used} >= 0 and ${table.used} <= ${table.granted}`,
+    ),
+    index('ai_access_requested_at_idx').on(table.requestedAt),
+  ],
+)
+
+/**
+ * One attempt at a plan from a picture (written by S2): which model, what it cost, how it ended and
+ * where its result is. The month's spend is the sum of `cost_micro_usd` (1 USD = 1 000 000).
+ * Removed with the account.
+ */
+export const aiGenerations = pgTable(
+  'ai_generations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id').notNull(),
+    /** S2 names the states (running, done, failed...). */
+    status: text('status').notNull(),
+    model: text('model').notNull(),
+    inputTokens: integer('input_tokens'),
+    outputTokens: integer('output_tokens'),
+    costMicroUsd: integer('cost_micro_usd'),
+    /** The stored answer, in the object storage. */
+    resultKey: text('result_key'),
+    error: text('error'),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .default(sql`now()`),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }),
+    /** Of a `done` generation (null otherwise): the rooms and openings the person was shown. */
+    rooms: integer('rooms'),
+    openings: integer('openings'),
+    /** Of a `done` generation: the codes of the warnings shown, never the model's own text. */
+    warnings: text('warnings').array(),
+  },
+  (table) => [
+    index('ai_generations_owner_idx').on(table.ownerId),
+    index('ai_generations_started_at_idx').on(table.startedAt),
+  ],
 )

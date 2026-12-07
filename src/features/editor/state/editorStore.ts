@@ -14,6 +14,7 @@ import { createHistorySlice } from './historySlice'
 import { createItemsSlice } from './itemsSlice'
 import { createLocksSlice } from './locksSlice'
 import { createOpeningsSlice } from './openingsSlice'
+import { createPlanDraftSlice } from './planDraftSlice'
 import { createProductsSlice } from './productsSlice'
 import { createRoomBudgetSlice } from './roomBudgetSlice'
 import { differOnlyInUnderlay, keptSelection, sameIds } from './planEdits'
@@ -186,6 +187,7 @@ export function createEditorStore(
       ...createAlignSlice(set, get),
       ...createCatalogueSlice(set, get),
       ...createRoomBudgetSlice(set, get),
+      ...createPlanDraftSlice(set, get),
       ...createUnderlaySlice(set, get, images),
     }
   })

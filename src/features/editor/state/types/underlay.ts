@@ -45,6 +45,12 @@ export interface UnderlaySlice {
    * image (`underlayError` 'missing'); a read that fails keeps it ('not-loaded'). Never rejects.
    */
   loadUnderlayImage: () => Promise<void>
+  /**
+   * Shows the whole plan image (`whole`), or only the part around what is drawn (rooms and free
+   * walls, with a margin: `cropAroundPlan`). False when there is no image, or it cannot be cut
+   * down because nothing is drawn over it. Not part of the history, like the rest of the image.
+   */
+  setUnderlayWholeSheet: (whole: boolean) => boolean
   /** The browser could not draw the image: say so. The image and its placement are kept. */
   markUnderlayUnreadable: () => void
 }

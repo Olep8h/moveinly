@@ -2,7 +2,7 @@ import {
   boundingBox,
   fitViewport,
   planBounds,
-  underlayBounds,
+  visibleUnderlayBounds,
   zoomAt,
 } from '#/domain'
 import {
@@ -49,14 +49,14 @@ export function panelInsets(size: CanvasSize, rightPanel = true): ViewInsets {
 export function fittedViewport(
   plan: PlanDocument,
   size: CanvasSize | null,
-  /** The plan image, when it is loaded: it is part of what the user wants to see. */
+  /** The plan image, when it is loaded: its shown (cropped) part is part of what the user wants to see. */
   image: ImageSize | null = null,
   /** Whether the right panel is open (something is selected): the plan keeps clear of it. */
   rightPanel = false,
 ): Viewport {
   const drawn = planBounds(plan)
   const picture =
-    plan.underlay && image ? underlayBounds(plan.underlay, image) : null
+    plan.underlay && image ? visibleUnderlayBounds(plan.underlay, image) : null
   const corners = [
     ...(drawn
       ? [
@@ -87,6 +87,23 @@ export function fittedViewport(
   )
 }
 
+/**
+ * The plan image as the view a plan opens on counts it: only a cut-down one (`underlay.crop`, the
+ * part around the rooms), which is part of the plan; a whole sheet is left to "Show the whole plan".
+ */
+export function openingImage(
+  plan: PlanDocument,
+  image: ImageSize | null,
+): ImageSize | null {
+  return plan.underlay?.crop ? image : null
+}
+
+export function sameViewport(a: Viewport, b: Viewport): boolean {
+  return (
+    a.scale === b.scale && a.offsetX === b.offsetX && a.offsetY === b.offsetY
+  )
+}
+
 export function centreOf(size: CanvasSize | null): Point {
   return size ? { x: size.width / 2, y: size.height / 2 } : { x: 0, y: 0 }
 }
@@ -110,7 +127,7 @@ export function createViewSlice(set: SetState): ViewSlice {
               viewport: fittedViewport(
                 state.plan,
                 size,
-                null,
+                openingImage(state.plan, state.underlayImage),
                 state.selection !== null,
               ),
             }

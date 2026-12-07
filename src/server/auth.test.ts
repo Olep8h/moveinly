@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'cloudflare:workers'
-import { forwardToAuth, userIdFromCookies } from './auth'
+import { forwardToAuth, userFromCookies, userIdFromCookies } from './auth'
 
 const APP = 'https://app.example'
 const AUTH = 'https://auth.example/db/auth'
@@ -151,6 +151,37 @@ describe('userIdFromCookies', () => {
     expect(await userIdFromCookies(cookie)).toBeNull()
     answer = () => new Response('oops', { status: 500 })
     expect(await userIdFromCookies(cookie)).toBeNull()
+  })
+})
+
+describe('userFromCookies', () => {
+  const cookie = '__Secure-neon-auth.session_token=abc'
+
+  it('is the id and the address of a user whose address is confirmed', async () => {
+    answer = () =>
+      Response.json({
+        user: { id: 'u1', email: 'ann@example.com', emailVerified: true },
+      })
+    expect(await userFromCookies(cookie)).toEqual({
+      id: 'u1',
+      email: 'ann@example.com',
+    })
+  })
+
+  it('has no address when the service names none', async () => {
+    answer = () => Response.json({ user: { id: 'u1', emailVerified: true } })
+    expect(await userFromCookies(cookie)).toEqual({ id: 'u1', email: null })
+  })
+
+  it('is nobody with an unconfirmed address, or when the service fails', async () => {
+    expect(await userFromCookies(null)).toBeNull()
+    answer = () =>
+      Response.json({
+        user: { id: 'u1', email: 'ann@example.com', emailVerified: false },
+      })
+    expect(await userFromCookies(cookie)).toBeNull()
+    answer = () => new Response('oops', { status: 500 })
+    expect(await userFromCookies(cookie)).toBeNull()
   })
 })
 

@@ -8,6 +8,7 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
+import { pdfjsWasm, pdfjsWasmBase } from './scripts/vite/pdfjsWasm'
 
 /** The commit the build is made from ("a1b2c3d", with "+" when files were changed since), or "dev". */
 function buildCommit(): string {
@@ -28,9 +29,13 @@ const config = defineConfig({
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     // Cloudflare Web Analytics only in the build `pnpm run deploy` makes (src/lib/analytics.ts).
     __ANALYTICS__: JSON.stringify(process.env.MOVEINLY_ANALYTICS === 'on'),
+    // Where pdf.js finds its WebAssembly decoders (scripts/vite/pdfjsWasm.ts).
+    __PDFJS_WASM_BASE__: JSON.stringify(pdfjsWasmBase()),
   },
   resolve: { tsconfigPaths: true },
   plugins: [
+    // Before the Workers runtime, so the dev server answers the decoders itself.
+    pdfjsWasm(),
     devtools(),
     paraglideVitePlugin({
       project: './project.inlang',

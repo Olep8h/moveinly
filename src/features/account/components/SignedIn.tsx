@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
+import { AiAccessSection } from '#/features/aiAccess/components/AiAccessSection'
 import { StyleSummary } from '#/features/taste/components/StyleSummary'
 import { useSignOut } from '../useSignOut'
 import { AccountManage } from './AccountManage'
@@ -10,7 +11,7 @@ import type { SessionUser } from '../session'
 
 /**
  * What a signed-in user sees on the account page: who they are, the way to the projects, signing
- * out, the country for the catalogue's prices, their data.
+ * out, the country for the catalogue's prices, access to "Plan from a picture", their data.
  */
 export function SignedIn(props: {
   user: SessionUser
@@ -51,6 +52,7 @@ export function SignedIn(props: {
         hasFocus={props.country !== null}
         back={props.country?.back ?? null}
       />
+      <AiAccessSection userId={props.user.id} />
       <AccountManage user={props.user} />
       <SignOutDialog
         unsent={signOut.unsent}

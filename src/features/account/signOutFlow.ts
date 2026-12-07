@@ -8,6 +8,8 @@ export interface SignOutWork {
   sync: Pick<ProjectSync, 'pushAll' | 'unsentProjects' | 'removeFromBrowser'>
   /** Forgets the account this browser remembers (see `rememberedAccount`). */
   forgetAccount: () => void
+  /** Removes the account's kept pictures of plan readings ("Plan from a picture"). */
+  removePictures: () => Promise<void>
   /** The sign-out request; true when it went through. */
   signOut: () => Promise<boolean>
 }
@@ -51,6 +53,7 @@ export async function finishSignOut(
   if (!(await work.signOut())) return 'failed'
   try {
     await work.sync.removeFromBrowser({ keepUnsent: true })
+    await work.removePictures()
     work.forgetAccount()
   } catch {
     // Signed out all the same; the ended-session check tidies up from the remembered account.

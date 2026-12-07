@@ -1,10 +1,9 @@
-import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
-import { LogoLink } from '#/features/account/components/LogoLink'
 import { PageLoading } from '#/features/projects/components/PageLoading'
 import { getLocale } from '#/paraglide/runtime'
 import { m } from '#/paraglide/messages'
 import { countryOptions } from '../feedbackView'
 import { useAdminScreen } from '../useAdminScreen'
+import { AdminHeader } from './AdminHeader'
 import { AdminNotFound } from './AdminNotFound'
 import { FeedbackFilters } from './FeedbackFilters'
 import { FeedbackList } from './FeedbackList'
@@ -23,10 +22,7 @@ export function AdminScreen(props: { search: AdminSearch }) {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-5">
-        <LogoLink />
-        <LocaleSwitcher />
-      </header>
+      <AdminHeader />
       <main className="flex flex-1 flex-col gap-8 pt-4 pb-16">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">

@@ -73,6 +73,8 @@ describe('legal documents', () => {
         'Databricks, Inc.',
         'PLUS FIVE FIVE',
         '2023/1795',
+        'Anthropic Ireland, Limited',
+        '2021/914',
       ])
         expect(text).toContain(entity)
       expect(text).not.toMatch(
