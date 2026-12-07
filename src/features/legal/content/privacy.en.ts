@@ -116,7 +116,7 @@ export const privacyEn: LegalDocument = {
             'The draft that comes back: kept on our server for 30 days, so that you can come back to it if you close the page, then deleted automatically. A draft you use becomes part of your project.',
           ],
         },
-        'We do not keep a copy of the picture you send for reading; the plan image of your project is kept as described under “Your projects and where they are kept”. Anthropic does not use what we send to train its models, and deletes it within 30 days, unless its systems flag a request as breaking its usage policy (then it may keep it up to 2 years) or the law requires otherwise.',
+        'Our server keeps no copy of the picture you send for reading (your browser keeps it until the draft is used, as “Cookies and storage in your browser” says); the plan image of your project is kept as described under “Your projects and where they are kept”. Anthropic does not use what we send to train its models, and deletes it within 30 days, unless its systems flag a request as breaking its usage policy (then it may keep it up to 2 years) or the law requires otherwise.',
         'No decision about you is made by this reading: it only proposes a draft that you check.',
       ],
     },

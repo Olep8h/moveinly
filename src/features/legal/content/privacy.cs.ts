@@ -114,7 +114,7 @@ export const privacyCs: LegalDocument = {
             'Návrh, který se vrátí: uchováváme ho na našem serveru 30 dní, abyste se k němu mohli vrátit, když stránku zavřete, potom se automaticky smaže. Návrh, který použijete, se stane součástí vašeho projektu.',
           ],
         },
-        'Kopii obrázku odeslaného ke čtení neuchováváme; obrázek plánu vašeho projektu uchováváme tak, jak popisuje oddíl „Vaše projekty a kde jsou uložené“. Anthropic to, co mu pošleme, nepoužívá k trénování svých modelů a do 30 dní to smaže, ledaže jeho systémy označí požadavek za porušení jeho zásad používání (pak ho může uchovat až 2 roky) nebo zákon vyžaduje jinak.',
+        'Náš server kopii obrázku odeslaného ke čtení neuchovává (váš prohlížeč ho drží, dokud návrh nepoužijete, jak uvádí oddíl o cookies a úložišti v prohlížeči); obrázek plánu vašeho projektu uchováváme tak, jak popisuje oddíl „Vaše projekty a kde jsou uložené“. Anthropic to, co mu pošleme, nepoužívá k trénování svých modelů a do 30 dní to smaže, ledaže jeho systémy označí požadavek za porušení jeho zásad používání (pak ho může uchovat až 2 roky) nebo zákon vyžaduje jinak.',
         'Tímto čtením se o vás nic nerozhoduje: jen navrhuje návrh plánu, který zkontrolujete.',
       ],
     },
