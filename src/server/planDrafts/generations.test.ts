@@ -3,7 +3,13 @@ import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { aiGenerations } from '#/db/schema'
-import { accessOf, decideAccess, requestAccess } from '#/server/aiAccess/store'
+import {
+  accessOf,
+  aiSpendThisMonth,
+  decideAccess,
+  removeAiAccessOf,
+  requestAccess,
+} from '#/server/aiAccess/store'
 import {
   finishGeneration,
   generationKeysOf,
@@ -274,6 +280,38 @@ describe('finishGeneration', () => {
       costMicroUsd: 140_000,
     })
     expect(await used('ann')).toBe(0)
+  })
+})
+
+describe('a call in flight when its account is removed', () => {
+  it('counts at the worst case meanwhile, then at what it cost, on its anonymous row', async () => {
+    await approve('ann', 5)
+    await reserveGeneration(
+      db,
+      { id: ID(1), ownerId: 'ann', model: MODEL },
+      NOW,
+    )
+    await removeAiAccessOf(db, 'ann')
+    expect(await aiSpendThisMonth(db, NOW)).toBe(WORST_CASE_MICRO_USD)
+    await finishGeneration(db, ID(1), done, minutes(1))
+    expect(await row(ID(1))).toMatchObject({
+      ownerId: 'removed',
+      status: 'done',
+      costMicroUsd: 140_000,
+    })
+    expect(await aiSpendThisMonth(db, NOW)).toBe(140_000)
+  })
+
+  it('counts at the worst case when it is never heard of again', async () => {
+    await approve('ann', 5)
+    await reserveGeneration(
+      db,
+      { id: ID(1), ownerId: 'ann', model: MODEL },
+      NOW,
+    )
+    await removeAiAccessOf(db, 'ann')
+    expect(await sweepStaleGenerations(db, minutes(11))).toBe(1)
+    expect(await aiSpendThisMonth(db, NOW)).toBe(WORST_CASE_MICRO_USD)
   })
 })
 
