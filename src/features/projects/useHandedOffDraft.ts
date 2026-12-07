@@ -5,8 +5,8 @@ import type { EditorStore } from '#/features/editor/state/editorStore'
 
 /**
  * A draft sent here by "Use this draft" (`/projects/new`): taken once when the project opens and
- * put on the plan as one undo step once the canvas has its size (the view is set on the picture
- * by then). Browser only.
+ * put on the plan as one undo step once the canvas has its size; the view then fits the draft's
+ * rooms (`applyPlanDraft`), whether the picture has loaded yet or not. Browser only.
  */
 export function useHandedOffDraft(projectId: string, store: EditorStore) {
   // Kept across React's second run of effects in development, so it is taken only once.

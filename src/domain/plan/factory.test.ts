@@ -22,7 +22,7 @@ describe('createEmptyPlan', () => {
   it('returns a valid document with the defaults', () => {
     const plan = createEmptyPlan()
     expect(plan).toEqual({
-      schemaVersion: 7,
+      schemaVersion: 8,
       units: 'mm',
       ceilingHeight: 2600,
       wallThickness: 150,

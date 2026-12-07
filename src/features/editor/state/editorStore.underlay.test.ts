@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createRectRoom, planSchema } from '#/domain'
+import {
+  createEmptyPlan,
+  createRectRoom,
+  planSchema,
+  visibleUnderlayBounds,
+} from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createEditorStore } from './editorStore'
 
@@ -289,6 +294,72 @@ describe('setUnderlayWidth', () => {
     expect(store.getState().setUnderlayWidth(500_001)).toBe(false)
     expect(store.getState().setUnderlayWidth(NaN)).toBe(false)
     expect(store.getState().plan).toBe(before)
+  })
+})
+
+describe('the whole sheet or the part around the plan', () => {
+  // The image is 2000 x 1000 px at 4 mm a pixel, its top-left corner at (-4000, -2000).
+  it('cannot cut the image down while nothing is drawn', async () => {
+    const { store } = await storeWithUnderlay()
+    const before = store.getState().plan
+    expect(store.getState().setUnderlayWholeSheet(false)).toBe(false)
+    expect(store.getState().plan).toBe(before)
+  })
+
+  it('cuts it down around the rooms and shows it whole again, outside the history', async () => {
+    const { store } = await storeWithUnderlay()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 2000, y: 1000 }, 'Hall')
+    const historyBefore = store.getState().canUndo
+    expect(store.getState().setUnderlayWholeSheet(false)).toBe(true)
+    // The room with its walls, and a metre more on each side: -1150..3150 by -1150..2150 mm,
+    // down to the image's bottom edge.
+    expect(store.getState().plan.underlay?.crop).toEqual({
+      x: 712,
+      y: 212,
+      width: 1076,
+      height: 788,
+    })
+    expect(planSchema.safeParse(store.getState().plan).success).toBe(true)
+
+    expect(store.getState().setUnderlayWholeSheet(true)).toBe(true)
+    expect(store.getState().plan.underlay).not.toHaveProperty('crop')
+    expect(store.getState().canUndo).toBe(historyBefore)
+    store.getState().undo()
+    expect(store.getState().plan.rooms).toEqual([])
+    expect(store.getState().plan.underlay).not.toHaveProperty('crop')
+  })
+
+  it('keeps the crop on the same part of the picture when the image moves or is scaled', async () => {
+    const { store } = await storeWithUnderlay()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 2000, y: 1000 }, 'Hall')
+    store.getState().setUnderlayWholeSheet(false)
+    const crop = store.getState().plan.underlay?.crop
+    store.getState().moveUnderlay({ x: 500, y: 0 })
+    expect(store.getState().plan.underlay?.crop).toEqual(crop)
+    // Scaled around the middle of the part shown, which stays where it was.
+    const image = store.getState().underlayImage
+    const underlay = store.getState().plan.underlay
+    if (!image || !underlay) throw new Error('no image')
+    const middle = (bounds: ReturnType<typeof visibleUnderlayBounds>) => ({
+      x: bounds.x + bounds.width / 2,
+      y: bounds.y + bounds.height / 2,
+    })
+    const before = middle(visibleUnderlayBounds(underlay, image))
+    expect(store.getState().setUnderlayWidth(12_000)).toBe(true)
+    const after = store.getState().plan.underlay
+    if (!after) throw new Error('no image')
+    expect(after.crop).toEqual(crop)
+    const moved = middle(visibleUnderlayBounds(after, image))
+    expect(moved.x).toBeCloseTo(before.x, -1)
+    expect(moved.y).toBeCloseTo(before.y, -1)
+  })
+
+  it('a new image comes whole', async () => {
+    const { store } = await storeWithUnderlay()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 2000, y: 1000 }, 'Hall')
+    store.getState().setUnderlayWholeSheet(false)
+    await store.getState().addUnderlayFile(png('other.png'))
+    expect(store.getState().plan.underlay).not.toHaveProperty('crop')
   })
 })
 

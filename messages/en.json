@@ -108,6 +108,8 @@
   "editor_underlay_calibrate": "Set scale",
   "editor_underlay_opacity": "Opacity",
   "editor_underlay_locked": "Lock position",
+  "editor_underlay_whole_sheet": "Show the whole sheet",
+  "editor_underlay_whole_sheet_nothing_drawn": "Draw a room over the image to show only the part around it.",
   "editor_underlay_replace": "Replace",
   "editor_underlay_remove": "Remove",
   "editor_underlay_error_type": "This file type is not supported. Use PNG, JPG or WebP.",

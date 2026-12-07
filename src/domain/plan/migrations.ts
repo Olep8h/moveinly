@@ -102,6 +102,9 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // A room keeps its budget (`room.budget`). All of it is optional: an older document only
   // gets the new number.
   6: (doc) => ({ ...doc, schemaVersion: 7 }),
+  // Version 8: a plan image may show only a part of itself (`underlay.crop`, the sheet cut down to
+  // a draft's rooms). Optional: an older document only gets the new number.
+  7: (doc) => ({ ...doc, schemaVersion: 8 }),
 }
 
 function isPlainObject(value: unknown): value is RawDocument {

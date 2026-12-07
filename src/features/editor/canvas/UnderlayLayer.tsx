@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Image as KonvaImage, Layer } from 'react-konva'
-import { mmToPx } from '#/domain'
+import { mmToPx, visibleCrop, visibleUnderlayBounds } from '#/domain'
 import type { Underlay, Viewport } from '#/domain'
 import type { StoredImage } from '../underlay/imageStore'
 
@@ -37,7 +37,7 @@ function useImageElement(
   return element
 }
 
-/** The plan image the user traces over. Sits under the grid and the rooms; never receives pointer events. */
+/** The plan image the user traces over, or the part of it that is shown. Sits under the grid and the rooms; never receives pointer events. */
 export function UnderlayLayer(props: {
   underlay: Underlay
   image: StoredImage
@@ -48,16 +48,19 @@ export function UnderlayLayer(props: {
   const element = useImageElement(image, props.onUnreadable)
   if (!element) return null
 
-  const topLeft = mmToPx(underlay, viewport)
-  const pxPerImagePixel = underlay.mmPerPixel * viewport.scale
+  // Only the part of the image that is shown (`underlay.crop`, clamped to the image).
+  const crop = visibleCrop(underlay, image)
+  const shown = visibleUnderlayBounds(underlay, image)
+  const topLeft = mmToPx(shown, viewport)
   return (
     <Layer listening={false}>
       <KonvaImage
         image={element}
+        crop={crop}
         x={topLeft.x}
         y={topLeft.y}
-        width={image.width * pxPerImagePixel}
-        height={image.height * pxPerImagePixel}
+        width={shown.width * viewport.scale}
+        height={shown.height * viewport.scale}
         opacity={underlay.opacity}
       />
     </Layer>
