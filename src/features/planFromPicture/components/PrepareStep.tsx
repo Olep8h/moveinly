@@ -118,11 +118,13 @@ export function PrepareStep(props: {
             </Button>
           </div>
         )}
-        {looksSideways(state.picture, state.turns) && (
-          <p
-            role="status"
-            className="bg-secondary text-secondary-foreground rounded-lg px-3 py-2 text-sm text-pretty"
-          >
+        {/* A quiet hint, not a notice: it is only a guess from the picture's proportions. */}
+        {looksSideways(
+          state.picture,
+          state.turns,
+          state.pdf ? 'pdf' : 'photo',
+        ) && (
+          <p className="text-muted-foreground text-xs text-pretty">
             {m.picture_sideways_hint()}
           </p>
         )}
