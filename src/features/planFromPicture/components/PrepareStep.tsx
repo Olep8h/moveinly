@@ -118,11 +118,13 @@ export function PrepareStep(props: {
             </Button>
           </div>
         )}
-        {looksSideways(state.picture, state.turns) && (
-          <p
-            role="status"
-            className="bg-secondary text-secondary-foreground rounded-lg px-3 py-2 text-sm text-pretty"
-          >
+        {/* A quiet hint, not a notice: it is only a guess from the picture's proportions. */}
+        {looksSideways(
+          state.picture,
+          state.turns,
+          state.pdf ? 'pdf' : 'photo',
+        ) && (
+          <p className="text-muted-foreground text-xs text-pretty">
             {m.picture_sideways_hint()}
           </p>
         )}
@@ -138,6 +140,11 @@ export function PrepareStep(props: {
                 size: megabytes(state.picture.bytes),
               })}
         </p>
+        {state.picture.incomplete && (
+          <p role="alert" className="text-destructive text-sm text-pretty">
+            {m.picture_pdf_incomplete()}
+          </p>
+        )}
         <div className="mt-auto flex flex-col gap-3 border-t pt-4">
           <PrivacyNote id={privacyId} />
           <p id={costId} className="text-sm font-medium">
@@ -147,7 +154,7 @@ export function PrepareStep(props: {
           </p>
           <Button
             size="lg"
-            disabled={props.isSending}
+            disabled={props.isSending || state.picture.incomplete === true}
             aria-describedby={`${costId} ${privacyId}`}
             onClick={props.onSend}
           >

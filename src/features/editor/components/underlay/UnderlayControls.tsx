@@ -6,11 +6,15 @@ import { Switch } from '#/components/ui/switch'
 import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../../canvas/focus'
 import { useEditor } from '../../state/EditorStoreProvider'
+import { UnderlayWholeSheet } from './UnderlayWholeSheet'
 import { UnderlayWidthField } from './UnderlayWidthField'
 import type { Underlay } from '#/domain'
 import type { StoredImage } from '../../underlay/imageStore'
 
-/** What can be done with the plan image that is there: set its scale, fade it, lock it, replace or remove it. */
+/**
+ * What can be done with the plan image that is there: set its scale, fade it, lock it, show it whole
+ * or only around the plan, replace or remove it.
+ */
 export function UnderlayControls(props: {
   underlay: Underlay
   image: StoredImage
@@ -85,6 +89,8 @@ export function UnderlayControls(props: {
           onCheckedChange={setUnderlayLocked}
         />
       </div>
+
+      <UnderlayWholeSheet />
 
       <div className="flex gap-1">
         <Button variant="ghost" size="sm" className="flex-1" onClick={pickFile}>

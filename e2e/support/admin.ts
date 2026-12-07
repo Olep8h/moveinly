@@ -213,6 +213,114 @@ export function sampleAiRequests(): AdminAiRequest[] {
   ]
 }
 
+/** An attempt as `/api/admin/ai-generations` lists it (`AdminAttempt` on the server). */
+export interface AdminAttempt {
+  id: string
+  ownerId: string | null
+  email: string | null
+  status: 'running' | 'done' | 'failed' | 'refunded' | 'lost'
+  costMicroUsd: number | null
+  startedAt: string
+  finishedAt: string | null
+  rooms: number | null
+  openings: number | null
+  warnings: string[] | null
+  /** Why it did not end in a draft, as a code; null when it did. */
+  error: string | null
+  resultKept: boolean
+}
+
+const ATTEMPT = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const secondsAfter = (iso: string, seconds: number) =>
+  new Date(Date.parse(iso) + seconds * 1000).toISOString()
+
+/**
+ * Lena's done attempt (kept), a done one past 30 days, a failed one (`max-tokens`) and one given
+ * back (`overloaded`), Eva's running one, and one of a closed account; newest first.
+ */
+export function sampleAiAttempts(): AdminAttempt[] {
+  const lena = { ownerId: 'user-23', email: 'lena@example.com' }
+  const none = { rooms: null, openings: null, warnings: null }
+  const ended = { error: null }
+  return [
+    {
+      ...none,
+      ...ended,
+      id: ATTEMPT(1),
+      ownerId: 'user-21',
+      email: 'eva@example.com',
+      status: 'running',
+      costMicroUsd: null,
+      startedAt: hoursAgo(0.01),
+      finishedAt: null,
+      resultKept: false,
+    },
+    {
+      ...lena,
+      ...ended,
+      id: ATTEMPT(2),
+      status: 'done',
+      costMicroUsd: 152_300,
+      startedAt: hoursAgo(5),
+      finishedAt: secondsAfter(hoursAgo(5), 38),
+      rooms: 5,
+      openings: 11,
+      warnings: ['no-scale', 'area-mismatch', 'area-mismatch'],
+      resultKept: true,
+    },
+    {
+      ...lena,
+      ...none,
+      id: ATTEMPT(3),
+      status: 'refunded',
+      error: 'overloaded',
+      costMicroUsd: 0,
+      startedAt: hoursAgo(6),
+      finishedAt: secondsAfter(hoursAgo(6), 2),
+      resultKept: false,
+    },
+    {
+      ...lena,
+      ...none,
+      id: ATTEMPT(4),
+      status: 'failed',
+      error: 'max-tokens',
+      costMicroUsd: 428_000,
+      startedAt: hoursAgo(7),
+      finishedAt: secondsAfter(hoursAgo(7), 95),
+      resultKept: false,
+    },
+    {
+      ownerId: null,
+      email: null,
+      ...ended,
+      id: ATTEMPT(5),
+      status: 'done',
+      costMicroUsd: 140_000,
+      startedAt: hoursAgo(30),
+      finishedAt: secondsAfter(hoursAgo(30), 41),
+      rooms: 0,
+      openings: 0,
+      warnings: [],
+      resultKept: false,
+    },
+    {
+      ...lena,
+      ...ended,
+      id: ATTEMPT(6),
+      status: 'done',
+      costMicroUsd: 150_000,
+      startedAt: hoursAgo(24 * 40),
+      finishedAt: secondsAfter(hoursAgo(24 * 40), 30),
+      rooms: 3,
+      openings: 6,
+      warnings: ['sketch'],
+      resultKept: false,
+    },
+  ]
+}
+
 /** What the fixture's owner has, and what the page asked of it. */
 export interface AdminState {
   messages: AdminMessage[]
@@ -221,6 +329,31 @@ export interface AdminState {
   aiRequests: AdminAiRequest[]
   /** The decisions the page sent, in order. */
   aiDecisions: Array<{ ownerId: string; action: string; count?: number }>
+  aiAttempts: AdminAttempt[]
+}
+
+/** Answers the owner's log of attempts as the server would: the list by account, a kept answer. */
+function answerAiAttempts(route: Route, state: AdminState, url: URL) {
+  const result = /^\/api\/admin\/ai-generations\/([^/]+)\/result$/.exec(
+    url.pathname,
+  )
+  if (route.request().method() !== 'GET') return answerAsNobody(route)
+  if (url.pathname === '/api/admin/ai-generations') {
+    const owner = url.searchParams.get('owner')
+    const attempts = state.aiAttempts.filter(
+      (attempt) => !owner || attempt.ownerId === owner,
+    )
+    return route.fulfill({ json: { status: 'ok', attempts, limit: 100 } })
+  }
+  const kept = state.aiAttempts.find(
+    (attempt) => attempt.id === result?.[1] && attempt.resultKept,
+  )
+  if (kept === undefined)
+    return route.fulfill({ status: 404, json: { status: 'not-found' } })
+  return route.fulfill({
+    headers: { 'cache-control': 'private, no-store' },
+    json: { kind: 'floor-plan', rooms: [], openings: [], warnings: [] },
+  })
 }
 
 /** This month's spend the stand-in reports: 12.35 USD. */
@@ -325,6 +458,8 @@ export async function answerAsOwner(route: Route, state: AdminState) {
     })
   if (url.pathname.startsWith('/api/admin/ai-requests'))
     return answerAiRequests(route, state, url)
+  if (url.pathname.startsWith('/api/admin/ai-generations'))
+    return answerAiAttempts(route, state, url)
   if (url.pathname === '/api/admin/funnel')
     return route.fulfill({ json: { status: 'ok', weeks: sampleFunnel() } })
   return answerAsNobody(route)

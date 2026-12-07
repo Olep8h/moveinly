@@ -26,4 +26,19 @@ export const TAG_LISTS_BY_SCHEMA_VERSION: Readonly<
       'plaster',
     ],
   },
+  8: {
+    palette: ['light', 'neutral', 'warm', 'dark', 'colourful'],
+    materials: [
+      'light-wood',
+      'dark-wood',
+      'wood',
+      'fabric',
+      'leather',
+      'metal',
+      'rattan',
+      'brick',
+      'stone',
+      'plaster',
+    ],
+  },
 }

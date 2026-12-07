@@ -1,9 +1,9 @@
 import { expect, test } from './fixtures'
 import { showLeftTab } from './support/editorPanels'
-import { makePlanPdf } from './support/pdf'
+import { makeJpxPdf, makePlanPdf, planJp2 } from './support/pdf'
 import { approvedAccess } from './support/planDrafts'
 import { makePlanPng } from './support/png'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 /**
  * "Plan from a picture (beta)": the guided page from the projects page to the editor, against
@@ -22,6 +22,30 @@ const choosePicture = (page: Page, name = 'plan.png') =>
     buffer: makePlanPng(600, 400),
   })
 
+/** What every layer of the plan's canvas shows now, to tell whether the view or the picture changed. */
+const canvasPixels = (page: Page) =>
+  page
+    .locator('#editor-canvas canvas')
+    .evaluateAll((canvases) =>
+      canvases
+        .map((canvas) => (canvas as HTMLCanvasElement).toDataURL())
+        .join('|'),
+    )
+
+/** The canvas once it has stopped changing (the picture decoded and drawn). */
+async function steadyCanvas(page: Page): Promise<string> {
+  let last = ''
+  await expect
+    .poll(async () => {
+      const now = await canvasPixels(page)
+      const isSteady = now === last
+      last = now
+      return isSteady
+    })
+    .toBe(true)
+  return last
+}
+
 async function readThePlan(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Prepare the picture' }),
@@ -30,6 +54,12 @@ async function readThePlan(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Reading your plan' }),
   ).toBeVisible()
+}
+
+async function viewBoxOf(preview: Locator) {
+  const value = (await preview.getAttribute('viewBox')) ?? ''
+  const [x, y, width, height] = value.split(' ').map(Number)
+  return { x, y, width, height }
 }
 
 test.describe('with access', () => {
@@ -95,19 +125,77 @@ test.describe('with access', () => {
     await page.getByRole('button', { name: 'Use this draft' }).click()
     await expect(page).toHaveURL(/\/projects\/(?!new)[^/]+$/)
     await expect(page.getByText(/^Draft added: rooms 2/)).toBeVisible()
+    // The view opens fitted to the rooms and the part of the sheet cut around them: fitting it
+    // again changes nothing.
+    await page.mouse.move(0, 0)
+    const opened = await steadyCanvas(page)
+    const fit = page.getByRole('button', { name: 'Show the whole plan' })
+    await fit.click()
+    await expect.poll(() => canvasPixels(page)).toBe(opened)
+
     const project = await showLeftTab(page, 'Project')
     await expect(project.getByText('Living room')).toBeVisible()
     await expect(project.getByText('Bedroom')).toBeVisible()
 
-    // Undo takes the rooms away; the picture stays under the plan.
+    // The sheet is cut down to the rooms; the whole of it is one checkbox away.
+    const wholeSheet = project.getByRole('checkbox', {
+      name: 'Show the whole sheet',
+    })
+    await expect(wholeSheet).not.toBeChecked()
+    await wholeSheet.check()
+    await expect(wholeSheet).toBeChecked()
+    await expect.poll(() => canvasPixels(page)).not.toBe(opened)
+    await wholeSheet.uncheck()
+    await expect(wholeSheet).not.toBeChecked()
+    await expect.poll(() => canvasPixels(page)).toBe(opened)
+
+    // The toolbar's Undo (Ctrl+Z; the message went with the picture's change) takes the rooms
+    // away; the picture stays under the plan.
     await page
+      .getByRole('group', { name: 'History' })
       .getByRole('button', { name: 'Undo', exact: true })
-      .first()
       .click()
     await expect(project.getByText('Living room')).toHaveCount(0)
     await expect(
       project.getByRole('button', { name: 'Add plan image' }),
     ).toHaveCount(0)
+    // The picture keeps its cut (it is not part of the history); shown whole, it cannot be cut
+    // down again while nothing is drawn, and says why.
+    await expect(wholeSheet).not.toBeChecked()
+    await wholeSheet.check()
+    await expect(wholeSheet).toBeDisabled()
+    await expect(wholeSheet).toHaveAccessibleDescription(
+      'Draw a room over the image to show only the part around it.',
+    )
+  })
+
+  test('"Undo" in the message takes the whole draft back: no rooms, the whole sheet', async ({
+    page,
+  }) => {
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await readThePlan(page)
+    await page
+      .getByRole('button', { name: 'Use this draft' })
+      .click({ timeout: 15_000 })
+    await expect(page).toHaveURL(/\/projects\/(?!new)[^/]+$/)
+    const toast = page.getByTestId('action-toast')
+    await expect(toast.getByText(/^Draft added: rooms 2/)).toBeVisible()
+    await toast.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(toast.getByRole('status')).toBeEmpty()
+
+    const project = await showLeftTab(page, 'Project')
+    await expect(project.getByText('Living room')).toHaveCount(0)
+    await expect(project.getByText('Bedroom')).toHaveCount(0)
+    // The picture stays, shown whole: with nothing drawn it cannot be cut down again.
+    await expect(
+      project.getByRole('button', { name: 'Add plan image' }),
+    ).toHaveCount(0)
+    const wholeSheet = project.getByRole('checkbox', {
+      name: 'Show the whole sheet',
+    })
+    await expect(wholeSheet).toBeChecked()
+    await expect(wholeSheet).toBeDisabled()
   })
 
   test('a plan without dimensions: the scale is set first', async ({
@@ -123,6 +211,25 @@ test.describe('with access', () => {
     const use = page.getByRole('button', { name: 'Use this draft' })
     await expect(use).toHaveAttribute('aria-disabled', 'true')
     await expect(page.getByText('Set the scale first.')).toBeVisible()
+
+    // A drag only moves the view; two clicks mark the line.
+    const preview = page.getByTestId('draft-preview')
+    const box = await preview.boundingBox()
+    if (!box) throw new Error('no preview')
+    const cx = box.x + box.width / 2
+    const cy = box.y + box.height / 2
+    await page.mouse.move(cx, cy)
+    await page.mouse.down()
+    await page.mouse.move(cx + 60, cy + 20, { steps: 5 })
+    await page.mouse.up()
+    await expect(page.getByRole('slider')).toHaveCount(0)
+    await page.mouse.click(cx - 100, cy)
+    await page.mouse.click(cx + 100, cy)
+    await expect(page.getByRole('slider')).toHaveCount(2)
+    await expect(scale.getByLabel('Real length in centimetres')).toBeVisible()
+    // A third click starts again; the keyboard's way is offered then.
+    await page.mouse.click(cx, cy + 40)
+    await expect(page.getByRole('slider')).toHaveCount(1)
 
     // The keyboard's way: a line across the middle, an end moved with the arrows, a length.
     await scale
@@ -147,6 +254,60 @@ test.describe('with access', () => {
     await use.click()
     await expect(page).toHaveURL(/\/projects\/(?!new)[^/]+$/)
     await expect(page.getByText(/^Draft added: rooms 2/)).toBeVisible()
+  })
+
+  test('the draft opens framed on it; zoom, move, fit, and the switch keeps the view', async ({
+    page,
+    planDrafts,
+  }) => {
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await readThePlan(page)
+    await expect(
+      page.getByRole('heading', { name: 'Here is the draft' }),
+    ).toBeVisible({ timeout: 15_000 })
+    const [sent] = planDrafts.sent
+    const preview = page.getByTestId('draft-preview')
+    const framed = await viewBoxOf(preview)
+    // The draft fills the middle of the sheet: the view is smaller than the sheet.
+    expect(framed.width).toBeLessThan(sent.width)
+    expect(framed.height).toBeLessThan(sent.height)
+
+    const zoom = page.getByRole('group', { name: 'Zoom' })
+    await zoom.getByRole('button', { name: 'Zoom in' }).click()
+    await expect
+      .poll(async () => (await viewBoxOf(preview)).width)
+      .toBeLessThan(framed.width)
+    await zoom.getByRole('button', { name: 'Fit to the draft' }).click()
+    await expect.poll(() => viewBoxOf(preview)).toEqual(framed)
+
+    // A drag moves the view.
+    const box = await preview.boundingBox()
+    if (!box) throw new Error('no preview')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 - 80, box.y + box.height / 2, {
+      steps: 5,
+    })
+    await page.mouse.up()
+    await expect
+      .poll(async () => (await viewBoxOf(preview)).x)
+      .toBeGreaterThan(framed.x)
+
+    // The keys, with the focus on the picture: + zooms in, 0 fits.
+    await preview.focus()
+    await page.keyboard.press('0')
+    await expect.poll(() => viewBoxOf(preview)).toEqual(framed)
+    await page.keyboard.press('+')
+    await expect
+      .poll(async () => (await viewBoxOf(preview)).width)
+      .toBeLessThan(framed.width)
+    const zoomed = await viewBoxOf(preview)
+
+    // The switch keeps the view.
+    await page.getByText('Draft', { exact: true }).click()
+    await expect(page.getByRole('radio', { name: 'Draft' })).toBeChecked()
+    expect(await viewBoxOf(preview)).toEqual(zoomed)
   })
 
   test('not a plan: a friendly screen that says the attempt counted', async ({
@@ -310,6 +471,64 @@ test.describe('with access', () => {
       page.getByRole('heading', { name: 'Here is the draft' }),
     ).toBeVisible({ timeout: 15_000 })
     expect(planDrafts.sent).toHaveLength(1)
+  })
+
+  test('a PDF whose plan is a JPEG 2000 picture is drawn, and read like any other', async ({
+    page,
+  }) => {
+    await page.goto('/projects/new')
+    await page.getByTestId('picture-file-input').setInputFiles({
+      name: 'brochure.pdf',
+      mimeType: 'application/pdf',
+      buffer: makeJpxPdf(planJp2()),
+    })
+    await expect(
+      page.getByRole('heading', { name: 'Prepare the picture' }),
+    ).toBeVisible({ timeout: 15_000 })
+    // The plan's dark walls are on the page: the decoder drew the picture.
+    const dark = await page
+      .getByRole('img', { name: 'Your plan picture, as it will be read' })
+      .evaluate(async (element) => {
+        const image = element as HTMLImageElement
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = image.naturalWidth
+        canvas.height = image.naturalHeight
+        const context = canvas.getContext('2d')
+        if (!context) return 0
+        context.drawImage(image, 0, 0)
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+        let count = 0
+        for (let i = 0; i < data.length; i += 4) if (data[i] < 80) count++
+        return count / (canvas.width * canvas.height)
+      })
+    expect(dark).toBeGreaterThan(0.02)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(
+      page.getByRole('button', { name: 'Read the plan' }),
+    ).toBeEnabled()
+  })
+
+  test('a PDF with a picture that cannot be drawn is not read: it asks for a screenshot', async ({
+    page,
+    planDrafts,
+  }) => {
+    await page.goto('/projects/new')
+    await page.getByTestId('picture-file-input').setInputFiles({
+      name: 'brochure.pdf',
+      mimeType: 'application/pdf',
+      buffer: makeJpxPdf(Buffer.from('not a JPEG 2000 picture at all')),
+    })
+    await expect(
+      page.getByRole('heading', { name: 'Prepare the picture' }),
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('alert')).toHaveText(
+      'Part of this PDF could not be shown. Take a screenshot of the plan and upload it as a picture.',
+    )
+    await expect(
+      page.getByRole('button', { name: 'Read the plan' }),
+    ).toBeDisabled()
+    expect(planDrafts.sent).toHaveLength(0)
   })
 })
 

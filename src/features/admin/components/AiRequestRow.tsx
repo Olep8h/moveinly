@@ -1,25 +1,9 @@
-import { getLocale } from '#/paraglide/runtime'
 import { m } from '#/paraglide/messages'
-import { whenOf } from '../feedbackView'
 import { AI_STATUS_NAMES } from '../labels'
+import { AdminTime } from './AdminTime'
 import { AiRequestActions } from './AiRequestActions'
-import type { ReactNode } from 'react'
+import { CELL, CellLabel } from './CellLabel'
 import type { AdminAiRequest, AiRowDecision } from '../aiRequestsRemote'
-
-const CELL =
-  'block px-4 py-1.5 align-top md:table-cell md:py-3.5 md:border-b md:border-border'
-
-/** The column's name over a cell on a narrow screen, where the header row is hidden (and read anyway). */
-function CellLabel(props: { children: ReactNode }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="text-muted-foreground block text-xs font-medium md:hidden"
-    >
-      {props.children}
-    </span>
-  )
-}
 
 /** One account of the owner's access list: a table row, a card on a narrow screen. */
 export function AiRequestRow(props: {
@@ -29,8 +13,6 @@ export function AiRequestRow(props: {
   onDecide: (input: AiRowDecision) => void
 }) {
   const { row } = props
-  const locale = getLocale()
-  const when = whenOf(row.requestedAt, props.now, locale)
   const emailId = `ai-request-${row.ownerId}`
   return (
     <tr
@@ -38,17 +20,7 @@ export function AiRequestRow(props: {
       className="border-border block border-b py-2 last:border-b-0 md:table-row md:py-0"
     >
       <td role="cell" className={`${CELL} md:whitespace-nowrap`}>
-        <time
-          dateTime={row.requestedAt}
-          title={new Date(row.requestedAt).toLocaleString(locale)}
-          className="text-muted-foreground text-sm"
-        >
-          {when.day === 'today'
-            ? m.admin_when_today({ time: when.text })
-            : when.day === 'yesterday'
-              ? m.admin_when_yesterday({ time: when.text })
-              : when.text}
-        </time>
+        <AdminTime at={row.requestedAt} now={props.now} />
       </td>
       <td role="cell" className={`${CELL} text-sm`}>
         <CellLabel>{m.admin_ai_col_who()}</CellLabel>

@@ -21,7 +21,7 @@ export function usePdfThumbnails(
     void (async () => {
       for (let page = 1; page <= Math.min(pageCount, MAX_THUMBNAILS); page++) {
         try {
-          const canvas = await drawPage(document, page, THUMBNAIL_EDGE)
+          const { canvas } = await drawPage(document, page, THUMBNAIL_EDGE)
           const url = canvas.toDataURL('image/png')
           releaseCanvas(canvas)
           if (!run.isCurrent) return

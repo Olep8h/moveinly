@@ -89,16 +89,24 @@ test('walks in at the entrance, steps, turns, goes through a door by a click, an
   for (let i = 0; i < 3; i++) await page.keyboard.press('d')
   expect((await at(model)).x).toBeLessThanOrEqual(4900 + 1)
 
-  // A held key's repeats come no faster than a step every 200 ms under reduced motion.
-  await page.keyboard.press('a')
+  // A held key's repeats come no faster than a step every 200 ms under reduced motion. The press
+  // and its repeat are sent in one go inside the page, so they are well under 200 ms apart however
+  // slow the runner is: one step (KEY_STEP, 250 mm) is taken, not two.
   const before = await at(model)
-  await model.dispatchEvent('keydown', {
-    key: 'a',
-    repeat: true,
-    bubbles: true,
+  await model.evaluate((element) => {
+    const key = (type: string, repeat: boolean) =>
+      element.dispatchEvent(
+        new KeyboardEvent(type, { key: 'a', repeat, bubbles: true }),
+      )
+    key('keydown', false)
+    key('keydown', true)
+    key('keyup', false)
   })
-  await model.dispatchEvent('keyup', { key: 'a', bubbles: true })
-  expect(await at(model)).toEqual(before)
+  await expect.poll(() => at(model)).not.toEqual(before)
+  const after = await at(model)
+  const moved = Math.hypot(after.x - before.x, after.y - before.y)
+  expect(moved).toBeGreaterThan(245)
+  expect(moved).toBeLessThan(256)
 
   // The room list goes back to the hall, in through its door and looking at its farthest corner.
   await controls.getByLabel('Go to').selectOption({ label: 'Hall' })

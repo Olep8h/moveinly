@@ -3,6 +3,7 @@ import { m } from '#/paraglide/messages'
 import { useAiRequestsScreen } from '../useAiRequestsScreen'
 import { AdminHeader } from './AdminHeader'
 import { AdminNotFound } from './AdminNotFound'
+import { AiAttemptsSection } from './AiAttemptsSection'
 import { AiRequestsFilter } from './AiRequestsFilter'
 import { AiRequestsList } from './AiRequestsList'
 import { AiSpendSummary } from './AiSpendSummary'
@@ -10,13 +11,12 @@ import type { AiRequestsSearch } from '../aiRequestsSearch'
 
 /**
  * The owner's access requests for "Plan from a picture": the month's spend on top, then the
- * requests with their filter. Nothing of it is shown before the server has answered once; to
+ * requests with their filter, then the log of attempts with its account. Nothing of it is shown before the server has answered once; to
  * anyone but the owner it says "not found", and the app's not-found page shows instead.
  */
 export function AiRequestsScreen(props: { search: AiRequestsSearch }) {
-  const { view, filter, changeFilter, requests } = useAiRequestsScreen(
-    props.search,
-  )
+  const { view, filter, owner, changeFilter, changeOwner, requests, attempts } =
+    useAiRequestsScreen(props.search)
   if (view === 'not-found') return <AdminNotFound />
   if (view === 'waiting') return <PageLoading />
 
@@ -53,6 +53,15 @@ export function AiRequestsScreen(props: { search: AiRequestsSearch }) {
             failed={requests.failed}
           />
         </section>
+        <AiAttemptsSection
+          owner={owner}
+          options={attempts.options}
+          onOwnerChange={changeOwner}
+          rows={attempts.rows}
+          limit={attempts.limit}
+          error={attempts.error}
+          onRetry={attempts.refetch}
+        />
       </main>
     </div>
   )

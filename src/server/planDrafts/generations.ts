@@ -11,24 +11,16 @@ import {
   DAY_MS,
   DRAFT_KEPT_DAYS,
   DRAFT_LIST_LIMIT,
+  GENERATION_STATUSES,
   STALE_AFTER_MS,
 } from './limits'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { DraftOutcome } from './generate'
+import type { GenerationStatus } from './limits'
+import type { GenerationSummary } from './summary'
 
-/**
- * `running` until the object finishes; then `done` (a draft, counted), `failed` (counted, nothing
- * usable), `refunded` (the model never started: given back) or `lost` (never finished: given back
- * by the sweep).
- */
-export const GENERATION_STATUSES = [
-  'running',
-  'done',
-  'failed',
-  'refunded',
-  'lost',
-] as const
-export type GenerationStatus = (typeof GENERATION_STATUSES)[number]
+export { GENERATION_STATUSES } from './limits'
+export type { GenerationStatus } from './limits'
 
 export interface GenerationRow {
   id: string
@@ -117,13 +109,15 @@ const spendOf = (outcome: DraftOutcome) => ({
 /**
  * Records how a generation ended. A counted one keeps its attempt; one given back returns it in
  * the same statement. Only a running row changes state (so nothing is given back twice); a row
- * the sweep already gave up still gets the spend, so the cap sees what was paid.
+ * the sweep already gave up still gets the spend, so the cap sees what was paid. A `done` row also
+ * gets what the person was shown (`summary`: counts and warning codes); any other keeps nulls.
  */
 export async function finishGeneration(
   db: ProjectsDb,
   id: string,
   outcome: DraftOutcome,
   now: Date,
+  summary: GenerationSummary | null = null,
 ): Promise<void> {
   const spend = spendOf(outcome)
   const error = outcome.kind === 'done' ? null : outcome.error
@@ -148,7 +142,19 @@ export async function finishGeneration(
   } else {
     const rows = await db
       .update(aiGenerations)
-      .set({ status: outcome.kind, error, ...spend, finishedAt: now })
+      .set({
+        status: outcome.kind,
+        error,
+        ...spend,
+        finishedAt: now,
+        ...(outcome.kind === 'done' && summary !== null
+          ? {
+              rooms: summary.rooms,
+              openings: summary.openings,
+              warnings: summary.warnings,
+            }
+          : {}),
+      })
       .where(and(eq(aiGenerations.id, id), eq(aiGenerations.status, 'running')))
       .returning({ id: aiGenerations.id })
     changed = rows.length

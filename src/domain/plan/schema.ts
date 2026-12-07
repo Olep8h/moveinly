@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { MATERIAL_IDS, PALETTE_IDS } from '../taste/styles'
 
-export const CURRENT_SCHEMA_VERSION = 7
+export const CURRENT_SCHEMA_VERSION = 8
 export const DEFAULT_CEILING_HEIGHT = 2600
 export const DEFAULT_WALL_THICKNESS = 150
 
@@ -20,6 +20,24 @@ const nonNegativeLength = z.int().nonnegative().max(MAX_LENGTH)
 
 const pointSchema = z.strictObject({ x: coordinate, y: coordinate })
 
+/** The largest pixel coordinate of a plan image's crop: far beyond any image a browser can decode. */
+export const MAX_IMAGE_PIXEL = 1_000_000
+
+const imagePixel = z.int().nonnegative().max(MAX_IMAGE_PIXEL)
+const imagePixelLength = z.int().positive().max(MAX_IMAGE_PIXEL)
+
+/**
+ * The part of a plan image that is shown (schema version 8), in the image's own pixels, so it stays
+ * on the same part of the picture when the image is moved or scaled. The file is kept whole. The
+ * image's size is not in the document: whoever draws or measures the crop clamps it to the image.
+ */
+export const underlayCropSchema = z.strictObject({
+  x: imagePixel,
+  y: imagePixel,
+  width: imagePixelLength,
+  height: imagePixelLength,
+})
+
 export const underlaySchema = z.strictObject({
   /** Key of the image blob in browser storage. */
   imageId: id,
@@ -30,6 +48,8 @@ export const underlaySchema = z.strictObject({
   mmPerPixel: z.number().positive(),
   opacity: z.number().min(0).max(1),
   locked: z.boolean(),
+  /** Only this part of the image is shown; the whole image when absent. */
+  crop: underlayCropSchema.optional(),
 })
 
 export const roomPointSchema = z.strictObject({
@@ -463,6 +483,7 @@ export const planSchema = z
 
 export type PlanDocument = z.infer<typeof planSchema>
 export type Underlay = z.infer<typeof underlaySchema>
+export type UnderlayCrop = z.infer<typeof underlayCropSchema>
 export type Room = z.infer<typeof roomSchema>
 export type RoomBudget = z.infer<typeof roomBudgetSchema>
 export type RoomPoint = z.infer<typeof roomPointSchema>

@@ -13,8 +13,8 @@ import {
   polygonContainsPoint,
   roomWalls,
   stackOf,
-  underlayBounds,
   vec,
+  visibleUnderlayBounds,
 } from '#/domain'
 import { findRoomAt, itemsInDrawOrder } from './roomView'
 import type { Point } from '#/domain'
@@ -27,11 +27,11 @@ export function midpointOf(a: Point, b: Point): Point {
   return vec.scale(vec.add(a, b), 0.5)
 }
 
-/** True when a press at this plan point should drag the plan image. */
+/** True when a press at this plan point should drag the plan image (the part of it that is shown). */
 export function isOnMovableUnderlay(state: EditorState, point: Point): boolean {
   const { underlay } = state.plan
   if (!underlay || underlay.locked || !state.underlayImage) return false
-  const bounds = underlayBounds(underlay, state.underlayImage)
+  const bounds = visibleUnderlayBounds(underlay, state.underlayImage)
   return (
     point.x >= bounds.x &&
     point.x <= bounds.x + bounds.width &&

@@ -18,6 +18,7 @@ import {
 } from './limits'
 import { progressOf } from './progress'
 import { readDraftRequest } from './request'
+import { generationSummaryOf } from './summary'
 import type { Draft } from '#/domain'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { DraftJob, DraftOutcome, GenerateDeps } from './generate'
@@ -131,7 +132,11 @@ async function startRun(
   await deps.storage.setAlarm(startedAt + WATCHDOG_AFTER_MS)
   memory.live = { phase: 'waiting', text: '' }
   // Only the job holds the tiles from here, and the call lets go of them once sent.
-  deps.keep(runToEnd(id, { input }, { ...deps, db, apiKey }, memory, meta))
+  // The sheet's size outlives the tiles: the owner's log counts what the person will be shown.
+  const sheet = { width: input.width, height: input.height }
+  deps.keep(
+    runToEnd(id, { input }, sheet, { ...deps, db, apiKey }, memory, meta),
+  )
   return json(202, { id, attemptsLeft: reserved.attemptsLeft })
 }
 
@@ -153,6 +158,7 @@ async function readInput(
 async function runToEnd(
   id: string,
   job: DraftJob,
+  sheet: { width: number; height: number },
   deps: RunDeps & { db: ProjectsDb; apiKey: string },
   memory: RunMemory,
   meta: RunMeta,
@@ -195,11 +201,19 @@ async function runToEnd(
     costMicroUsd: outcome.costMicroUsd,
     seconds: Math.round((finishedAt - meta.startedAt) / 1000),
   })
+  const summary =
+    outcome.kind === 'done' ? generationSummaryOf(outcome.draft, sheet) : null
   // The row is the record of spend: tried a few times; if it still fails, the sweep gives the
   // attempt back after 10 minutes and the spend is missing from the cap (logged above).
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      await finishGeneration(deps.db, id, outcome, new Date(finishedAt))
+      await finishGeneration(
+        deps.db,
+        id,
+        outcome,
+        new Date(finishedAt),
+        summary,
+      )
       return
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)))

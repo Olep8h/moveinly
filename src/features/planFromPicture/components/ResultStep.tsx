@@ -2,11 +2,10 @@ import { getLocale } from '#/paraglide/runtime'
 import { m } from '#/paraglide/messages'
 import { useDraftCheck } from '../useDraftCheck'
 import { CalibrationCard } from './CalibrationCard'
-import { DraftPreview } from './DraftPreview'
+import { DraftFigure } from './DraftFigure'
 import { DraftWarnings } from './DraftWarnings'
 import { NotAPlanStep } from './NotAPlanStep'
 import { ResultActions } from './ResultActions'
-import { ShowSwitch } from './ShowSwitch'
 import { StepHeading } from './StepHeading'
 import type { FlowState } from '../flow'
 import type { PlanDocument } from '#/domain'
@@ -46,16 +45,7 @@ export function ResultStep(props: {
     )
   return (
     <div className="motion-safe:animate-screen-in grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="bg-card flex flex-col gap-3 rounded-xl border p-3">
-        <ShowSwitch value={check.show} onChange={check.setShow} />
-        <DraftPreview
-          sheet={props.state.sheet}
-          shapes={check.shapes}
-          show={check.show}
-          pointedRoom={check.pointedRoom}
-          calibration={check.needsScale ? check.calibration : null}
-        />
-      </div>
+      <DraftFigure sheet={props.state.sheet} check={check} />
       <div className="bg-card flex flex-col gap-4 rounded-xl border p-4">
         <div className="flex flex-col gap-1">
           <StepHeading focus={props.focus}>
