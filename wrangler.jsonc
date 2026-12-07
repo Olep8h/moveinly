@@ -82,7 +82,9 @@
       ],
       // Bindings are not inherited by an environment either.
       "durable_objects": {
-        "bindings": [{ "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" }],
+        "bindings": [
+          { "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" },
+        ],
       },
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] }],
       "vars": {
