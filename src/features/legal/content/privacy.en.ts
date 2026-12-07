@@ -154,7 +154,7 @@ export const privacyEn: LegalDocument = {
         'The app also keeps data in your browser’s own storage. It stays on your device, apart from what is sent to your account as described above:',
         {
           list: [
-            'IndexedDB, database “moveinly”: copies of your account’s projects and plan images, and what has been sent to your account; and a plan picture you sent to be read, until its draft is used or for 30 days at most.',
+            'IndexedDB, database “moveinly”: copies of your account’s projects and plan images, and what has been sent to your account; and a plan picture you sent to be read, until its draft is used, you sign out or close the account, or 30 days pass.',
             'Local storage, “moveinly:account”: the id, e-mail and name of the account last signed in here, so that you can keep working offline. Removed when you sign out.',
             'Local storage, “moveinly:pending:…”: the last unsaved state of a project when the page closes, so that nothing is lost. Removed once it is saved.',
             'Local storage, “moveinly:getting-started:…”: whether you hid the “Getting started” list, so that it stays hidden offline.',

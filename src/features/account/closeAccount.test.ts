@@ -26,6 +26,7 @@ function steps(overrides: Partial<Parameters<typeof closeAccount>[0]> = {}) {
       purge: record('purge', undefined),
       deleteAccount: record('deleteAccount', null),
       removeProjects: record('removeProjects', undefined),
+      removePictures: record('removePictures', undefined),
       ...overrides,
     },
   }
@@ -46,6 +47,7 @@ describe('closeAccount', () => {
       'purge',
       'deleteAccount',
       'removeProjects',
+      'removePictures',
     ])
   })
 

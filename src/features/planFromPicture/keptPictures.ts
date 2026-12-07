@@ -38,6 +38,9 @@ export function keptPicturesOf(
     remove: async (id: string): Promise<void> => {
       await database.planPictures.delete(id)
     },
+    /** Removes every picture of the account: it signed out, or its session ended, or it closed. */
+    removeAll: async (): Promise<number> =>
+      database.planPictures.where('ownerId').equals(ownerId).delete(),
     /** Removes every picture kept longer than the server keeps its answer. */
     sweep: async (): Promise<number> =>
       database.planPictures

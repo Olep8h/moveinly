@@ -48,6 +48,17 @@ describe('the kept pictures of readings', () => {
     await ann.remove('g1')
     expect(await ann.get('g1')).toBeNull()
   })
+  it('lets go of every picture of an account that leaves this browser, only its own', async () => {
+    const database = open()
+    const ann = keptPicturesOf(database, 'ann')
+    const bob = keptPicturesOf(database, 'bob')
+    await ann.keep(picture('a1'))
+    await ann.keep(picture('a2'))
+    await bob.keep(picture('b1'))
+    expect(await ann.removeAll()).toBe(2)
+    expect(await ann.ids()).toEqual(new Set())
+    expect(await bob.ids()).toEqual(new Set(['b1']))
+  })
   it('lets go of pictures older than the server keeps their answers', async () => {
     const database = open()
     let time = 0

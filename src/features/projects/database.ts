@@ -83,6 +83,6 @@ export function createProjectDatabase(
   // Version 2: projects can be kept in an account as well.
   database.version(2).stores({ sync: 'id' })
   // Version 3: the pictures of plans being read.
-  database.version(3).stores({ planPictures: 'id, keptAt' })
+  database.version(3).stores({ planPictures: 'id, keptAt, ownerId' })
   return database
 }

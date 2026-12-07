@@ -152,7 +152,7 @@ export const privacyCs: LegalDocument = {
         'Aplikace také ukládá údaje do vlastního úložiště vašeho prohlížeče. Zůstávají ve vašem zařízení, kromě toho, co se posílá do vašeho účtu, jak je popsáno výše:',
         {
           list: [
-            'IndexedDB, databáze „moveinly“: kopie projektů a obrázků plánů vašeho účtu a záznam o tom, co už bylo odesláno do účtu; a obrázek plánu, který jste poslali ke čtení, dokud se jeho návrh nepoužije, nejvýše 30 dní.',
+            'IndexedDB, databáze „moveinly“: kopie projektů a obrázků plánů vašeho účtu a záznam o tom, co už bylo odesláno do účtu; a obrázek plánu, který jste poslali ke čtení, dokud se jeho návrh nepoužije, dokud se neodhlásíte nebo účet nezrušíte, nejvýše 30 dní.',
             'Local storage, „moveinly:account“: id, e-mail a jméno účtu, který se tu přihlásil naposledy, abyste mohli pracovat i offline. Při odhlášení se odstraní.',
             'Local storage, „moveinly:pending:…“: poslední neuložený stav projektu při zavření stránky, aby se nic neztratilo. Po uložení se odstraní.',
             'Local storage, „moveinly:getting-started:…“: zda jste skryli seznam „Začínáme“, aby zůstal skrytý i offline.',
