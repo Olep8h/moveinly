@@ -182,6 +182,7 @@ describe('fromDraft', () => {
           { code: 'other', room: null, text: 'The stairs are cut off.' },
           { code: 'curved-walls', room: null, text: 'Curved wall.' },
           { code: 'curved-walls', room: null, text: 'Another curved wall.' },
+          { code: 'scale-doubt', room: null, text: 'The sizes disagree.' },
         ],
       }),
       picture,
@@ -191,6 +192,7 @@ describe('fromDraft', () => {
       { code: 'height-step', room: 'Living room' },
       { code: 'other', text: 'The stairs are cut off.' },
       { code: 'curved-walls' },
+      { code: 'scale-doubt' },
       { code: 'sketch' },
       { code: 'other-levels' },
     ])

@@ -22,6 +22,7 @@ import { Route as ApiAiAccessRouteImport } from './routes/api/ai-access'
 import { Route as ApiCatalogueRouteImport } from './routes/api/catalogue'
 import { Route as ApiEventsRouteImport } from './routes/api/events'
 import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
+import { Route as ApiPlanDraftsRouteImport } from './routes/api/plan-drafts'
 import { Route as ApiProductImageRouteImport } from './routes/api/product-image'
 import { Route as ApiTasteRouteImport } from './routes/api/taste'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
@@ -37,6 +38,7 @@ import { Route as ApiCatalogueProductRouteImport } from './routes/api/catalogue_
 import { Route as ApiFeedbackContextRouteImport } from './routes/api/feedback_.context'
 import { Route as ApiFeedbackMineRouteImport } from './routes/api/feedback_.mine'
 import { Route as ApiImagesImageIdRouteImport } from './routes/api/images/$imageId'
+import { Route as ApiPlanDraftsIdRouteImport } from './routes/api/plan-drafts_.$id'
 import { Route as ApiAdminEventsRemoveRouteImport } from './routes/api/admin.events.remove'
 import { Route as ApiAdminAiRequestsOwnerIdActionRouteImport } from './routes/api/admin.ai-requests_.$ownerId.$action'
 import { Route as ApiAdminFeedbackIdDoneRouteImport } from './routes/api/admin.feedback_.$id.done'
@@ -105,6 +107,11 @@ const ApiEventsRoute = ApiEventsRouteImport.update({
 const ApiFeedbackRoute = ApiFeedbackRouteImport.update({
   id: '/api/feedback',
   path: '/api/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlanDraftsRoute = ApiPlanDraftsRouteImport.update({
+  id: '/api/plan-drafts',
+  path: '/api/plan-drafts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProductImageRoute = ApiProductImageRouteImport.update({
@@ -183,6 +190,11 @@ const ApiImagesImageIdRoute = ApiImagesImageIdRouteImport.update({
   path: '/api/images/$imageId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlanDraftsIdRoute = ApiPlanDraftsIdRouteImport.update({
+  id: '/api/plan-drafts_/$id',
+  path: '/api/plan-drafts/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminEventsRemoveRoute = ApiAdminEventsRemoveRouteImport.update({
   id: '/api/admin/events/remove',
   path: '/api/admin/events/remove',
@@ -220,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/events': typeof ApiEventsRoute
   '/api/feedback': typeof ApiFeedbackRoute
+  '/api/plan-drafts': typeof ApiPlanDraftsRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
@@ -235,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/api/feedback/context': typeof ApiFeedbackContextRoute
   '/api/feedback/mine': typeof ApiFeedbackMineRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/plan-drafts/$id': typeof ApiPlanDraftsIdRoute
   '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
   '/api/admin/ai-requests/$ownerId/$action': typeof ApiAdminAiRequestsOwnerIdActionRoute
   '/api/admin/feedback/$id/done': typeof ApiAdminFeedbackIdDoneRoute
@@ -254,6 +268,7 @@ export interface FileRoutesByTo {
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/events': typeof ApiEventsRoute
   '/api/feedback': typeof ApiFeedbackRoute
+  '/api/plan-drafts': typeof ApiPlanDraftsRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
@@ -269,6 +284,7 @@ export interface FileRoutesByTo {
   '/api/feedback/context': typeof ApiFeedbackContextRoute
   '/api/feedback/mine': typeof ApiFeedbackMineRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/plan-drafts/$id': typeof ApiPlanDraftsIdRoute
   '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
   '/api/admin/ai-requests/$ownerId/$action': typeof ApiAdminAiRequestsOwnerIdActionRoute
   '/api/admin/feedback/$id/done': typeof ApiAdminFeedbackIdDoneRoute
@@ -289,6 +305,7 @@ export interface FileRoutesById {
   '/api/catalogue': typeof ApiCatalogueRoute
   '/api/events': typeof ApiEventsRoute
   '/api/feedback': typeof ApiFeedbackRoute
+  '/api/plan-drafts': typeof ApiPlanDraftsRoute
   '/api/product-image': typeof ApiProductImageRoute
   '/api/taste': typeof ApiTasteRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
@@ -304,6 +321,7 @@ export interface FileRoutesById {
   '/api/feedback_/context': typeof ApiFeedbackContextRoute
   '/api/feedback_/mine': typeof ApiFeedbackMineRoute
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
+  '/api/plan-drafts_/$id': typeof ApiPlanDraftsIdRoute
   '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
   '/api/admin/ai-requests_/$ownerId/$action': typeof ApiAdminAiRequestsOwnerIdActionRoute
   '/api/admin/feedback_/$id/done': typeof ApiAdminFeedbackIdDoneRoute
@@ -325,6 +343,7 @@ export interface FileRouteTypes {
     | '/api/catalogue'
     | '/api/events'
     | '/api/feedback'
+    | '/api/plan-drafts'
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
@@ -340,6 +359,7 @@ export interface FileRouteTypes {
     | '/api/feedback/context'
     | '/api/feedback/mine'
     | '/api/images/$imageId'
+    | '/api/plan-drafts/$id'
     | '/api/admin/events/remove'
     | '/api/admin/ai-requests/$ownerId/$action'
     | '/api/admin/feedback/$id/done'
@@ -359,6 +379,7 @@ export interface FileRouteTypes {
     | '/api/catalogue'
     | '/api/events'
     | '/api/feedback'
+    | '/api/plan-drafts'
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
@@ -374,6 +395,7 @@ export interface FileRouteTypes {
     | '/api/feedback/context'
     | '/api/feedback/mine'
     | '/api/images/$imageId'
+    | '/api/plan-drafts/$id'
     | '/api/admin/events/remove'
     | '/api/admin/ai-requests/$ownerId/$action'
     | '/api/admin/feedback/$id/done'
@@ -393,6 +415,7 @@ export interface FileRouteTypes {
     | '/api/catalogue'
     | '/api/events'
     | '/api/feedback'
+    | '/api/plan-drafts'
     | '/api/product-image'
     | '/api/taste'
     | '/projects/$projectId'
@@ -408,6 +431,7 @@ export interface FileRouteTypes {
     | '/api/feedback_/context'
     | '/api/feedback_/mine'
     | '/api/images/$imageId'
+    | '/api/plan-drafts_/$id'
     | '/api/admin/events/remove'
     | '/api/admin/ai-requests_/$ownerId/$action'
     | '/api/admin/feedback_/$id/done'
@@ -428,6 +452,7 @@ export interface RootRouteChildren {
   ApiCatalogueRoute: typeof ApiCatalogueRoute
   ApiEventsRoute: typeof ApiEventsRoute
   ApiFeedbackRoute: typeof ApiFeedbackRoute
+  ApiPlanDraftsRoute: typeof ApiPlanDraftsRoute
   ApiProductImageRoute: typeof ApiProductImageRoute
   ApiTasteRoute: typeof ApiTasteRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
@@ -443,6 +468,7 @@ export interface RootRouteChildren {
   ApiFeedbackContextRoute: typeof ApiFeedbackContextRoute
   ApiFeedbackMineRoute: typeof ApiFeedbackMineRoute
   ApiImagesImageIdRoute: typeof ApiImagesImageIdRoute
+  ApiPlanDraftsIdRoute: typeof ApiPlanDraftsIdRoute
   ApiAdminEventsRemoveRoute: typeof ApiAdminEventsRemoveRoute
   ApiAdminAiRequestsOwnerIdActionRoute: typeof ApiAdminAiRequestsOwnerIdActionRoute
   ApiAdminFeedbackIdDoneRoute: typeof ApiAdminFeedbackIdDoneRoute
@@ -540,6 +566,13 @@ declare module '@tanstack/react-router' {
       path: '/api/feedback'
       fullPath: '/api/feedback'
       preLoaderRoute: typeof ApiFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plan-drafts': {
+      id: '/api/plan-drafts'
+      path: '/api/plan-drafts'
+      fullPath: '/api/plan-drafts'
+      preLoaderRoute: typeof ApiPlanDraftsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/product-image': {
@@ -647,6 +680,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiImagesImageIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plan-drafts_/$id': {
+      id: '/api/plan-drafts_/$id'
+      path: '/api/plan-drafts/$id'
+      fullPath: '/api/plan-drafts/$id'
+      preLoaderRoute: typeof ApiPlanDraftsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/events/remove': {
       id: '/api/admin/events/remove'
       path: '/api/admin/events/remove'
@@ -692,6 +732,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCatalogueRoute: ApiCatalogueRoute,
   ApiEventsRoute: ApiEventsRoute,
   ApiFeedbackRoute: ApiFeedbackRoute,
+  ApiPlanDraftsRoute: ApiPlanDraftsRoute,
   ApiProductImageRoute: ApiProductImageRoute,
   ApiTasteRoute: ApiTasteRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
@@ -707,6 +748,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFeedbackContextRoute: ApiFeedbackContextRoute,
   ApiFeedbackMineRoute: ApiFeedbackMineRoute,
   ApiImagesImageIdRoute: ApiImagesImageIdRoute,
+  ApiPlanDraftsIdRoute: ApiPlanDraftsIdRoute,
   ApiAdminEventsRemoveRoute: ApiAdminEventsRemoveRoute,
   ApiAdminAiRequestsOwnerIdActionRoute: ApiAdminAiRequestsOwnerIdActionRoute,
   ApiAdminFeedbackIdDoneRoute: ApiAdminFeedbackIdDoneRoute,

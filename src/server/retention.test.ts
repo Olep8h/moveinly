@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { feedback, funnelWeeks, productEvents } from '#/db/schema'
 import { runRetention, runRetentionJob } from './retention'
 import { recordEvent, weeklyFunnel } from '#/server/events/store'
+import { accessOf, decideAccess, requestAccess } from '#/server/aiAccess/store'
+import { reserveGeneration } from '#/server/planDrafts/generations'
 import type { ImageStorage } from '#/server/images/storage'
 import type { NewFeedback } from '#/server/feedback/store'
 import type { ProjectsDb } from '#/server/projects/store'
@@ -168,7 +170,33 @@ describe('runRetentionJob', () => {
       screenshots: 0,
       events: 0,
       unconfirmedSignUps: 0,
+      lostGenerations: 0,
     })
+  })
+
+  it('gives back the attempts of plan generations that never finished', async () => {
+    await requestAccess(
+      db,
+      { ownerId: 'ann', email: 'ann@example.com', note: null },
+      daysAgo(1),
+    )
+    await decideAccess(db, 'ann', { kind: 'approve', count: 5 }, daysAgo(1))
+    await reserveGeneration(
+      db,
+      {
+        id: '00000000-0000-4000-8000-000000000001',
+        ownerId: 'ann',
+        model: 'claude-opus-5-5',
+      },
+      new Date(NOW.getTime() - 11 * 60_000),
+    )
+    const log = vi.fn()
+    await runRetentionJob({ db, storage: null, now: NOW, ownerIds: [], log })
+    expect(log).toHaveBeenCalledWith(
+      'retention',
+      expect.objectContaining({ lostGenerations: 1 }),
+    )
+    expect((await accessOf(db, 'ann'))?.used).toBe(0)
   })
 
   it("keeps the weeks' sums without the owner's accounts", async () => {
