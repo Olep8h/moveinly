@@ -4,6 +4,7 @@
 // request without transactions, so every change here is a single statement.
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { aiAccess, aiGenerations } from '#/db/schema'
+import { WORST_CASE_MICRO_USD } from '#/server/planDrafts/cost'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { AiAccessStatus } from './limits'
 
@@ -174,6 +175,12 @@ export async function attemptsLeft(db: ProjectsDb): Promise<number> {
 export const monthStartOf = (now: Date): Date =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
 
+/**
+ * A generation's cost for the month's sum: what it cost, or, while it has none (running, or lost
+ * with the call perhaps paid), the most one call can cost.
+ */
+export const spendOfGeneration = sql<number>`coalesce(${aiGenerations.costMicroUsd}, ${WORST_CASE_MICRO_USD})`
+
 /** What the generations started this UTC month cost, in millionths of a dollar. */
 export async function aiSpendThisMonth(
   db: ProjectsDb,
@@ -181,30 +188,38 @@ export async function aiSpendThisMonth(
 ): Promise<number> {
   const [row] = await db
     .select({
-      spent: sql<string | null>`sum(${aiGenerations.costMicroUsd})`,
+      spent: sql<string | null>`sum(${spendOfGeneration})`,
     })
     .from(aiGenerations)
     .where(gte(aiGenerations.startedAt, monthStartOf(now)))
   return Number(row.spent ?? 0)
 }
 
+/** Whom a generation belongs to once its account is gone. */
+export const REMOVED_OWNER = 'removed'
+
 /**
- * Removes an account's request and its generations (closing it, or `DELETE /api/ai-access`) in
- * one statement. S2 adds its stored pictures and answers before this.
+ * Removes an account's request (closing it, or `DELETE /api/ai-access`) and keeps its generations
+ * only as anonymous spend, in one statement: their owner becomes `removed`, the object's name and
+ * the error go, so the month's cap still counts the money paid. Their objects were told to forget
+ * first (S2). A call still in flight finishes on its anonymous row.
  */
 export async function removeAiAccessOf(
   db: ProjectsDb,
   ownerId: string,
 ): Promise<{ access: number; generations: number }> {
   const result = await db.execute<{ access: number; generations: number }>(sql`
-    with removed_generations as (
-      delete from ${aiGenerations} where ${aiGenerations.ownerId} = ${ownerId} returning 1
+    with kept_generations as (
+      update ${aiGenerations}
+      set owner_id = ${REMOVED_OWNER}, result_key = null, error = null
+      where ${aiGenerations.ownerId} = ${ownerId}
+      returning 1
     ), removed_access as (
       delete from ${aiAccess} where ${aiAccess.ownerId} = ${ownerId} returning 1
     )
     select
       (select count(*) from removed_access)::int as access,
-      (select count(*) from removed_generations)::int as generations
+      (select count(*) from kept_generations)::int as generations
   `)
   const row = rowsOf<{ access: number; generations: number }>(result).at(0)
   return {

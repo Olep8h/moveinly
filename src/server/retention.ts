@@ -1,6 +1,8 @@
 // The nightly removal of what is kept no longer (owner, 2026-12-03; the privacy text promises it):
 // screenshots of the feedback form after 90 days, messages a year after they were marked done, the
-// funnel's events after 13 months, a sign-up never confirmed after 30 days. First of all it keeps
+// funnel's events after 13 months, a sign-up never confirmed after 30 days, and gives back the
+// attempts of plan generations that never finished (running over 10 minutes: `lost`; their objects
+// remove their own answers after 30 days, `src/server/planDrafts`). First of all it keeps
 // the sums of every finished week (`freezeFunnelWeeks`), so no removal changes a past number.
 // Run by the Worker's cron (`scheduled` in `src/server.ts`).
 // A screenshot's file goes first and its key only after it: when the storage cannot delete the
@@ -16,6 +18,7 @@ import {
   FEEDBACK_KEPT_DAYS_AFTER_DONE,
   SCREENSHOT_KEPT_DAYS,
 } from '#/server/feedback/store'
+import { sweepStaleGenerations } from '#/server/planDrafts/generations'
 import type { ImageStorage } from '#/server/images/storage'
 import type { ProjectsDb } from '#/server/projects/store'
 
@@ -30,6 +33,8 @@ export interface RetentionResult {
   screenshots: number
   events: number
   unconfirmedSignUps: number
+  /** Plan generations given up as lost, their attempts given back. */
+  lostGenerations: number
 }
 
 /** `ownerIds`: the accounts not counted (`notCountedIds`: the owner's and the test accounts), left out of the kept sums. */
@@ -58,12 +63,14 @@ export async function runRetention(
     .where(lt(productEvents.day, utcDay(monthsBefore(now, EVENTS_KEPT_MONTHS))))
     .returning({ id: sql`1` })
   const unconfirmedSignUps = await removeUnconfirmedSignUps(db, now)
+  const lostGenerations = await sweepStaleGenerations(db, now)
   return {
     frozenWeeks,
     feedback: gone.length,
     screenshots,
     events: events.length,
     unconfirmedSignUps,
+    lostGenerations,
   }
 }
 

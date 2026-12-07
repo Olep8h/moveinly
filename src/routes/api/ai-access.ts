@@ -5,6 +5,8 @@ import { answerAiAccessRequest } from '#/server/aiAccess/api'
 import { notifyAiRequest } from '#/server/aiAccess/notify'
 import { getDb } from '#/server/db'
 import { secretOf } from '#/server/mail/ownerMail'
+import { planDraftRuns } from '#/server/planDrafts/context'
+import { forgetDraftsOf } from '#/server/planDrafts/forget'
 
 const handle = async (request: Request) =>
   answerAiAccessRequest(request, {
@@ -19,6 +21,8 @@ const handle = async (request: Request) =>
         origin: new URL(request.url).origin,
       }),
     waitUntil,
+    // Each generation's object forgets its answer before the rows naming it go.
+    forgetDrafts: (db, ownerId) => forgetDraftsOf(db, ownerId, planDraftRuns()),
   })
 
 /** The signed-in account's access to "Plan from a picture (beta)": read it, ask for it, remove it. */
