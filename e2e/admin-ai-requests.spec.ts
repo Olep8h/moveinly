@@ -229,11 +229,15 @@ test.describe('as the owner', () => {
     const reasonAt = await reasonColumn.evaluate(
       (head) => (head as HTMLTableCellElement).cellIndex,
     )
-    await expect(failed.getByRole('cell').nth(reasonAt)).toHaveText(
+    // The cell also holds the label the narrow card shows ("Reason").
+    await expect(failed.getByRole('cell').nth(reasonAt)).toContainText(
       'max-tokens',
     )
     // A done one has nothing to explain: a dash, read as "None".
-    await expect(done.getByRole('cell').nth(reasonAt)).toHaveText('—None')
+    await expect(done.getByRole('cell').nth(reasonAt)).toContainText('—None')
+    await expect(done.getByRole('cell').nth(reasonAt)).not.toContainText(
+      'max-tokens',
+    )
     const closed = attemptRow(page, 5)
     await expect(closed).toContainText('Closed account')
     await expect(closed).toContainText('None')
