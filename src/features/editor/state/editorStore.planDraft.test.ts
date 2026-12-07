@@ -150,6 +150,55 @@ describe('applyPlanDraft and the view', () => {
     expect(store.getState().viewport).toEqual(moved)
   })
 
+  it('"Undo" in the message takes the draft back with the cut: the whole sheet, fitted', async () => {
+    const store = await sheetStore()
+    store.getState().setCanvasSize(size)
+    await store.getState().loadUnderlayImage()
+    store.getState().applyPlanDraft(draft)
+    const toast = store.getState().toast
+    if (toast === null) throw new Error('no message')
+    expect(store.getState().undoPlanDraft(toast.historyStep)).toBe(true)
+    const state = store.getState()
+    expect(state.plan.rooms).toEqual([])
+    expect(state.plan.underlay?.crop).toBeUndefined()
+    expect(state.plan.underlay?.imageId).toBeDefined()
+    expect(state.toast).toBeNull()
+    // The whole 20 m sheet is in view.
+    expect(
+      mmToPx({ x: 20_000, y: 15_000 }, state.viewport).x,
+    ).toBeLessThanOrEqual(size.width)
+    // The cut is not a step of its own: nothing is left to undo, the draft can be redone.
+    expect(state.canUndo).toBe(false)
+    state.redo()
+    expect(store.getState().plan.rooms).toHaveLength(2)
+  })
+
+  it('Ctrl+Z takes the draft back but keeps the cut (the picture is not history)', async () => {
+    const store = await sheetStore()
+    await store.getState().loadUnderlayImage()
+    const crop = store.getState().plan.underlay?.crop
+    expect(crop).toBeDefined()
+    store.getState().applyPlanDraft(draft)
+    store.getState().undo()
+    expect(store.getState().plan.rooms).toEqual([])
+    expect(store.getState().plan.underlay?.crop).toEqual(crop)
+  })
+
+  it('"Undo" in the message does nothing once the draft is no longer the last step', async () => {
+    const store = await sheetStore()
+    await store.getState().loadUnderlayImage()
+    const crop = store.getState().plan.underlay?.crop
+    store.getState().applyPlanDraft(draft)
+    const toast = store.getState().toast
+    if (toast === null) throw new Error('no message')
+    const [hall] = store.getState().plan.rooms
+    store.getState().renameRoom(hall.id, 'Entrance')
+    expect(store.getState().undoPlanDraft(toast.historyStep)).toBe(false)
+    expect(store.getState().notice).toBe('choice-not-last')
+    expect(store.getState().plan.rooms).toHaveLength(2)
+    expect(store.getState().plan.underlay?.crop).toEqual(crop)
+  })
+
   it('"fit" fits the rooms while the picture is cut down to them, the sheet once it is whole', async () => {
     const store = await sheetStore()
     store.getState().setCanvasSize(size)
