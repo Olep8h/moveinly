@@ -344,6 +344,9 @@ test.describe('signed in', () => {
       planDrafts.enabled = true
       aiAccess.access = approvedAccess()
     })
+    // The page has a form (the project's name, the length): Firefox crashes as on /account.
+    const skip = (browserName: string) =>
+      browserName === 'firefox' ? FIREFOX_FORM_CRASH : []
     const choose = (page: Page) =>
       page.getByTestId('picture-file-input').setInputFiles({
         name: 'plan.png',
@@ -351,21 +354,30 @@ test.describe('signed in', () => {
         buffer: makePlanPng(600, 400),
       })
 
-    test('the start and the prepared picture', async ({ page }, testInfo) => {
+    test('the start and the prepared picture', async ({
+      page,
+      browserName,
+    }, testInfo) => {
       await page.goto('/projects/new')
       await expect(page.getByText('Attempts left: 3 of 3')).toBeVisible()
-      await audit(page, testInfo, '/projects/new (start)')
+      await audit(page, testInfo, '/projects/new (start)', skip(browserName))
       await choose(page)
       await expect(
         page.getByRole('heading', { name: 'Prepare the picture' }),
       ).toBeVisible()
       await page.getByRole('button', { name: 'Crop' }).click()
-      await audit(page, testInfo, '/projects/new (prepare, crop)')
+      await audit(
+        page,
+        testInfo,
+        '/projects/new (prepare, crop)',
+        skip(browserName),
+      )
     })
 
     test('reading, and the draft to check', async ({
       page,
       planDrafts,
+      browserName,
     }, testInfo) => {
       planDrafts.outcome = 'plan-without-scale'
       await page.goto('/projects/new')
@@ -374,14 +386,19 @@ test.describe('signed in', () => {
       await expect(
         page.getByRole('heading', { name: 'Reading your plan' }),
       ).toBeVisible()
-      await audit(page, testInfo, '/projects/new (reading)')
+      await audit(page, testInfo, '/projects/new (reading)', skip(browserName))
       await expect(
         page.getByRole('region', { name: 'Set the scale' }),
       ).toBeVisible({ timeout: 15_000 })
       await page
         .getByRole('button', { name: 'Place a line to move with the keyboard' })
         .click()
-      await audit(page, testInfo, '/projects/new (check, set the scale)')
+      await audit(
+        page,
+        testInfo,
+        '/projects/new (check, set the scale)',
+        skip(browserName),
+      )
     })
   })
 
