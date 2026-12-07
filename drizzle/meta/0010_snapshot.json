@@ -774,11 +774,7 @@
       "compositePrimaryKeys": {
         "catalogue_style_scores_picture_key_kind_model_pk": {
           "name": "catalogue_style_scores_picture_key_kind_model_pk",
-          "columns": [
-            "picture_key",
-            "kind",
-            "model"
-          ]
+          "columns": ["picture_key", "kind", "model"]
         }
       },
       "uniqueConstraints": {},
@@ -1019,10 +1015,7 @@
       "compositePrimaryKeys": {
         "funnel_weeks_week_name_pk": {
           "name": "funnel_weeks_week_name_pk",
-          "columns": [
-            "week",
-            "name"
-          ]
+          "columns": ["week", "name"]
         }
       },
       "uniqueConstraints": {},
@@ -1095,11 +1088,7 @@
         "product_events_owner_name_day_key": {
           "name": "product_events_owner_name_day_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "owner_id",
-            "name",
-            "day"
-          ]
+          "columns": ["owner_id", "name", "day"]
         }
       },
       "policies": {},

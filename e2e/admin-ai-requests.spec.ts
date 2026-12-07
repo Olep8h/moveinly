@@ -9,6 +9,12 @@ const requests = (page: Page) =>
   page.getByRole('table', { name: 'Access requests, newest first' })
 const rowOf = (page: Page, email: string) =>
   requests(page).getByRole('row').filter({ hasText: email })
+const attempts = (page: Page) =>
+  page.getByRole('table', { name: 'Attempts, newest first' })
+const attemptRow = (page: Page, n: number) =>
+  attempts(page).getByRole('row').nth(n)
+const ATTEMPT = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
 test.describe('as the owner', () => {
   test.use({ account: 'signed-in', admin: 'owner' })
@@ -164,6 +170,107 @@ test.describe('as the owner', () => {
     await expect(page).toHaveURL(/\/admin\/ai-requests$/)
   })
 
+  test('the owner sees every attempt: status, charge, cost, time, what it gave', async ({
+    page,
+  }) => {
+    await openAdminPage(page, { path: PATH })
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Attempts' }),
+    ).toBeVisible()
+    // Newest first, with the header row.
+    await expect(attempts(page).getByRole('row')).toHaveCount(7)
+
+    const running = attemptRow(page, 1)
+    await expect(running).toContainText('eva@example.com')
+    await expect(running).toContainText('Running')
+    await expect(running).toContainText('Pending')
+    await expect(running.getByRole('link')).toHaveCount(0)
+
+    const done = attemptRow(page, 2)
+    for (const text of [
+      'lena@example.com',
+      'Done',
+      'Yes',
+      '0.15',
+      '38 s',
+      '5',
+      '11',
+      'no-scale',
+      'area-mismatch ×2',
+    ])
+      await expect(done).toContainText(text)
+    const result = done.getByRole('link', { name: /^Result/ })
+    await expect(result).toHaveAttribute(
+      'href',
+      `/api/admin/ai-generations/${ATTEMPT(2)}/result`,
+    )
+    await expect(result).toHaveAttribute('target', '_blank')
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      result.click(),
+    ])
+    await expect(popup.locator('body')).toContainText('floor-plan')
+    await popup.close()
+
+    const givenBack = attemptRow(page, 3)
+    await expect(givenBack).toContainText('Given back')
+    await expect(givenBack).toContainText('No')
+    await expect(givenBack).toContainText('2 s')
+    const failed = attemptRow(page, 4)
+    await expect(failed).toContainText('Failed')
+    await expect(failed).toContainText('Yes')
+    await expect(failed).toContainText('0.43')
+    const closed = attemptRow(page, 5)
+    await expect(closed).toContainText('Closed account')
+    await expect(closed).toContainText('None')
+    // Past 30 days the answer is gone: no link.
+    await expect(attemptRow(page, 6)).toContainText('sketch')
+    await expect(attemptRow(page, 6).getByRole('link')).toHaveCount(0)
+  })
+
+  test('the attempts are filtered by account, kept in the address', async ({
+    page,
+  }) => {
+    await openAdminPage(page, { path: PATH })
+    const account = page.getByLabel('Account', { exact: true })
+    await account.selectOption({ label: 'lena@example.com' })
+    await expect(page).toHaveURL(/owner=user-23/)
+    await expect(attempts(page).getByRole('row')).toHaveCount(5)
+    // The requests' filter keeps the account.
+    await page.getByLabel('State').selectOption('all')
+    await expect(page).toHaveURL(/state=all/)
+    await expect(page).toHaveURL(/owner=user-23/)
+    await expect(account).toHaveValue('user-23')
+
+    await account.selectOption({ label: 'tom@example.com' })
+    await expect(page.getByText('No attempts from this account.')).toBeVisible()
+    await account.selectOption({ label: 'All accounts' })
+    await expect(page).not.toHaveURL(/owner=/)
+    await expect(attempts(page).getByRole('row')).toHaveCount(7)
+  })
+
+  test('the attempts say when there are none, and when they could not load', async ({
+    page,
+    adminState,
+  }) => {
+    adminState.aiAttempts = []
+    let failing = true
+    await page.route('**/api/admin/ai-generations*', (route) =>
+      failing
+        ? route.fulfill({ status: 503, json: { status: 'unavailable' } })
+        : route.fallback(),
+    )
+    await openAdminPage(page, { path: PATH })
+    await expect(
+      page.getByRole('alert').filter({
+        hasText: 'The attempts could not be loaded.',
+      }),
+    ).toBeVisible()
+    failing = false
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(page.getByText('No attempts yet.')).toBeVisible()
+  })
+
   test('the page is in Czech too', async ({ page }) => {
     await openAdminPage(page, { path: PATH, locale: 'cs' })
     await expect(page).toHaveURL(/\/cs\/admin\/ai-requests/)
@@ -174,6 +281,12 @@ test.describe('as the owner', () => {
     await expect(
       page.getByRole('button', { name: 'Schválit' }).first(),
     ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Pokusy' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('table', { name: 'Pokusy, nejnovější nahoře' }),
+    ).toContainText('Vráceno')
   })
 })
 

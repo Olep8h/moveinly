@@ -1,6 +1,8 @@
 // The owner's page's names for topics, states and funnel steps: one place, both languages.
 import { m } from '#/paraglide/messages'
 import type { AiAccessStatus } from '#/server/aiAccess/limits'
+import type { GenerationStatus } from '#/server/planDrafts/limits'
+import type { Charged } from './aiAttemptsView'
 import type { EventName } from '#/server/events/names'
 import type { Topic } from '#/server/feedback/schema'
 import type { FeedbackState } from './adminSearch'
@@ -55,4 +57,19 @@ export const AI_STATUS_NAMES: Record<AiAccessStatus, () => string> = {
   approved: m.admin_ai_status_approved,
   rejected: m.admin_ai_status_rejected,
   revoked: m.admin_ai_status_revoked,
+}
+
+/** The statuses of an attempt as the server records them (there is no "stopped": see `CHARGED`). */
+export const ATTEMPT_STATUS_NAMES: Record<GenerationStatus, () => string> = {
+  running: m.admin_attempts_status_running,
+  done: m.admin_attempts_status_done,
+  failed: m.admin_attempts_status_failed,
+  refunded: m.admin_attempts_status_refunded,
+  lost: m.admin_attempts_status_lost,
+}
+
+export const CHARGED_NAMES: Record<Charged, () => string> = {
+  yes: m.admin_attempts_charged_yes,
+  no: m.admin_attempts_charged_no,
+  pending: m.admin_attempts_charged_pending,
 }
