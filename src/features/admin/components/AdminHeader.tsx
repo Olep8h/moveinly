@@ -30,7 +30,7 @@ export function AdminHeader() {
             <li>
               <Link
                 to="/admin/ai-requests"
-                search={{ state: undefined }}
+                search={{ state: undefined, owner: undefined }}
                 className={LINK}
               >
                 {m.admin_nav_ai()}
