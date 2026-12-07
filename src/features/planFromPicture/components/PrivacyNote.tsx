@@ -14,7 +14,7 @@ export function PrivacyNote(props: { id: string }) {
         {m.picture_privacy_note()}{' '}
         <Link
           to="/privacy"
-          className="text-primary underline-offset-2 hover:underline"
+          className="text-primary underline underline-offset-2"
         >
           {m.picture_privacy_link()}
         </Link>

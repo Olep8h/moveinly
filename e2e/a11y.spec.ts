@@ -4,6 +4,8 @@ import { showLeftTab } from './support/editorPanels'
 import { WALK_FLAT } from './support/walkFlat'
 import { openAdminPage } from './support/admin'
 import { answerProducts, productDetail } from './support/catalogueProduct'
+import { approvedAccess } from './support/planDrafts'
+import { makePlanPng } from './support/png'
 import type { Page, TestInfo } from '@playwright/test'
 
 /**
@@ -335,6 +337,52 @@ test.describe('signed in', () => {
     await page.goto('/projects')
     await expect(page.getByText('Getting started').first()).toBeVisible()
     await audit(page, testInfo, '/projects (signed in)')
+  })
+
+  test.describe('Plan from a picture', () => {
+    test.beforeEach(({ planDrafts, aiAccess }) => {
+      planDrafts.enabled = true
+      aiAccess.access = approvedAccess()
+    })
+    const choose = (page: Page) =>
+      page.getByTestId('picture-file-input').setInputFiles({
+        name: 'plan.png',
+        mimeType: 'image/png',
+        buffer: makePlanPng(600, 400),
+      })
+
+    test('the start and the prepared picture', async ({ page }, testInfo) => {
+      await page.goto('/projects/new')
+      await expect(page.getByText('Attempts left: 3 of 3')).toBeVisible()
+      await audit(page, testInfo, '/projects/new (start)')
+      await choose(page)
+      await expect(
+        page.getByRole('heading', { name: 'Prepare the picture' }),
+      ).toBeVisible()
+      await page.getByRole('button', { name: 'Crop' }).click()
+      await audit(page, testInfo, '/projects/new (prepare, crop)')
+    })
+
+    test('reading, and the draft to check', async ({
+      page,
+      planDrafts,
+    }, testInfo) => {
+      planDrafts.outcome = 'plan-without-scale'
+      await page.goto('/projects/new')
+      await choose(page)
+      await page.getByRole('button', { name: 'Read the plan' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'Reading your plan' }),
+      ).toBeVisible()
+      await audit(page, testInfo, '/projects/new (reading)')
+      await expect(
+        page.getByRole('region', { name: 'Set the scale' }),
+      ).toBeVisible({ timeout: 15_000 })
+      await page
+        .getByRole('button', { name: 'Place a line to move with the keyboard' })
+        .click()
+      await audit(page, testInfo, '/projects/new (check, set the scale)')
+    })
   })
 
   test('the feedback dialog', async ({ page }, testInfo) => {

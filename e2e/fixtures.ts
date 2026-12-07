@@ -1,6 +1,7 @@
 import { test as base, expect } from '@playwright/test'
 import { answerProjects } from './support/accountProjects'
 import { answerAiAccess } from './support/aiAccess'
+import { answerPlanDrafts, planDraftsOff } from './support/planDrafts'
 import {
   answerAsNobody,
   answerAsOwner,
@@ -12,6 +13,7 @@ import { makePlanPng } from './support/png'
 import type { AccountProject } from './support/accountProjects'
 import type { AdminState } from './support/admin'
 import type { AiAccessState } from './support/aiAccess'
+import type { PlanDraftsState } from './support/planDrafts'
 import type { FeedbackAnswer, SentFeedback } from './support/feedback'
 
 /** The account the `signed-in` option signs in. */
@@ -31,6 +33,8 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * (the sample messages; the test may read what was marked done).
  * Nor to "Plan from a picture" access: `aiAccess` holds the signed-in account's state (none by
  * default) and the requests the page sent; the owner's list of requests is in `adminState`.
+ * Nor to "Plan from a picture" itself (`/api/plan-drafts**`, S2): `planDrafts` holds the switch
+ * (off by default, so no entry shows), how a reading ends, and what the page sent (`planDrafts.ts`).
  * Nor to the funnel's events: `trackedEvents` holds the name of every event the pages sent, in
  * order (a spec checks that a step is sent once), and closing an account removes nothing real.
  */
@@ -43,6 +47,7 @@ export const test = base.extend<{
   admin: 'nobody' | 'owner'
   adminState: AdminState
   aiAccess: AiAccessState
+  planDrafts: PlanDraftsState
   trackedEvents: string[]
   stubs: undefined
 }>({
@@ -69,6 +74,10 @@ export const test = base.extend<{
     await use({ access: null, requested: [], removed: 0 })
   },
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
+  planDrafts: async ({}, use) => {
+    await use(planDraftsOff())
+  },
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
   trackedEvents: async ({}, use) => {
     await use([])
   },
@@ -85,6 +94,7 @@ export const test = base.extend<{
         admin,
         adminState,
         aiAccess,
+        planDrafts,
         trackedEvents,
       },
       use,
@@ -141,6 +151,9 @@ export const test = base.extend<{
         }),
       )
       // Nor to "Plan from a picture" access.
+      await context.route('**/api/plan-drafts**', (route) =>
+        answerPlanDrafts(route, planDrafts, aiAccess),
+      )
       await context.route('**/api/ai-access', (route) =>
         answerAiAccess(route, aiAccess),
       )

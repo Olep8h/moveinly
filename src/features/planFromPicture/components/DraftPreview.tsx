@@ -38,7 +38,8 @@ export function DraftPreview(props: {
     <svg
       ref={svg}
       viewBox={`0 0 ${sheet.width} ${sheet.height}`}
-      role="img"
+      // A group while the scale is set: the line's ends inside it are buttons.
+      role={props.calibration ? 'group' : 'img'}
       aria-label={
         props.calibration
           ? m.picture_preview_calibrate_alt()
