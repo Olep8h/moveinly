@@ -1,19 +1,25 @@
 import { useRef } from 'react'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { labelPoint } from '../draftView'
+import { viewBoxAttr } from '../previewFrame'
+import { usePreviewGestures } from '../usePreviewGestures'
+import { useScreenPixel } from '../useScreenPixel'
 import { CalibrationLineShape } from './CalibrationLineShape'
 import type { Point } from '#/domain'
 import type { DraftShapes } from '../draftView'
 import type { SheetPicture } from '../flow'
 import type { ShowMode } from '../useDraftCheck'
 import type { CalibrationLineState } from '../useCalibrationLine'
+import type { PreviewZoom } from '../usePreviewZoom'
 
 const path = (points: readonly Point[]) =>
   points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ') + ' Z'
 
 /**
  * The draft drawn over the sheet it was read from, in the sheet's pixels: rooms, their walls,
- * doors and windows, the names. While the scale is being set, clicks mark the known length.
+ * doors and windows, the names; the part of the sheet `zoom` shows. While the scale is being
+ * set, a click marks the known length (a drag only moves the view).
  */
 export function DraftPreview(props: {
   sheet: SheetPicture
@@ -21,10 +27,14 @@ export function DraftPreview(props: {
   show: ShowMode
   pointedRoom: string | null
   calibration: CalibrationLineState | null
+  zoom: PreviewZoom
+  /** The text that says how to move about the figure. */
+  hintId: string
 }) {
   const svg = useRef<SVGSVGElement>(null)
-  const { sheet, shapes, show } = props
-  const unit = Math.max(sheet.width, sheet.height) / 400
+  const { sheet, shapes, show, zoom, calibration } = props
+  // Lines and names keep their size on the screen as the view zooms: a unit is 2.5 pixels.
+  const unit = useScreenPixel(svg, zoom.view) * 2.5
   const toSheet = (clientX: number, clientY: number): Point | null => {
     const matrix = svg.current?.getScreenCTM()
     if (!matrix) return null
@@ -34,23 +44,35 @@ export function DraftPreview(props: {
       y: Math.min(sheet.height, Math.max(0, Math.round(p.y))),
     }
   }
+  const gestures = usePreviewGestures(
+    svg,
+    zoom,
+    calibration
+      ? (client) => {
+          const at = toSheet(client.x, client.y)
+          if (at) calibration.click(at)
+        }
+      : null,
+  )
   return (
     <svg
       ref={svg}
-      viewBox={`0 0 ${sheet.width} ${sheet.height}`}
+      viewBox={viewBoxAttr(zoom.view)}
+      data-testid="draft-preview"
       // A group while the scale is set: the line's ends inside it are buttons.
-      role={props.calibration ? 'group' : 'img'}
+      role={calibration ? 'group' : 'img'}
       aria-label={
-        props.calibration
+        calibration
           ? m.picture_preview_calibrate_alt()
           : m.picture_preview_alt()
       }
-      className={`max-h-[70vh] w-full ${props.calibration ? 'cursor-crosshair' : ''}`}
-      onClick={(event) => {
-        if (!props.calibration) return
-        const at = toSheet(event.clientX, event.clientY)
-        if (at) props.calibration.click(at)
-      }}
+      aria-describedby={props.hintId}
+      tabIndex={0}
+      className={cn(
+        'focus-visible:ring-ring max-h-[70vh] w-full touch-none rounded-md outline-none select-none focus-visible:ring-2',
+        calibration ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing',
+      )}
+      {...gestures}
     >
       {show !== 'draft' && (
         <image
@@ -104,7 +126,7 @@ export function DraftPreview(props: {
                 x={at.x}
                 y={at.y}
                 textAnchor="middle"
-                fontSize={unit * 4}
+                fontSize={unit * 5}
                 fontWeight={600}
                 fill="#111111"
                 stroke="#ffffff"
@@ -117,9 +139,9 @@ export function DraftPreview(props: {
           })}
         </g>
       )}
-      {props.calibration && (
+      {calibration && (
         <CalibrationLineShape
-          calibration={props.calibration}
+          calibration={calibration}
           sheet={sheet}
           unit={unit}
         />
