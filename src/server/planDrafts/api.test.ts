@@ -139,6 +139,52 @@ describe('POST /api/plan-drafts', () => {
     expect((await accessOf(db, 'ann'))?.used).toBe(0)
   })
 
+  it('lets an account start at most as often as the limiter allows', async () => {
+    await approve('ann', 5)
+    const { context, stand } = setUp()
+    const keys: string[] = []
+    const response = await answerPlanDraftsRequest(
+      post(),
+      context({
+        limiter: {
+          limit: ({ key }) => {
+            keys.push(key)
+            return Promise.resolve({ success: false })
+          },
+        },
+      }),
+    )
+    expect([response.status, await json(response)]).toEqual([
+      429,
+      { status: 'slow-down' },
+    ])
+    expect(keys).toEqual(['ann'])
+    expect(stand.calls).toHaveLength(0)
+    expect((await accessOf(db, 'ann'))?.used).toBe(0)
+  })
+
+  it('lets a start through when the limiter fails', async () => {
+    await approve('ann', 5)
+    const { context, objects } = setUp()
+    const response = await answerPlanDraftsRequest(
+      post(),
+      context({ limiter: { limit: () => Promise.reject(new Error('down')) } }),
+    )
+    expect(response.status).toBe(202)
+    await objects.settled()
+  })
+
+  it('does not limit reading', async () => {
+    const { context } = setUp()
+    const response = await answerPlanDraftsRequest(
+      get(),
+      context({
+        limiter: { limit: () => Promise.resolve({ success: false }) },
+      }),
+    )
+    expect(response.status).toBe(200)
+  })
+
   it('refuses a guest', async () => {
     const { context } = setUp()
     const response = await answerPlanDraftsRequest(

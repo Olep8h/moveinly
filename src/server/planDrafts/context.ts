@@ -1,10 +1,12 @@
 // What the routes of `/api/plan-drafts` take from the Worker: the session, the database, the
 // switch (`PLAN_DRAFTS`, a Worker variable: `on` only on the preview until the owner says), the
-// key (`ANTHROPIC_API_KEY`, a secret) and the generation objects (`PLAN_DRAFT_RUNS`).
+// key (`ANTHROPIC_API_KEY`, a secret), the generation objects (`PLAN_DRAFT_RUNS`) and the limiter
+// of starts (`PLAN_DRAFTS_LIMITER`).
 import { env } from 'cloudflare:workers'
 import { userIdFromCookies } from '#/server/auth'
 import { getDb } from '#/server/db'
 import { secretOf } from '#/server/mail/ownerMail'
+import { limiterOf } from '#/server/products/guard'
 import { planDraftRunsOf } from './runs'
 import type { PlanDraftsContext } from './api'
 import type { PlanDraftRuns } from './runs'
@@ -31,5 +33,6 @@ export async function planDraftsContextOf(
     db: getDb(),
     enabled: planDraftsEnabled() && runs !== null,
     runs,
+    limiter: limiterOf(env.PLAN_DRAFTS_LIMITER),
   }
 }

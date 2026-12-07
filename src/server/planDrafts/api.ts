@@ -14,6 +14,7 @@ import {
 } from './generations'
 import { MAX_DRAFT_BODY_BYTES } from './limits'
 import type { AiAccessRow } from '#/server/aiAccess/store'
+import type { RateLimiter } from '#/server/products/guard'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { GenerationRow, GenerationStatus } from './generations'
 import type { PlanDraftRuns } from './runs'
@@ -25,6 +26,8 @@ export interface PlanDraftsContext {
   /** The switch (`PLAN_DRAFTS` is `on`) and a key: without both, nothing starts. */
   enabled: boolean
   runs: PlanDraftRuns | null
+  /** `PLAN_DRAFTS_LIMITER` (6 starts a minute per account), or null where there is none. */
+  limiter?: RateLimiter | null
   newId?: () => string
   now?: () => Date
 }
@@ -60,6 +63,8 @@ export async function answerPlanDraftsRequest(
   if (userId === null || userId === '') return refuse(401, 'signed-out')
   if (request.headers.get('x-owner-id') !== userId)
     return refuse(409, 'other-user')
+  if (method === 'POST' && !(await mayStart(context.limiter ?? null, userId)))
+    return refuse(429, 'slow-down')
   const now = (context.now ?? (() => new Date()))()
   try {
     if (id !== undefined) return await one(context, userId, id, now)
@@ -68,6 +73,19 @@ export async function answerPlanDraftsRequest(
   } catch {
     // A failing database or object is "not now"; its message stays here.
     return refuse(503, 'unavailable')
+  }
+}
+
+/** A limiter that fails lets the start through, as the other limiters do. */
+async function mayStart(
+  limiter: RateLimiter | null,
+  userId: string,
+): Promise<boolean> {
+  if (limiter === null) return true
+  try {
+    return (await limiter.limit({ key: userId })).success
+  } catch {
+    return true
   }
 }
 

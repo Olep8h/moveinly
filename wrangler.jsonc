@@ -33,6 +33,12 @@
       "namespace_id": "1004",
       "simple": { "limit": 30, "period": 60 },
     },
+    // How many plan drafts one account may start (src/server/planDrafts/api.ts): 6 a minute.
+    {
+      "name": "PLAN_DRAFTS_LIMITER",
+      "namespace_id": "1005",
+      "simple": { "limit": 6, "period": 60 },
+    },
   ],
   // One Durable Object per generation of "Plan from a picture" (src/server/planDrafts/PlanDraftRun.ts):
   // it makes the call to the model, keeps the answer 30 days and then removes it. SQLite-backed (free plan).
@@ -78,6 +84,11 @@
           "name": "EVENTS_LIMITER",
           "namespace_id": "2004",
           "simple": { "limit": 30, "period": 60 },
+        },
+        {
+          "name": "PLAN_DRAFTS_LIMITER",
+          "namespace_id": "2005",
+          "simple": { "limit": 6, "period": 60 },
         },
       ],
       // Bindings are not inherited by an environment either.
