@@ -25,7 +25,7 @@ and the account gets a fixed number of generations.
 - Budget: **100 USD per month in total, including our own test runs.** The Console organisation limit is 100 USD (emails at 50 and 80);
   the API keys are in the Console workspace `moveinly` (region US).
 - Measurement on **10 real plans** the owner provides (from architecture students of a Greek university: real cases, and maybe the first interested users).
-- Pictures and model answers are kept **30 days** for checking errors, then deleted; a line in the privacy policy.
+- Model answers are kept **30 days** for checking errors, then deleted; a line in the privacy policy. Pictures and tiles are not kept on our server: they go to Anthropic in the request (S2, clarified 2026-12-07).
 - UX: very friendly and clear at every stage (upload, checks, reading, result), so the person feels safe and sees progress.
 
 ## Facts that shape the design (Claude API docs, checked 2026-12-06)
@@ -101,7 +101,7 @@ Legal:
 
 1. Entry: new project first step "Start from your plan" (picture or PDF, drag and drop), with "Draw it yourself" next to it; shows "4 of 5 left".
    Without access: "Request early access" (one click; optional note); status visible on /account and here.
-2. Prepare: preview, rotate, crop; PDF page thumbnails. A short plain note: the file goes to our AI provider to read the plan and is kept 30 days.
+2. Prepare: preview, rotate, crop; PDF page thumbnails. A short plain note: the file goes to our AI provider to read the plan; the reading (the model's answer) is kept 30 days, the picture is not kept on our server.
 3. Reading: an honest progress view driven by the streamed answer (for example "Found 3 rooms", "Found 5 doors and 4 windows") instead of a fake bar;
    time estimate; cancel (before the model starts nothing is counted; after, it is).
 4. Result: the draft over the picture, warnings listed and pointed to on the plan, "Use this draft" / "Try again (N left)" / "Draw it myself".
