@@ -81,6 +81,10 @@ describe('turning', () => {
     expect(looksSideways({ width: 3000, height: 4000 }, 1)).toBe(false)
     expect(looksSideways({ width: 4000, height: 3000 }, 0)).toBe(false)
   })
+  it('never hints at a page of a PDF, which is upright as printed', () => {
+    expect(looksSideways({ width: 3000, height: 4000 }, 0, 'pdf')).toBe(false)
+    expect(looksSideways({ width: 3000, height: 4000 }, 0, 'photo')).toBe(true)
+  })
 })
 
 describe('cropping', () => {
