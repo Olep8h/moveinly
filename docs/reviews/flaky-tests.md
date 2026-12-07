@@ -12,6 +12,7 @@ Frequencies are counted with `--retries 0` against the production build (`E2E_PO
 
 | Test | Browser | Failures | Hypothesis | Status |
 |---|---|---|---|---|
+| `e2e/walk.spec.ts:31` "walks in at the entrance…", line 101 (a held key's repeat within 200 ms takes no step) | Chromium (CI) | failed 3 of 3 attempts in dev CI run 47723970009 (2026-12-07, `8d807ce`); the same tree passed in Chromium, Firefox and WebKit in run 47722254297, and dev passed again at `0ab48e6` | Timing: the test assumes the repeat comes within 200 ms of `press('a')`; on a slow runner more time passes, so the repeat is a real new step (moved from 4333, 807 to 4570, 889). | Under watch; if it fails again, take the time from the page (a stand-in clock) instead of the runner's speed |
 | `e2e/align.spec.ts:43` "a sofa is centred, pushed to a wall…" | Firefox | passed on retry in a local full run with two agents' runs on the machine (2026-12-03, `feat/product-image-proxy`); 10 of 10 alone (`--retries 0`) | Load: the branch changes no editor code. | Under watch |
 | `e2e/history.spec.ts:144` "an undone rename stays undone" | Chromium | passed on retry in a local full run with two other runs and an agent's on the machine (2026-12-03, `feat/proxy-lite`); 10 of 10 alone (`--retries 0`) | Load: the branch changes no editor code. | Under watch |
 | `e2e/schema-v4.spec.ts:71` "a window can reach the floor…" | WebKit | passed on retry in a local full run (2026-12-03, `feat/funnel-events`); 10 of 10 alone (`--retries 0`) | Load or timing: the branch changes no editor geometry. | Under watch |
