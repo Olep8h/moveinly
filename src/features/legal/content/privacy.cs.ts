@@ -109,7 +109,7 @@ export const privacyCs: LegalDocument = {
         {
           list: [
             'Vaše žádost o přístup: e-mailová adresa vašeho účtu (bereme ji z přihlášení, abychom věděli, kdo žádá), poznámka, pokud ji připíšete, čas a naše rozhodnutí s počtem pokusů. Proč: abychom betu dávali lidem postupně a mohli vám odpovědět. Právní základ: naše smlouva s vámi (čl. 6 odst. 1 písm. b) GDPR).',
-            'Každý pokus: kdy proběhl, zda doběhl, jaký model se použil, kolik tokenů spotřeboval a kolik nás stál. Proč: abychom počítali vaše pokusy a drželi se měsíčního rozpočtu. Právní základ: smlouva.',
+            'Každý pokus: kdy proběhl, zda doběhl, jaký model se použil, kolik tokenů spotřeboval a kolik nás stál, a u hotového návrhu kolik místností a otvorů našel a kódy jeho upozornění (například „chybí měřítko“, nikdy název místnosti ani vlastní slova umělé inteligence). Proč: abychom počítali vaše pokusy, drželi se měsíčního rozpočtu a viděli, kde čtení chybuje. Právní základ: smlouva.',
             'Co posíláme našemu poskytovateli umělé inteligence, společnosti Anthropic: jen obrázek plánu připravený ve vašem prohlížeči (celý list a čtyři zvětšené čtvrtiny) s našimi pokyny, jak ho číst. Nic dalšího o vás ani o vašem účtu se neposílá. Na plánu může být adresa nebo jméno: pokud chcete, před odesláním je ořízněte.',
             'Návrh, který se vrátí: uchováváme ho na našem serveru 30 dní, abyste se k němu mohli vrátit, když stránku zavřete, potom se automaticky smaže. Návrh, který použijete, se stane součástí vašeho projektu.',
           ],
@@ -283,7 +283,7 @@ export const privacyCs: LegalDocument = {
             'Smazané projekty: skryté, uložené v naší databázi, dokud účet nesmažete.',
             'Kvíz bez účtu: jen v záložce prohlížeče, dokud ji nezavřete.',
             'Záznamy serveru (Cloudflare Workers Logs): 7 dní.',
-            '„Plán z obrázku“: návrhy na našem serveru 30 dní; co dostane Anthropic, nejvýše 30 dní (až 2 roky, pokud je požadavek označen za porušení jeho zásad používání); vaše žádost a záznam pokusů po dobu trvání účtu; když účet smažete, záznam pokusů zůstane jen jako čísla pro naše účetnictví (kdy, jaký model, tokeny a cena), bez čehokoli, co by ho spojovalo s vámi.',
+            '„Plán z obrázku“: návrhy na našem serveru 30 dní; co dostane Anthropic, nejvýše 30 dní (až 2 roky, pokud je požadavek označen za porušení jeho zásad používání); vaše žádost a záznam pokusů po dobu trvání účtu; když účet smažete, záznam pokusů zůstane jen jako čísla pro naše účetnictví (kdy, jaký model, tokeny a cena, kolik místností a otvorů se našlo a kódy upozornění), bez čehokoli, co by ho spojovalo s vámi.',
             'Zpětná vazba: dokud zprávu neoznačíme jako vyřízenou, a potom ještě jeden rok. Snímky obrazovky: 90 dní. E-mail, který nám zprávu oznamuje, neuchováváme déle než zprávu samotnou. Maže se automaticky každou noc.',
             'Kroky používání: 13 měsíců; registrace s adresou, která nikdy nebyla ověřena: 30 dní. Týdenní souhrny bez id účtů: déle, protože se netýkají nikoho.',
             'Návštěvy počítané službou Cloudflare Web Analytics: jen souhrny, které se netýkají nikoho.',

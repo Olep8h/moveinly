@@ -111,7 +111,7 @@ export const privacyEn: LegalDocument = {
         {
           list: [
             'Your request for access: the e-mail address of your account (taken from your sign-in, so that we know who asks), the note you add, if any, the time, and our decision with the number of attempts. Why: to give the beta to people one by one and to answer you. Basis: our contract with you (Art. 6(1)(b) GDPR).',
-            'Each attempt: when it ran, whether it finished, the model used, how many tokens it took and what it cost us. Why: to count your attempts and to keep within our monthly budget. Basis: the contract.',
+            'Each attempt: when it ran, whether it finished, the model used, how many tokens it took and what it cost us, and for a finished draft how many rooms and openings it found and the codes of its warnings (for example “no scale”, never a room’s name or the AI’s own words). Why: to count your attempts, to keep within our monthly budget and to see where the reading goes wrong. Basis: the contract.',
             'What is sent to our AI provider, Anthropic: only the picture of the plan, prepared in your browser (the whole sheet and four enlarged quarters), with our instructions to read it. Nothing else about you or your account is sent. A plan may show an address or a name: crop it out before sending if you prefer.',
             'The draft that comes back: kept on our server for 30 days, so that you can come back to it if you close the page, then deleted automatically. A draft you use becomes part of your project.',
           ],
@@ -282,7 +282,7 @@ export const privacyEn: LegalDocument = {
             'Deleted projects: hidden, kept in our database until you delete the account.',
             'A quiz taken without an account: only in your browser tab, until it closes.',
             'Server logs (Cloudflare Workers Logs): 7 days.',
-            '“Plan from a picture”: drafts on our server 30 days; what Anthropic receives, at most 30 days (up to 2 years if flagged as breaking its usage policy); your request and the record of attempts, while you have the account; when you delete it, the record of attempts stays only as numbers for our accounting (when, which model, tokens and cost), with nothing that links it to you.',
+            '“Plan from a picture”: drafts on our server 30 days; what Anthropic receives, at most 30 days (up to 2 years if flagged as breaking its usage policy); your request and the record of attempts, while you have the account; when you delete it, the record of attempts stays only as numbers for our accounting (when, which model, tokens and cost, how many rooms and openings were found and the warning codes), with nothing that links it to you.',
             'Feedback: until we mark the message done, and one more year. Screenshots: 90 days. The e-mail telling us about a message is not kept longer than the message. Deleted automatically every night.',
             'Steps of use: 13 months; signing up with an address never confirmed: 30 days. Weekly totals without account ids: longer, as they are about no one.',
             'Visits counted by Cloudflare Web Analytics: only totals, about no one.',
