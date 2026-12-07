@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_TILE_CHARS } from './limits'
+import { MAX_TILE_CHARS, MAX_TILES_CHARS } from './limits'
 import { readDraftRequest } from './request'
 import { base64Of, jpegHead, requestBody } from './fixtures/request'
 
@@ -74,7 +74,20 @@ describe('readDraftRequest', () => {
     expect(readDraftRequest(body())).toBeNull()
   })
 
-  it('refuses tiles of more than 20 MB in all', () => {
+  it('takes at most 4 MB of base64 a tile and 12 MB in all', () => {
+    expect(MAX_TILE_CHARS).toBe(4 * 1024 * 1024)
+    expect(MAX_TILES_CHARS).toBe(12 * 1024 * 1024)
+    const sized = (chars: number) => {
+      const body = requestBody()
+      for (const tile of body.tiles.slice(1))
+        tile.data += 'A'.repeat(chars - tile.data.length)
+      return body
+    }
+    expect(readDraftRequest(sized(2_600_000))).not.toBeNull()
+    expect(readDraftRequest(sized(3_200_000))).toBeNull()
+  })
+
+  it('refuses tiles of more than 12 MB in all', () => {
     const body = requestBody()
     const huge =
       body.tiles[1].data +

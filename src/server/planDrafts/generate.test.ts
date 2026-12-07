@@ -176,6 +176,21 @@ describe('generateDraft', () => {
     })
   })
 
+  it('lets go of the tiles once the request is built, before the answer comes', async () => {
+    const job = { input: readDraftRequest(requestBody()) }
+    const seen: Array<unknown> = []
+    const stand = standInFetch({ stream: fullStream() })
+    await generateDraft(job, {
+      apiKey: 'k',
+      fetch: (url, init) => {
+        seen.push(job.input)
+        return stand.fetch(url, init)
+      },
+    })
+    expect(seen).toEqual([null])
+    expect(stand.calls).toHaveLength(1)
+  })
+
   it('tells the listener when the model thinks and writes', async () => {
     const stand = standInFetch({ stream: fullStream() })
     const phases = new Set<string>()

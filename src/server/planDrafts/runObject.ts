@@ -5,7 +5,7 @@
 // answer is kept 30 days: the alarm then removes everything the object holds. A watchdog alarm
 // 11 minutes after the start marks a run that never finished as lost (the database's sweep gives
 // the attempt back). The tiles are never stored: they live in memory until the call is sent.
-import { readJson } from '#/server/aiAccess/api'
+import { readBodyText } from './bodyText'
 import { generateDraft } from './generate'
 import { finishGeneration, reserveGeneration } from './generations'
 import {
@@ -20,7 +20,7 @@ import { progressOf } from './progress'
 import { readDraftRequest } from './request'
 import type { Draft } from '#/domain'
 import type { ProjectsDb } from '#/server/projects/store'
-import type { DraftOutcome, GenerateDeps } from './generate'
+import type { DraftJob, DraftOutcome, GenerateDeps } from './generate'
 import type { Reservation } from './generations'
 import type { DraftInput } from './request'
 import type { StreamPhase } from './stream'
@@ -107,10 +107,8 @@ async function startRun(
   if (ownerId === '' || id === '') return refuse(400, 'invalid')
   if ((await deps.storage.get<RunMeta>('meta')) !== undefined)
     return refuse(409, 'exists')
-  const body = await readJson(request, MAX_DRAFT_BODY_BYTES)
-  if (body.kind === 'too-large') return refuse(413, 'too-large')
-  if (body.kind !== 'json') return refuse(400, 'invalid')
-  const input = readDraftRequest(body.value)
+  const input = await readInput(request)
+  if (input === 'too-large') return refuse(413, 'too-large')
   if (input === null) return refuse(400, 'invalid')
   const { db, apiKey } = deps
   if (db === null || apiKey === null) return refuse(503, 'unavailable')
@@ -132,20 +130,36 @@ async function startRun(
   await deps.storage.put('meta', meta)
   await deps.storage.setAlarm(startedAt + WATCHDOG_AFTER_MS)
   memory.live = { phase: 'waiting', text: '' }
-  deps.keep(runToEnd(id, input, { ...deps, db, apiKey }, memory, meta))
+  // Only the job holds the tiles from here, and the call lets go of them once sent.
+  deps.keep(runToEnd(id, { input }, { ...deps, db, apiKey }, memory, meta))
   return json(202, { id, attemptsLeft: reserved.attemptsLeft })
+}
+
+/** The body's text is dropped as soon as it is parsed; the parsed tiles become the input. */
+async function readInput(
+  request: Request,
+): Promise<DraftInput | 'too-large' | null> {
+  const text = await readBodyText(request, MAX_DRAFT_BODY_BYTES)
+  if (text === null) return 'too-large'
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    return null
+  }
+  return readDraftRequest(value)
 }
 
 async function runToEnd(
   id: string,
-  input: DraftInput,
+  job: DraftJob,
   deps: RunDeps & { db: ProjectsDb; apiKey: string },
   memory: RunMemory,
   meta: RunMeta,
 ): Promise<void> {
   let outcome: DraftOutcome
   try {
-    outcome = await generateDraft(input, {
+    outcome = await generateDraft(job, {
       apiKey: deps.apiKey,
       fetch: deps.fetch,
       signal: AbortSignal.timeout(CALL_TIMEOUT_MS),

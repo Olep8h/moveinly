@@ -22,9 +22,13 @@ export const TILE_MEDIA_TYPES = [
 ] as const
 export type TileMediaType = (typeof TILE_MEDIA_TYPES)[number]
 
-/** Base64 characters: one tile, all five, and the body around them. */
-export const MAX_TILE_CHARS = 5 * 1024 * 1024
-export const MAX_TILES_CHARS = 20 * 1024 * 1024
+/**
+ * Base64 characters: one tile, all five, and the body around them. The object holds a few copies
+ * of the body while it reads and sends it (128 MB per isolate); five tiles of a real plan were
+ * 3 MB in all (the live check of 2026-12-07).
+ */
+export const MAX_TILE_CHARS = 4 * 1024 * 1024
+export const MAX_TILES_CHARS = 12 * 1024 * 1024
 export const MAX_DRAFT_BODY_BYTES = MAX_TILES_CHARS + 64 * 1024
 /** The model's own limit for one picture's side. */
 export const MAX_PICTURE_SIDE = 8000

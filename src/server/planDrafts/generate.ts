@@ -41,25 +41,24 @@ export interface GenerateDeps {
   signal?: AbortSignal
 }
 
+/**
+ * The tiles of one call, held so the call can let go of them: once the request's body is built
+ * and sent, `input` is null and nothing big stays alive while the answer streams.
+ */
+export interface DraftJob {
+  input: DraftInput | null
+}
+
 /** An error answer is read up to this many characters. */
 const ERROR_BODY_CHARS = 4096
 
 export async function generateDraft(
-  input: DraftInput,
+  job: DraftJob | DraftInput,
   deps: GenerateDeps,
 ): Promise<DraftOutcome> {
   let response: Response
   try {
-    response = await deps.fetch(MESSAGES_URL, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': deps.apiKey,
-        'anthropic-version': ANTHROPIC_VERSION,
-      },
-      body: JSON.stringify(messageBody(input)),
-      signal: deps.signal,
-    })
+    response = await send('tiles' in job ? { input: job } : job, deps)
   } catch {
     return { kind: 'refunded', error: 'network', usage: null, costMicroUsd: 0 }
   }
@@ -74,6 +73,24 @@ export async function generateDraft(
   return outcomeOfStream(
     await readMessageStream(response.body, deps.listener ?? {}),
   )
+}
+
+/** Builds the body, lets go of the tiles and sends it; the body lives only as long as the send. */
+function send(job: DraftJob, deps: GenerateDeps): Promise<Response> {
+  const { input } = job
+  if (input === null) throw new Error('the tiles were already sent')
+  const body = JSON.stringify(messageBody(input))
+  job.input = null
+  return deps.fetch(MESSAGES_URL, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': deps.apiKey,
+      'anthropic-version': ANTHROPIC_VERSION,
+    },
+    body,
+    signal: deps.signal,
+  })
 }
 
 /** What a stream that began comes to (S2 decision 4). */
