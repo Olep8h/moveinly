@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyPlan, createRectRoom } from '#/domain'
+import {
+  createEmptyPlan,
+  createRectRoom,
+  cropAroundPlan,
+  mmToPx,
+} from '#/domain'
+import type { Viewport } from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createEditorStore } from './editorStore'
 
@@ -74,5 +80,91 @@ describe('applyPlanDraft over work', () => {
     expect(store.getState().applyPlanDraft(draft)).toBe(false)
     expect(store.getState().plan.products.map((p) => p.id)).toEqual(['p1'])
     expect(store.getState().plan.rooms).toEqual([])
+  })
+})
+
+describe('applyPlanDraft and the view', () => {
+  /** A sheet of 4000 x 3000 px at 5 mm a pixel: 20 x 15 m; the draft's rooms are 7 x 3 m of it. */
+  const sheetImages = () =>
+    createMemoryImageStore(async () => ({ width: 4000, height: 3000 }))
+  const size = { width: 1280, height: 800 }
+  const roomsBox = { minX: -120, minY: -120, maxX: 7240, maxY: 3120 }
+
+  function expectRoomsToFill(viewport: Viewport) {
+    // The rooms are in the view and take a good part of it: not the whole sheet's 20 m.
+    const topLeft = mmToPx({ x: roomsBox.minX, y: roomsBox.minY }, viewport)
+    const bottomRight = mmToPx({ x: roomsBox.maxX, y: roomsBox.maxY }, viewport)
+    expect(topLeft.x).toBeGreaterThanOrEqual(0)
+    expect(topLeft.y).toBeGreaterThanOrEqual(0)
+    expect(bottomRight.x).toBeLessThanOrEqual(size.width)
+    expect(bottomRight.y).toBeLessThanOrEqual(size.height)
+    expect(bottomRight.x - topLeft.x).toBeGreaterThan(size.width / 2)
+  }
+
+  async function sheetStore() {
+    const images = sheetImages()
+    const added = await images.add(
+      new File(['x'], 'sheet.jpg', { type: 'image/jpeg' }),
+    )
+    if (!added.ok) throw new Error('not stored')
+    const sheetUnderlay = {
+      ...underlay,
+      imageId: added.image.id,
+      crop: cropAroundPlan(draft, underlay, added.image) ?? undefined,
+    }
+    const store = createEditorStore({
+      images,
+      plan: { ...createEmptyPlan(), underlay: sheetUnderlay },
+    })
+    return store
+  }
+
+  it('fits the rooms when the picture loaded first (the view was on the sheet)', async () => {
+    const store = await sheetStore()
+    store.getState().setCanvasSize(size)
+    await store.getState().loadUnderlayImage()
+    store.getState().applyPlanDraft(draft)
+    expectRoomsToFill(store.getState().viewport)
+  })
+
+  it('still fits the rooms when the picture loads after the draft', async () => {
+    const store = await sheetStore()
+    store.getState().setCanvasSize(size)
+    store.getState().applyPlanDraft(draft)
+    await store.getState().loadUnderlayImage()
+    expect(store.getState().underlayImage).not.toBeNull()
+    expectRoomsToFill(store.getState().viewport)
+    // The view is fitted again with the part of the picture around the rooms: the same as "fit".
+    const opened = store.getState().viewport
+    store.getState().resetView()
+    expect(store.getState().viewport).toEqual(opened)
+  })
+
+  it('leaves a view the person moved when the picture comes later', async () => {
+    const store = await sheetStore()
+    store.getState().setCanvasSize(size)
+    store.getState().applyPlanDraft(draft)
+    store.getState().panBy(40, 0)
+    const moved = store.getState().viewport
+    await store.getState().loadUnderlayImage()
+    expect(store.getState().viewport).toEqual(moved)
+  })
+
+  it('"fit" fits the rooms while the picture is cut down to them, the sheet once it is whole', async () => {
+    const store = await sheetStore()
+    store.getState().setCanvasSize(size)
+    await store.getState().loadUnderlayImage()
+    store.getState().applyPlanDraft(draft)
+    store.getState().zoomBy(0.1)
+    store.getState().resetView()
+    expectRoomsToFill(store.getState().viewport)
+
+    expect(store.getState().setUnderlayWholeSheet(true)).toBe(true)
+    store.getState().resetView()
+    const viewport = store.getState().viewport
+    // The whole 20 m sheet is in view now.
+    expect(mmToPx({ x: 20_000, y: 15_000 }, viewport).x).toBeLessThanOrEqual(
+      size.width,
+    )
   })
 })

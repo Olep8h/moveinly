@@ -120,7 +120,7 @@ function livingRoom(budget?: number, options: RoomOptions = {}) {
     item('lamp', 'floor_lamp', 'Floor lamp', [300, 300, 400, 400, 1600]),
   ]
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     units: 'mm',
     ceilingHeight: 2600,
     wallThickness: 150,

@@ -108,6 +108,8 @@
   "editor_underlay_calibrate": "Nastavit měřítko",
   "editor_underlay_opacity": "Krytí",
   "editor_underlay_locked": "Zamknout polohu",
+  "editor_underlay_whole_sheet": "Zobrazit celý list",
+  "editor_underlay_whole_sheet_nothing_drawn": "Nakreslete na obrázek místnost, pak půjde zobrazit jen část kolem ní.",
   "editor_underlay_replace": "Nahradit",
   "editor_underlay_remove": "Odebrat",
   "editor_underlay_error_type": "Tento typ souboru není podporován. Použijte PNG, JPG nebo WebP.",

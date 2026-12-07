@@ -22,6 +22,30 @@ const choosePicture = (page: Page, name = 'plan.png') =>
     buffer: makePlanPng(600, 400),
   })
 
+/** What every layer of the plan's canvas shows now, to tell whether the view or the picture changed. */
+const canvasPixels = (page: Page) =>
+  page
+    .locator('#editor-canvas canvas')
+    .evaluateAll((canvases) =>
+      canvases
+        .map((canvas) => (canvas as HTMLCanvasElement).toDataURL())
+        .join('|'),
+    )
+
+/** The canvas once it has stopped changing (the picture decoded and drawn). */
+async function steadyCanvas(page: Page): Promise<string> {
+  let last = ''
+  await expect
+    .poll(async () => {
+      const now = await canvasPixels(page)
+      const isSteady = now === last
+      last = now
+      return isSteady
+    })
+    .toBe(true)
+  return last
+}
+
 async function readThePlan(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Prepare the picture' }),
@@ -95,9 +119,29 @@ test.describe('with access', () => {
     await page.getByRole('button', { name: 'Use this draft' }).click()
     await expect(page).toHaveURL(/\/projects\/(?!new)[^/]+$/)
     await expect(page.getByText(/^Draft added: rooms 2/)).toBeVisible()
+    // The view opens fitted to the rooms and the part of the sheet cut around them: fitting it
+    // again changes nothing.
+    await page.mouse.move(0, 0)
+    const opened = await steadyCanvas(page)
+    const fit = page.getByRole('button', { name: 'Show the whole plan' })
+    await fit.click()
+    await expect.poll(() => canvasPixels(page)).toBe(opened)
+
     const project = await showLeftTab(page, 'Project')
     await expect(project.getByText('Living room')).toBeVisible()
     await expect(project.getByText('Bedroom')).toBeVisible()
+
+    // The sheet is cut down to the rooms; the whole of it is one checkbox away.
+    const wholeSheet = project.getByRole('checkbox', {
+      name: 'Show the whole sheet',
+    })
+    await expect(wholeSheet).not.toBeChecked()
+    await wholeSheet.check()
+    await expect(wholeSheet).toBeChecked()
+    await expect.poll(() => canvasPixels(page)).not.toBe(opened)
+    await wholeSheet.uncheck()
+    await expect(wholeSheet).not.toBeChecked()
+    await expect.poll(() => canvasPixels(page)).toBe(opened)
 
     // Undo takes the rooms away; the picture stays under the plan.
     await page
@@ -108,6 +152,14 @@ test.describe('with access', () => {
     await expect(
       project.getByRole('button', { name: 'Add plan image' }),
     ).toHaveCount(0)
+    // The picture keeps its cut (it is not part of the history); shown whole, it cannot be cut
+    // down again while nothing is drawn, and says why.
+    await expect(wholeSheet).not.toBeChecked()
+    await wholeSheet.check()
+    await expect(wholeSheet).toBeDisabled()
+    await expect(wholeSheet).toHaveAccessibleDescription(
+      'Draw a room over the image to show only the part around it.',
+    )
   })
 
   test('a plan without dimensions: the scale is set first', async ({

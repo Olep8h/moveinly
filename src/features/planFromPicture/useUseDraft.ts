@@ -46,12 +46,7 @@ export function useUseDraft(props: {
         }),
       )
       if (!added.ok) throw new Error(added.reason)
-      const underlay = sheetUnderlay(
-        added.image.id,
-        sheet,
-        scale,
-        draft !== null,
-      )
+      const underlay = sheetUnderlay(added.image.id, sheet, scale, draft)
       const target = props.into ? await props.repository.get(props.into) : null
       let projectId: string
       // Its plan image counts too: a picture the person put there is not replaced.

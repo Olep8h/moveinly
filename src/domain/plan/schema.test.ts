@@ -4,7 +4,7 @@ import type { PlanDocument } from './schema'
 
 function fullPlan(): PlanDocument {
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     units: 'mm',
     ceilingHeight: 2600,
     wallThickness: 150,
@@ -122,7 +122,7 @@ describe('planSchema', () => {
 
   it('accepts a minimal document', () => {
     const minimal = {
-      schemaVersion: 7,
+      schemaVersion: 8,
       units: 'mm',
       ceilingHeight: 2600,
       wallThickness: 150,
