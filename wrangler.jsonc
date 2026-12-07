@@ -48,8 +48,10 @@
   // A Cloudflare class migration (not a database one): the first deploy with it creates the class.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] }],
   // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
-  // `PLAN_DRAFTS` (the switch of "Plan from a picture") is absent here: off in production until the owner says.
   "vars": {
+    // "Plan from a picture" (beta) is on in production since the owner's "yes" of 2026-12-07 (the key:
+    // the secret `ANTHROPIC_API_KEY`, `moveinly-prod`). Anything but "on" turns it off.
+    "PLAN_DRAFTS": "on",
     "NEON_AUTH_URL": "https://ep-fragrant-dew-b99iks39.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
     // The eHUB partner link of each shop's program (src/server/catalogue/affiliate.ts): the
     // partner id (a_aid) and the program's banner (a_bid), from eHUB's "Defaultní odkazy".
