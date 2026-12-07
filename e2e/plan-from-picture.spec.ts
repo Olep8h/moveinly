@@ -3,7 +3,7 @@ import { showLeftTab } from './support/editorPanels'
 import { makePlanPdf } from './support/pdf'
 import { approvedAccess } from './support/planDrafts'
 import { makePlanPng } from './support/png'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 /**
  * "Plan from a picture (beta)": the guided page from the projects page to the editor, against
@@ -54,6 +54,12 @@ async function readThePlan(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Reading your plan' }),
   ).toBeVisible()
+}
+
+async function viewBoxOf(preview: Locator) {
+  const value = (await preview.getAttribute('viewBox')) ?? ''
+  const [x, y, width, height] = value.split(' ').map(Number)
+  return { x, y, width, height }
 }
 
 test.describe('with access', () => {
@@ -176,6 +182,25 @@ test.describe('with access', () => {
     await expect(use).toHaveAttribute('aria-disabled', 'true')
     await expect(page.getByText('Set the scale first.')).toBeVisible()
 
+    // A drag only moves the view; two clicks mark the line.
+    const preview = page.getByTestId('draft-preview')
+    const box = await preview.boundingBox()
+    if (!box) throw new Error('no preview')
+    const cx = box.x + box.width / 2
+    const cy = box.y + box.height / 2
+    await page.mouse.move(cx, cy)
+    await page.mouse.down()
+    await page.mouse.move(cx + 60, cy + 20, { steps: 5 })
+    await page.mouse.up()
+    await expect(page.getByRole('slider')).toHaveCount(0)
+    await page.mouse.click(cx - 100, cy)
+    await page.mouse.click(cx + 100, cy)
+    await expect(page.getByRole('slider')).toHaveCount(2)
+    await expect(scale.getByLabel('Real length in centimetres')).toBeVisible()
+    // A third click starts again; the keyboard's way is offered then.
+    await page.mouse.click(cx, cy + 40)
+    await expect(page.getByRole('slider')).toHaveCount(1)
+
     // The keyboard's way: a line across the middle, an end moved with the arrows, a length.
     await scale
       .getByRole('button', { name: 'Place a line to move with the keyboard' })
@@ -199,6 +224,60 @@ test.describe('with access', () => {
     await use.click()
     await expect(page).toHaveURL(/\/projects\/(?!new)[^/]+$/)
     await expect(page.getByText(/^Draft added: rooms 2/)).toBeVisible()
+  })
+
+  test('the draft opens framed on it; zoom, move, fit, and the switch keeps the view', async ({
+    page,
+    planDrafts,
+  }) => {
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await readThePlan(page)
+    await expect(
+      page.getByRole('heading', { name: 'Here is the draft' }),
+    ).toBeVisible({ timeout: 15_000 })
+    const [sent] = planDrafts.sent
+    const preview = page.getByTestId('draft-preview')
+    const framed = await viewBoxOf(preview)
+    // The draft fills the middle of the sheet: the view is smaller than the sheet.
+    expect(framed.width).toBeLessThan(sent.width)
+    expect(framed.height).toBeLessThan(sent.height)
+
+    const zoom = page.getByRole('group', { name: 'Zoom' })
+    await zoom.getByRole('button', { name: 'Zoom in' }).click()
+    await expect
+      .poll(async () => (await viewBoxOf(preview)).width)
+      .toBeLessThan(framed.width)
+    await zoom.getByRole('button', { name: 'Fit to the draft' }).click()
+    await expect.poll(() => viewBoxOf(preview)).toEqual(framed)
+
+    // A drag moves the view.
+    const box = await preview.boundingBox()
+    if (!box) throw new Error('no preview')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 - 80, box.y + box.height / 2, {
+      steps: 5,
+    })
+    await page.mouse.up()
+    await expect
+      .poll(async () => (await viewBoxOf(preview)).x)
+      .toBeGreaterThan(framed.x)
+
+    // The keys, with the focus on the picture: + zooms in, 0 fits.
+    await preview.focus()
+    await page.keyboard.press('0')
+    await expect.poll(() => viewBoxOf(preview)).toEqual(framed)
+    await page.keyboard.press('+')
+    await expect
+      .poll(async () => (await viewBoxOf(preview)).width)
+      .toBeLessThan(framed.width)
+    const zoomed = await viewBoxOf(preview)
+
+    // The switch keeps the view.
+    await page.getByText('Draft', { exact: true }).click()
+    await expect(page.getByRole('radio', { name: 'Draft' })).toBeChecked()
+    expect(await viewBoxOf(preview)).toEqual(zoomed)
   })
 
   test('not a plan: a friendly screen that says the attempt counted', async ({

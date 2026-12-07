@@ -155,6 +155,13 @@ export function preparedFrame(
   }
 }
 
-/** A picture taller than wide that has not been turned: perhaps a phone photo on its side. */
-export const looksSideways = (source: Size, turns: QuarterTurns): boolean =>
-  turns === 0 && source.height > source.width * 1.15
+/**
+ * A photo taller than wide that has not been turned: perhaps a phone photo on its side. A page of a
+ * PDF is upright as printed (a booklet's page is taller than wide), so it is never hinted at.
+ */
+export const looksSideways = (
+  source: Size,
+  turns: QuarterTurns,
+  kind: 'photo' | 'pdf' = 'photo',
+): boolean =>
+  kind === 'photo' && turns === 0 && source.height > source.width * 1.15

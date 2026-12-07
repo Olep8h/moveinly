@@ -29,6 +29,7 @@ import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
 import { Route as ProjectsNewRouteImport } from './routes/projects.new'
 import { Route as ApiAccountGettingStartedRouteImport } from './routes/api/account_.getting-started'
+import { Route as ApiAdminAiGenerationsRouteImport } from './routes/api/admin.ai-generations'
 import { Route as ApiAdminAiRequestsRouteImport } from './routes/api/admin.ai-requests'
 import { Route as ApiAdminFeedbackRouteImport } from './routes/api/admin.feedback'
 import { Route as ApiAdminFunnelRouteImport } from './routes/api/admin.funnel'
@@ -40,6 +41,7 @@ import { Route as ApiFeedbackMineRouteImport } from './routes/api/feedback_.mine
 import { Route as ApiImagesImageIdRouteImport } from './routes/api/images/$imageId'
 import { Route as ApiPlanDraftsIdRouteImport } from './routes/api/plan-drafts_.$id'
 import { Route as ApiAdminEventsRemoveRouteImport } from './routes/api/admin.events.remove'
+import { Route as ApiAdminAiGenerationsIdResultRouteImport } from './routes/api/admin.ai-generations_.$id.result'
 import { Route as ApiAdminAiRequestsOwnerIdActionRouteImport } from './routes/api/admin.ai-requests_.$ownerId.$action'
 import { Route as ApiAdminFeedbackIdDoneRouteImport } from './routes/api/admin.feedback_.$id.done'
 import { Route as ApiAdminFeedbackIdScreenshotRouteImport } from './routes/api/admin.feedback_.$id.screenshot'
@@ -145,6 +147,11 @@ const ApiAccountGettingStartedRoute =
     path: '/api/account/getting-started',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiAdminAiGenerationsRoute = ApiAdminAiGenerationsRouteImport.update({
+  id: '/api/admin/ai-generations',
+  path: '/api/admin/ai-generations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminAiRequestsRoute = ApiAdminAiRequestsRouteImport.update({
   id: '/api/admin/ai-requests',
   path: '/api/admin/ai-requests',
@@ -200,6 +207,12 @@ const ApiAdminEventsRemoveRoute = ApiAdminEventsRemoveRouteImport.update({
   path: '/api/admin/events/remove',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminAiGenerationsIdResultRoute =
+  ApiAdminAiGenerationsIdResultRouteImport.update({
+    id: '/api/admin/ai-generations_/$id/result',
+    path: '/api/admin/ai-generations/$id/result',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAdminAiRequestsOwnerIdActionRoute =
   ApiAdminAiRequestsOwnerIdActionRouteImport.update({
     id: '/api/admin/ai-requests_/$ownerId/$action',
@@ -239,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/projects/new': typeof ProjectsNewRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
+  '/api/admin/ai-generations': typeof ApiAdminAiGenerationsRoute
   '/api/admin/ai-requests': typeof ApiAdminAiRequestsRoute
   '/api/admin/feedback': typeof ApiAdminFeedbackRoute
   '/api/admin/funnel': typeof ApiAdminFunnelRoute
@@ -250,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
   '/api/plan-drafts/$id': typeof ApiPlanDraftsIdRoute
   '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
+  '/api/admin/ai-generations/$id/result': typeof ApiAdminAiGenerationsIdResultRoute
   '/api/admin/ai-requests/$ownerId/$action': typeof ApiAdminAiRequestsOwnerIdActionRoute
   '/api/admin/feedback/$id/done': typeof ApiAdminFeedbackIdDoneRoute
   '/api/admin/feedback/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
@@ -275,6 +290,7 @@ export interface FileRoutesByTo {
   '/projects/new': typeof ProjectsNewRoute
   '/projects': typeof ProjectsIndexRoute
   '/api/account/getting-started': typeof ApiAccountGettingStartedRoute
+  '/api/admin/ai-generations': typeof ApiAdminAiGenerationsRoute
   '/api/admin/ai-requests': typeof ApiAdminAiRequestsRoute
   '/api/admin/feedback': typeof ApiAdminFeedbackRoute
   '/api/admin/funnel': typeof ApiAdminFunnelRoute
@@ -286,6 +302,7 @@ export interface FileRoutesByTo {
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
   '/api/plan-drafts/$id': typeof ApiPlanDraftsIdRoute
   '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
+  '/api/admin/ai-generations/$id/result': typeof ApiAdminAiGenerationsIdResultRoute
   '/api/admin/ai-requests/$ownerId/$action': typeof ApiAdminAiRequestsOwnerIdActionRoute
   '/api/admin/feedback/$id/done': typeof ApiAdminFeedbackIdDoneRoute
   '/api/admin/feedback/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
@@ -312,6 +329,7 @@ export interface FileRoutesById {
   '/projects/new': typeof ProjectsNewRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/account_/getting-started': typeof ApiAccountGettingStartedRoute
+  '/api/admin/ai-generations': typeof ApiAdminAiGenerationsRoute
   '/api/admin/ai-requests': typeof ApiAdminAiRequestsRoute
   '/api/admin/feedback': typeof ApiAdminFeedbackRoute
   '/api/admin/funnel': typeof ApiAdminFunnelRoute
@@ -323,6 +341,7 @@ export interface FileRoutesById {
   '/api/images/$imageId': typeof ApiImagesImageIdRoute
   '/api/plan-drafts_/$id': typeof ApiPlanDraftsIdRoute
   '/api/admin/events/remove': typeof ApiAdminEventsRemoveRoute
+  '/api/admin/ai-generations_/$id/result': typeof ApiAdminAiGenerationsIdResultRoute
   '/api/admin/ai-requests_/$ownerId/$action': typeof ApiAdminAiRequestsOwnerIdActionRoute
   '/api/admin/feedback_/$id/done': typeof ApiAdminFeedbackIdDoneRoute
   '/api/admin/feedback_/$id/screenshot': typeof ApiAdminFeedbackIdScreenshotRoute
@@ -350,6 +369,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/projects/'
     | '/api/account/getting-started'
+    | '/api/admin/ai-generations'
     | '/api/admin/ai-requests'
     | '/api/admin/feedback'
     | '/api/admin/funnel'
@@ -361,6 +381,7 @@ export interface FileRouteTypes {
     | '/api/images/$imageId'
     | '/api/plan-drafts/$id'
     | '/api/admin/events/remove'
+    | '/api/admin/ai-generations/$id/result'
     | '/api/admin/ai-requests/$ownerId/$action'
     | '/api/admin/feedback/$id/done'
     | '/api/admin/feedback/$id/screenshot'
@@ -386,6 +407,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/projects'
     | '/api/account/getting-started'
+    | '/api/admin/ai-generations'
     | '/api/admin/ai-requests'
     | '/api/admin/feedback'
     | '/api/admin/funnel'
@@ -397,6 +419,7 @@ export interface FileRouteTypes {
     | '/api/images/$imageId'
     | '/api/plan-drafts/$id'
     | '/api/admin/events/remove'
+    | '/api/admin/ai-generations/$id/result'
     | '/api/admin/ai-requests/$ownerId/$action'
     | '/api/admin/feedback/$id/done'
     | '/api/admin/feedback/$id/screenshot'
@@ -422,6 +445,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/projects/'
     | '/api/account_/getting-started'
+    | '/api/admin/ai-generations'
     | '/api/admin/ai-requests'
     | '/api/admin/feedback'
     | '/api/admin/funnel'
@@ -433,6 +457,7 @@ export interface FileRouteTypes {
     | '/api/images/$imageId'
     | '/api/plan-drafts_/$id'
     | '/api/admin/events/remove'
+    | '/api/admin/ai-generations_/$id/result'
     | '/api/admin/ai-requests_/$ownerId/$action'
     | '/api/admin/feedback_/$id/done'
     | '/api/admin/feedback_/$id/screenshot'
@@ -459,6 +484,7 @@ export interface RootRouteChildren {
   ProjectsNewRoute: typeof ProjectsNewRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ApiAccountGettingStartedRoute: typeof ApiAccountGettingStartedRoute
+  ApiAdminAiGenerationsRoute: typeof ApiAdminAiGenerationsRoute
   ApiAdminAiRequestsRoute: typeof ApiAdminAiRequestsRoute
   ApiAdminFeedbackRoute: typeof ApiAdminFeedbackRoute
   ApiAdminFunnelRoute: typeof ApiAdminFunnelRoute
@@ -470,6 +496,7 @@ export interface RootRouteChildren {
   ApiImagesImageIdRoute: typeof ApiImagesImageIdRoute
   ApiPlanDraftsIdRoute: typeof ApiPlanDraftsIdRoute
   ApiAdminEventsRemoveRoute: typeof ApiAdminEventsRemoveRoute
+  ApiAdminAiGenerationsIdResultRoute: typeof ApiAdminAiGenerationsIdResultRoute
   ApiAdminAiRequestsOwnerIdActionRoute: typeof ApiAdminAiRequestsOwnerIdActionRoute
   ApiAdminFeedbackIdDoneRoute: typeof ApiAdminFeedbackIdDoneRoute
   ApiAdminFeedbackIdScreenshotRoute: typeof ApiAdminFeedbackIdScreenshotRoute
@@ -617,6 +644,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAccountGettingStartedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/ai-generations': {
+      id: '/api/admin/ai-generations'
+      path: '/api/admin/ai-generations'
+      fullPath: '/api/admin/ai-generations'
+      preLoaderRoute: typeof ApiAdminAiGenerationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/ai-requests': {
       id: '/api/admin/ai-requests'
       path: '/api/admin/ai-requests'
@@ -694,6 +728,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminEventsRemoveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/ai-generations_/$id/result': {
+      id: '/api/admin/ai-generations_/$id/result'
+      path: '/api/admin/ai-generations/$id/result'
+      fullPath: '/api/admin/ai-generations/$id/result'
+      preLoaderRoute: typeof ApiAdminAiGenerationsIdResultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/ai-requests_/$ownerId/$action': {
       id: '/api/admin/ai-requests_/$ownerId/$action'
       path: '/api/admin/ai-requests/$ownerId/$action'
@@ -739,6 +780,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsNewRoute: ProjectsNewRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ApiAccountGettingStartedRoute: ApiAccountGettingStartedRoute,
+  ApiAdminAiGenerationsRoute: ApiAdminAiGenerationsRoute,
   ApiAdminAiRequestsRoute: ApiAdminAiRequestsRoute,
   ApiAdminFeedbackRoute: ApiAdminFeedbackRoute,
   ApiAdminFunnelRoute: ApiAdminFunnelRoute,
@@ -750,6 +792,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiImagesImageIdRoute: ApiImagesImageIdRoute,
   ApiPlanDraftsIdRoute: ApiPlanDraftsIdRoute,
   ApiAdminEventsRemoveRoute: ApiAdminEventsRemoveRoute,
+  ApiAdminAiGenerationsIdResultRoute: ApiAdminAiGenerationsIdResultRoute,
   ApiAdminAiRequestsOwnerIdActionRoute: ApiAdminAiRequestsOwnerIdActionRoute,
   ApiAdminFeedbackIdDoneRoute: ApiAdminFeedbackIdDoneRoute,
   ApiAdminFeedbackIdScreenshotRoute: ApiAdminFeedbackIdScreenshotRoute,

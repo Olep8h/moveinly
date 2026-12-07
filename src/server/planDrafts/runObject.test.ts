@@ -9,7 +9,8 @@ import { DAY_MS } from './limits'
 import { onRunAlarm } from './runObject'
 import { planDraftRunsOver } from './runs'
 import { SAMPLE_DRAFT } from './fixtures/sampleDraft'
-import { requestBody } from './fixtures/request'
+import { SHEET, requestBody } from './fixtures/request'
+import { generationSummaryOf } from './summary'
 import { standInFetch } from './fixtures/fetch'
 import { memoryObjects } from './fixtures/memoryRun'
 import { fullStream, maxTokensStream } from './fixtures/streams'
@@ -81,6 +82,10 @@ describe('the generation object', () => {
       costMicroUsd: 164_000,
       resultKey: ID,
     })
+    // What the person is shown, counted on the sheet that was sent: codes, no text.
+    const summary = generationSummaryOf(SAMPLE_DRAFT, SHEET)
+    expect(summary.rooms).toBeGreaterThan(0)
+    expect(await rowOf()).toMatchObject(summary)
     const object = objects.objectOf(ID)
     // The tiles are never stored; the answer is kept 30 days.
     expect([...object.storage.data.keys()].sort()).toEqual(['draft', 'meta'])

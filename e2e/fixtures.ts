@@ -6,6 +6,7 @@ import {
   answerAsNobody,
   answerAsOwner,
   sampleAiRequests,
+  sampleAiAttempts,
   sampleMessages,
 } from './support/admin'
 import { answerFeedback } from './support/feedback'
@@ -67,6 +68,7 @@ export const test = base.extend<{
       marked: [],
       aiRequests: sampleAiRequests(),
       aiDecisions: [],
+      aiAttempts: sampleAiAttempts(),
     })
   },
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
