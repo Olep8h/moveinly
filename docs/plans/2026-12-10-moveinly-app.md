@@ -18,7 +18,7 @@ Owner's decision of 2026-12-10 (`docs/PLAN.md`): https://moveinly.app is the add
 - Turnstile widget → Hostname management: `moveinly.app` (the old one kept). `www` is not added anywhere: it only redirects.
 - Email Routing: `hello@moveinly.app` → the owner's mailbox. Resend: `moveinly.app` verified; `_dmarc` `p=none`.
 - Google Search Console: the domain verified.
-- Web Analytics: a site `moveinly.app` with the JS snippet (automatic setup off). **Its token goes into `PRODUCTION_BEACON_TOKEN` (`src/lib/analytics.ts`) before deploy 1.**
+- Web Analytics: a site `moveinly.app` with the JS snippet (automatic setup off). Its token is `PRODUCTION_BEACON_TOKEN` (`src/lib/analytics.ts`) since 2026-12-10.
 
 ## Deploy 1 (owner's "yes")
 
