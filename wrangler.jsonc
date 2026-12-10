@@ -6,6 +6,28 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The site's address (owner, 2026-12-10): moveinly.app, and www.moveinly.app only to send people
+  // on to it (`LEGACY_HOSTS`). The Worker's workers.dev address stays on: it moves its visitors
+  // to moveinly.app too, once its host is in `LEGACY_HOSTS`.
+  "routes": [
+    { "pattern": "moveinly.app", "custom_domain": true },
+    { "pattern": "www.moveinly.app", "custom_domain": true },
+  ],
+  "workers_dev": true,
+  // The prerendered pages (`src/lib/prerendered.ts`, a test holds the list equal) go through the
+  // Worker, which serves their files through `ASSETS`: a static file would not move a visitor of an
+  // old address. Every other file is served before the Worker, as before.
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/",
+      "/cs",
+      "/privacy",
+      "/cs/privacy",
+      "/terms",
+      "/cs/terms",
+    ],
+  },
   // The nightly retention job (src/server/retention.ts), 02:17 UTC.
   "triggers": { "crons": ["17 2 * * *"] },
   // How often one visitor may have a shop's page read (see src/server/products/guard.ts): 10 times a minute.
@@ -49,6 +71,16 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] }],
   // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
   "vars": {
+    // The site's one address (`src/server/site.ts`; the build reads it too: `vite.config.ts`).
+    "APP_ORIGIN": "https://moveinly.app",
+    // Hosts that only send people on to APP_ORIGIN with a 301 (`src/server/siteRequests.ts`).
+    "LEGACY_HOSTS": "www.moveinly.app",
+    // Until then a legacy host still answers `/api/` and `/_serverFn/` (empty: never).
+    "LEGACY_API_UNTIL": "",
+    // The sender of the mails to the owner (Resend; the domain is verified there).
+    "MAIL_FROM": "moveinly <noreply@moveinly.app>",
+    // robots.txt, the sitemap and no `x-robots-tag: noindex`: production only.
+    "SEARCH_INDEXING": "on",
     // "Plan from a picture" (beta) is on in production since the owner's "yes" of 2026-12-07 (the key:
     // the secret `ANTHROPIC_API_KEY`, `moveinly-prod`). Anything but "on" turns it off.
     "PLAN_DRAFTS": "on",
@@ -65,6 +97,9 @@
     "preview": {
       // No nightly job on the preview: `triggers` would be inherited.
       "triggers": { "crons": [] },
+      // Only its workers.dev address: `routes` would be inherited too (production's domains).
+      "routes": [],
+      "workers_dev": true,
       // Rate limits and variables are not inherited by an environment.
       "ratelimits": [
         {
@@ -103,6 +138,12 @@
       "vars": {
         // "Plan from a picture" is on here (the key: `ANTHROPIC_API_KEY`, `scripts/preview/put-secrets.sh`).
         "PLAN_DRAFTS": "on",
+        "APP_ORIGIN": "https://moveinly-preview.moveinly.workers.dev",
+        "LEGACY_HOSTS": "",
+        "LEGACY_API_UNTIL": "",
+        "MAIL_FROM": "moveinly <noreply@moveinly.app>",
+        // Kept out of search results: robots.txt says so, and every answer carries `noindex`.
+        "SEARCH_INDEXING": "off",
         // The auth service of the Neon branch `preview-d1` (never the production one).
         "NEON_AUTH_URL": "https://ep-sweet-band-b9sloj93.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
         "EHUB_DEEPLINKS": "{\"bonami-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=600e3982&desturl={url}\",\"bonami-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c4ba796c&desturl={url}\",\"nejlevnejsinabytek-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=c63ddb4d&desturl={url}\",\"kondela-cz\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=b38cd869&desturl={url}\",\"kondela-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=71bc1eb4&desturl={url}\",\"tvojregal-sk\":\"https://ehub.cz/system/scripts/click.php?a_aid=cbf22ac8&a_bid=663d3659&desturl={url}\"}",

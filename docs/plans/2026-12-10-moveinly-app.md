@@ -1,0 +1,43 @@
+# moveinly.app: the switch
+
+Owner's decision of 2026-12-10 (`docs/PLAN.md`): https://moveinly.app is the address for everyone. Branch `feat/moveinly-app-domain`.
+
+## What the code does
+
+- One setting: `vars.APP_ORIGIN` in `wrangler.jsonc`, per environment. The Worker reads it per request (`src/server/site.ts`); the build reads the same file (`vite.config.ts` → `__APP_ORIGIN__`, `src/lib/site.ts`) for canonical, hreflang and Open Graph (`src/lib/seo.ts`) on the six prerendered pages.
+- `LEGACY_HOSTS`: hosts that answer a 301 to the same path and query on `APP_ORIGIN` (`src/server/siteRequests.ts`). `LEGACY_API_UNTIL`: until then `/api/` and `/_serverFn/` on a legacy host are still answered, so a tab open at the switch can send what it holds.
+- The prerendered pages (`src/lib/prerendered.ts`) go through the Worker (`assets.run_worker_first`), which serves their files through `ASSETS`: otherwise an old address could not be moved. Every other static file (`/assets/*`, icons, quiz photos) is still served before the Worker, on any host, so an old tab keeps its chunks.
+- Origin checks compare the `Origin` header with the request's own origin (unchanged): they hold on any host, also localhost and e2e; a legacy host's pages never reach them.
+- `robots.txt` and `sitemap.xml` come from the Worker. Production (`SEARCH_INDEXING: on`) lists the six pages; the preview says `Disallow: /` and every answer carries `x-robots-tag: noindex, nofollow`.
+- Mails to the owner: from `MAIL_FROM` (`moveinly <noreply@moveinly.app>`), with the link on `APP_ORIGIN`. Legal texts: contact `hello@moveinly.app`; the terms name moveinly.app.
+- Sessions: the auth cookie is host-only (`ownSetCookie` drops `Domain`), and `workers.dev` is a public suffix, so the old address's cookie is never sent to moveinly.app. Browser storage (IndexedDB, `localStorage`) is per origin: on moveinly.app everyone starts signed out, with no account remembered, and signs in once. Projects come from the account; only what an old tab never sent stays on the old origin, hence the API window.
+
+## Before deploy 1 (done by the owner, 2026-12-10)
+
+- Neon (production) Auth → Domains: `https://moveinly.app` (the workers.dev address kept).
+- Turnstile widget → Hostname management: `moveinly.app` (the old one kept). `www` is not added anywhere: it only redirects.
+- Email Routing: `hello@moveinly.app` → the owner's mailbox. Resend: `moveinly.app` verified; `_dmarc` `p=none`.
+- Google Search Console: the domain verified.
+- Web Analytics: a site `moveinly.app` with the JS snippet (automatic setup off). **Its token goes into `PRODUCTION_BEACON_TOKEN` (`src/lib/analytics.ts`) before deploy 1.**
+
+## Deploy 1 (owner's "yes")
+
+`LEGACY_HOSTS: "www.moveinly.app"`, `LEGACY_API_UNTIL: ""`. Merge into `dev`, then `main`; CI in three browsers; `pnpm run deploy`. Wrangler creates the custom domains (DNS records and certificates; the apex has only MX and TXT). If it refuses, stop.
+
+Check on https://moveinly.app: the home page and `/cs`, `/robots.txt`, `/sitemap.xml`, a canonical tag; `www.moveinly.app/x` → 301 to `moveinly.app/x`; the old address still works as before. The owner signs in by e-mail and with Google, opens a project, changes it, sees it saved; sends a feedback message and gets the mail from `noreply@moveinly.app` with a moveinly.app link.
+
+## Deploy 2 (a separate "yes", after the owner's check)
+
+`LEGACY_HOSTS: "www.moveinly.app,moveinly.moveinly.workers.dev"`, `LEGACY_API_UNTIL` = the deploy's time + 14 days (ISO, UTC). Commit, merge, `pnpm run deploy`.
+
+Check: `https://moveinly.moveinly.workers.dev/cs/terms?x=1` → 301 to `https://moveinly.app/cs/terms?x=1`; `/` too; `/api/auth/get-session` on the old host still answers.
+
+Sign-in never breaks: until deploy 2 both addresses work, and the old one stays in Neon Domains and Turnstile through the window.
+
+## After
+
+- eHUB: add moveinly.app as the promotional web in the profile.
+- Search Console: submit `https://moveinly.app/sitemap.xml`; for the old address there is nothing to do (a workers.dev host cannot be verified there).
+- Google OAuth branding (own client in Google Cloud: home page, `/privacy`, `/terms` on moveinly.app; redirect URI is Neon Auth's callback; then the credentials into Neon Auth). Independent of the switch.
+- When `LEGACY_API_UNTIL` has passed: remove the workers.dev address from Neon Domains and Turnstile; `LEGACY_API_UNTIL` may then be emptied (the old host then moves everything).
+- `og:image`: a task of its own.

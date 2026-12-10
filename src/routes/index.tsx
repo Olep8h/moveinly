@@ -8,6 +8,9 @@ import { LogoLink } from '#/features/account/components/LogoLink'
 import { HomeStepper } from '#/features/home/HomeStepper'
 import { GUEST_MARK_SCRIPT } from '#/features/home/guestMark'
 import { REVEAL_MARK_SCRIPT } from '#/features/home/reveal/revealMark'
+import { seoHead } from '#/lib/seo'
+import { m } from '#/paraglide/messages'
+import { getLocale } from '#/paraglide/runtime'
 
 // Prerendered (`vite.config.ts`): its first HTML is the same for everyone. What depends on the
 // session (the logo's link, the buttons under the steps) changes in the browser, in place; the
@@ -15,6 +18,12 @@ import { REVEAL_MARK_SCRIPT } from '#/features/home/reveal/revealMark'
 // the overview's reveal once per visit (`revealMark.ts`).
 export const Route = createFileRoute('/')({
   head: () => ({
+    ...seoHead({
+      path: '/',
+      locale: getLocale(),
+      title: `${m.app_name()} · ${m.home_title()}`,
+      description: m.seo_home_description(),
+    }),
     scripts: [
       { children: GUEST_MARK_SCRIPT },
       { children: REVEAL_MARK_SCRIPT },

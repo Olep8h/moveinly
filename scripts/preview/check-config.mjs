@@ -32,5 +32,14 @@ if (process.argv[2] === 'build') {
     )
   if (built.vars?.NEON_AUTH_URL !== preview)
     fail('The build does not carry the preview auth URL: not publishing.')
+  // Production's domains (moveinly.app) must never point at the preview Worker.
+  if ((built.routes ?? []).length > 0 || built.route)
+    fail(
+      'The preview build carries routes (production domains?): not publishing.',
+    )
+  if (!String(built.vars?.APP_ORIGIN ?? '').endsWith('.workers.dev'))
+    fail(
+      'The preview build does not carry the preview APP_ORIGIN: not publishing.',
+    )
 }
 console.log('Preview auth service:', new URL(preview).host)

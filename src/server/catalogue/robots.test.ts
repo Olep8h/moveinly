@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { allowedByRobots } from './robots'
+import { PRODUCTION_ORIGIN } from '#/lib/site'
 
-const AGENT = 'moveinly-catalogue/1.0 (+https://moveinly.moveinly.workers.dev)'
+const AGENT = `moveinly-catalogue/1.0 (+${PRODUCTION_ORIGIN})`
 const BONAMI = `# Anthropic
 User-agent: ClaudeBot
 Crawl-delay: 1

@@ -6,8 +6,8 @@ export const termsCs: LegalDocument = {
   title: 'Podmínky užívání',
   updated: {
     label: 'Poslední změna:',
-    date: '4. prosince 2026',
-    iso: '2026-12-04',
+    date: '10. prosince 2026',
+    iso: '2026-12-10',
   },
   intro: [
     'Tyto podmínky jsou dohodou mezi vámi a námi, když používáte moveinly. Přečtěte si je prosím dříve, než si vytvoříte účet. Pokud s nimi nesouhlasíte, moveinly nepoužívejte.',
@@ -24,7 +24,7 @@ export const termsCs: LegalDocument = {
       id: 'service',
       heading: 'Co je moveinly',
       blocks: [
-        'moveinly je webová aplikace pro plánování zařízení nového bytu: nakreslíte půdorys, rozmístíte nábytek ve skutečných rozměrech, přidáte skutečné zboží z obchodů, vedete si nákupní seznam a rozpočet a v našem katalogu najdete zboží, které se vejde na dané místo a odpovídá vašemu vkusu.',
+        'moveinly je webová aplikace na adrese moveinly.app pro plánování zařízení nového bytu: nakreslíte půdorys, rozmístíte nábytek ve skutečných rozměrech, přidáte skutečné zboží z obchodů, vedete si nákupní seznam a rozpočet a v našem katalogu najdete zboží, které se vejde na dané místo a odpovídá vašemu vkusu.',
         'moveinly je zdarma. Pokud někdy zavedeme placené funkce, dáme vám vědět předem a nic vám nebudeme účtovat bez vaší výslovné objednávky.',
         'moveinly stále vylepšujeme, takže se funkce mohou měnit, přibývat i mizet. Pokud by vám změna moveinly podstatně zhoršila, dáme vám vědět předem; smlouvu pak můžete ukončit smazáním účtu a předtím si stáhnout projekty.',
         'Dbáme na to, aby moveinly fungoval tak, jak tyto podmínky popisují. moveinly je digitální služba a jako spotřebitel máte práva, která vám zákon dává, když digitální služba neodpovídá smlouvě (§ 2389a a násl. občanského zákoníku). Nic v těchto podmínkách je neomezuje. Když něco nefunguje, dejte nám vědět a opravíme to.',

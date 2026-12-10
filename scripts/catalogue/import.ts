@@ -22,12 +22,12 @@ import { importShop } from '#/server/catalogue/importShop'
 import { lastRuns } from '#/server/catalogue/importRuns'
 import { SHOPS } from '#/server/catalogue/shops'
 import { databaseSizeMb } from '#/server/catalogue/store'
+import { PRODUCTION_ORIGIN } from '#/lib/site'
 
 /** A feed that sends nothing for this long is given up for tonight. */
 const FEED_IDLE_MS = 120_000
 
-export const FEED_AGENT =
-  'moveinly-catalogue/1.0 (+https://moveinly.moveinly.workers.dev)'
+export const FEED_AGENT = `moveinly-catalogue/1.0 (+${PRODUCTION_ORIGIN})`
 
 async function main() {
   const url = process.env.DATABASE_URL

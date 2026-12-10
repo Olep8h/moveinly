@@ -18,10 +18,10 @@ import {
 import { SHOPS } from '#/server/catalogue/shops'
 import type { Shop } from '#/server/catalogue/shops'
 import type { CatalogueRow } from '#/server/catalogue/store'
+import { PRODUCTION_ORIGIN } from '#/lib/site'
 
 const FEED_IDLE_MS = 120_000
-const FEED_AGENT =
-  'moveinly-catalogue/1.0 (+https://moveinly.moveinly.workers.dev)'
+const FEED_AGENT = `moveinly-catalogue/1.0 (+${PRODUCTION_ORIGIN})`
 const MB = 1_048_576
 /** The spec's count of products, for fixtures without a database to count them. */
 const DEFAULT_PRODUCTS = 72_000
