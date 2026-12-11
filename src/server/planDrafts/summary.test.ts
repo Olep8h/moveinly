@@ -28,12 +28,14 @@ function draftOf(partial: Partial<Draft>): Draft {
 
 const twoRooms: Draft['rooms'] = [
   {
+    id: null,
     name: 'Living room',
     kind: 'room',
     labelledArea: null,
     contour: rect(100, 100, 300, 300),
   },
   {
+    id: null,
     name: 'Bedroom',
     kind: 'room',
     labelledArea: null,
@@ -47,7 +49,14 @@ describe('generationSummaryOf', () => {
       draftOf({
         rooms: twoRooms,
         openings: [
-          { type: 'door', from: { x: 400, y: 200 }, to: { x: 415, y: 280 } },
+          {
+            type: 'door',
+            from: { x: 400, y: 200 },
+            to: { x: 415, y: 280 },
+            opensInto: 'Bedroom',
+            hingeEnd: 'start',
+            leaves: 'single',
+          },
         ],
       }),
       sheet,
@@ -78,8 +87,20 @@ describe('generationSummaryOf', () => {
       draftOf({
         rooms: [
           ...twoRooms,
-          { name: 'Line', kind: 'room', labelledArea: null, contour: [] },
-          { name: 'Dot', kind: 'room', labelledArea: null, contour: [] },
+          {
+            id: null,
+            name: 'Line',
+            kind: 'room',
+            labelledArea: null,
+            contour: [],
+          },
+          {
+            id: null,
+            name: 'Dot',
+            kind: 'room',
+            labelledArea: null,
+            contour: [],
+          },
         ],
       }),
       sheet,

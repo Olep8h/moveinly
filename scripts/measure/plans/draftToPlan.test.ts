@@ -24,6 +24,7 @@ const draftOf = (
     evidence: '',
   },
   rooms: contours.map((contour, i) => ({
+    id: null,
     name: `R${i}`,
     kind: 'room',
     labelledArea: null,

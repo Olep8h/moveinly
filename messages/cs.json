@@ -1305,6 +1305,7 @@
   "picture_w_area": "{room}: zde {drawn} m², na plánu {labelled} m².",
   "picture_w_room_left": "Místnost {room} se nepodařilo umístit. Nakreslete ji ručně.",
   "picture_w_openings_left": "Dveře nebo okna, které se nepodařilo umístit do stěny: {count}.",
+  "picture_w_door_direction": "Dveře, u kterých jsme nepoznali, kam se otevírají: {count}. Zatím se otevírají do místnosti, zkontrolujte je.",
   "picture_w_quoted_label": "Poznámka ze čtení, jak byla napsána:",
   "picture_w_unknown": "Na tomto listu je něco, co stojí za kontrolu v návrhu.",
   "picture_calib_title": "Nastavit měřítko",

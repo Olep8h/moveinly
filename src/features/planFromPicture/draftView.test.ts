@@ -26,6 +26,7 @@ function draftOf(mmPerPixel: number | null): Draft {
     outline: null,
     rooms: [
       {
+        id: null,
         name: 'Living room',
         kind: 'room',
         labelledArea: null,
@@ -37,6 +38,7 @@ function draftOf(mmPerPixel: number | null): Draft {
         ],
       },
       {
+        id: null,
         name: 'Bedroom',
         kind: 'room',
         labelledArea: null,
@@ -49,8 +51,22 @@ function draftOf(mmPerPixel: number | null): Draft {
       },
     ],
     openings: [
-      { type: 'door', from: { x: 407, y: 200 }, to: { x: 407, y: 280 } },
-      { type: 'window', from: { x: 200, y: 95 }, to: { x: 320, y: 95 } },
+      {
+        type: 'door',
+        from: { x: 407, y: 200 },
+        to: { x: 407, y: 280 },
+        opensInto: null,
+        hingeEnd: null,
+        leaves: null,
+      },
+      {
+        type: 'window',
+        from: { x: 200, y: 95 },
+        to: { x: 320, y: 95 },
+        opensInto: null,
+        hingeEnd: null,
+        leaves: null,
+      },
     ],
   }
 }

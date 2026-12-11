@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { roomOfLine, warningLine } from './warningLines'
+import { roomOfLine, warningLine, warningText } from './warningLines'
 
 describe('the line of a warning', () => {
   it('names the codes that need no details', () => {
@@ -63,6 +63,15 @@ describe('the line of a warning', () => {
     expect(warningLine({ code: 'height-step', room: null })).toEqual({
       key: 'height-step-unnamed',
     })
+  })
+  it('counts the doors whose direction was guessed', () => {
+    const line = warningLine({ code: 'door-direction', count: 3 })
+    expect(line).toEqual({ key: 'door-direction', count: 3 })
+    expect(warningText(line)).toContain('3')
+  })
+  it('has a sentence for every line but a quoted note', () => {
+    expect(warningText({ key: 'sketch' })).not.toBe('')
+    expect(warningText({ key: 'quoted', text: 'As written.' })).toBe('')
   })
   it('points at the room a line is about', () => {
     expect(

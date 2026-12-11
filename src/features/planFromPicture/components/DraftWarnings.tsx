@@ -1,48 +1,7 @@
 import { useId } from 'react'
-import { getLocale } from '#/paraglide/runtime'
 import { m } from '#/paraglide/messages'
-import { roomOfLine } from '../warningLines'
+import { roomOfLine, warningText } from '../warningLines'
 import type { WarningLine } from '../warningLines'
-
-const area = (value: number) =>
-  new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value)
-
-function textOf(line: WarningLine): string {
-  switch (line.key) {
-    case 'other-levels':
-      return m.picture_w_levels()
-    case 'sketch':
-      return m.picture_w_sketch()
-    case 'curved-walls':
-      return m.picture_w_curved()
-    case 'cut-off':
-      return m.picture_w_cutoff()
-    case 'scale-doubt':
-      return m.picture_w_scale_doubt()
-    case 'no-scale':
-      return m.picture_w_noscale()
-    case 'height-step':
-      return m.picture_w_height({ room: line.room })
-    case 'height-step-unnamed':
-      return m.picture_w_height_unnamed()
-    case 'scale-mismatch':
-      return m.picture_w_scale_mismatch({ percent: line.percent })
-    case 'area-mismatch':
-      return m.picture_w_area({
-        room: line.room,
-        drawn: area(line.drawn),
-        labelled: area(line.labelled),
-      })
-    case 'room-left-out':
-      return m.picture_w_room_left({ room: line.room })
-    case 'openings-left-out':
-      return m.picture_w_openings_left({ count: line.count })
-    case 'unknown':
-      return m.picture_w_unknown()
-    case 'quoted':
-      return ''
-  }
-}
 
 /**
  * "Worth a look": what the person should check, numbered; a warning about a room points at it on
@@ -87,7 +46,7 @@ export function DraftWarnings(props: {
                   </q>
                 </span>
               ) : (
-                <span className="text-pretty">{textOf(line)}</span>
+                <span className="text-pretty">{warningText(line)}</span>
               )}
             </li>
           )

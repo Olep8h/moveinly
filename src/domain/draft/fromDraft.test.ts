@@ -3,7 +3,7 @@ import { fromDraft } from './fromDraft'
 import { overlapShare } from './overlap'
 import { linkedEdges } from '../plan/roomEdges'
 import { parsePlan } from '../plan/migrations'
-import type { Draft, DraftRoom } from './schema'
+import type { Draft, DraftOpening, DraftRoom } from './schema'
 import type { PlanDocument } from '../plan/schema'
 import type { Point } from '../geometry/vec'
 
@@ -20,7 +20,29 @@ const room = (
   name: string,
   contour: Point[],
   extra: Partial<DraftRoom> = {},
-): DraftRoom => ({ name, kind: 'room', labelledArea: null, contour, ...extra })
+): DraftRoom => ({
+  id: null,
+  name,
+  kind: 'room',
+  labelledArea: null,
+  contour,
+  ...extra,
+})
+
+const opening = (
+  type: DraftOpening['type'],
+  from: Point,
+  to: Point,
+  extra: Partial<DraftOpening> = {},
+): DraftOpening => ({
+  type,
+  from,
+  to,
+  opensInto: null,
+  hingeEnd: null,
+  leaves: null,
+  ...extra,
+})
 
 function draftOf(partial: Partial<Draft>): Draft {
   return {
@@ -108,8 +130,8 @@ describe('fromDraft', () => {
       draftOf({
         rooms: twoRooms,
         openings: [
-          { type: 'door', from: { x: 408, y: 200 }, to: { x: 408, y: 290 } },
-          { type: 'window', from: { x: 200, y: 600 }, to: { x: 320, y: 600 } },
+          opening('door', { x: 408, y: 200 }, { x: 408, y: 290 }),
+          opening('window', { x: 200, y: 600 }, { x: 320, y: 600 }),
         ],
       }),
       picture,

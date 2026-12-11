@@ -111,6 +111,27 @@ function roomOf(candidate: Candidate, exterior: number): Room {
   }
 }
 
+/**
+ * What a door's `opensInto` names, as a plan room's id: `outside`, a draft room's id, else a room's
+ * name when only one room has it. Null when it names no room that was placed.
+ */
+function planRoomIds(
+  draft: Draft,
+  placed: ReadonlyArray<{ room: Room; source: DraftRoom }>,
+): (named: string) => string | null {
+  return (named) => {
+    const wanted = named.trim()
+    if (wanted.toLowerCase() === 'outside') return 'outside'
+    const byId = draft.rooms.filter((r) => r.id !== null && r.id === wanted)
+    const byName = draft.rooms.filter(
+      (r) => r.name.trim().toLowerCase() === wanted.toLowerCase(),
+    )
+    const source =
+      byId.length === 1 ? byId[0] : byName.length === 1 ? byName[0] : null
+    return placed.find((entry) => entry.source === source)?.room.id ?? null
+  }
+}
+
 export function fromDraft(
   draft: Draft,
   picture: { width: number; height: number },
@@ -170,18 +191,29 @@ export function fromDraft(
   const reach =
     exterior / 2 +
     OPENING_REACH * Math.max(picture.width, picture.height) * mmPerPixel
-  const { openings, leftOut: openingsLeftOut } = placeOpenings(
+  const roomIdOf = planRoomIds(draft, rooms)
+  const {
+    openings,
+    leftOut: openingsLeftOut,
+    directionsGuessed,
+  } = placeOpenings(
     plan,
     draft.openings.map((o) => ({
       type: o.type,
       from: toMm(o.from),
       to: toMm(o.to),
+      opensInto: o.opensInto === null ? null : roomIdOf(o.opensInto),
+      hingeEnd: o.hingeEnd,
+      leaves: o.leaves,
     })),
     reach,
+    known,
   )
   plan.openings = openings
   if (openingsLeftOut > 0)
     warnings.push({ code: 'openings-left-out', count: openingsLeftOut })
+  if (directionsGuessed > 0)
+    warnings.push({ code: 'door-direction', count: directionsGuessed })
 
   warnings.push(
     ...areaWarnings(

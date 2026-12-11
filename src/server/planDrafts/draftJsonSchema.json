@@ -99,6 +99,10 @@
       "items": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": ["string", "null"],
+            "description": "{default: null}"
+          },
           "name": {
             "type": "string"
           },
@@ -116,7 +120,7 @@
           }
         },
         "additionalProperties": false,
-        "required": ["name", "kind", "labelledArea", "contour"]
+        "required": ["id", "name", "kind", "labelledArea", "contour"]
       }
     },
     "openings": {
@@ -132,10 +136,36 @@
           },
           "to": {
             "$ref": "#/$defs/__schema0"
+          },
+          "opensInto": {
+            "type": ["string", "null"],
+            "description": "{default: null}"
+          },
+          "hingeEnd": {
+            "anyOf": [
+              {
+                "enum": ["start", "end"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "{default: null}"
+          },
+          "leaves": {
+            "anyOf": [
+              {
+                "enum": ["single", "double", "sliding"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "{default: null}"
           }
         },
         "additionalProperties": false,
-        "required": ["type", "from", "to"]
+        "required": ["type", "from", "to", "opensInto", "hingeEnd", "leaves"]
       }
     }
   },

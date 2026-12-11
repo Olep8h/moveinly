@@ -1305,6 +1305,7 @@
   "picture_w_area": "{room}: {drawn} m² here, {labelled} m² on the plan.",
   "picture_w_room_left": "{room} could not be placed. Draw it by hand.",
   "picture_w_openings_left": "Doors or windows that could not be placed in a wall: {count}.",
+  "picture_w_door_direction": "Doors whose opening direction could not be read: {count}. For now they open into a room; check them.",
   "picture_w_quoted_label": "A note from the reading, as written:",
   "picture_w_unknown": "Something on this sheet is worth checking in the draft.",
   "picture_calib_title": "Set the scale",

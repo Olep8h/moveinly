@@ -17,6 +17,8 @@ export type DraftWarning =
   | { code: 'area-mismatch'; room: string; labelled: number; drawn: number }
   | { code: 'room-left-out'; room: string }
   | { code: 'openings-left-out'; count: number }
+  /** Doors put in with the usual direction, because the draft did not say which way they open. */
+  | { code: 'door-direction'; count: number }
 
 /** A room's area may differ from its label by this share before it is a warning. */
 const AREA_TOLERANCE = 0.1

@@ -47,6 +47,8 @@ export const draftSchema = z.object({
   outline: z.array(point).nullable(),
   rooms: z.array(
     z.object({
+      /** A short id of the room in this draft ("r1"), which a door's `opensInto` names. */
+      id: z.string().nullable().default(null),
       name: z.string(),
       kind: z.enum(['room', 'balcony', 'loggia', 'terrace']),
       /** The area written in the room on the sheet, in square metres; null when none is written. */
@@ -60,6 +62,12 @@ export const draftSchema = z.object({
       type: z.enum(['door', 'window', 'passage']),
       from: point,
       to: point,
+      /** A door: the id of the room its leaf opens into, or "outside"; null when not a door or not drawn. */
+      opensInto: z.string().nullable().default(null),
+      /** A door: the end of the segment (from or to) its hinges are at; null for a double or sliding door. */
+      hingeEnd: z.enum(['start', 'end']).nullable().default(null),
+      /** A door: one leaf on hinges, two, or a leaf that slides; null when not a door or not drawn. */
+      leaves: z.enum(['single', 'double', 'sliding']).nullable().default(null),
     }),
   ),
 })
