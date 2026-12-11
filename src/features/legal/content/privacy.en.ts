@@ -8,8 +8,8 @@ export const privacyEn: LegalDocument = {
   title: 'Privacy policy',
   updated: {
     label: 'Last updated:',
-    date: '10 December 2026',
-    iso: '2026-12-10',
+    date: '11 December 2026',
+    iso: '2026-12-11',
   },
   intro: [
     'This policy explains what personal data moveinly keeps, why, where and for how long, and what you can do about it. moveinly is a web app for planning how a new home will be furnished.',
@@ -149,7 +149,7 @@ export const privacyEn: LegalDocument = {
           ' (“Delete my account”). Deleting first brings everything your account has into this browser and checks that nothing exists only here. If a project has changes your account does not have yet, nothing is deleted: we name the project, so that you can download a copy, send it to your account or delete it, and try again.',
         ],
         'Then we delete, in this order: your taste profile, your steps of use, your feedback messages and their screenshots, your request for “Plan from a picture” and its drafts (the attempts stay only as numbers without your account: see “How long we keep data”), your account settings, all your projects (deleted ones included) and plan images, your account at the sign-in service, and the copies in this browser. If a step fails, the rest waits, and you can try again.',
-        'Copies kept by our database provider for recovering from failures may hold deleted data for a short time, until they expire.',
+        'Copies kept for recovering from failures may still hold deleted data until they expire: those of our database provider for a short time, our own encrypted weekly backups for at most 57 days.',
       ],
     },
     {
@@ -201,7 +201,7 @@ export const privacyEn: LegalDocument = {
         {
           list: [
             [
-              'Cloudflare, Inc.: hosts the app (Cloudflare Workers), keeps the server logs (Workers Logs), counts visits (Web Analytics), protects our forms with Turnstile, and limits requests. Its terms: ',
+              'Cloudflare, Inc.: hosts the app (Cloudflare Workers), keeps the server logs (Workers Logs), counts visits (Web Analytics), protects our forms with Turnstile, limits requests, and keeps our weekly backups: once a week a job on Cloudflare (Containers) copies our database and the plan images, encrypts the copy before it leaves the job, and stores it in Cloudflare R2 in the EU, where Cloudflare cannot read it. Its terms: ',
               {
                 text: 'Cloudflare Data Processing Addendum',
                 href: 'https://www.cloudflare.com/cloudflare-customer-dpa/',
@@ -253,7 +253,7 @@ export const privacyEn: LegalDocument = {
       id: 'transfers',
       heading: 'Data outside the EU',
       blocks: [
-        'Your account, projects, taste profile and feedback are stored in the EU. Cloudflare, Neon and Resend are based in the United States and may process data there, for example when Cloudflare’s network answers a request or when Resend delivers an e-mail to us.',
+        'Your account, projects, taste profile and feedback are stored in the EU, and so are our backups of them. Cloudflare, Neon and Resend are based in the United States and may process data there, for example when Cloudflare’s network answers a request or when Resend delivers an e-mail to us.',
         [
           'Such transfers rely on the EU–U.S. Data Privacy Framework, which the European Commission found to give adequate protection (Commission Implementing Decision (EU) 2023/1795). Each provider is certified under it, as the ',
           {
@@ -282,6 +282,7 @@ export const privacyEn: LegalDocument = {
             'Deleted projects: hidden, kept in our database until you delete the account.',
             'A quiz taken without an account: only in your browser tab, until it closes.',
             'Server logs (Cloudflare Workers Logs): 7 days.',
+            'Our encrypted backups of the database and the plan images: 57 days, then deleted automatically. The keys of signed-in sessions, codes sent by e-mail and the sign-in service’s own keys are left out of them.',
             '“Plan from a picture”: drafts on our server 30 days; what Anthropic receives, at most 30 days (up to 2 years if flagged as breaking its usage policy); your request and the record of attempts, while you have the account; when you delete it, the record of attempts stays only as numbers for our accounting (when, which model, tokens and cost, how many rooms and openings were found and the warning codes), with nothing that links it to you.',
             'Feedback: until we mark the message done, and one more year. Screenshots: 90 days. The e-mail telling us about a message is not kept longer than the message. Deleted automatically every night.',
             'Steps of use: 13 months; signing up with an address never confirmed: 30 days. Weekly totals without account ids: longer, as they are about no one.',
