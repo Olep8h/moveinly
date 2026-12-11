@@ -32,6 +32,8 @@ Done 2026-12-11: `main` `fac7826` (CI run 48771139888, WebKit green on the re-ru
 
 `LEGACY_HOSTS: "www.moveinly.app,moveinly.moveinly.workers.dev"`, `LEGACY_API_UNTIL: "2026-12-26T00:00:00Z"` (14 days: the old address answers `/api/` and `/_serverFn/` through 25 December 2026, UTC). The owner checked on moveinly.app on 2026-12-11 before the "yes": sign-in by e-mail and with Google, a project saved and synced, the feedback mail from `noreply@moveinly.app` with a moveinly.app link. Commit, merge, `pnpm run deploy`.
 
+Done 2026-12-11: `main` `f604357` (CI run 48786226061, green at the first attempt), version `e85d61d5`. Checked: the old address's `/`, `/cs/terms?x=1` and `/editor` answer 301 to the same path and query on moveinly.app (`cache-control: public, max-age=86400`); its `/api/auth/get-session` answers 200 without a redirect, and so do `/assets/index-DE_J6kht.js` and `/favicon.svg`; moveinly.app's `/`, `/cs/terms`, `/editor` 200; `www.moveinly.app/cs/terms?x=1` 301 to moveinly.app.
+
 Check: `https://moveinly.moveinly.workers.dev/cs/terms?x=1` → 301 to `https://moveinly.app/cs/terms?x=1`; `/` too; `/api/auth/get-session` on the old host still answers.
 
 Sign-in never breaks: until deploy 2 both addresses work, and the old one stays in Neon Domains and Turnstile through the window.
@@ -39,7 +41,8 @@ Sign-in never breaks: until deploy 2 both addresses work, and the old one stays 
 ## After
 
 - eHUB: add moveinly.app as the promotional web in the profile.
-- Search Console: submit `https://moveinly.app/sitemap.xml`; for the old address there is nothing to do (a workers.dev host cannot be verified there).
-- Google OAuth branding (own client in Google Cloud: home page, `/privacy`, `/terms` on moveinly.app; redirect URI is Neon Auth's callback; then the credentials into Neon Auth). Independent of the switch.
+- Google OAuth: production has had its own Google client since 2026-12-04 (Neon's shared credentials only on the preview branch). Done by the owner on 2026-12-11 in Google Auth Platform: the home page, `/privacy` and `/terms` on moveinly.app; authorised domains moveinly.app and neon.tech; the logo uploaded; branding sent for Google's review.
+- Neon Auth (production), done by the owner on 2026-12-11: its own SMTP through Resend, sender `moveinly <noreply@moveinly.app>`, a Resend key of its own (`neon-auth-smtp`). "Verify at Sign-up" (method "Verification code") is on on every branch: the service sends the code after a sign-up, and the gate asks for none then (`forwardToAuth`; with both, two mails came and only the later code worked). The owner checked on production on 2026-12-11 with an address of their own: a sign-up gave two mails (the gate before this fix), the sign-in of the unconfirmed account one (Neon sends no code on sign-in, so the gate keeps sending that one).
+- Search Console: `https://moveinly.app/sitemap.xml` submitted by the owner on 2026-12-11.
 - When `LEGACY_API_UNTIL` has passed (from 26 December 2026): remove the workers.dev address from Neon Domains and Turnstile; `LEGACY_API_UNTIL` may then be emptied (the old host then moves everything).
-- `og:image`: a task of its own.
+- `og:image`: done 2026-12-11 (`public/og/`, `pnpm og:images`).

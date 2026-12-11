@@ -56,9 +56,10 @@ export default {
   async fetch(request: Request): Promise<Response> {
     const settings = siteSettings()
     // An old address sends people on to the site's one address (src/server/siteRequests.ts).
-    const moved = legacyRedirect(new URL(request.url), settings, Date.now())
+    const url = new URL(request.url)
+    const moved = legacyRedirect(url, settings, Date.now())
     if (moved) return moved
-    return withIndexing(await answer(request, settings), settings)
+    return withIndexing(await answer(request, settings), url.pathname, settings)
   },
   // The nightly cron (`triggers` in `wrangler.jsonc`, production only): removes what is kept no longer.
   scheduled(

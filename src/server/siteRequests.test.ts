@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isAppScreen,
   legacyRedirect,
   robotsTxt,
   siteFile,
@@ -137,17 +138,60 @@ describe('siteFile', () => {
   })
 })
 
+describe('isAppScreen', () => {
+  it("knows the app's screens and what is under them, in both languages", () => {
+    for (const path of [
+      '/editor',
+      '/account',
+      '/projects',
+      '/projects/abc',
+      '/projects/new',
+      '/admin/feedback',
+      '/style',
+      '/catalog',
+      '/cs/editor',
+      '/cs/projects/abc',
+      '/cs/admin/ai-requests',
+      '/Catalog',
+    ])
+      expect(isAppScreen(path)).toBe(true)
+  })
+
+  it('leaves the public pages and other addresses alone', () => {
+    for (const path of [
+      '/',
+      '/cs',
+      '/privacy',
+      '/cs/terms',
+      '/robots.txt',
+      '/catalogue',
+      '/editorial',
+      '/api/catalogue',
+    ])
+      expect(isAppScreen(path)).toBe(false)
+  })
+})
+
 describe('withIndexing', () => {
   it('marks every answer of a site that is not indexed', () => {
-    const marked = withIndexing(new Response('x'), {
+    const marked = withIndexing(new Response('x'), '/', {
       ...SETTINGS,
       indexing: false,
     })
     expect(marked.headers.get('x-robots-tag')).toBe('noindex, nofollow')
   })
 
-  it("leaves production's answers as they are", () => {
+  it("marks the app's screens on production too", () => {
+    for (const path of ['/editor', '/cs/projects/abc', '/admin/feedback'])
+      expect(
+        withIndexing(new Response('x'), path, SETTINGS).headers.get(
+          'x-robots-tag',
+        ),
+      ).toBe('noindex, nofollow')
+  })
+
+  it("leaves production's public pages as they are", () => {
     const response = new Response('x')
-    expect(withIndexing(response, SETTINGS)).toBe(response)
+    expect(withIndexing(response, '/cs/privacy', SETTINGS)).toBe(response)
   })
 })

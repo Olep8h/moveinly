@@ -17,6 +17,9 @@ export const PRERENDERED_PATHS: ReadonlyArray<PrerenderedPage> = [
   { en: '/terms', cs: '/cs/terms' },
 ]
 
+/** The home page's two addresses. */
+export const prerenderedHome: PrerenderedPage = PRERENDERED_PATHS[0]
+
 /** Every prerendered address, English and Czech. */
 export const PRERENDERED_ADDRESSES: ReadonlyArray<string> =
   PRERENDERED_PATHS.flatMap(({ en, cs }) => [en, cs])

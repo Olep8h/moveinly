@@ -14,6 +14,7 @@ export const Route = createFileRoute('/terms')({
       locale: getLocale(),
       title,
       description: m.seo_terms_description(),
+      imageAlt: m.og_image_alt(),
     })
     return { meta: [{ title }, ...seo.meta], links: seo.links }
   },

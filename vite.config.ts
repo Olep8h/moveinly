@@ -9,8 +9,8 @@ import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { unstable_readConfig } from 'wrangler'
-import { pdfjsWasm, pdfjsWasmBase } from './scripts/vite/pdfjsWasm'
-import { PRERENDERED_ADDRESSES } from './src/lib/prerendered'
+import { pdfjsWasm, pdfjsWasmBase } from './scripts/vite/pdfjsWasm.ts'
+import { PRERENDERED_ADDRESSES } from './src/lib/prerendered.ts'
 
 /** The commit the build is made from ("a1b2c3d", with "+" when files were changed since), or "dev". */
 function buildCommit(): string {
