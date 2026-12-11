@@ -17,6 +17,7 @@ export const DRAFT_WARNING_CODES = [
   'curved-walls',
   'cut-off',
   'scale-doubt',
+  'dashed-partition',
   'other',
 ] as const
 
@@ -42,6 +43,15 @@ export const draftSchema = z.object({
     mmPerPixel: z.number().nullable(),
     source: z.enum(['dimension', 'scale-bar', 'area', 'none']),
     evidence: z.string(),
+    /** The sheet's other readings of the scale (another dimension, the scale bar, the areas), each as mm per pixel. */
+    readings: z
+      .array(
+        z.object({
+          source: z.enum(['dimension', 'scale-bar', 'area']),
+          mmPerPixel: z.number(),
+        }),
+      )
+      .default([]),
   }),
   /** The outer face of the walls around the apartment, corner by corner; null when not drawn. */
   outline: z.array(point).nullable(),

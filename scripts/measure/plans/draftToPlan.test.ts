@@ -22,6 +22,7 @@ const draftOf = (
     mmPerPixel,
     source: mmPerPixel ? 'dimension' : 'none',
     evidence: '',
+    readings: [],
   },
   rooms: contours.map((contour, i) => ({
     id: null,

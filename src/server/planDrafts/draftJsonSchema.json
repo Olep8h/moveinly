@@ -51,6 +51,7 @@
               "curved-walls",
               "cut-off",
               "scale-doubt",
+              "dashed-partition",
               "other"
             ]
           },
@@ -76,10 +77,27 @@
         },
         "evidence": {
           "type": "string"
+        },
+        "readings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "enum": ["dimension", "scale-bar", "area"]
+              },
+              "mmPerPixel": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false,
+            "required": ["source", "mmPerPixel"]
+          },
+          "description": "{default: []}"
         }
       },
       "additionalProperties": false,
-      "required": ["mmPerPixel", "source", "evidence"]
+      "required": ["mmPerPixel", "source", "evidence", "readings"]
     },
     "outline": {
       "anyOf": [

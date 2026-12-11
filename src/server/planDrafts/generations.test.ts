@@ -56,7 +56,7 @@ const done: DraftOutcome = {
     kind: 'not-a-plan',
     levelsOnSheet: 0,
     warnings: [],
-    scale: { mmPerPixel: null, source: 'none', evidence: '' },
+    scale: { mmPerPixel: null, source: 'none', evidence: '', readings: [] },
     outline: null,
     rooms: [],
     openings: [],

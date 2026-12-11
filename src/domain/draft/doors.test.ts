@@ -53,7 +53,7 @@ function convert(openings: DraftOpening[], draftRooms = rooms) {
     kind: 'floor-plan',
     levelsOnSheet: 1,
     warnings: [],
-    scale: { mmPerPixel: 10, source: 'dimension', evidence: '' },
+    scale: { mmPerPixel: 10, source: 'dimension', evidence: '', readings: [] },
     outline: null,
     rooms: draftRooms,
     openings,
@@ -209,7 +209,7 @@ describe('fromDraft: a wide door without a scale', () => {
       kind: 'floor-plan',
       levelsOnSheet: 1,
       warnings: [],
-      scale: { mmPerPixel: null, source: 'none', evidence: '' },
+      scale: { mmPerPixel: null, source: 'none', evidence: '', readings: [] },
       outline: null,
       rooms,
       openings: [

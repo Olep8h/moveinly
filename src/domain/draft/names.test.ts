@@ -42,7 +42,12 @@ describe('fromDraft: room names', () => {
         warnings: [
           { code: 'height-step', room: '1.02 Obývací pokoj', text: 'Step.' },
         ],
-        scale: { mmPerPixel: 10, source: 'dimension', evidence: '' },
+        scale: {
+          mmPerPixel: 10,
+          source: 'dimension',
+          evidence: '',
+          readings: [],
+        },
         outline: null,
         rooms: [
           {

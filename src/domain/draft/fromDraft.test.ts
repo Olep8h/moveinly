@@ -50,7 +50,7 @@ function draftOf(partial: Partial<Draft>): Draft {
     kind: 'floor-plan',
     levelsOnSheet: 1,
     warnings: [],
-    scale: { mmPerPixel: 10, source: 'dimension', evidence: '' },
+    scale: { mmPerPixel: 10, source: 'dimension', evidence: '', readings: [] },
     outline: null,
     rooms: [],
     openings: [],
@@ -151,7 +151,7 @@ describe('fromDraft', () => {
     const result = fromDraft(
       draftOf({
         rooms: twoRooms,
-        scale: { mmPerPixel: null, source: 'none', evidence: '' },
+        scale: { mmPerPixel: null, source: 'none', evidence: '', readings: [] },
       }),
       picture,
     )
@@ -165,7 +165,12 @@ describe('fromDraft', () => {
     const result = fromDraft(
       draftOf({
         rooms: twoRooms,
-        scale: { mmPerPixel: 5000, source: 'dimension', evidence: '' },
+        scale: {
+          mmPerPixel: 5000,
+          source: 'dimension',
+          evidence: '',
+          readings: [],
+        },
       }),
       picture,
     )
@@ -214,7 +219,7 @@ describe('fromDraft', () => {
       { code: 'height-step', room: 'Living room' },
       { code: 'other', text: 'The stairs are cut off.' },
       { code: 'curved-walls' },
-      { code: 'scale-doubt' },
+      { code: 'scale-doubt', used: 'dimension', other: null, room: null },
       { code: 'sketch' },
       { code: 'other-levels' },
     ])
@@ -254,6 +259,9 @@ describe('fromDraft', () => {
     expect(result.warnings).toContainEqual({
       code: 'scale-mismatch',
       percent: 10,
+      used: 'dimension',
+      labelled: 12.4,
+      drawn: 15,
     })
     expect(
       result.warnings.filter((w) => w.code === 'area-mismatch'),

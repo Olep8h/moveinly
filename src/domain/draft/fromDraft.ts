@@ -11,7 +11,7 @@ import { roomName } from './names'
 import { placeOpenings } from './placeOpenings'
 import { contourOf, squareContours, tidyContour } from './squaring'
 import { closeGaps } from './walls'
-import { areaWarnings, modelWarnings } from './warnings'
+import { areaWarnings, modelWarnings, scaleDoubt } from './warnings'
 import type { EdgeRole } from './walls'
 import type { DraftWarning } from './warnings'
 import type { Draft, DraftRoom } from './schema'
@@ -218,16 +218,23 @@ export function fromDraft(
   if (directionsGuessed > 0)
     warnings.push({ code: 'door-direction', count: directionsGuessed })
 
-  warnings.push(
-    ...areaWarnings(
-      rooms.map(({ room, source }) => ({
-        name: room.name,
-        labelledArea: source.labelledArea,
-        points: room.points,
-      })),
-      known,
-    ),
-  )
+  const labelled = rooms.map(({ room, source }) => ({
+    name: room.name,
+    labelledArea: source.labelledArea,
+    points: room.points,
+  }))
+  const used = draft.scale.source === 'none' ? null : draft.scale.source
+  const areas = areaWarnings(labelled, known, used)
+  const doubt = scaleDoubt(draft, labelled, known, mmPerPixel)
+  // Our sum of the areas names the same disagreement better, unless another reading says more.
+  const keepDoubt =
+    doubt !== null &&
+    (doubt.other !== null ||
+      !areas.some((warning) => warning.code === 'scale-mismatch'))
+  const said = warnings.findIndex((warning) => warning.code === 'scale-doubt')
+  if (said >= 0) warnings.splice(said, 1, ...(keepDoubt ? [doubt] : []))
+  else if (keepDoubt) warnings.push(doubt)
+  warnings.push(...areas)
   return {
     status: 'ok',
     plan: parsePlan(plan),

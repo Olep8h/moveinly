@@ -18,7 +18,7 @@ function draftOf(partial: Partial<Draft>): Draft {
     kind: 'floor-plan',
     levelsOnSheet: 1,
     warnings: [],
-    scale: { mmPerPixel: 10, source: 'dimension', evidence: '' },
+    scale: { mmPerPixel: 10, source: 'dimension', evidence: '', readings: [] },
     outline: null,
     rooms: [],
     openings: [],
@@ -70,7 +70,7 @@ describe('generationSummaryOf', () => {
     const summary = generationSummaryOf(
       draftOf({
         rooms: twoRooms,
-        scale: { mmPerPixel: null, source: 'none', evidence: '' },
+        scale: { mmPerPixel: null, source: 'none', evidence: '', readings: [] },
         warnings: [
           { code: 'cut-off', room: null, text: 'The right edge is cut.' },
           { code: 'other', room: null, text: 'Ann’s flat, call 777 123 456' },

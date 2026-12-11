@@ -16,7 +16,12 @@ export const SAMPLE_DRAFT: Draft = {
       text: 'One dimension disagrees with the others.',
     },
   ],
-  scale: { mmPerPixel: 10, source: 'dimension', evidence: '4000 over 400 px' },
+  scale: {
+    mmPerPixel: 10,
+    source: 'dimension',
+    evidence: '4000 over 400 px',
+    readings: [],
+  },
   outline: [
     { x: 85, y: 85 },
     { x: 815, y: 85 },
