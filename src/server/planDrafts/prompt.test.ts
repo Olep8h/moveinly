@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { DRAFT_WARNING_CODES } from '#/domain'
 import { draftPrompt, tileCaption, wholeCaption } from './prompt'
+import { messageBody } from './messageBody'
+import { readDraftRequest } from './request'
+import { requestBody } from './fixtures/request'
 
 describe('draftPrompt', () => {
   it('names the picture’s size, the tiles and every warning code', () => {
@@ -25,5 +28,26 @@ describe('draftPrompt', () => {
     ).toBe(
       'Picture 3: the top-right quarter, from x 900, y 0, 1100 × 825 px of picture 1, shown 2.34 times larger.',
     )
+  })
+})
+
+describe('the language of the notes', () => {
+  it('asks for the warnings in the language of the request', () => {
+    expect(draftPrompt(2000, 1500)).toContain(
+      "Write every warning's text in English.",
+    )
+    expect(draftPrompt(2000, 1500, 'cs')).toContain(
+      "Write every warning's text in Czech.",
+    )
+  })
+
+  it('goes into the message after the pictures', () => {
+    const input = readDraftRequest({ ...requestBody(), locale: 'cs' })
+    if (!input) throw new Error('request refused')
+    const content = messageBody(input).messages[0].content
+    const last = content.at(-1)
+    expect(last?.type).toBe('text')
+    expect(String(last?.text)).toContain("Write every warning's text in Czech.")
+    expect(content.filter((block) => block.type === 'image')).toHaveLength(5)
   })
 })

@@ -34,7 +34,7 @@ export const draftSchema = z.object({
     z.object({
       code: z.enum(DRAFT_WARNING_CODES),
       room: z.string().nullable(),
-      /** One short sentence in English. */
+      /** One short sentence, in the language the request names (English by default). */
       text: z.string(),
     }),
   ),

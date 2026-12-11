@@ -6,7 +6,7 @@ import type { WarningLine } from '../warningLines'
 /**
  * "Worth a look": what the person should check, numbered; a warning about a room points at it on
  * the preview while it is under the pointer or the focus. The model's own sentence is quoted as
- * written (it is English on a Czech page too).
+ * written: the browser asked for it in the page's language (`locale` of the request).
  */
 export function DraftWarnings(props: {
   lines: WarningLine[]
@@ -41,9 +41,7 @@ export function DraftWarnings(props: {
               {line.key === 'quoted' ? (
                 <span className="text-pretty">
                   {m.picture_w_quoted_label()}{' '}
-                  <q lang="en" className="italic">
-                    {line.text}
-                  </q>
+                  <q className="italic">{line.text}</q>
                 </span>
               ) : (
                 <span className="text-pretty">{warningText(line)}</span>
