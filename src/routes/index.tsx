@@ -8,6 +8,9 @@ import { LogoLink } from '#/features/account/components/LogoLink'
 import { HomeStepper } from '#/features/home/HomeStepper'
 import { GUEST_MARK_SCRIPT } from '#/features/home/guestMark'
 import { REVEAL_MARK_SCRIPT } from '#/features/home/reveal/revealMark'
+import { homeStructuredData, jsonLdText } from '#/features/home/structuredData'
+import { prerenderedHome } from '#/lib/prerendered'
+import { appOrigin, siteUrl } from '#/lib/site'
 import { seoHead } from '#/lib/seo'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
@@ -17,18 +20,35 @@ import { getLocale } from '#/paraglide/runtime'
 // script in the head shows a guest's buttons from the first paint (`guestMark.ts`); the other starts
 // the overview's reveal once per visit (`revealMark.ts`).
 export const Route = createFileRoute('/')({
-  head: () => ({
-    ...seoHead({
+  head: () => {
+    const title = m.seo_home_title()
+    const seo = seoHead({
       path: '/',
       locale: getLocale(),
-      title: `${m.app_name()} · ${m.home_title()}`,
+      title,
       description: m.seo_home_description(),
-    }),
-    scripts: [
-      { children: GUEST_MARK_SCRIPT },
-      { children: REVEAL_MARK_SCRIPT },
-    ],
-  }),
+      imageAlt: m.og_image_alt(),
+    })
+    return {
+      meta: [{ title }, ...seo.meta],
+      links: seo.links,
+      scripts: [
+        {
+          type: 'application/ld+json',
+          children: jsonLdText(
+            homeStructuredData({
+              locale: getLocale(),
+              url: siteUrl(prerenderedHome[getLocale()], appOrigin()),
+              description: m.seo_home_description(),
+              origin: appOrigin(),
+            }),
+          ),
+        },
+        { children: GUEST_MARK_SCRIPT },
+        { children: REVEAL_MARK_SCRIPT },
+      ],
+    }
+  },
   component: Home,
 })
 

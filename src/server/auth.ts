@@ -156,17 +156,14 @@ export async function forwardToAuth(
     return refuse(503, 'AUTH_UNAVAILABLE')
   }
 
-  // The code that confirms an address is sent from here, not by a second request of the browser:
-  // the proof that a person is at the form is good for one request only.
-  const needsCode =
-    (path === 'sign-up/email' && answer.ok) ||
-    (path === 'sign-in/email' && answer.status === 403)
+  // After a sign-up the service sends the confirmation code itself: "Verify at Sign-up" is on in
+  // Neon Auth on every branch (owner, 2026-12-11), and a second code from here would void the
+  // first one people already have. Only an unconfirmed account that signs in gets its code from
+  // here, so that the proof that a person is at the form (good for one request) covers it.
   let text: string | null = null
-  if (needsCode) {
+  if (path === 'sign-in/email' && answer.status === 403) {
     text = await answer.text()
-    const isUnverified =
-      path === 'sign-up/email' || text.includes('EMAIL_NOT_VERIFIED')
-    const email = isUnverified ? emailOf(body) : null
+    const email = text.includes('EMAIL_NOT_VERIFIED') ? emailOf(body) : null
     if (email)
       await fetch(`${base}/email-otp/send-verification-otp`, {
         method: 'POST',
@@ -174,9 +171,11 @@ export async function forwardToAuth(
         body: JSON.stringify({ email, type: 'email-verification' }),
         signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       }).catch(() => undefined)
-    const newAccount =
-      path === 'sign-up/email' && hooks.onSignedUp ? signedUpId(text) : null
-    if (newAccount) await hooks.onSignedUp?.(newAccount).catch(() => undefined)
+  }
+  if (path === 'sign-up/email' && answer.ok && hooks.onSignedUp) {
+    text = await answer.text()
+    const newAccount = signedUpId(text)
+    if (newAccount) await hooks.onSignedUp(newAccount).catch(() => undefined)
   }
 
   // A fresh response: the body as it came, the status, and only the headers the browser needs.

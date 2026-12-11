@@ -95,12 +95,39 @@ export function siteFile(
   })
 }
 
-/** The header that keeps a site out of search results, for every answer of a site that is not indexed. */
+/**
+ * The app's own screens (owner, 2026-12-11): useful only to someone working in them, so search
+ * engines are asked to leave them out. Each is the first part of the address, after `/cs`.
+ */
+const APP_SCREENS = new Set([
+  'editor',
+  'account',
+  'projects',
+  'admin',
+  'style',
+  'catalog',
+])
+
+/** Whether `pathname` is one of the app's screens (or under one), in either language. */
+export function isAppScreen(pathname: string): boolean {
+  const [first = '', second = ''] = pathname
+    .toLowerCase()
+    .split('/')
+    .filter(Boolean)
+  return APP_SCREENS.has(first === 'cs' ? second : first)
+}
+
+/**
+ * The header that keeps a page out of search results: on every answer of a site that is not
+ * indexed (the preview), and on the app's screens everywhere. robots.txt does not shut them out,
+ * or a search engine would never read the header.
+ */
 export function withIndexing(
   response: Response,
+  pathname: string,
   settings: SiteSettings,
 ): Response {
-  if (settings.indexing) return response
+  if (settings.indexing && !isAppScreen(pathname)) return response
   const marked = new Response(response.body, response)
   marked.headers.set('x-robots-tag', 'noindex, nofollow')
   return marked

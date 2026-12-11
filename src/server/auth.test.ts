@@ -295,19 +295,19 @@ describe('forwardToAuth: proof that a person is at the form', () => {
       expect((await post(path)).status).toBe(200)
   })
 
-  it('sends the confirmation code itself after a sign-up, and to an unconfirmed account that signs in', async () => {
+  it('asks for no code after a sign-up: the service sends it ("Verify at Sign-up"), and a second one would void the first', async () => {
     const body = JSON.stringify({ email: 'ann@example.com', password: 'x' })
-    await post('sign-up/email', { 'x-turnstile-token': 'good' }, body)
-    expect(upstream()).toEqual([
+    const response = await post(
       'sign-up/email',
-      'email-otp/send-verification-otp',
-    ])
-    expect(JSON.parse(String(asked.at(-1)?.init.body))).toEqual({
-      email: 'ann@example.com',
-      type: 'email-verification',
-    })
+      { 'x-turnstile-token': 'good' },
+      body,
+    )
+    expect(response.status).toBe(200)
+    expect(upstream()).toEqual(['sign-up/email'])
+  })
 
-    asked = []
+  it('sends the confirmation code itself to an unconfirmed account that signs in', async () => {
+    const body = JSON.stringify({ email: 'ann@example.com', password: 'x' })
     answer = () =>
       Response.json({ code: 'EMAIL_NOT_VERIFIED' }, { status: 403 })
     const response = await post(

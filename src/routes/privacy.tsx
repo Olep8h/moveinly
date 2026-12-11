@@ -14,6 +14,7 @@ export const Route = createFileRoute('/privacy')({
       locale: getLocale(),
       title,
       description: m.seo_privacy_description(),
+      imageAlt: m.og_image_alt(),
     })
     return { meta: [{ title }, ...seo.meta], links: seo.links }
   },

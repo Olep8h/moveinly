@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { seoHead } from './seo'
+import { readFileSync } from 'node:fs'
+import { OG_IMAGE_SIZE, ogImagePath, seoHead } from './seo'
 
 const ORIGIN = 'https://moveinly.app'
 const PAGE = {
   title: 'Privacy policy · moveinly',
   description: 'What we keep.',
+  imageAlt: 'A plan with a sofa.',
 }
 
 const contentOf = (head: ReturnType<typeof seoHead>, property: string) =>
@@ -61,7 +63,37 @@ describe('seoHead', () => {
     expect(contentOf(head, 'og:locale:alternate')).toEqual([
       { property: 'og:locale:alternate', content: 'cs_CZ' },
     ])
-    expect(contentOf(head, 'og:image')).toEqual([])
+  })
+
+  it('shows the picture of the page language, at its size, also as a large Twitter card', () => {
+    const head = seoHead({ ...PAGE, path: '/privacy', locale: 'cs' }, ORIGIN)
+    expect(contentOf(head, 'og:image')).toEqual([
+      {
+        property: 'og:image',
+        content: 'https://moveinly.app/og/moveinly-cs.png',
+      },
+    ])
+    expect(head.meta).toContainEqual({
+      property: 'og:image:alt',
+      content: 'A plan with a sofa.',
+    })
+    expect(head.meta).toContainEqual({
+      property: 'og:image:width',
+      content: '1200',
+    })
+    expect(head.meta).toContainEqual({
+      name: 'twitter:card',
+      content: 'summary_large_image',
+    })
+  })
+
+  it('has a picture of 1200 x 630 for every language', () => {
+    for (const locale of ['en', 'cs'] as const) {
+      const png = readFileSync(`public${ogImagePath(locale)}`)
+      // The PNG header: width and height are the first two numbers of IHDR.
+      expect(png.readUInt32BE(16)).toBe(OG_IMAGE_SIZE.width)
+      expect(png.readUInt32BE(20)).toBe(OG_IMAGE_SIZE.height)
+    }
   })
 
   it('refuses a page that is not public', () => {
