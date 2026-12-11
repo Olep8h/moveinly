@@ -10,7 +10,10 @@ export const OPERATOR = 'Oleh Panov'
 export const ADDRESS = 'Libušino údolí 511/58, Pisárky, 623 00 Brno'
 /** The operator's Czech business identification number. */
 export const ICO = '19435134'
-/** The address people write to about their data and these terms. */
-export const CONTACT_EMAIL = 'oleg.p.rambler1@gmail.com'
+/**
+ * The address people write to about their data and these terms (since 2026-12-10; Cloudflare
+ * Email Routing passes it on to the owner's mailbox).
+ */
+export const CONTACT_EMAIL = 'hello@moveinly.app'
 
 export const PLACEHOLDERS = [OPERATOR, ICO, ADDRESS, CONTACT_EMAIL] as const

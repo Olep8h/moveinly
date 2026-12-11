@@ -25,6 +25,7 @@ const ROW: FeedbackRow = {
 const OPTIONS = {
   apiKey: 're_test',
   to: 'owner@example.com',
+  from: 'moveinly <noreply@moveinly.example>',
   origin: 'https://moveinly.example',
 }
 
@@ -53,7 +54,7 @@ function sent(fetchStub: ReturnType<typeof stubFetch>) {
 }
 
 describe('notifyOwner', () => {
-  it('posts the message to Resend from its onboarding address to the owner', async () => {
+  it('posts the message to Resend from the configured sender to the owner', async () => {
     const fetchStub = stubFetch()
     await notifyOwner(ROW, { ...OPTIONS, fetch: fetchStub })
     const { url, init, body } = sent(fetchStub)
@@ -62,7 +63,7 @@ describe('notifyOwner', () => {
     const headers = new Headers(init.headers)
     expect(headers.get('authorization')).toBe('Bearer re_test')
     expect(headers.get('content-type')).toBe('application/json')
-    expect(body.from).toBe('moveinly <onboarding@resend.dev>')
+    expect(body.from).toBe('moveinly <noreply@moveinly.example>')
     expect(body.to).toEqual(['owner@example.com'])
     expect(body.subject).toBe('Feedback: country (PL)')
   })

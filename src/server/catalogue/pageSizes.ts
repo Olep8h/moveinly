@@ -5,9 +5,9 @@ import { sizesFromBonamiPage } from './bonamiPage'
 import { allowedByRobots } from './robots'
 import { recordPage, takePending } from './store'
 import type { ProjectsDb } from '#/server/projects/store'
+import { PRODUCTION_ORIGIN } from '#/lib/site'
 
-export const PAGE_AGENT =
-  'moveinly-catalogue/1.0 (+https://moveinly.moveinly.workers.dev)'
+export const PAGE_AGENT = `moveinly-catalogue/1.0 (+${PRODUCTION_ORIGIN})`
 /** Between two requests to a shop. */
 export const PAGE_PAUSE_MS = 3000
 

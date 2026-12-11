@@ -1360,5 +1360,8 @@
   "picture_session_other_text": "Na této stránce je teď přihlášen jiný účet. Čtení pokračuje: přihlaste se účtem, který ho spustil, a uvidíte ho.",
   "picture_sign_in": "Přihlásit se",
   "picture_line_at": "{x} zleva, {y} shora (pixely listu)",
-  "picture_cancel_note": "Dokud je obrázek na cestě, nic se nepočítá. Pokud k nám právě dorazil, pokus se může započítat."
+  "picture_cancel_note": "Dokud je obrázek na cestě, nic se nepočítá. Pokud k nám právě dorazil, pokus se může započítat.",
+  "seo_home_description": "Naplánujte si nový byt ještě před stěhováním: nakreslete místnosti, rozmístěte nábytek ve skutečné velikosti, vyberte skutečné produkty, které se vejdou, a držte se rozpočtu.",
+  "seo_privacy_description": "Co o vás moveinly ukládá, proč, jak dlouho a kdo to zpracovává.",
+  "seo_terms_description": "Podmínky používání moveinly: váš účet, vaše projekty, produkty a partnerské odkazy, odpovědnost."
 }

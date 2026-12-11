@@ -6,8 +6,8 @@ export const termsEn: LegalDocument = {
   title: 'Terms of use',
   updated: {
     label: 'Last updated:',
-    date: '4 December 2026',
-    iso: '2026-12-04',
+    date: '10 December 2026',
+    iso: '2026-12-10',
   },
   intro: [
     'These terms are the agreement between you and us when you use moveinly. Please read them before you create an account. If you do not agree, do not use moveinly.',
@@ -24,7 +24,7 @@ export const termsEn: LegalDocument = {
       id: 'service',
       heading: 'What moveinly is',
       blocks: [
-        'moveinly is a web app for planning how a new home will be furnished: you draw a floor plan, place furniture with its real sizes, add real products from shops, keep a shopping list and a budget, and find products in our catalogue that fit a place and suit your taste.',
+        'moveinly is a web app at moveinly.app for planning how a new home will be furnished: you draw a floor plan, place furniture with its real sizes, add real products from shops, keep a shopping list and a budget, and find products in our catalogue that fit a place and suit your taste.',
         'moveinly is free to use. If we ever introduce paid features, we will tell you in advance, and nothing will be charged without your explicit order.',
         'We keep improving moveinly, so features may change, be added or be removed. If a change makes moveinly substantially worse for you, we tell you in advance; you can then end our agreement by deleting your account, and download your projects first.',
         'We take care that moveinly works as these terms describe. moveinly is a digital service, and as a consumer you have the rights the law gives you when a digital service does not work as agreed (§ 2389a and following of the Czech Civil Code). Nothing in these terms limits them. If something does not work, tell us and we will fix it.',

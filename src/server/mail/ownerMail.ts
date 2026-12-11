@@ -1,11 +1,10 @@
-// One short mail to the owner through Resend's HTTP API (no SDK). Without a domain of our own
-// Resend sends only from its onboarding address and only to the account's own address, so the
-// owner is the only one ever mailed. The message builders live beside what they tell about
+// One short mail to the owner through Resend's HTTP API (no SDK), from `MAIL_FROM` (the Worker's
+// variable: `moveinly <noreply@moveinly.app>` since the domain was verified at Resend, 2026-12-10).
+// The owner is the only one ever mailed. The message builders live beside what they tell about
 // (`feedback/notify.ts`, `aiAccess/notify.ts`); the caller runs this after its row is stored, and
 // a failure never fails the request.
 
 const RESEND_URL = 'https://api.resend.com/emails'
-const SENDER = 'moveinly <onboarding@resend.dev>'
 /** Resend answers in well under a second; a hanging call must not hold the Worker. */
 const TIMEOUT_MS = 8000
 
@@ -19,6 +18,8 @@ export interface OwnerMailOptions {
   apiKey: string | null
   /** `FEEDBACK_NOTIFY_TO`, the owner's address; null or blank: nothing is sent. */
   to: string | null
+  /** The sender, `MAIL_FROM` (`siteSettings().mailFrom`). */
+  from: string
   fetch: typeof fetch
 }
 
@@ -37,7 +38,7 @@ export async function sendOwnerMail(
       'content-type': 'application/json',
     },
     body: JSON.stringify({
-      from: SENDER,
+      from: options.from,
       to: [to],
       subject: mail.subject,
       text: mail.text,

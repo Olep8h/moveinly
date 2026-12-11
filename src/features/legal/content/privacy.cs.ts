@@ -6,8 +6,8 @@ export const privacyCs: LegalDocument = {
   title: 'Zásady ochrany osobních údajů',
   updated: {
     label: 'Poslední změna:',
-    date: '5. prosince 2026',
-    iso: '2026-12-04',
+    date: '10. prosince 2026',
+    iso: '2026-12-10',
   },
   intro: [
     'Tyto zásady vysvětlují, jaké osobní údaje moveinly uchovává, proč, kde a jak dlouho a co s tím můžete dělat. moveinly je webová aplikace pro plánování zařízení nového bytu.',
