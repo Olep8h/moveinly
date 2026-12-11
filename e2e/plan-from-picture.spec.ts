@@ -3,6 +3,7 @@ import { showLeftTab } from './support/editorPanels'
 import { makeJpxPdf, makePlanPdf, planJp2 } from './support/pdf'
 import { approvedAccess } from './support/planDrafts'
 import { makePlanPng } from './support/png'
+import { safariPinch } from './support/safariPinch'
 import type { Locator, Page } from '@playwright/test'
 
 /**
@@ -288,6 +289,14 @@ test.describe('with access', () => {
 
     const zoom = page.getByRole('group', { name: 'Zoom' })
     await zoom.getByRole('button', { name: 'Zoom in' }).click()
+    await expect
+      .poll(async () => (await viewBoxOf(preview)).width)
+      .toBeLessThan(framed.width)
+    await zoom.getByRole('button', { name: 'Fit to the draft' }).click()
+    await expect.poll(() => viewBoxOf(preview)).toEqual(framed)
+
+    // Safari's touchpad pinch zooms the view, not the page.
+    expect(await safariPinch(preview, [1.2, 1.5])).toBe(true)
     await expect
       .poll(async () => (await viewBoxOf(preview)).width)
       .toBeLessThan(framed.width)
