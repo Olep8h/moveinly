@@ -46,3 +46,7 @@ Sign-in never breaks: until deploy 2 both addresses work, and the old one stays 
 - Search Console: `https://moveinly.app/sitemap.xml` submitted by the owner on 2026-12-11.
 - When `LEGACY_API_UNTIL` has passed (from 26 December 2026): remove the workers.dev address from Neon Domains and Turnstile; `LEGACY_API_UNTIL` may then be emptied (the old host then moves everything).
 - `og:image`: done 2026-12-11 (`public/og/`, `pnpm og:images`).
+
+## SEO and the one code mail (2026-12-11)
+
+Released: `main` `6f0188b` (CI run 48801945587, green at the first attempt), version `3cad0093`. Checked with curl: the titles of `/` and `/cs`, their `og:image` (`/og/moveinly-en.png` and `-cs.png`, 200, `image/png`) and `seznam-wmt`; `x-robots-tag: noindex, nofollow` on `/editor` and `/cs/editor`, none on `/` and `/privacy`; the home page's JSON-LD holds Organization and SoftwareApplication. Left to the owner: Google's Rich Results Test and Seznam Webmaster's verification.
