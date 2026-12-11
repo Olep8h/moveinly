@@ -20,7 +20,10 @@ describe('the site address in wrangler.jsonc', () => {
       { pattern: 'www.moveinly.app', custom_domain: true },
     ])
     const legacy = String(production.vars.LEGACY_HOSTS).split(',')
-    expect(legacy).toContain('www.moveinly.app')
+    expect(legacy).toEqual([
+      'www.moveinly.app',
+      'moveinly.moveinly.workers.dev',
+    ])
     expect(legacy).not.toContain(new URL(PRODUCTION_ORIGIN).host)
   })
 
