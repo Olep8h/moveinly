@@ -44,6 +44,8 @@ interface Candidate {
   source: DraftRoom
   points: Point[]
   roles: EdgeRole[]
+  /** Each exterior edge's thickness (mm); null for the others. */
+  thicknesses: Array<number | null>
 }
 
 function scaleOf(draft: Draft, picture: { width: number; height: number }) {
@@ -84,12 +86,14 @@ function shapeRooms(
         roles: room.points.map((): EdgeRole =>
           outdoor ? 'railing' : 'partition',
         ),
+        thicknesses: room.points.map(() => null),
       }
     const closed = contourOf(walls.rooms[at], classes)
     return {
       source: room.source,
       points: closed ?? squared[i] ?? room.points,
       roles: walls.roles[at],
+      thicknesses: walls.thicknesses[at],
     }
   })
   return { candidates, partition: walls.partition, exterior: walls.exterior }
@@ -105,7 +109,9 @@ function roomOf(candidate: Candidate, exterior: number): Room {
       return {
         id: createId(),
         ...roundPoint(point),
-        ...(role === 'exterior' ? { wallThickness: exterior } : {}),
+        ...(role === 'exterior'
+          ? { wallThickness: candidate.thicknesses[i] ?? exterior }
+          : {}),
         ...(role === 'railing' ? { boundary: 'railing' as const } : {}),
       }
     }),
@@ -191,8 +197,14 @@ export function fromDraft(
     wallThickness: partition,
     rooms: rooms.map((entry) => entry.room),
   }
+  const thickest = Math.max(
+    exterior,
+    ...candidates.flatMap((c) =>
+      c.thicknesses.filter((t): t is number => t !== null),
+    ),
+  )
   const reach =
-    exterior / 2 +
+    thickest / 2 +
     OPENING_REACH * Math.max(picture.width, picture.height) * mmPerPixel
   const roomIdOf = planRoomIds(draft, rooms)
   const {

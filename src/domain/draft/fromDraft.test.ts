@@ -112,6 +112,18 @@ describe('fromDraft', () => {
     expect(thick).toHaveLength(3)
   })
 
+  it('gives each outer wall the band drawn outside it, out to the outline', () => {
+    // 30 px (300 mm) at the left and the top, 50 px (500 mm) at the right and the bottom.
+    const plan = planOf(
+      draftOf({
+        rooms: [room('Kitchen', rect(100, 100, 400, 300))],
+        outline: rect(70, 70, 480, 380),
+      }),
+    )
+    const thickness = plan.rooms[0].points.map((p) => p.wallThickness)
+    expect(thickness).toEqual([300, 500, 500, 300])
+  })
+
   it('makes a valid plan of two rooms drawn overlapping', () => {
     const plan = planOf(
       draftOf({
