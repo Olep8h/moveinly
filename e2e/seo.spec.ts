@@ -32,6 +32,10 @@ for (const { path, title, image } of HOMES) {
     const served = await request.get(picture.pathname)
     expect(served.status()).toBe(200)
     expect(served.headers()['content-type']).toBe('image/png')
+    await expect(page.locator('meta[name="seznam-wmt"]')).toHaveAttribute(
+      'content',
+      '1Whdnm9zEauOafHz3IlucGmmmYWsPJsZ',
+    )
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
       'content',
       'summary_large_image',

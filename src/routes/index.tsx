@@ -19,6 +19,9 @@ import { getLocale } from '#/paraglide/runtime'
 // session (the logo's link, the buttons under the steps) changes in the browser, in place; the
 // script in the head shows a guest's buttons from the first paint (`guestMark.ts`); the other starts
 // the overview's reveal once per visit (`revealMark.ts`).
+/** The value Seznam Webmaster issued for moveinly.app; it is not issued again. */
+const SEZNAM_WMT = '1Whdnm9zEauOafHz3IlucGmmmYWsPJsZ'
+
 export const Route = createFileRoute('/')({
   head: () => {
     const title = m.seo_home_title()
@@ -30,7 +33,12 @@ export const Route = createFileRoute('/')({
       imageAlt: m.og_image_alt(),
     })
     return {
-      meta: [{ title }, ...seo.meta],
+      meta: [
+        { title },
+        ...seo.meta,
+        // Seznam Webmaster's proof that the site is ours (owner, 2026-12-11): a one-time value, kept as it is.
+        { name: 'seznam-wmt', content: SEZNAM_WMT },
+      ],
       links: seo.links,
       scripts: [
         {
