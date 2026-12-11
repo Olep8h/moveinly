@@ -265,6 +265,24 @@ test.describe('as the owner', () => {
     expect(labelBox && reasonBox && labelBox.y < reasonBox.y).toBe(true)
   })
 
+  test('a long address breaks only before its "@", never in a name', async ({
+    page,
+    adminState,
+  }) => {
+    const long = 'jana.novakova-dlouha.prijmeni'
+    const domain = '@stavebni-sporitelna-ceske-sporitelny.example.cz'
+    adminState.aiAttempts[0].email = `${long}${domain}`
+    await page.setViewportSize({ width: 1024, height: 800 })
+    await openAdminPage(page, { path: PATH })
+    const row = attemptRow(page, 1)
+    await expect(row).toContainText(`${long}${domain}`)
+    // Each part stands on one line of its own (a line is 20 px here).
+    for (const part of [long, domain]) {
+      const box = await row.getByText(part, { exact: true }).boundingBox()
+      expect(box?.height).toBeLessThan(30)
+    }
+  })
+
   test('the attempts are filtered by account, kept in the address', async ({
     page,
   }) => {

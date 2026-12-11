@@ -2,6 +2,7 @@ import { getLocale } from '#/paraglide/runtime'
 import { m } from '#/paraglide/messages'
 import { countryName, whenOf } from '../feedbackView'
 import { TOPIC_TAGS } from '../labels'
+import { EmailText } from './EmailText'
 import { FeedbackDetails } from './FeedbackDetails'
 import { MarkDoneButton } from './MarkDoneButton'
 import type { ReactNode } from 'react'
@@ -90,9 +91,9 @@ export function FeedbackRow(props: {
         ) : (
           <a
             href={`mailto:${row.replyEmail}`}
-            className="text-primary focus-visible:ring-ring rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2 max-md:break-all"
+            className="text-primary focus-visible:ring-ring rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2"
           >
-            {row.replyEmail}
+            <EmailText email={row.replyEmail} />
           </a>
         )}
         <span className="text-muted-foreground block text-xs">
