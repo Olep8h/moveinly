@@ -32,6 +32,8 @@ Done 2026-12-11: `main` `fac7826` (CI run 48771139888, WebKit green on the re-ru
 
 `LEGACY_HOSTS: "www.moveinly.app,moveinly.moveinly.workers.dev"`, `LEGACY_API_UNTIL: "2026-12-26T00:00:00Z"` (14 days: the old address answers `/api/` and `/_serverFn/` through 25 December 2026, UTC). The owner checked on moveinly.app on 2026-12-11 before the "yes": sign-in by e-mail and with Google, a project saved and synced, the feedback mail from `noreply@moveinly.app` with a moveinly.app link. Commit, merge, `pnpm run deploy`.
 
+Done 2026-12-11: `main` `f604357` (CI run 48786226061, green at the first attempt), version `e85d61d5`. Checked: the old address's `/`, `/cs/terms?x=1` and `/editor` answer 301 to the same path and query on moveinly.app (`cache-control: public, max-age=86400`); its `/api/auth/get-session` answers 200 without a redirect, and so do `/assets/index-DE_J6kht.js` and `/favicon.svg`; moveinly.app's `/`, `/cs/terms`, `/editor` 200; `www.moveinly.app/cs/terms?x=1` 301 to moveinly.app.
+
 Check: `https://moveinly.moveinly.workers.dev/cs/terms?x=1` → 301 to `https://moveinly.app/cs/terms?x=1`; `/` too; `/api/auth/get-session` on the old host still answers.
 
 Sign-in never breaks: until deploy 2 both addresses work, and the old one stays in Neon Domains and Turnstile through the window.
