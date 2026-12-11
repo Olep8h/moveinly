@@ -51,3 +51,15 @@ describe('the language of the notes', () => {
     expect(content.filter((block) => block.type === 'image')).toHaveLength(5)
   })
 })
+
+describe('what the prompt asks of rooms and doors', () => {
+  it('asks for room ids, names without the brochure’s numbers and each door’s direction', () => {
+    const text = draftPrompt(2000, 1500)
+    expect(text).toContain('short id ("r1", "r2"...)')
+    expect(text).toContain("without the brochure's room number")
+    for (const field of ['leaves', 'opensInto', 'hingeEnd'])
+      expect(text).toContain(field)
+    expect(text).toContain('"sliding"')
+    expect(text).toContain('"outside"')
+  })
+})
