@@ -26,9 +26,11 @@ Owner's decision of 2026-12-10 (`docs/PLAN.md`): https://moveinly.app is the add
 
 Check on https://moveinly.app: the home page and `/cs`, `/robots.txt`, `/sitemap.xml`, a canonical tag; `www.moveinly.app/x` → 301 to `moveinly.app/x`; the old address still works as before. The owner signs in by e-mail and with Google, opens a project, changes it, sees it saved; sends a feedback message and gets the mail from `noreply@moveinly.app` with a moveinly.app link.
 
+Done 2026-12-11: `main` `fac7826` (CI run 48771139888, WebKit green on the re-run of its job: `docs/reviews/flaky-tests.md`), version `1dc47e79`. Checked: https://moveinly.app 200 (certificate by Google Trust Services, `moveinly.app` and `*.moveinly.app`, until 2027-02-09; canonical, the new analytics token), `/cs`, `/robots.txt`, `/sitemap.xml`, `/editor`, `/api/auth/get-session` 200; `www.moveinly.app/` and `/cs/terms?x=1` 301 to the same path on moveinly.app; https://moveinly.moveinly.workers.dev/ and `/cs/terms` 200, no redirect.
+
 ## Deploy 2 (a separate "yes", after the owner's check)
 
-`LEGACY_HOSTS: "www.moveinly.app,moveinly.moveinly.workers.dev"`, `LEGACY_API_UNTIL` = the deploy's time + 14 days (ISO, UTC). Commit, merge, `pnpm run deploy`.
+`LEGACY_HOSTS: "www.moveinly.app,moveinly.moveinly.workers.dev"`, `LEGACY_API_UNTIL: "2026-12-26T00:00:00Z"` (14 days: the old address answers `/api/` and `/_serverFn/` through 25 December 2026, UTC). The owner checked on moveinly.app on 2026-12-11 before the "yes": sign-in by e-mail and with Google, a project saved and synced, the feedback mail from `noreply@moveinly.app` with a moveinly.app link. Commit, merge, `pnpm run deploy`.
 
 Check: `https://moveinly.moveinly.workers.dev/cs/terms?x=1` → 301 to `https://moveinly.app/cs/terms?x=1`; `/` too; `/api/auth/get-session` on the old host still answers.
 
@@ -39,5 +41,5 @@ Sign-in never breaks: until deploy 2 both addresses work, and the old one stays 
 - eHUB: add moveinly.app as the promotional web in the profile.
 - Search Console: submit `https://moveinly.app/sitemap.xml`; for the old address there is nothing to do (a workers.dev host cannot be verified there).
 - Google OAuth branding (own client in Google Cloud: home page, `/privacy`, `/terms` on moveinly.app; redirect URI is Neon Auth's callback; then the credentials into Neon Auth). Independent of the switch.
-- When `LEGACY_API_UNTIL` has passed: remove the workers.dev address from Neon Domains and Turnstile; `LEGACY_API_UNTIL` may then be emptied (the old host then moves everything).
+- When `LEGACY_API_UNTIL` has passed (from 26 December 2026): remove the workers.dev address from Neon Domains and Turnstile; `LEGACY_API_UNTIL` may then be emptied (the old host then moves everything).
 - `og:image`: a task of its own.

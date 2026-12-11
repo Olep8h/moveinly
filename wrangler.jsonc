@@ -73,10 +73,12 @@
   "vars": {
     // The site's one address (`src/server/site.ts`; the build reads it too: `vite.config.ts`).
     "APP_ORIGIN": "https://moveinly.app",
-    // Hosts that only send people on to APP_ORIGIN with a 301 (`src/server/siteRequests.ts`).
-    "LEGACY_HOSTS": "www.moveinly.app",
-    // Until then a legacy host still answers `/api/` and `/_serverFn/` (empty: never).
-    "LEGACY_API_UNTIL": "",
+    // Hosts that only send people on to APP_ORIGIN with a 301 (`src/server/siteRequests.ts`): www
+    // since deploy 1, the old workers.dev address since deploy 2 (owner, 2026-12-11).
+    "LEGACY_HOSTS": "www.moveinly.app,moveinly.moveinly.workers.dev",
+    // Until then a legacy host still answers `/api/` and `/_serverFn/` (empty: never): 14 days after
+    // deploy 2, so a tab open at the switch can still send its edits.
+    "LEGACY_API_UNTIL": "2026-12-26T00:00:00Z",
     // The sender of the mails to the owner (Resend; the domain is verified there).
     "MAIL_FROM": "moveinly <noreply@moveinly.app>",
     // robots.txt, the sitemap and no `x-robots-tag: noindex`: production only.
