@@ -1308,6 +1308,8 @@
   "picture_w_door_direction": "Doors whose opening direction could not be read: {count}. For now they open into a room; check them.",
   "picture_w_doubt_room": "The numbers on the sheet do not agree with each other: {by}, {room} comes to {byScale} m², but the sheet says {labelled} m².",
   "picture_w_doubt_readings": "The numbers on the sheet do not agree with each other: sizes {by} and {other} differ by {percent} %.",
+  "picture_w_doubt_areas": "The room areas written on the sheet do not agree with each other: by some of them, sizes come out {percent} % different.",
+  "picture_w_doubt_dimensions": "The dimensions written on the sheet do not agree with each other: by some of them, sizes come out {percent} % different.",
   "picture_w_by_dimension": "by the written dimensions",
   "picture_w_by_scale_bar": "by the scale bar",
   "picture_w_by_area": "by the room areas",

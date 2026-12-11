@@ -53,6 +53,17 @@ describe('the line of a warning', () => {
       'The numbers on the sheet do not agree with each other: sizes by the scale bar and by the written dimensions differ by 12 %. The draft follows the written dimensions. Check one length you know, such as the width of a door.',
     )
   })
+  it('says when two readings of one kind disagree', () => {
+    const line = warningLine({
+      code: 'scale-doubt',
+      used: 'area',
+      other: { source: 'area', percent: -13 },
+      room: null,
+    })
+    expect(warningText(line)).toBe(
+      'The room areas written on the sheet do not agree with each other: by some of them, sizes come out 13 % different. The draft follows the room areas. Check one length you know, such as the width of a door.',
+    )
+  })
   it('reads a scale-doubt from an older app as a plain one', () => {
     expect(warningLine({ code: 'scale-doubt' })).toEqual({
       key: 'scale-doubt',

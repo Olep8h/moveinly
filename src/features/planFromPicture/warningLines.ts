@@ -169,6 +169,13 @@ function follows(source: ScaleSource | null): string[] {
   return []
 }
 
+/** Two readings of one kind (two dimensions, two rooms' areas) that disagree. */
+function sameSource(source: ScaleSource | null, percent: number): string {
+  if (source === 'area') return m.picture_w_doubt_areas({ percent })
+  if (source === 'dimension') return m.picture_w_doubt_dimensions({ percent })
+  return m.picture_w_scale_doubt()
+}
+
 /** Which numbers on the sheet disagree, which the draft follows, and what to check. */
 function doubtText(line: Extract<WarningLine, { key: 'scale-doubt' }>) {
   const lead = line.room
@@ -178,13 +185,15 @@ function doubtText(line: Extract<WarningLine, { key: 'scale-doubt' }>) {
         byScale: area(line.room.byScale),
         labelled: area(line.room.labelled),
       })
-    : line.other
-      ? m.picture_w_doubt_readings({
-          by: byWhat(line.other.source),
-          other: byWhat(line.used),
-          percent: Math.abs(line.other.percent),
-        })
-      : m.picture_w_scale_doubt()
+    : line.other && line.other.source === line.used
+      ? sameSource(line.used, Math.abs(line.other.percent))
+      : line.other
+        ? m.picture_w_doubt_readings({
+            by: byWhat(line.other.source),
+            other: byWhat(line.used),
+            percent: Math.abs(line.other.percent),
+          })
+        : m.picture_w_scale_doubt()
   return [lead, ...follows(line.used), m.picture_w_check_length()].join(' ')
 }
 

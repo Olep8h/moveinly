@@ -1308,6 +1308,8 @@
   "picture_w_door_direction": "Dveře, u kterých jsme nepoznali, kam se otevírají: {count}. Zatím se otevírají do místnosti, zkontrolujte je.",
   "picture_w_doubt_room": "Čísla na listu si navzájem neodpovídají: {by} vychází {room} na {byScale} m², na listu je ale {labelled} m².",
   "picture_w_doubt_readings": "Čísla na listu si navzájem neodpovídají: rozměry {by} a {other} se liší o {percent} %.",
+  "picture_w_doubt_areas": "Plochy místností napsané na listu si navzájem neodpovídají: podle některých vycházejí rozměry o {percent} % jinak.",
+  "picture_w_doubt_dimensions": "Kóty na listu si navzájem neodpovídají: podle některých vycházejí rozměry o {percent} % jinak.",
   "picture_w_by_dimension": "podle kót",
   "picture_w_by_scale_bar": "podle grafického měřítka",
   "picture_w_by_area": "podle ploch místností",

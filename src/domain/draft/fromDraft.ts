@@ -238,10 +238,11 @@ export function fromDraft(
   const used = draft.scale.source === 'none' ? null : draft.scale.source
   const areas = areaWarnings(labelled, known, used)
   const doubt = scaleDoubt(draft, labelled, known, mmPerPixel)
-  // Our sum of the areas names the same disagreement better, unless another reading says more.
+  // Our sum of the areas names the same disagreement better, unless a reading other than the
+  // areas says more.
   const keepDoubt =
     doubt !== null &&
-    (doubt.other !== null ||
+    ((doubt.other !== null && doubt.other.source !== 'area') ||
       !areas.some((warning) => warning.code === 'scale-mismatch'))
   const said = warnings.findIndex((warning) => warning.code === 'scale-doubt')
   if (said >= 0) warnings.splice(said, 1, ...(keepDoubt ? [doubt] : []))

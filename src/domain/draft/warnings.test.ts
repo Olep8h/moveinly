@@ -133,6 +133,21 @@ describe('fromDraft: one line about the scale', () => {
     expect(codes).toContain('scale-doubt')
   })
 
+  it('names the sums instead of a doubt that only the areas back', () => {
+    const codes = warningsOf(
+      draftOf(
+        {},
+        {
+          source: 'scale-bar',
+          mmPerPixel: 12,
+          readings: [{ source: 'area', mmPerPixel: 10 }],
+        },
+      ),
+    ).map((w) => w.code)
+    expect(codes).toContain('scale-mismatch')
+    expect(codes).not.toContain('scale-doubt')
+  })
+
   it('names the sums instead when the areas disagree with the scale and nothing else is known', () => {
     const codes = warningsOf(
       draftOf(
