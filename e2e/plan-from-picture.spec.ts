@@ -480,6 +480,31 @@ test.describe('with access', () => {
     )
   })
 
+  test('while reading, a caption over the picture says what the reading is busy with', async ({
+    page,
+    planDrafts,
+  }) => {
+    planDrafts.pollsBeforeDone = 1000
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await readThePlan(page)
+    const caption = page.getByTestId('reading-caption')
+    // The model thinks first (the stand-in's first answer).
+    await expect(caption).toHaveText('Looking at the whole sheet…')
+    await expect(page.getByTestId('reading-sweep')).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText(
+      'Looking at the whole sheet…',
+    )
+    // Then its answer holds two rooms and a door: the live region says the rooms once.
+    await expect(caption).toHaveText('Placing doors and windows…')
+    await expect(page.getByRole('status')).toHaveText('Rooms found: 2')
+    // Under reduced motion the band does not move: it is not there at all.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.getByTestId('reading-sweep')).toBeHidden()
+    await expect(caption).toBeVisible()
+  })
+
   test('the tab closed while reading: the draft waits on the projects page', async ({
     page,
     planDrafts,
