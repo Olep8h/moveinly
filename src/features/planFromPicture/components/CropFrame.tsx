@@ -1,40 +1,48 @@
+import { useId } from 'react'
 import { m } from '#/paraglide/messages'
+import { CROP_CORNERS } from '../cropHandles'
+import { isFullCrop } from '../prepare'
 import { useCropDrag } from '../useCropDrag'
+import { CropCornerHandle } from './CropCornerHandle'
+import { CropEdgeHandle } from './CropEdgeHandle'
 import type { Crop, CropEdge } from '../prepare'
-
-const LABELS: Record<CropEdge, () => string> = {
-  left: m.picture_crop_left,
-  top: m.picture_crop_top,
-  right: m.picture_crop_right,
-  bottom: m.picture_crop_bottom,
-}
 
 const EDGES: CropEdge[] = ['left', 'top', 'right', 'bottom']
 
 /**
- * The crop over the picture: what is cut away is dimmed, and each edge has a handle that is a
- * slider for the keyboard and can be dragged with a pointer.
+ * The crop over the picture: what is cut away is dimmed; each edge and each corner has a handle
+ * for a pointer and the keyboard, and a drag outside the crop (anywhere while there is none)
+ * draws a new one.
  */
 export function CropFrame(props: { crop: Crop; onCrop: (crop: Crop) => void }) {
   const { crop } = props
   const drag = useCropDrag(crop, props.onCrop)
+  const keysId = useId()
   const pct = (share: number) => `${share * 100}%`
   return (
-    <div ref={drag.frame} className="absolute inset-0 touch-none">
-      {/* The parts cut away, dimmed. */}
+    <div
+      ref={drag.frame}
+      data-testid="crop-frame"
+      className={`absolute inset-0 touch-none ${isFullCrop(crop) ? 'cursor-crosshair' : ''}`}
+      {...drag.surface}
+    >
+      <p id={keysId} className="sr-only">
+        {m.picture_crop_corner_keys()}
+      </p>
+      {/* The parts cut away, dimmed; a drag there draws a new crop. */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 bg-black/40"
+        className="absolute inset-x-0 top-0 cursor-crosshair bg-black/40"
         style={{ height: pct(crop.top) }}
       />
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 bg-black/40"
+        className="absolute inset-x-0 bottom-0 cursor-crosshair bg-black/40"
         style={{ height: pct(1 - crop.bottom) }}
       />
       <div
         aria-hidden="true"
-        className="absolute left-0 bg-black/40"
+        className="absolute left-0 cursor-crosshair bg-black/40"
         style={{
           top: pct(crop.top),
           bottom: pct(1 - crop.bottom),
@@ -43,7 +51,7 @@ export function CropFrame(props: { crop: Crop; onCrop: (crop: Crop) => void }) {
       />
       <div
         aria-hidden="true"
-        className="absolute right-0 bg-black/40"
+        className="absolute right-0 cursor-crosshair bg-black/40"
         style={{
           top: pct(crop.top),
           bottom: pct(1 - crop.bottom),
@@ -60,32 +68,23 @@ export function CropFrame(props: { crop: Crop; onCrop: (crop: Crop) => void }) {
           bottom: pct(1 - crop.bottom),
         }}
       />
-      {EDGES.map((edge) => {
-        const horizontal = edge === 'left' || edge === 'right'
-        const at = crop[edge]
-        const middle = horizontal
-          ? (crop.top + crop.bottom) / 2
-          : (crop.left + crop.right) / 2
-        return (
-          <div
-            key={edge}
-            role="slider"
-            tabIndex={0}
-            aria-label={LABELS[edge]()}
-            aria-orientation={horizontal ? 'horizontal' : 'vertical'}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(at * 100)}
-            aria-valuetext={`${Math.round(at * 100)}%`}
-            className="bg-primary focus-visible:ring-ring absolute size-6 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-white shadow outline-none focus-visible:ring-4"
-            style={{
-              left: pct(horizontal ? at : middle),
-              top: pct(horizontal ? middle : at),
-            }}
-            {...drag.handle(edge)}
-          />
-        )
-      })}
+      {EDGES.map((edge) => (
+        <CropEdgeHandle
+          key={edge}
+          crop={crop}
+          edge={edge}
+          handlers={drag.edge(edge)}
+        />
+      ))}
+      {CROP_CORNERS.map((corner) => (
+        <CropCornerHandle
+          key={corner}
+          crop={crop}
+          corner={corner}
+          describedBy={keysId}
+          handlers={drag.corner(corner)}
+        />
+      ))}
     </div>
   )
 }

@@ -403,6 +403,56 @@ test.describe('with access', () => {
       expect(handle.y + handle.height / 2).toBeCloseTo(box.y + box.height, 0)
   })
 
+  test('the crop: a corner moves two edges, a drag outside draws a new frame', async ({
+    page,
+  }) => {
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await page.getByRole('button', { name: 'Crop' }).click()
+    const frame = page.getByTestId('crop-frame')
+    const box = await frame.boundingBox()
+    expect(box).not.toBeNull()
+    if (!box) return
+    // A drag across the whole picture (there is no crop yet) draws one.
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.25)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, {
+      steps: 5,
+    })
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.75, {
+      steps: 5,
+    })
+    await page.mouse.up()
+    const left = page.getByRole('slider', { name: 'Left edge of the crop' })
+    const top = page.getByRole('slider', { name: 'Top edge of the crop' })
+    await expect(left).toHaveAttribute('aria-valuenow', '20')
+    await expect(top).toHaveAttribute('aria-valuenow', '25')
+    await expect(
+      page.getByRole('slider', { name: 'Right edge of the crop' }),
+    ).toHaveAttribute('aria-valuenow', '70')
+    // The top left corner, with the keyboard, moves the left and the top edge.
+    const corner = page.getByRole('button', { name: /^Top left corner/ })
+    await corner.focus()
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('ArrowUp')
+    await expect(left).toHaveAttribute('aria-valuenow', '10')
+    await expect(top).toHaveAttribute('aria-valuenow', '24')
+    await expect(corner).toHaveAccessibleName(
+      'Top left corner of the crop: 10 % from the left, 24 % from the top',
+    )
+    // A drag outside the crop draws a new one in its place (the focus may have scrolled).
+    const now = await frame.boundingBox()
+    if (!now) return
+    await page.mouse.move(now.x + now.width * 0.95, now.y + now.height * 0.9)
+    await page.mouse.down()
+    await page.mouse.move(now.x + now.width * 0.6, now.y + now.height * 0.5, {
+      steps: 5,
+    })
+    await page.mouse.up()
+    await expect(left).toHaveAttribute('aria-valuenow', '60')
+    await expect(top).toHaveAttribute('aria-valuenow', '50')
+  })
+
   test('a file of another kind is refused before anything is sent', async ({
     page,
   }) => {
