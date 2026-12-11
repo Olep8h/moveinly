@@ -156,12 +156,19 @@ test.describe('with access', () => {
       name: 'Show the whole sheet',
     })
     await expect(wholeSheet).not.toBeChecked()
+    // "Width on plan" is the width of the part shown.
+    const width = project.getByLabel('Width on plan, m')
+    const metres = async () =>
+      Number((await width.inputValue()).replace(',', '.'))
+    const cutWidth = await metres()
     await wholeSheet.check()
     await expect(wholeSheet).toBeChecked()
     await expect.poll(() => canvasPixels(page)).not.toBe(opened)
+    await expect.poll(metres).toBeGreaterThan(cutWidth)
     await wholeSheet.uncheck()
     await expect(wholeSheet).not.toBeChecked()
     await expect.poll(() => canvasPixels(page)).toBe(opened)
+    await expect.poll(metres).toBe(cutWidth)
 
     // The toolbar's Undo (Ctrl+Z; the message went with the picture's change) takes the rooms
     // away; the picture stays under the plan.
