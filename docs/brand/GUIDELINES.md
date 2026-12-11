@@ -49,4 +49,4 @@ Letters are outlined from Space Grotesk SemiBold (SIL Open Font License, logo us
 ## Open items
 
 - Trademark search before launch (not done).
-- Mockups on the board use placeholder contacts (`moveinly.com`, a sample name); the domain is not registered yet.
+- Mockups on the board use placeholder contacts (`moveinly.com`, a sample name). The site's address is moveinly.app (since 2026-12-10), the contact hello@moveinly.app.

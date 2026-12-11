@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/preview/check-config.mjs config && tsx scripts/preview/check-local.ts dev && CLOUDFLARE_ENV=preview vite dev --port 3000",
     "build": "vite build",
+    "og:images": "tsx scripts/og/render.ts",
     "preview": "vite preview",
     "start": "tsx scripts/preview/check-local.ts start && vite preview --port ${PORT:-3000}",
     "typecheck": "tsc --noEmit",

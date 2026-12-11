@@ -1363,5 +1363,8 @@
   "picture_cancel_note": "Dokud je obrázek na cestě, nic se nepočítá. Pokud k nám právě dorazil, pokus se může započítat.",
   "seo_home_description": "Naplánujte si nový byt ještě před stěhováním: nakreslete místnosti, rozmístěte nábytek ve skutečné velikosti, vyberte skutečné produkty, které se vejdou, a držte se rozpočtu.",
   "seo_privacy_description": "Co o vás moveinly ukládá, proč, jak dlouho a kdo to zpracovává.",
-  "seo_terms_description": "Podmínky používání moveinly: váš účet, vaše projekty, produkty a partnerské odkazy, odpovědnost."
+  "seo_terms_description": "Podmínky používání moveinly: váš účet, vaše projekty, produkty a partnerské odkazy, odpovědnost.",
+  "og_card_line": "Půdorys, nábytek ve skutečné velikosti, skutečné zboží a rozpočet.",
+  "seo_home_title": "moveinly · Plánovač bytu: půdorys, nábytek a rozpočet",
+  "og_image_alt": "moveinly: naplánujte si nový domov ještě před nastěhováním. Půdorys s pohovkou širokou 200 cm, která se vejde."
 }
