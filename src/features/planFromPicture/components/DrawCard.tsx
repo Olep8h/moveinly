@@ -2,8 +2,12 @@ import { useId } from 'react'
 import { LoaderCircle, PencilRuler } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
+import { DrawPicture } from './DrawPicture'
 
-/** "Draw it yourself": an empty plan, always one click away. */
+/**
+ * "Draw it yourself": an empty plan, always one click away. Its picture takes the room left beside
+ * the plan card, so the two stand even.
+ */
 export function DrawCard(props: {
   isBusy: boolean
   failed: boolean
@@ -27,7 +31,8 @@ export function DrawCard(props: {
       <p className="text-muted-foreground text-sm text-pretty">
         {m.picture_draw_text()}
       </p>
-      <div className="mt-auto">
+      <DrawPicture />
+      <div>
         <Button
           variant="secondary"
           disabled={props.isBusy}

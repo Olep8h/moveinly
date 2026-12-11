@@ -1,8 +1,14 @@
 import { WifiOff } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
-import { announcementOf, elapsedText, progressLines } from '../progressView'
+import {
+  announcementOf,
+  elapsedText,
+  progressLines,
+  readingCaptionOf,
+} from '../progressView'
 import { ProgressList } from './ProgressList'
+import { ReadingPicture, captionText } from './ReadingPicture'
 import { StepHeading } from './StepHeading'
 import type { Announcement, ReadingStage } from '../progressView'
 import type { SheetPicture } from '../flow'
@@ -11,8 +17,8 @@ function said(announcement: Announcement): string {
   switch (announcement.key) {
     case 'sending':
       return m.picture_p_sending()
-    case 'reading':
-      return m.picture_p_reading()
+    case 'caption':
+      return captionText(announcement.caption)
     case 'rooms':
       return m.picture_p_rooms({ count: announcement.count })
     case 'checking':
@@ -26,7 +32,8 @@ function said(announcement: Announcement): string {
 /**
  * Step 3: the reading, honestly. What really happened so far, from the server's answers; the
  * time so far; the mark where the attempt starts to count; before it "Cancel (no attempt used)",
- * after it "Stop reading", which still uses the attempt. A polite live region says each step once.
+ * after it "Stop reading", which still uses the attempt. Over the picture, a caption of what the
+ * reading is busy with; a polite live region says each caption and step once.
  */
 export function ReadingStep(props: {
   focus: boolean
@@ -40,18 +47,15 @@ export function ReadingStep(props: {
 }) {
   const lines = progressLines(props.stage)
   const isSending = props.stage.stage === 'sending'
+  const caption = readingCaptionOf(props.stage, props.elapsedMs)
   return (
     <div className="motion-safe:animate-screen-in grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="bg-card flex items-center justify-center rounded-xl border p-3">
-        {props.sheet ? (
-          <img
-            src={props.sheet.url}
-            alt={m.picture_reading_alt()}
-            className="max-h-[70vh] w-full object-contain"
-          />
-        ) : (
-          <div className="bg-background aspect-[4/3] w-full rounded-md" />
-        )}
+        <ReadingPicture
+          sheet={props.sheet}
+          caption={caption}
+          isMoving={!isSending && !props.isOffline}
+        />
       </div>
       <div className="bg-card flex flex-col gap-4 rounded-xl border p-4">
         <div className="flex items-baseline justify-between gap-2">
@@ -68,7 +72,7 @@ export function ReadingStep(props: {
         </p>
         <ProgressList before={lines.before} after={lines.after} />
         <p role="status" aria-live="polite" className="sr-only">
-          {said(announcementOf(props.stage))}
+          {said(announcementOf(props.stage, props.elapsedMs))}
         </p>
         {props.isOffline && (
           <div

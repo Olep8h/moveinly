@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { announcementOf, elapsedText, progressLines } from './progressView'
+import {
+  CAPTION_LABELS_FROM_MS,
+  CAPTION_LAYOUT_FROM_MS,
+  CAPTION_LONG_FROM_MS,
+  announcementOf,
+  elapsedText,
+  progressLines,
+  readingCaptionOf,
+} from './progressView'
+import type { ReadingPhase } from './remote'
 
 const states = (lines: Array<{ id: string; state: string }>) =>
   Object.fromEntries(lines.map((line) => [line.id, line.state]))
@@ -61,16 +70,64 @@ describe('the reading step', () => {
   })
 })
 
+describe('the caption over the picture', () => {
+  const at = (phase: ReadingPhase, seconds: number, rooms = 0, openings = 0) =>
+    readingCaptionOf(
+      { stage: 'reading', phase, rooms, openings },
+      seconds * 1000,
+    )
+
+  it('has none while the picture is on its way', () => {
+    expect(readingCaptionOf({ stage: 'sending' }, 3_000)).toBeNull()
+  })
+  it('says the reading is starting until the model begins', () => {
+    expect(at('waiting', 4)).toBe('starting')
+    expect(at('waiting', 40)).toBe('starting')
+  })
+  it('while the model thinks, moves on with the time, not on every second', () => {
+    expect(at('thinking', 5)).toBe('sheet')
+    expect(at('thinking', CAPTION_LABELS_FROM_MS / 1000 - 0.001)).toBe('sheet')
+    expect(at('thinking', CAPTION_LABELS_FROM_MS / 1000)).toBe('labels')
+    expect(at('thinking', CAPTION_LAYOUT_FROM_MS / 1000)).toBe('layout')
+    expect(at('thinking', 60)).toBe('layout')
+  })
+  it('says so when it takes longer than most, until the answer is written', () => {
+    expect(at('thinking', CAPTION_LONG_FROM_MS / 1000)).toBe('long')
+    expect(at('waiting', CAPTION_LONG_FROM_MS / 1000)).toBe('long')
+    expect(at('writing', 90)).toBe('tracing')
+  })
+  it('follows what the answer holds once it is written', () => {
+    expect(at('writing', 30)).toBe('tracing')
+    expect(at('writing', 31, 4)).toBe('tracing')
+    expect(at('writing', 35, 6, 2)).toBe('openings')
+    expect(
+      readingCaptionOf({ stage: 'checking', rooms: 6, openings: 9 }, 40_000),
+    ).toBe('checking')
+  })
+})
+
 describe('what the live region says', () => {
-  it('says a step once, not every count', () => {
+  it('says the caption as it changes, a step once, not every count', () => {
     const reading = (rooms: number, openings: number) =>
-      announcementOf({ stage: 'reading', phase: 'writing', rooms, openings })
-    expect(reading(2, 0)).toEqual({ key: 'reading' })
+      announcementOf(
+        { stage: 'reading', phase: 'writing', rooms, openings },
+        30_000,
+      )
+    expect(reading(2, 0)).toEqual({ key: 'caption', caption: 'tracing' })
     expect(reading(5, 0)).toEqual(reading(2, 0))
     expect(reading(6, 1)).toEqual({ key: 'rooms', count: 6 })
     expect(reading(6, 4)).toEqual(reading(6, 1))
+    expect(announcementOf({ stage: 'sending' }, 1_000)).toEqual({
+      key: 'sending',
+    })
     expect(
-      announcementOf({ stage: 'checking', rooms: 6, openings: 9 }),
+      announcementOf(
+        { stage: 'reading', phase: 'thinking', rooms: 0, openings: 0 },
+        20_000,
+      ),
+    ).toEqual({ key: 'caption', caption: 'labels' })
+    expect(
+      announcementOf({ stage: 'checking', rooms: 6, openings: 9 }, 40_000),
     ).toEqual({
       key: 'checking',
       rooms: 6,

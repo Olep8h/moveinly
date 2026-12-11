@@ -13,6 +13,7 @@ import { AttemptReason } from './AttemptReason'
 import { AttemptResultLink } from './AttemptResultLink'
 import { AttemptWarnings } from './AttemptWarnings'
 import { CELL, CellLabel } from './CellLabel'
+import { EmailText } from './EmailText'
 import { NoValue } from './NoValue'
 import type { AdminAttempt } from '../aiAttemptsRemote'
 
@@ -33,13 +34,15 @@ export function AiAttemptRow(props: { row: AdminAttempt; now: Date }) {
       <td role="cell" className={`${CELL} md:whitespace-nowrap`}>
         <AdminTime id={timeId} at={row.startedAt} now={props.now} />
       </td>
-      <td role="cell" className={`${CELL} text-sm break-all`}>
+      <td role="cell" className={`${CELL} text-sm`}>
         <CellLabel>{m.admin_attempts_col_account()}</CellLabel>
-        {account.kind === 'email'
-          ? account.email
-          : account.kind === 'id'
-            ? account.ownerId
-            : m.admin_attempts_closed()}
+        {account.kind === 'email' ? (
+          <EmailText email={account.email} />
+        ) : account.kind === 'id' ? (
+          <span className="break-all">{account.ownerId}</span>
+        ) : (
+          m.admin_attempts_closed()
+        )}
       </td>
       <td role="cell" className={`${CELL} max-md:inline-block`}>
         <span className="bg-secondary text-secondary-foreground inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap">
