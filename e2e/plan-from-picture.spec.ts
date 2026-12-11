@@ -79,13 +79,26 @@ test.describe('with access', () => {
       page.getByRole('heading', { name: 'How do you want to start?' }),
     ).toBeVisible()
     await expect(planCard(page)).toContainText('Attempts left: 3 of 3')
+    // The tab is named after the step.
+    await expect(page).toHaveTitle('How do you want to start? · moveinly')
+    // "Draw it yourself" holds a picture, so it stands as tall as the plan card.
+    const drawCard = page.getByRole('region', { name: 'Draw it yourself' })
+    await expect(drawCard.getByTestId('draw-picture')).toBeVisible()
+    const [planBox, drawBox] = await Promise.all([
+      planCard(page).boundingBox(),
+      drawCard.boundingBox(),
+    ])
+    expect(drawBox?.height).toBeCloseTo(planBox?.height ?? 0, 0)
 
     await choosePicture(page)
+    await expect(page).toHaveTitle('Prepare the picture · moveinly')
     await readThePlan(page)
+    await expect(page).toHaveTitle('Reading your plan · moveinly')
     await expect(page.getByText('You can close this tab.')).toBeVisible()
     await expect(
       page.getByRole('heading', { name: 'Here is the draft' }),
     ).toBeVisible({ timeout: 15_000 })
+    await expect(page).toHaveTitle('Here is the draft · moveinly')
 
     // The request: the sheet itself first, at 0, 0 and its own size, then four quarters.
     expect(planDrafts.sent).toHaveLength(1)

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { stepNumberOf } from '../flow'
 import { usePictureFlow } from '../usePictureFlow'
 import { usePictureScreen } from '../usePictureScreen'
+import { usePictureTitle } from '../usePictureTitle'
 import { FailureStep } from './FailureStep'
 import { PdfPagesStep } from './PdfPagesStep'
 import { PictureSteps } from './PictureSteps'
@@ -28,6 +29,8 @@ export function PictureMain(props: {
   })
   const screen = usePictureScreen(props.storage, flow)
   const { state } = flow
+  const step = stepNumberOf(state)
+  usePictureTitle(step)
   // The first step is where the page opens: its heading is not focused; every later one is.
   const hasMoved = useRef(false)
   useEffect(() => {
@@ -37,7 +40,7 @@ export function PictureMain(props: {
 
   return (
     <main className="flex flex-1 flex-col gap-6 pt-2 pb-16">
-      <PictureSteps current={stepNumberOf(state)} />
+      <PictureSteps current={step} />
       {(state.step === 'choose' || state.step === 'opening') && (
         <StartChoice
           focus={focus}
