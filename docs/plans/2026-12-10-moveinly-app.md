@@ -26,6 +26,8 @@ Owner's decision of 2026-12-10 (`docs/PLAN.md`): https://moveinly.app is the add
 
 Check on https://moveinly.app: the home page and `/cs`, `/robots.txt`, `/sitemap.xml`, a canonical tag; `www.moveinly.app/x` → 301 to `moveinly.app/x`; the old address still works as before. The owner signs in by e-mail and with Google, opens a project, changes it, sees it saved; sends a feedback message and gets the mail from `noreply@moveinly.app` with a moveinly.app link.
 
+Done 2026-12-11: `main` `fac7826` (CI run 48771139888, WebKit green on the re-run of its job: `docs/reviews/flaky-tests.md`), version `1dc47e79`. Checked: https://moveinly.app 200 (certificate by Google Trust Services, `moveinly.app` and `*.moveinly.app`, until 2027-02-09; canonical, the new analytics token), `/cs`, `/robots.txt`, `/sitemap.xml`, `/editor`, `/api/auth/get-session` 200; `www.moveinly.app/` and `/cs/terms?x=1` 301 to the same path on moveinly.app; https://moveinly.moveinly.workers.dev/ and `/cs/terms` 200, no redirect.
+
 ## Deploy 2 (a separate "yes", after the owner's check)
 
 `LEGACY_HOSTS: "www.moveinly.app,moveinly.moveinly.workers.dev"`, `LEGACY_API_UNTIL` = the deploy's time + 14 days (ISO, UTC). Commit, merge, `pnpm run deploy`.
