@@ -1,0 +1,45 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "moveinly-backup",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+  },
+  "triggers": {
+    "crons": ["17 5 * * 0"],
+  },
+  "containers": [
+    {
+      "class_name": "BackupRun",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./container/Dockerfile",
+        },
+      },
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BACKUP_RUN",
+        "class_name": "BackupRun",
+      },
+    ],
+  },
+  "exports": {
+    "BackupRun": {
+      "type": "durable-object",
+      "storage": "sqlite",
+    },
+  },
+  "vars": {
+    "BACKUP_R2_BUCKET": "moveinly-backups",
+    "MAIL_FROM": "moveinly <noreply@moveinly.app>",
+    "BACKUP_AGE_RECIPIENT": "age1pq1z86mqcn2s6vhhqpqtdv055yx3hmxxru2ffxv30zqx2k8fxujjfgp94uchmxjnr79vc2mchze3n432l4z9etcvjw4jx9k6pw825p57cdzdx8ntzzwzganpvp4h6c4lv49hs555fnr5a4msqnsqtr2xtev5d3lyec6waemsycqj8tqa63m86ldxdt6s46w779sd7qvz9pzq5qvgrte2eeltfp6zdm3xmamrnfrzcerwjd49vsaz9ntsr2uwnl40g05xcae4sc4uyntmhft4a7frssvkurd0vs22ryfdyk4ffvcg2hwpg4pff2ntqqh29a9rnvwh999q660pj48cptkjrh4z3jmk3yu3v0mssmg64gg2cq6qeav57y29vu7eznedhaeuklen99lwdpcxjxr0fp5ns2jfu5h864l3nrcz3qhecrdewmpn6dg0v4nhqwkfphe36t0rvmntrjee490cspyy9sjd6ww82d4y78xem7p2dcw49x36ws0lhak9ptnc7vuewj75k5e6urmk09jzlj9rt6dc0h2z9vp3dazkjm8ussgkx8dnr4nkkptp5y4hnrmxvjcjuu72sgxasj595uxxt4q485q02egvr43uwvzx7ptra36qwm83kv5dzh8e9q8m5kg92fgn9e8hcd6hd0vvkfmrxg58468cpqevy6pyye0xwmsy6p2pxqpnfhqk35l2xh6h3azjqd2u0kpup73eq3jvevmzurwjzs07fjtdd9p4cjkxwwnvpzwfecg0hzj0sgmtx8epntxz55dzdpsng5hmdk5svy0sq3ggf6rvgdpr5d958puda0yeqqgs4ewquul3d46je23xccjgc3a0rxfvpujgh4926npk4rmg02guvkvpq4q4q4zgpw9y75r92ctcgrdvvn5zfyqd9gmpjktq56svkd4cfu3yh6k72xr8uh5hyf9gque5lxvzf2ycszfpk99kv524d5tvamrl4u4xafysrhnsq5s4qce2qmzu2dz7y449uqu2we7qvcm7auhaxwz54mn4jk4k68yv6fwwwq0jn264e0mgrvsj5cddzt02y6hw3sxxsw2x2kykzhm0jauzddh2wpnl7v9c8h9yq74w9gfl0y54gyhm0rxztdwysd45qdvtxul6wyvmdtpsmaeq55yvul7x5yfffnyt6h5j9ln0qp2wj7qyvcln9p40fxp987exypvcjwgsqkfjacqapu2wlk90vl07xttzzguvy6rf9gknvf83zasjztdx92vh0333jx49xxqhjkr7960rvuyzcujdajs880c2d3crvkxqqgyrtut4ewkvrkm4nr43g98hc3nal2q2m5gzh99pg59erq09schnpg943p4v44y2js0ufzanyudzle9h37ur7tdwu5dqdjrmag62rymym4gc8v3zp02ussc92fk9knslw9h06se2e68829pqwmhw24vynnqvzgr5pncuzcmyx5wtjcupg8s3x329q2xldvtxqymthegz06ugv22q4lm6qzts770jmqcurm20pu5sxtj2zprykcdqums3wmxc5nf4qxw7gfp7xzuqaszzpyekzl0cr5zj9m939czw5nrvs43sw7702eec20jyd589wt8t79k3qhsf8e9j5azsyug88met8te8zx0esy0dfh6hmxt2l5jkdecdqwfgj9pxx08huy805wxc9tsv4lkvgq9ty8zsur4jx44gtv20hep0f8xc9c38qqy6nyuqksv20nzcfcnsjd94ujdkhvz4dsew703trs0cg35kevnqdavf3r6t6mzwkvugfjwn6yk5hzyndjrc3t75gqjnwvqf5hlml8yu2c40r7semht06jgtscwst9qf0uwnz03fvjzctj22lkl05pw8qu2mmjmgngqmyxwlgv8a2res432863zx6tsmktl5k9fqys5u53j",
+  },
+}

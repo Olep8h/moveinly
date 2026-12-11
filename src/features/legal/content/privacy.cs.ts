@@ -6,8 +6,8 @@ export const privacyCs: LegalDocument = {
   title: 'Zásady ochrany osobních údajů',
   updated: {
     label: 'Poslední změna:',
-    date: '10. prosince 2026',
-    iso: '2026-12-10',
+    date: '11. prosince 2026',
+    iso: '2026-12-11',
   },
   intro: [
     'Tyto zásady vysvětlují, jaké osobní údaje moveinly uchovává, proč, kde a jak dlouho a co s tím můžete dělat. moveinly je webová aplikace pro plánování zařízení nového bytu.',
@@ -147,7 +147,7 @@ export const privacyCs: LegalDocument = {
           ' („Smazat můj účet“). Mazání nejdřív stáhne do prohlížeče vše, co váš účet má, a ověří, že nic není jen tady. Pokud má projekt změny, které váš účet ještě nemá, nesmaže se nic: projekt vám pojmenujeme, abyste si mohli stáhnout kopii, poslat ho do účtu nebo ho smazat, a zkusit to znovu.',
         ],
         'Potom smažeme v tomto pořadí: váš profil vkusu, vaše kroky používání, vaše zprávy zpětné vazby a jejich snímky obrazovky, vaši žádost o „Plán z obrázku“ a její návrhy (pokusy zůstanou jen jako čísla bez vašeho účtu: viz „Jak dlouho údaje uchováváme“), nastavení účtu, všechny projekty (i ty smazané) a obrázky plánů, váš účet v přihlašovací službě a kopie v tomto prohlížeči. Když některý krok selže, zbytek počká a můžete to zkusit znovu.',
-        'Kopie, které náš poskytovatel databáze uchovává pro obnovu po poruše, mohou smazané údaje obsahovat ještě krátkou dobu, než vyprší.',
+        'Kopie pro obnovu po poruše mohou smazané údaje obsahovat ještě do doby, než vyprší: kopie našeho poskytovatele databáze krátkou dobu, naše vlastní šifrované týdenní zálohy nejvýše 57 dní.',
       ],
     },
     {
@@ -199,7 +199,7 @@ export const privacyCs: LegalDocument = {
         {
           list: [
             [
-              'Cloudflare, Inc.: hostuje aplikaci (Cloudflare Workers), uchovává záznamy serveru (Workers Logs), počítá návštěvy (Web Analytics), chrání naše formuláře službou Turnstile a omezuje počet požadavků. Její podmínky: ',
+              'Cloudflare, Inc.: hostuje aplikaci (Cloudflare Workers), uchovává záznamy serveru (Workers Logs), počítá návštěvy (Web Analytics), chrání naše formuláře službou Turnstile, omezuje počet požadavků a uchovává naše týdenní zálohy: jednou týdně úloha na Cloudflare (Containers) zkopíruje naši databázi a obrázky plánů, kopii zašifruje dřív, než úlohu opustí, a uloží ji do Cloudflare R2 v EU, kde ji Cloudflare nemůže číst. Její podmínky: ',
               {
                 text: 'Cloudflare Data Processing Addendum',
                 href: 'https://www.cloudflare.com/cloudflare-customer-dpa/',
@@ -254,7 +254,7 @@ export const privacyCs: LegalDocument = {
       id: 'transfers',
       heading: 'Údaje mimo EU',
       blocks: [
-        'Váš účet, projekty, profil vkusu a zpětná vazba jsou uložené v EU. Cloudflare, Neon a Resend sídlí ve Spojených státech a mohou tam údaje zpracovávat, například když síť Cloudflare vyřizuje požadavek nebo když nám Resend doručuje e-mail.',
+        'Váš účet, projekty, profil vkusu a zpětná vazba jsou uložené v EU, stejně jako naše zálohy. Cloudflare, Neon a Resend sídlí ve Spojených státech a mohou tam údaje zpracovávat, například když síť Cloudflare vyřizuje požadavek nebo když nám Resend doručuje e-mail.',
         [
           'Tyto přenosy se opírají o rámec EU–USA pro ochranu osobních údajů (EU–U.S. Data Privacy Framework), u něhož Evropská komise rozhodla, že zajišťuje odpovídající úroveň ochrany (prováděcí rozhodnutí Komise (EU) 2023/1795). Každý z poskytovatelů je podle něj certifikován, jak ukazuje ',
           {
@@ -283,6 +283,7 @@ export const privacyCs: LegalDocument = {
             'Smazané projekty: skryté, uložené v naší databázi, dokud účet nesmažete.',
             'Kvíz bez účtu: jen v záložce prohlížeče, dokud ji nezavřete.',
             'Záznamy serveru (Cloudflare Workers Logs): 7 dní.',
+            'Naše šifrované zálohy databáze a obrázků plánů: 57 dní, pak se automaticky smažou. Klíče přihlášených relací, kódy zaslané e-mailem a vlastní klíče přihlašovací služby v nich nejsou.',
             '„Plán z obrázku“: návrhy na našem serveru 30 dní; co dostane Anthropic, nejvýše 30 dní (až 2 roky, pokud je požadavek označen za porušení jeho zásad používání); vaše žádost a záznam pokusů po dobu trvání účtu; když účet smažete, záznam pokusů zůstane jen jako čísla pro naše účetnictví (kdy, jaký model, tokeny a cena, kolik místností a otvorů se našlo a kódy upozornění), bez čehokoli, co by ho spojovalo s vámi.',
             'Zpětná vazba: dokud zprávu neoznačíme jako vyřízenou, a potom ještě jeden rok. Snímky obrazovky: 90 dní. E-mail, který nám zprávu oznamuje, neuchováváme déle než zprávu samotnou. Maže se automaticky každou noc.',
             'Kroky používání: 13 měsíců; registrace s adresou, která nikdy nebyla ověřena: 30 dní. Týdenní souhrny bez id účtů: déle, protože se netýkají nikoho.',
