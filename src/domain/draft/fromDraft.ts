@@ -7,6 +7,7 @@ import { parsePlan } from '../plan/migrations'
 import { isSimplePolygon, polygonArea } from '../geometry/polygon'
 import { roundPoint } from '../geometry/vec'
 import { overlapShare } from './overlap'
+import { roomName } from './names'
 import { placeOpenings } from './placeOpenings'
 import { contourOf, squareContours, tidyContour } from './squaring'
 import { closeGaps } from './walls'
@@ -97,7 +98,7 @@ function shapeRooms(
 function roomOf(candidate: Candidate, exterior: number): Room {
   return {
     id: createId(),
-    name: candidate.source.name.trim(),
+    name: roomName(candidate.source.name),
     kind: candidate.source.kind,
     points: candidate.points.map((point, i) => {
       const role = candidate.roles[i]
@@ -123,8 +124,10 @@ function planRoomIds(
     const wanted = named.trim()
     if (wanted.toLowerCase() === 'outside') return 'outside'
     const byId = draft.rooms.filter((r) => r.id !== null && r.id === wanted)
-    const byName = draft.rooms.filter(
-      (r) => r.name.trim().toLowerCase() === wanted.toLowerCase(),
+    const byName = draft.rooms.filter((r) =>
+      [r.name.trim(), roomName(r.name)].some(
+        (name) => name.toLowerCase() === wanted.toLowerCase(),
+      ),
     )
     const source =
       byId.length === 1 ? byId[0] : byName.length === 1 ? byName[0] : null
@@ -148,7 +151,7 @@ export function fromDraft(
     const points = tidyContour(source.contour.map(toMm), straight)
     if (points.length >= 3 && polygonArea(points) > 0)
       return [{ source, points }]
-    leftOut.push(source.name.trim())
+    leftOut.push(roomName(source.name))
     return []
   })
   const outline = draft.outline
@@ -171,7 +174,7 @@ export function fromDraft(
     if (clear) {
       placed.push(room)
       placedSources.push(candidate.source)
-    } else leftOut.push(candidate.source.name.trim())
+    } else leftOut.push(roomName(candidate.source.name))
   }
   // Back in the draft's order, which is the sheet's reading order.
   const order = (source: DraftRoom) => draft.rooms.indexOf(source)

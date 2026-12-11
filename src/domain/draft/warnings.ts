@@ -2,6 +2,7 @@
 // scale, the areas and what could not be placed. The app has a text for each code in en and cs;
 // only `other` carries the model's own sentence.
 import { polygonArea } from '../geometry/polygon'
+import { roomName } from './names'
 import type { Draft } from './schema'
 import type { Point } from '../geometry/vec'
 
@@ -29,7 +30,10 @@ const SCALE_TOLERANCE = 0.05
 export function modelWarnings(draft: Draft): DraftWarning[] {
   const out: DraftWarning[] = draft.warnings.map((warning): DraftWarning => {
     if (warning.code === 'height-step')
-      return { code: 'height-step', room: warning.room?.trim() || null }
+      return {
+        code: 'height-step',
+        room: warning.room ? roomName(warning.room) || null : null,
+      }
     if (warning.code === 'other')
       return { code: 'other', text: warning.text.trim() }
     return { code: warning.code }
