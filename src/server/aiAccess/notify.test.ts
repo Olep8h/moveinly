@@ -45,6 +45,7 @@ describe('notifyAiRequest', () => {
     await notifyAiRequest(ACCESS, {
       apiKey: 're_test',
       to: 'owner@example.com',
+      from: 'moveinly <noreply@m.example>',
       origin: 'https://moveinly.example',
       fetch: fetchStub,
     })
@@ -60,6 +61,7 @@ describe('notifyAiRequest', () => {
     await notifyAiRequest(ACCESS, {
       apiKey: null,
       to: 'owner@example.com',
+      from: 'moveinly <noreply@m.example>',
       origin: 'https://m.example',
       fetch: fetchStub,
     })
@@ -71,6 +73,7 @@ describe('notifyAiRequest', () => {
       notifyAiRequest(ACCESS, {
         apiKey: 're_test',
         to: 'owner@example.com',
+        from: 'moveinly <noreply@m.example>',
         origin: 'https://m.example',
         fetch: () => Promise.resolve(new Response('', { status: 500 })),
       }),

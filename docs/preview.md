@@ -2,7 +2,7 @@
 
 One preview for looking at work before it reaches production (owner, 2026-12-02; the "one shared preview" of Phase 2's decisions). First use: D1 (the room budget) with plan schema 7.
 
-- **Worker:** `moveinly-preview`, https://moveinly-preview.moveinly.workers.dev (`env.preview` in `wrangler.jsonc`: its own rate limits and variables).
+- **Worker:** `moveinly-preview`, https://moveinly-preview.moveinly.workers.dev (`env.preview` in `wrangler.jsonc`: its own rate limits and variables; `APP_ORIGIN` is this address, `routes` is empty so production's domains never point here, and `SEARCH_INDEXING: off` keeps it out of search results; `check-config.mjs` refuses a preview build with routes or another `APP_ORIGIN`).
 - **Database:** the Neon branch `preview-d1`, a copy of the production database (catalogue, accounts, projects as they were when it was made), with its own auth service. Migrations for the preview go only there; nothing from the preview reaches the production database.
 - **Publishing:** `pnpm run deploy:preview` builds with `CLOUDFLARE_ENV=preview` and publishes `moveinly-preview` only. It refuses to build while `env.preview.vars.NEON_AUTH_URL` is a placeholder or the production auth URL (`scripts/preview/check-config.mjs`). `pnpm run deploy` (production) is unchanged.
 - **Secrets:** in `.env.preview` (git-ignored): `DATABASE_URL` of `preview-d1`, `TURNSTILE_SECRET`, `ANTHROPIC_API_KEY` and `OWNER_USER_IDS`, put on the Worker by `scripts/preview/put-secrets.sh`, which never prints them. No `STORAGE_*` (step 4). The checklist below says which must be there before a deploy.

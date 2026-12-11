@@ -6,6 +6,7 @@
 // counted, decoded or resized (a Worker on the free plan has 10 ms of CPU per request), and
 // Cloudflare's own cache keeps the shop's answer a week (`cf.cacheEverything` on the fetch).
 import { productImageAddress } from './hosts'
+import { PRODUCTION_ORIGIN } from '#/lib/site'
 
 /** The most a picture may weigh. */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -13,8 +14,7 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 export const CACHE_SECONDS = 604_800
 export const IMAGE_CACHE_CONTROL = `public, max-age=${CACHE_SECONDS}`
 /** Who we are to a shop's picture server; the same for every visitor. */
-export const PROXY_USER_AGENT =
-  'Mozilla/5.0 (compatible; moveinly-images/1.0; +https://moveinly.moveinly.workers.dev)'
+export const PROXY_USER_AGENT = `Mozilla/5.0 (compatible; moveinly-images/1.0; +${PRODUCTION_ORIGIN})`
 /** The picture types passed on. SVG is not one: it can carry script. */
 const IMAGE_TYPES: ReadonlySet<string> = new Set([
   'image/jpeg',

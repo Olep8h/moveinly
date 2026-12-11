@@ -1360,5 +1360,8 @@
   "picture_session_other_text": "Another account is signed in on this page now. The reading goes on: sign in with the account that started it to see it.",
   "picture_sign_in": "Sign in",
   "picture_line_at": "{x} across, {y} down (pixels of the sheet)",
-  "picture_cancel_note": "Nothing counts while the picture is on its way. If it has just reached us, the attempt may still count."
+  "picture_cancel_note": "Nothing counts while the picture is on its way. If it has just reached us, the attempt may still count.",
+  "seo_home_description": "Plan your new flat before you move in: draw the rooms, place furniture at its real size, choose real products that fit, and keep to a budget.",
+  "seo_privacy_description": "What moveinly stores about you, why, for how long, and who processes it.",
+  "seo_terms_description": "The terms of using moveinly: your account, your projects, products and partner links, and liability."
 }

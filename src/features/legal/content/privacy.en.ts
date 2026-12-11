@@ -8,8 +8,8 @@ export const privacyEn: LegalDocument = {
   title: 'Privacy policy',
   updated: {
     label: 'Last updated:',
-    date: '5 December 2026',
-    iso: '2026-12-04',
+    date: '10 December 2026',
+    iso: '2026-12-10',
   },
   intro: [
     'This policy explains what personal data moveinly keeps, why, where and for how long, and what you can do about it. moveinly is a web app for planning how a new home will be furnished.',

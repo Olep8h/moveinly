@@ -2,8 +2,8 @@
 // Only the production build carries the beacon (`pnpm run deploy` sets `MOVEINLY_ANALYTICS=on`):
 // not the preview Worker, local development or the e2e runs, so they never count as visits.
 
-/** The site `moveinly.moveinly.workers.dev` in Web Analytics. Public: it is in every page's HTML. */
-export const PRODUCTION_BEACON_TOKEN = 'ee4673919db949ccad5ede7c469af79a'
+/** The site `moveinly.app` in Web Analytics (since 2026-12-10; JS snippet, automatic setup off). Public: it is in every page's HTML. */
+export const PRODUCTION_BEACON_TOKEN = '3bc63af2554645638d65be91d1c2a0f2'
 
 const BEACON_SRC = 'https://static.cloudflareinsights.com/beacon.min.js'
 

@@ -9,20 +9,56 @@ import { getDb } from './server/db'
 import { notCountedIds } from './server/events/notCounted'
 import { imageStorage } from './server/images/storage'
 import { runRetentionJob } from './server/retention'
+import { siteSettings } from './server/site'
+import type { SiteSettings } from './server/site'
+import { legacyRedirect, siteFile, withIndexing } from './server/siteRequests'
+import { PRERENDERED_ADDRESSES } from './lib/prerendered'
+
+interface AssetsBinding {
+  fetch: (request: Request) => Promise<Response>
+}
+
+/**
+ * A prerendered page's file, which the Worker serves itself (`assets.run_worker_first`), so that
+ * it sees these requests to move a legacy host's visitors; null when there is no such file
+ * (development, and the build's own prerendering, render the page instead).
+ */
+async function prerenderedFile(request: Request): Promise<Response | null> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null
+  if (!PRERENDERED_ADDRESSES.includes(new URL(request.url).pathname))
+    return null
+  const assets = env.ASSETS as AssetsBinding | undefined
+  if (!assets) return null
+  const file = await assets.fetch(request)
+  return file.status === 404 ? null : file
+}
+
+async function answer(
+  request: Request,
+  settings: SiteSettings,
+): Promise<Response> {
+  const file = siteFile(request, settings) ?? (await prerenderedFile(request))
+  if (file) return file
+  // The owner's pages are, to anyone else, a path that does not exist (src/server/admin/gate.ts).
+  const req = await gateAdminRequest(request, {
+    userIdOf: userIdFromCookies,
+    ownerIds: ownerIdsOf(env.OWNER_USER_IDS),
+  })
+  return noStoreWhenNotFound(
+    await paraglideMiddleware(req, () => handler.fetch(req)),
+  )
+}
 
 // The Durable Object of a generation of "Plan from a picture" (binding `PLAN_DRAFT_RUNS`).
 export { PlanDraftRun } from './server/planDrafts/PlanDraftRun'
 
 export default {
   async fetch(request: Request): Promise<Response> {
-    // The owner's pages are, to anyone else, a path that does not exist (src/server/admin/gate.ts).
-    const req = await gateAdminRequest(request, {
-      userIdOf: userIdFromCookies,
-      ownerIds: ownerIdsOf(env.OWNER_USER_IDS),
-    })
-    return noStoreWhenNotFound(
-      await paraglideMiddleware(req, () => handler.fetch(req)),
-    )
+    const settings = siteSettings()
+    // An old address sends people on to the site's one address (src/server/siteRequests.ts).
+    const moved = legacyRedirect(new URL(request.url), settings, Date.now())
+    if (moved) return moved
+    return withIndexing(await answer(request, settings), settings)
   },
   // The nightly cron (`triggers` in `wrangler.jsonc`, production only): removes what is kept no longer.
   scheduled(

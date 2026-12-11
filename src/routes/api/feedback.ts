@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { env, waitUntil } from 'cloudflare:workers'
 import { userIdFromCookies } from '#/server/auth'
 import { getDb } from '#/server/db'
+import { siteSettings } from '#/server/site'
 import { answerFeedbackRequest } from '#/server/feedback/api'
 import { notifyOwner } from '#/server/feedback/notify'
 import { imageStorage } from '#/server/images/storage'
@@ -21,7 +22,8 @@ const handle = async (request: Request) =>
         apiKey: secretOf(env.RESEND_API_KEY),
         to: secretOf(env.FEEDBACK_NOTIFY_TO),
         fetch: (input, init) => fetch(input, init),
-        origin: new URL(request.url).origin,
+        from: siteSettings().mailFrom,
+        origin: siteSettings().appOrigin,
       }),
     waitUntil,
   })

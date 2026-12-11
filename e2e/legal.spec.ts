@@ -16,12 +16,32 @@ for (const { path, lang, title } of PAGES) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
     await expect(page).toHaveTitle(`${title} · moveinly`)
     const article = page.getByRole('article')
-    for (const placeholder of [
-      'Oleh Panov',
-      '19435134',
-      'oleg.p.rambler1@gmail.com',
-    ])
+    for (const placeholder of ['Oleh Panov', '19435134', 'hello@moveinly.app'])
       await expect(article).toContainText(placeholder)
+  })
+}
+
+for (const { path, lang } of PAGES) {
+  test(`${path} names its one address and the page in the other language`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    const hrefOf = async (selector: string) =>
+      new URL((await page.locator(selector).getAttribute('href')) ?? '')
+    const canonical = await hrefOf('link[rel="canonical"]')
+    expect(canonical.protocol).toBe('https:')
+    expect(canonical.pathname).toBe(path)
+    const english = path.replace(/^\/cs/, '')
+    expect((await hrefOf('link[hreflang="en"]')).pathname).toBe(english)
+    expect((await hrefOf('link[hreflang="cs"]')).pathname).toBe(`/cs${english}`)
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      'content',
+      canonical.href,
+    )
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+      'content',
+      lang === 'cs' ? 'cs_CZ' : 'en_US',
+    )
   })
 }
 

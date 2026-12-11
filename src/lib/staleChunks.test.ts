@@ -8,7 +8,7 @@ import {
 } from './staleChunks'
 
 const NOTICE = { text: 'moveinly has just been updated.', action: 'Reload' }
-const ORIGIN = 'https://moveinly.moveinly.workers.dev'
+const ORIGIN = 'https://moveinly.app'
 const PAGE = `<html><head><link rel="modulepreload" href="/assets/index-new.js"></head></html>`
 
 type Listener = (event: Record<string, unknown>) => void

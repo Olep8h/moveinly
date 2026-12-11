@@ -8,7 +8,9 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
+import { unstable_readConfig } from 'wrangler'
 import { pdfjsWasm, pdfjsWasmBase } from './scripts/vite/pdfjsWasm'
+import { PRERENDERED_ADDRESSES } from './src/lib/prerendered'
 
 /** The commit the build is made from ("a1b2c3d", with "+" when files were changed since), or "dev". */
 function buildCommit(): string {
@@ -22,6 +24,24 @@ function buildCommit(): string {
   }
 }
 
+/**
+ * `vars.APP_ORIGIN` of the environment this build is for (`CLOUDFLARE_ENV`, as the Cloudflare plugin
+ * picks it): the one place the site's address is written (src/lib/site.ts). No build without it.
+ */
+function appOriginOfBuild(): string {
+  const environment = process.env.CLOUDFLARE_ENV || undefined
+  const { vars } = unstable_readConfig({
+    config: 'wrangler.jsonc',
+    env: environment,
+  })
+  const origin = typeof vars.APP_ORIGIN === 'string' ? vars.APP_ORIGIN : ''
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(origin))
+    throw new Error(
+      `wrangler.jsonc: APP_ORIGIN of ${environment ?? 'production'} must be an https origin, not "${origin}".`,
+    )
+  return origin
+}
+
 const config = defineConfig({
   // Shown in the interface (the shortcuts dialog), so that a review says which version it was made on.
   define: {
@@ -31,6 +51,8 @@ const config = defineConfig({
     __ANALYTICS__: JSON.stringify(process.env.MOVEINLY_ANALYTICS === 'on'),
     // Where pdf.js finds its WebAssembly decoders (scripts/vite/pdfjsWasm.ts).
     __PDFJS_WASM_BASE__: JSON.stringify(pdfjsWasmBase()),
+    // The site's address, for the public pages' canonical address and previews (src/lib/seo.ts).
+    __APP_ORIGIN__: JSON.stringify(appOriginOfBuild()),
   },
   resolve: { tsconfigPaths: true },
   plugins: [
@@ -56,15 +78,9 @@ const config = defineConfig({
         autoSubfolderIndex: false,
         failOnError: true,
       },
-      // Each language is its own file ("/privacy.html", "/cs/privacy.html").
-      pages: [
-        { path: '/' },
-        { path: '/cs' },
-        { path: '/privacy' },
-        { path: '/cs/privacy' },
-        { path: '/terms' },
-        { path: '/cs/terms' },
-      ],
+      // Each language is its own file ("/privacy.html", "/cs/privacy.html"); the list is shared
+      // with the Worker and the sitemap (src/lib/prerendered.ts).
+      pages: PRERENDERED_ADDRESSES.map((path) => ({ path })),
     }),
     viteReact(),
   ],
