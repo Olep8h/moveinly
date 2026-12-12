@@ -1,0 +1,23 @@
+# 2026-12-12/13, owner away (~30 h): decisions taken without the owner
+
+The owner's plan: (0) the full regression run of pack 6-12's prompt and, if the bar holds, `feat/plan-pack-draft` into `dev`; (1) the mobile variant B (design `docs/plans/2026-12-12-mobile.md`, code, the preview); (2) video A in Remotion (`docs/plans/2026-12-08-video-a-remotion.md`, M0-M4). Rules: nothing into `main`, no production, no migrations, no dashboards, no new paid services, nothing deleted outside our branches; API cap 6 USD for the whole period.
+Before leaving the owner answered 21 questions (all as recommended except 8 and 18; they are in the design doc and below).
+
+## Owner's answers before leaving (2026-12-12)
+
+- Prompt: if the full run misses the bar narrowly, one fix with the failed plans run alone (up to 1 USD) and one more full run, all within 6 USD; else hold and write why. Doors: both parts right on at least 80 % of doors (stage 6 had 85 %), lower counts as worse and is rolled back.
+- Mobile variant B = the viewer with the item sheet plus adding furniture, delete, undo/redo, the shopping list, "Furnish within a budget", rename; a line in `docs/PLAN.md` dated 2026-12-12 that partly reverses 2026-11-13. "Send link": a project in the account shares `/projects/<id>` ("Sign in with the same account"); a project only in this browser offers "Save to your account" first; tests for both. The other answers: `docs/plans/2026-12-12-mobile.md`, "Owner's answers".
+- Video: renders only as local paths (no artifact page); English texts written from the Czech drafts; a 3D scene that does not render steadily falls back to software GL, then to an isometric SVG.
+- Night decisions of 2026-12-11/12: all kept.
+
+## Decisions while working
+
+- Order (answer 21: the prompt first, then the mobile branch from a fresh `dev`): the mobile work started while the regression ran, from `dev` at 5b2bcda, because the run takes about an hour and the pack's draft branch touches only the draft's conversion, its warnings and the prompt; the mobile branches take `dev` in before they merge. Cost of being wrong: a merge to resolve.
+- Mobile is two branches side by side: `feat/mobile-pages` (findings 3, 4, 5, 6, 13, 14, 15, 16, 18, 19 and the camera) and `feat/mobile-view` (the phone layout of a project, findings 1, 2, 7-12, 17, the tablet). Pages merge first. Both share one base commit (f3f5ab8): the design and the Playwright projects `pixel7` and `iphone13` for `e2e/mobile/`, with CI running `pixel7` on `dev` (answer 12).
+- Decisions are written in each branch's own file (the design doc's "Decisions", the video's README) and gathered here, so parallel branches do not conflict on one file.
+
+## 0. Pack 6-12, the prompt
+
+- The full run (stage 9, the prompt without the scale readings' line): cover 97 %, room IoU 90 %, openings found 94 %, valid 11/11, the control not invented; doors both parts right 84 % (38 doors). The bar and the 80 % line for doors hold, so no fix round was needed.
+- Spent 2.17 USD (ledger 22.31 → 24.48); 3.83 USD of the period's 6 USD left, and nothing else plans to spend it.
+- `feat/plan-pack-draft` merged into `feat/plan-pack-6-12` (8fcf30d) with a line in `CLAUDE.md` (the draft's doors, walls and warnings) and one in `docs/PLAN.md`; then the whole e2e and CI before `dev`.
