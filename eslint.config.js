@@ -65,6 +65,8 @@ export default [
       // Left behind by a Playwright run.
       'playwright-report/**',
       'test-results/**',
+      // The video is its own package with its own lint (`video/eslint.config.js`).
+      'video/**',
     ],
   },
 ]

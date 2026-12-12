@@ -6,6 +6,8 @@
     "prettier.config.js",
     "vite.config.js"
   ],
+  // The video (`video/`) is its own package with its own dependencies and checks.
+  "exclude": ["node_modules", "video"],
 
   "compilerOptions": {
     "target": "ES2022",
