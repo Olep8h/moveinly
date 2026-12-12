@@ -18,6 +18,8 @@ test.use({
 })
 
 test('a long project name never widens the page', async ({ page }) => {
+  // The narrowest phone of the audit: there the page scrolled 22 px sideways.
+  await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/projects')
   const long = page.getByRole('link', { name: /Mum’s new-build/ })
   await expect(long).toBeVisible()

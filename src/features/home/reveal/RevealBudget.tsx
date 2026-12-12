@@ -17,7 +17,10 @@ export function RevealBudget(props: {
   const { content } = props
   return (
     <>
-      <g {...revealStep('tag', 0, FROM_MIDDLE)} className="home-label">
+      <g
+        {...revealStep('tag', 0, FROM_MIDDLE)}
+        className="home-label home-label-soft"
+      >
         <rect
           x="75"
           y="96"

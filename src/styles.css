@@ -221,7 +221,8 @@ html[data-reveal] [data-reveal-step] {
 /* The home page's pictures on a narrow stage (mobile audit, finding 14; owner's answer 8): the same
    drawings, scaled down to a phone's width, had labels of 5-6 px. Where the picture's area
    (`home-art`, in `HomeStepper`) is narrow, each label (`home-label`: a text, or a pill with its
-   text) grows about its own middle (`home-label-top-left`: from its top left corner), and the thin
+   text) grows about its own middle (`home-label-top-left`: from its top left corner; by half with
+   `home-label-soft`), and the thin
    lines marked `home-thin` keep their width in screen pixels. Nothing changes on a wider stage. */
 .home-art {
   container: home-art / inline-size;
@@ -240,6 +241,10 @@ html[data-reveal] [data-reveal-step] {
   }
   .home-label-start {
     transform-origin: left center;
+  }
+  /* Half the growth: a pill whose words already fill it (the sofa's price on the overview). */
+  .home-label-soft {
+    scale: calc(1 + (var(--home-label-scale, 1) - 1) / 2);
   }
   .home-label-top-left {
     transform-origin: left top !important;
