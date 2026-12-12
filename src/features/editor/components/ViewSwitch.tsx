@@ -8,6 +8,8 @@ import type { EditorView } from '../hooks/useEditorView'
 export function ViewSwitch(props: {
   view: EditorView
   onChange: (view: EditorView) => void
+  /** A phone's bar: narrower buttons. */
+  compact?: boolean
 }) {
   return (
     <div
@@ -27,7 +29,7 @@ export function ViewSwitch(props: {
           aria-pressed={props.view === view}
           aria-keyshortcuts={key}
           title={`${label} (${key})`}
-          className="aria-pressed:bg-card focus-visible:ring-ring text-muted-foreground aria-pressed:text-foreground rounded-sm px-3 py-1 text-sm font-medium outline-none focus-visible:ring-2 aria-pressed:shadow-xs"
+          className={`aria-pressed:bg-card focus-visible:ring-ring text-muted-foreground aria-pressed:text-foreground rounded-sm py-1 text-sm font-medium outline-none focus-visible:ring-2 aria-pressed:shadow-xs ${props.compact ? 'px-2' : 'px-3'}`}
           onClick={() => props.onChange(view)}
         >
           {label}

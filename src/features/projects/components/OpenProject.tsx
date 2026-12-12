@@ -2,6 +2,7 @@ import { EditorScreen } from '#/features/editor/EditorScreen'
 import { EditorPictureEntry } from '#/features/planFromPicture/components/EditorPictureEntry'
 import { useOpenProject } from '../useOpenProject'
 import { ProjectHeader } from './ProjectHeader'
+import { PhoneLine } from './PhoneLine'
 import { ProjectNotices } from './ProjectNotices'
 import type { Project, ProjectRepository } from '../repository'
 import type { SessionUser } from '#/features/account/session'
@@ -24,6 +25,11 @@ export function OpenProject(props: {
             repairNotice={open.repairNotice}
             onDismissRepair={open.dismissRepairNotice}
             isOpenElsewhere={open.isOpenElsewhere}
+          />
+          <PhoneLine
+            projectId={props.project.id}
+            ownerId={props.user.id}
+            name={open.name}
           />
           <EditorPictureEntry
             ownerId={props.user.id}

@@ -65,9 +65,16 @@ export default function PlanView3D({
   }, [])
   const [isSupported] = useState(hasWebGL)
   const [areWallsLow, setAreWallsLow] = useState(false)
+  // The view's shape when it opens: the plan's canvas had the same box (else the window's).
+  const [aspect] = useState(() =>
+    planView
+      ? planView.canvas.width / Math.max(1, planView.canvas.height)
+      : window.innerWidth / Math.max(1, window.innerHeight),
+  )
   const frame = useMemo(
-    () => (scene.bounds ? framing(scene.bounds) : null),
-    [scene.bounds],
+    () =>
+      scene.bounds ? framing(scene.bounds, { aspect, fovDegrees: FOV }) : null,
+    [scene.bounds, aspect],
   )
   const camera = useCameraControls(frame)
   const maxDistance = frame ? frame.size * 4 + 10 : 0

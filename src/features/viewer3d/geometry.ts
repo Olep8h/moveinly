@@ -34,7 +34,18 @@ export function cutAt(prism: Prism, height: number): Prism | null {
 }
 
 /** Where the camera looks and where it starts, for a model of this size. All in scene units (metres). */
-export function framing(bounds: NonNullable<PlanScene['bounds']>) {
+export function framing(
+  bounds: NonNullable<PlanScene['bounds']>,
+  /**
+   * The view's width over its height, and its vertical field of view. A narrow view (a phone held
+   * upright) stands the camera further back, so that the model's width fits (finding 11 of the
+   * mobile audit); a wide one keeps the view it always had.
+   */
+  view: { aspect: number; fovDegrees: number } = {
+    aspect: 16 / 9,
+    fovDegrees: 45,
+  },
+) {
   const width = (bounds.maxX - bounds.minX) * MM
   const depth = (bounds.maxY - bounds.minY) * MM
   const size = Math.max(width, depth, 2)
@@ -43,12 +54,17 @@ export function framing(bounds: NonNullable<PlanScene['bounds']>) {
     0,
     ((bounds.minY + bounds.maxY) / 2) * MM,
   )
+  // From the front (the bottom of the plan) and well above the walls, so that the rooms
+  // are looked into: a doll's house view.
+  const offset = new Vector3(0, size * 1.25 + 2, size * 0.7)
+  const halfWide = Math.tan((view.fovDegrees * Math.PI) / 360) * view.aspect
+  // The front of the model is nearer than its middle, so it looks wider: half its depth is added.
+  const fitsWidth = (width * 0.55) / halfWide + depth / 2
+  const stepBack = Math.max(1, fitsWidth / offset.length())
   return {
     size,
     target,
-    // From the front (the bottom of the plan) and well above the walls, so that the rooms
-    // are looked into: a doll's house view.
-    position: target.clone().add(new Vector3(0, size * 1.25 + 2, size * 0.7)),
+    position: target.clone().add(offset.multiplyScalar(stepBack)),
   }
 }
 

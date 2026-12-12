@@ -15,6 +15,8 @@ export const PANEL_FLAGS = {
   projectTab: 'moveinly:editor:left-project-tab',
   /** The left panel is open ('1') or folded ('0'); absent: not chosen, the width decides. */
   leftOpen: 'moveinly:editor:left-open',
+  /** A phone's line "The full editor is easier on a computer or tablet" was closed ('1'). */
+  phoneLineClosed: 'moveinly:editor:phone-line-closed',
 } as const
 
 export type PanelFlag = (typeof PANEL_FLAGS)[keyof typeof PANEL_FLAGS]

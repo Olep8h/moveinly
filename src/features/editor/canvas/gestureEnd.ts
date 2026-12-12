@@ -97,6 +97,13 @@ export function finishGesture(
     else state.addDraftPolygonPoint(target.point)
     return { time: release.timeStamp, at: canvasPoint }
   } else if (
+    gesture.kind === 'pan' &&
+    gesture.tap !== undefined &&
+    gesture.travelledPx < CLICK_TOLERANCE_PX
+  ) {
+    // The phone's tap: what was under the finger, or nothing.
+    state.select(gesture.tap)
+  } else if (
     // A click on empty space, or on the plan image, clears the selection.
     ((gesture.kind === 'pan' && gesture.deselectOnClick) ||
       gesture.kind === 'moveUnderlay') &&

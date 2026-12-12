@@ -13,6 +13,8 @@ export interface LeftPanelState {
   openChoice: boolean | null
   show: () => void
   hide: () => void
+  /** Folds it without moving the focus: the right panel was opened on a tablet (one at a time). */
+  fold: () => void
   showRef: RefObject<HTMLButtonElement | null>
   selectedTabRef: RefObject<HTMLButtonElement | null>
 }
@@ -50,6 +52,7 @@ export function useLeftPanel(): LeftPanelState {
     openChoice,
     show: () => toggle(true),
     hide: () => toggle(false),
+    fold: () => setOpenChoice(false),
     showRef,
     selectedTabRef,
   }

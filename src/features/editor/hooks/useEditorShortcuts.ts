@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { runShortcut } from '../keyboard/shortcuts'
+import { useIsPhoneLayout } from '../phone/EditorLayoutContext'
 import { useEditorStore } from '../state/EditorStoreProvider'
 
 /**
@@ -9,11 +10,13 @@ import { useEditorStore } from '../state/EditorStoreProvider'
  */
 export function useEditorShortcuts(): void {
   const store = useEditorStore()
+  const isPhone = useIsPhoneLayout()
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
-      if (runShortcut(event, store.getState())) event.preventDefault()
+      if (runShortcut(event, store.getState(), { isPhone }))
+        event.preventDefault()
     }
     const releasePanKey = () => store.getState().setPanKeyHeld(false)
     const onKeyUp = (event: KeyboardEvent) => {
@@ -30,5 +33,5 @@ export function useEditorShortcuts(): void {
       document.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', releasePanKey)
     }
-  }, [store])
+  }, [store, isPhone])
 }

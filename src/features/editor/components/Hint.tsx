@@ -4,6 +4,8 @@ import { useSelectionLock } from '../hooks/useSelectionLock'
 import { useEditor } from '../state/EditorStoreProvider'
 import { isSelectionLocked } from '../state/locksSlice'
 import { EmptyPlanHint } from './EmptyPlanHint'
+import { noticeText } from './noticeText'
+import { useCoarsePointer } from '../phone/useCoarsePointer'
 import type { ReactNode } from 'react'
 import type { LeftPanelState } from './useLeftPanel'
 
@@ -67,67 +69,70 @@ export function Hint({
     (state) => state.plan.underlay !== undefined && !state.plan.underlay.locked,
   )
 
+  // A finger: the same hints in words of taps, without keys and right clicks.
+  const isTouch = useCoarsePointer()
+  const say = (mouse: () => string, touch: () => string) =>
+    isTouch ? touch() : mouse()
   const text = pickHint()
 
   function pickHint(): ReactNode {
     // Why the last action did nothing comes before everything else.
-    if (notice === 'opening-in-the-way')
-      return m.editor_notice_opening_in_the_way()
-    if (notice === 'corner-has-opening')
-      return m.editor_notice_corner_has_opening()
-    if (notice === 'no-room-for-opening')
-      return m.editor_notice_no_room_for_opening()
-    if (notice === 'side-has-opening') return m.editor_notice_side_has_opening()
-    if (notice === 'no-room-for-copy') return m.editor_notice_no_room_for_copy()
-    if (notice === 'room-divided') return m.editor_notice_room_divided()
-    if (notice === 'wall-stops-short') return m.editor_notice_wall_stops_short()
-    if (notice === 'nothing-under') return m.editor_notice_nothing_under()
-    if (notice === 'locked') return m.editor_notice_locked()
-    if (notice === 'no-wall-there') return m.editor_notice_no_wall_there()
-    if (notice === 'size-from-product')
-      return m.editor_notice_size_from_product()
-    if (notice === 'product-size-applied')
-      return m.editor_notice_product_size_applied()
-    if (notice === 'no-catalogue-kind')
-      return m.editor_notice_no_catalogue_kind()
-    if (notice === 'product-not-placed')
-      return m.editor_notice_product_not_placed()
-    if (notice === 'choice-not-last') return m.editor_notice_choice_not_last()
+    const noticeHint = noticeText(notice)
+    if (noticeHint !== null) return noticeHint
     if (isHoveringWall) return m.editor_hint_move_wall()
     if (isDraftInvalid) return m.editor_hint_polygon_invalid()
     if (calibration) {
       return calibration.b
         ? m.editor_hint_calibrate_length()
-        : m.editor_hint_calibrate()
+        : say(m.editor_hint_calibrate, m.editor_hint_calibrate_touch)
     }
-    if (tool === 'rect') return m.editor_hint_rect()
-    if (tool === 'polygon') return m.editor_hint_polygon()
-    if (tool === 'wall') return m.editor_hint_wall()
-    if (tool === 'column') return m.editor_hint_column()
+    if (tool === 'rect')
+      return say(m.editor_hint_rect, m.editor_hint_rect_touch)
+    if (tool === 'polygon')
+      return say(m.editor_hint_polygon, m.editor_hint_polygon_touch)
+    if (tool === 'wall')
+      return say(m.editor_hint_wall, m.editor_hint_wall_touch)
+    if (tool === 'column')
+      return say(m.editor_hint_column, m.editor_hint_column_touch)
     if (tool === 'door' || tool === 'window') {
       if (!hasWalls) return m.editor_hint_opening_no_walls()
-      return tool === 'door' ? m.editor_hint_door() : m.editor_hint_window()
+      return tool === 'door'
+        ? say(m.editor_hint_door, m.editor_hint_door_touch)
+        : say(m.editor_hint_window, m.editor_hint_window_touch)
     }
     if (isSelectionHeld)
       return isHeldByHost
         ? m.editor_locked_by_host()
-        : m.editor_hint_locked_selected()
+        : say(
+            m.editor_hint_locked_selected,
+            m.editor_hint_locked_selected_touch,
+          )
     if (selectionKind === 'room')
       return isOutdoorSelected
         ? m.editor_hint_outdoor_selected()
-        : m.editor_hint_selected()
+        : say(m.editor_hint_selected, m.editor_hint_selected_touch)
     if (selectionKind === 'wall') return m.editor_hint_wall_selected()
-    if (selectionKind === 'structure') return m.editor_hint_structure_selected()
+    if (selectionKind === 'structure')
+      return say(
+        m.editor_hint_structure_selected,
+        m.editor_hint_structure_selected_touch,
+      )
     if (selectionKind === 'opening')
       return isPassageSelected
-        ? m.editor_hint_passage_selected()
-        : m.editor_hint_opening_selected()
+        ? say(
+            m.editor_hint_passage_selected,
+            m.editor_hint_passage_selected_touch,
+          )
+        : say(
+            m.editor_hint_opening_selected,
+            m.editor_hint_opening_selected_touch,
+          )
     if (selectionKind === 'item') {
       if (isSelectedItemColliding) return m.editor_hint_item_colliding()
       if (isSelectedItemBlockingDoor) return m.editor_hint_item_blocks_door()
       return isSelectedItemCoveringWindow
         ? m.editor_hint_item_covers_window()
-        : m.editor_hint_item_selected()
+        : say(m.editor_hint_item_selected, m.editor_hint_item_selected_touch)
     }
     // An image that has just been added is unlocked; calibrating locks it.
     if (hasUncalibratedImage && !hasRooms) return m.editor_hint_underlay_new()
@@ -140,7 +145,9 @@ export function Hint({
     <p
       role="status"
       hidden={text === null}
-      className="bg-card text-muted-foreground pointer-events-none absolute bottom-4 left-1/2 max-w-[min(36rem,calc(100%-38rem))] text-pretty -translate-x-1/2 rounded-2xl border px-4 py-1.5 text-center text-sm shadow-sm"
+      // Between the zoom bar and the right edge on a plan narrower than 1024 px (finding 7 of the
+      // mobile audit: the width left beside both panels was negative there, a column one word wide).
+      className="bg-card text-muted-foreground pointer-events-none absolute bottom-4 left-1/2 max-w-[min(36rem,calc(100%-38rem))] -translate-x-1/2 rounded-2xl border px-4 py-1.5 text-center text-sm text-pretty shadow-sm @max-[64rem]/workspace:right-4 @max-[64rem]/workspace:left-auto @max-[64rem]/workspace:max-w-[calc(100%-20rem)] @max-[64rem]/workspace:translate-x-0"
     >
       {text}
     </p>

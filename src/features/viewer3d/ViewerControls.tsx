@@ -12,7 +12,11 @@ import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import type { CameraControls } from './useCameraControls'
 
-/** The buttons under the model: turn, zoom, look from above, start again, and lower the walls. */
+/**
+ * The buttons under the model: turn, zoom, look from above, start again, lower the walls, and walk.
+ * On a narrow screen they wrap onto two rows rather than run off it (finding 2 of the mobile audit:
+ * "Walk" was out of reach on a phone); "Walk" comes first there, so it is always in the first row.
+ */
 export function ViewerControls(props: {
   camera: CameraControls
   areWallsLow: boolean
@@ -25,7 +29,7 @@ export function ViewerControls(props: {
     <div
       role="group"
       aria-label={m.view3d_controls()}
-      className="bg-card absolute bottom-4 left-4 flex items-center gap-1 rounded-xl border p-1 shadow-sm"
+      className="bg-card absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-1 rounded-xl border p-1 shadow-sm"
     >
       {(
         [
@@ -48,7 +52,10 @@ export function ViewerControls(props: {
           <Icon />
         </Button>
       ))}
-      <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
+      <span
+        className="bg-border mx-1 h-5 w-px max-sm:hidden"
+        aria-hidden="true"
+      />
       <Button
         variant={props.areWallsLow ? 'secondary' : 'ghost'}
         size="sm"
@@ -59,7 +66,12 @@ export function ViewerControls(props: {
         {m.view3d_low_walls()}
       </Button>
       {props.onWalk && (
-        <Button variant="ghost" size="sm" onClick={props.onWalk}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="max-sm:order-first max-sm:bg-secondary"
+          onClick={props.onWalk}
+        >
           <Footprints />
           {m.view3d_walk()}
         </Button>

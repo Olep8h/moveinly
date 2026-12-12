@@ -18,9 +18,12 @@ import { approvedAccess } from '../../e2e/support/planDrafts'
 import { makePlanPng } from '../../e2e/support/png'
 import type { Page } from '@playwright/test'
 
-const OUT = fileURLToPath(
-  new URL('../../docs/reviews/2026-12-12-mobile-audit/', import.meta.url),
-)
+// MOBILE_SHOTS_OUT: another folder (a trial run that is not to be committed).
+const OUT = process.env.MOBILE_SHOTS_OUT
+  ? `${process.env.MOBILE_SHOTS_OUT.replace(/\/$/, '')}/`
+  : fileURLToPath(
+      new URL('../../docs/reviews/2026-12-12-mobile-audit/', import.meta.url),
+    )
 const METRICS =
   process.env.MOBILE_METRICS ?? join(tmpdir(), 'moveinly-mobile-metrics.jsonl')
 

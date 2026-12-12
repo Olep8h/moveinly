@@ -1,5 +1,5 @@
 import { ClientOnly } from '@tanstack/react-router'
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useRef } from 'react'
 import { m } from '#/paraglide/messages'
 import { ActionToast } from './ActionToast'
 import { AlignmentGuides } from './AlignmentGuides'
@@ -26,6 +26,10 @@ import { ViewControls } from './ViewControls'
 import { WallOverlay } from './WallOverlay'
 import { Workspace } from './Workspace'
 import { useLeftPanel } from './useLeftPanel'
+import { useRightPanel } from './useRightPanel'
+import { useTabletPanels } from './useTabletPanels'
+import { useSelectedThing } from './selection/useSelectedThing'
+import { useKeepSelectionClear } from '../phone/useKeepSelectionClear'
 
 // Konva needs a real <canvas>, so the canvas is loaded and rendered in the browser only.
 const EditorCanvas = lazy(loadEditorCanvas)
@@ -34,6 +38,17 @@ const EditorCanvas = lazy(loadEditorCanvas)
 export function PlanWorkspace() {
   // One state for the panel and the hint, which names the panel's button when it is folded.
   const leftPanel = useLeftPanel()
+  const rightPanel = useRightPanel()
+  const isSelected = useSelectedThing() !== null
+  const toolbarRef = useRef<HTMLDivElement>(null)
+  // A tablet: one panel at a time, and the selected piece kept clear of them (answer 11).
+  const free = useTabletPanels({
+    left: leftPanel,
+    right: rightPanel,
+    isRightShown: rightPanel.isOpen && isSelected,
+    toolbarRef,
+  })
+  useKeepSelectionClear(free)
   return (
     <Workspace>
       <h1 className="sr-only">{m.editor_title()}</h1>
@@ -60,11 +75,13 @@ export function PlanWorkspace() {
           second row (a narrow window), the panel moves down with it. The column itself lets
           the pointer through to the plan. */}
       <div className="pointer-events-none absolute top-4 bottom-20 left-4 flex max-w-[calc(100%-19rem)] flex-col items-start gap-3">
-        <Toolbar />
+        <div ref={toolbarRef} className="max-w-full">
+          <Toolbar />
+        </div>
         <LeftPanel panel={leftPanel} />
       </div>
       <CalibrationPrompt />
-      <RightPanel>
+      <RightPanel panel={rightPanel}>
         <SelectionPanel />
       </RightPanel>
       <ViewControls />

@@ -12,7 +12,12 @@ import { useFurnitureGroups } from './useFurnitureGroups'
  * pieces by room (`RoomGroup`, as on `/catalog`), each room open or folded (`useFurnitureGroups`:
  * the living room alone at first; a search opens the rooms with a match and hides the rest).
  */
-export function CataloguePanel() {
+export function CataloguePanel(props: {
+  /** A phone's sheet: a piece was added from the list (the sheet closes). */
+  onAdded?: () => void
+  /** The line under the search; the desktop's speaks of clicks and dragging. */
+  help?: string
+}) {
   const searchId = useId()
   const groupId = useId()
   const [query, setQuery] = useState('')
@@ -51,7 +56,7 @@ export function CataloguePanel() {
         />
       </div>
       <p className="text-muted-foreground px-2 pt-2 text-xs text-pretty">
-        {m.editor_catalogue_help()}
+        {props.help ?? m.editor_catalogue_help()}
       </p>
 
       <div
@@ -94,7 +99,12 @@ export function CataloguePanel() {
               listClassName="flex flex-col gap-0.5"
             >
               {room.entries.map((entry) => (
-                <FurnitureEntry key={entry.kind} entry={entry} idPrefix={id} />
+                <FurnitureEntry
+                  key={entry.kind}
+                  entry={entry}
+                  idPrefix={id}
+                  onAdded={props.onAdded}
+                />
               ))}
             </RoomGroup>
           )
