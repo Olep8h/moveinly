@@ -57,3 +57,16 @@ Before leaving the owner answered 21 questions (all as recommended except 8 and 
   - CI in all five browser projects on both branches (runs 48964450157 and 48965577311).
   - Load-dependent home-page flakes under four agents (`home.spec.ts:303`, `a11y.spec.ts:157`) passed on retry; they are already in `docs/reviews/flaky-tests.md`.
 - In `dev`: pages at 8fb8d65, the phone layout at c493fae.
+
+## Preview
+
+- `dev` at ba4c3b9 (all of the above, this file included): unit 3325 passed; the whole e2e against the build in Chromium, Pixel 7 and iPhone 13, 496 passed.
+- Deployed with `pnpm run deploy:preview` to https://moveinly-preview.moveinly.workers.dev (version 70308910-8dd5-402a-a42a-912831f83d31). No migration: `preview-d1` has had 0010 since 2026-12-07, and `dev` adds none.
+- Checked after the deploy: `/`, `/cs`, `/style`, `/account` and `/projects` answer 200; `/style` on a Pixel 7 shows the new two-row header and does not scroll sideways.
+
+## Waiting for the owner's "yes"
+
+1. Look at the preview from a phone (sign in with your account there): the phone layout of a project, the sheets, "Send link", the quiz, the home page, "Plan from a picture" with the camera (a real reading on the preview spends the key `moveinly-preview`).
+2. The videos: `video/out/` in the worktree `moveinly-video` (the brief's texts are drafts to polish).
+3. The backup (unchanged): the dashboard steps of `docs/backup.md`, then `dev` into `main`, the site's deploy and `pnpm backup:deploy`. `dev` now carries pack 6-12, the mobile variant B and the video too, so that release would ship them all.
+4. The proposal to turn a door on the Check step (`docs/reviews/2026-12-06-plan-recognition-measure.md`), not built.
