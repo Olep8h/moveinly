@@ -22,10 +22,12 @@ function draftOf(mmPerPixel: number | null): Draft {
       mmPerPixel,
       source: mmPerPixel === null ? 'none' : 'dimension',
       evidence: '',
+      readings: [],
     },
     outline: null,
     rooms: [
       {
+        id: null,
         name: 'Living room',
         kind: 'room',
         labelledArea: null,
@@ -37,6 +39,7 @@ function draftOf(mmPerPixel: number | null): Draft {
         ],
       },
       {
+        id: null,
         name: 'Bedroom',
         kind: 'room',
         labelledArea: null,
@@ -49,8 +52,22 @@ function draftOf(mmPerPixel: number | null): Draft {
       },
     ],
     openings: [
-      { type: 'door', from: { x: 407, y: 200 }, to: { x: 407, y: 280 } },
-      { type: 'window', from: { x: 200, y: 95 }, to: { x: 320, y: 95 } },
+      {
+        type: 'door',
+        from: { x: 407, y: 200 },
+        to: { x: 407, y: 280 },
+        opensInto: null,
+        hingeEnd: null,
+        leaves: null,
+      },
+      {
+        type: 'window',
+        from: { x: 200, y: 95 },
+        to: { x: 320, y: 95 },
+        opensInto: null,
+        hingeEnd: null,
+        leaves: null,
+      },
     ],
   }
 }
@@ -153,6 +170,21 @@ describe("the model's scale-doubt", () => {
     if (result.status !== 'ok') throw new Error('no plan')
     expect(result.warnings.map(warningLine)).toContainEqual({
       key: 'scale-doubt',
+      used: 'dimension',
+      other: null,
+      room: null,
     })
+    expect(JSON.stringify(result.warnings)).not.toContain('disagree')
+  })
+
+  it('goes once the person has set the scale', () => {
+    const draft = draftOf(10)
+    draft.warnings = [
+      { code: 'scale-doubt', room: null, text: 'The sizes disagree.' },
+    ]
+    draft.scale.readings = [{ source: 'scale-bar', mmPerPixel: 12 }]
+    const { result } = convertDraft(draft, sheet, 11)
+    if (result.status !== 'ok') throw new Error('no plan')
+    expect(result.warnings.map((w) => w.code)).not.toContain('scale-doubt')
   })
 })

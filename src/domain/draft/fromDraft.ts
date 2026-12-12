@@ -7,10 +7,11 @@ import { parsePlan } from '../plan/migrations'
 import { isSimplePolygon, polygonArea } from '../geometry/polygon'
 import { roundPoint } from '../geometry/vec'
 import { overlapShare } from './overlap'
+import { roomName } from './names'
 import { placeOpenings } from './placeOpenings'
 import { contourOf, squareContours, tidyContour } from './squaring'
 import { closeGaps } from './walls'
-import { areaWarnings, modelWarnings } from './warnings'
+import { areaWarnings, modelWarnings, scaleDoubt } from './warnings'
 import type { EdgeRole } from './walls'
 import type { DraftWarning } from './warnings'
 import type { Draft, DraftRoom } from './schema'
@@ -43,6 +44,8 @@ interface Candidate {
   source: DraftRoom
   points: Point[]
   roles: EdgeRole[]
+  /** Each exterior edge's thickness (mm); null for the others. */
+  thicknesses: Array<number | null>
 }
 
 function scaleOf(draft: Draft, picture: { width: number; height: number }) {
@@ -83,12 +86,14 @@ function shapeRooms(
         roles: room.points.map((): EdgeRole =>
           outdoor ? 'railing' : 'partition',
         ),
+        thicknesses: room.points.map(() => null),
       }
     const closed = contourOf(walls.rooms[at], classes)
     return {
       source: room.source,
       points: closed ?? squared[i] ?? room.points,
       roles: walls.roles[at],
+      thicknesses: walls.thicknesses[at],
     }
   })
   return { candidates, partition: walls.partition, exterior: walls.exterior }
@@ -97,17 +102,42 @@ function shapeRooms(
 function roomOf(candidate: Candidate, exterior: number): Room {
   return {
     id: createId(),
-    name: candidate.source.name.trim(),
+    name: roomName(candidate.source.name),
     kind: candidate.source.kind,
     points: candidate.points.map((point, i) => {
       const role = candidate.roles[i]
       return {
         id: createId(),
         ...roundPoint(point),
-        ...(role === 'exterior' ? { wallThickness: exterior } : {}),
+        ...(role === 'exterior'
+          ? { wallThickness: candidate.thicknesses[i] ?? exterior }
+          : {}),
         ...(role === 'railing' ? { boundary: 'railing' as const } : {}),
       }
     }),
+  }
+}
+
+/**
+ * What a door's `opensInto` names, as a plan room's id: `outside`, a draft room's id, else a room's
+ * name when only one room has it. Null when it names no room that was placed.
+ */
+function planRoomIds(
+  draft: Draft,
+  placed: ReadonlyArray<{ room: Room; source: DraftRoom }>,
+): (named: string) => string | null {
+  return (named) => {
+    const wanted = named.trim()
+    if (wanted.toLowerCase() === 'outside') return 'outside'
+    const byId = draft.rooms.filter((r) => r.id !== null && r.id === wanted)
+    const byName = draft.rooms.filter((r) =>
+      [r.name.trim(), roomName(r.name)].some(
+        (name) => name.toLowerCase() === wanted.toLowerCase(),
+      ),
+    )
+    const source =
+      byId.length === 1 ? byId[0] : byName.length === 1 ? byName[0] : null
+    return placed.find((entry) => entry.source === source)?.room.id ?? null
   }
 }
 
@@ -127,7 +157,7 @@ export function fromDraft(
     const points = tidyContour(source.contour.map(toMm), straight)
     if (points.length >= 3 && polygonArea(points) > 0)
       return [{ source, points }]
-    leftOut.push(source.name.trim())
+    leftOut.push(roomName(source.name))
     return []
   })
   const outline = draft.outline
@@ -150,7 +180,7 @@ export function fromDraft(
     if (clear) {
       placed.push(room)
       placedSources.push(candidate.source)
-    } else leftOut.push(candidate.source.name.trim())
+    } else leftOut.push(roomName(candidate.source.name))
   }
   // Back in the draft's order, which is the sheet's reading order.
   const order = (source: DraftRoom) => draft.rooms.indexOf(source)
@@ -167,32 +197,57 @@ export function fromDraft(
     wallThickness: partition,
     rooms: rooms.map((entry) => entry.room),
   }
+  const thickest = Math.max(
+    exterior,
+    ...candidates.flatMap((c) =>
+      c.thicknesses.filter((t): t is number => t !== null),
+    ),
+  )
   const reach =
-    exterior / 2 +
+    thickest / 2 +
     OPENING_REACH * Math.max(picture.width, picture.height) * mmPerPixel
-  const { openings, leftOut: openingsLeftOut } = placeOpenings(
+  const roomIdOf = planRoomIds(draft, rooms)
+  const {
+    openings,
+    leftOut: openingsLeftOut,
+    directionsGuessed,
+  } = placeOpenings(
     plan,
     draft.openings.map((o) => ({
       type: o.type,
       from: toMm(o.from),
       to: toMm(o.to),
+      opensInto: o.opensInto === null ? null : roomIdOf(o.opensInto),
+      hingeEnd: o.hingeEnd,
+      leaves: o.leaves,
     })),
     reach,
+    known,
   )
   plan.openings = openings
   if (openingsLeftOut > 0)
     warnings.push({ code: 'openings-left-out', count: openingsLeftOut })
+  if (directionsGuessed > 0)
+    warnings.push({ code: 'door-direction', count: directionsGuessed })
 
-  warnings.push(
-    ...areaWarnings(
-      rooms.map(({ room, source }) => ({
-        name: room.name,
-        labelledArea: source.labelledArea,
-        points: room.points,
-      })),
-      known,
-    ),
-  )
+  const labelled = rooms.map(({ room, source }) => ({
+    name: room.name,
+    labelledArea: source.labelledArea,
+    points: room.points,
+  }))
+  const used = draft.scale.source === 'none' ? null : draft.scale.source
+  const areas = areaWarnings(labelled, known, used)
+  const doubt = scaleDoubt(draft, labelled, known, mmPerPixel)
+  // Our sum of the areas names the same disagreement better, unless a reading other than the
+  // areas says more.
+  const keepDoubt =
+    doubt !== null &&
+    ((doubt.other !== null && doubt.other.source !== 'area') ||
+      !areas.some((warning) => warning.code === 'scale-mismatch'))
+  const said = warnings.findIndex((warning) => warning.code === 'scale-doubt')
+  if (said >= 0) warnings.splice(said, 1, ...(keepDoubt ? [doubt] : []))
+  else if (keepDoubt) warnings.push(doubt)
+  warnings.push(...areas)
   return {
     status: 'ok',
     plan: parsePlan(plan),
