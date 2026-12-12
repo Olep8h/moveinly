@@ -52,7 +52,15 @@ export function useLeftPanel(): LeftPanelState {
     openChoice,
     show: () => toggle(true),
     hide: () => toggle(false),
-    fold: () => setOpenChoice(false),
+    // Folded while the focus is in it (a piece picked from its lists), the focus goes where
+    // "hide" puts it, not to the page.
+    fold: () => {
+      const inside = document
+        .getElementById('editor-left-panel')
+        ?.contains(document.activeElement)
+      setOpenChoice(false)
+      if (inside) setFocusAfterToggle(true)
+    },
     showRef,
     selectedTabRef,
   }

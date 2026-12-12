@@ -29,7 +29,13 @@ export function useRightPanel() {
     show: () => toggle(true),
     hide: () => toggle(false),
     /** Folds it without moving the focus: the left panel was opened on a tablet (one at a time). */
-    fold: () => setIsOpen(false),
+    fold: () => {
+      const inside = document
+        .getElementById('editor-right-panel')
+        ?.contains(document.activeElement)
+      setIsOpen(false)
+      if (inside) setFocusAfterToggle(true)
+    },
     showRef,
     hideRef,
   }

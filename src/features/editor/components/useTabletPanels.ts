@@ -43,7 +43,9 @@ export function useTabletPanels(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNarrow, isRightShown])
   useEffect(() => {
-    if (isNarrow && isLeftOpen && right.isOpen) right.fold()
+    // Only a panel on screen folds: with nothing selected the right one keeps its choice, so a
+    // piece picked from the left panel's lists brings it back (and folds the left one).
+    if (isNarrow && isLeftOpen && isRightShown) right.fold()
     // Only when the left one comes up.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNarrow, isLeftOpen])
