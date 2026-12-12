@@ -77,17 +77,19 @@ export function RevealStructure(props: {
         <line x1="40" y1="24" x2="40" y2="36" />
         <line x1="520" y1="24" x2="520" y2="36" />
       </g>
-      <text
-        ref={props.widthRef}
-        {...revealStep('size', 0)}
-        x="280"
-        y="22"
-        textAnchor="middle"
-        fontSize="13"
-        className="fill-primary home-label font-semibold tabular-nums"
-      >
-        {content.width}
-      </text>
+      <g className="home-label">
+        <text
+          ref={props.widthRef}
+          {...revealStep('size', 0)}
+          x="280"
+          y="22"
+          textAnchor="middle"
+          fontSize="13"
+          className="fill-primary font-semibold tabular-nums"
+        >
+          {content.width}
+        </text>
+      </g>
       <g className="stroke-primary home-thin" strokeWidth="1.5">
         <line x1="14" y1="60" x2="14" y2="380" />
         <line x1="8" y1="60" x2="20" y2="60" />

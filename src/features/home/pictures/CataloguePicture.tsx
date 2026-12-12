@@ -76,14 +76,11 @@ export function CataloguePicture() {
           >
             Sofa Lido
           </text>
-          <text
-            x="202"
-            y="63"
-            fontSize="10"
-            className="fill-fit home-label home-label-start"
-          >
-            {m.catalogue_status_fits_plain()} · 4 cm
-          </text>
+          <g className="home-label home-label-start">
+            <text x="202" y="63" fontSize="10" className="fill-fit">
+              {m.catalogue_status_fits_plain()} · 4 cm
+            </text>
+          </g>
         </g>
         <g style={rising(frame.cards[1])}>
           <rect
@@ -103,14 +100,11 @@ export function CataloguePicture() {
           >
             Sofa Nord
           </text>
-          <text
-            x="202"
-            y="123"
-            fontSize="10"
-            className="fill-snug home-label home-label-start"
-          >
-            {m.catalogue_status_snug_plain()} · 1 cm
-          </text>
+          <g className="home-label home-label-start">
+            <text x="202" y="123" fontSize="10" className="fill-snug">
+              {m.catalogue_status_snug_plain()} · 1 cm
+            </text>
+          </g>
         </g>
         {frame.cursor && <SofaDemoCursor cursor={frame.cursor} />}
       </svg>

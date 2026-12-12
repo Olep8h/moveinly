@@ -1,9 +1,10 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 
 // The home page on a phone (mobile audit, findings 4, 14, 15).
 
 /** How much of `selector` is on the screen, from 0 to 1. */
-const shownShare = (page: import('@playwright/test').Page, selector: string) =>
+const shownShare = (page: Page, selector: string) =>
   page.locator(selector).evaluate((element) => {
     const box = element.getBoundingClientRect()
     const top = Math.max(0, box.top)
@@ -40,6 +41,23 @@ test('the plan on the stage has labels a phone can read', async ({ page }) => {
     (text) => text.getBoundingClientRect().height / 2,
   )
   expect(height).toBeGreaterThanOrEqual(8)
+  // And grown in its place: every room's name stays inside the drawing (Safari once scaled a bare
+  // SVG text about the picture's corner, which put the bedroom's name off the stage).
+  const outside = await page
+    .locator('[data-stage-overview] svg')
+    .first()
+    .evaluate((svg) => {
+      const box = svg.getBoundingClientRect()
+      return [...svg.querySelectorAll('text')]
+        .filter((text) => {
+          const at = text.getBoundingClientRect()
+          const x = at.left + at.width / 2
+          const y = at.top + at.height / 2
+          return x < box.left || x > box.right || y < box.top || y > box.bottom
+        })
+        .map((text) => text.textContent)
+    })
+  expect(outside).toEqual([])
 })
 
 test('the guest buttons fill the width, with no empty row under them', async ({

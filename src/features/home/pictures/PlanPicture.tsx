@@ -22,24 +22,28 @@ export function PlanPicture() {
         strokeWidth="6"
         className="stroke-foreground/85"
       />
-      <text
-        x="105"
-        y="75"
-        fontSize="12"
-        textAnchor="middle"
-        className="fill-muted-foreground home-label"
-      >
-        {m.editor_category_bedroom()}
-      </text>
-      <text
-        x="265"
-        y="120"
-        fontSize="12"
-        textAnchor="middle"
-        className="fill-muted-foreground home-label"
-      >
-        {m.editor_category_living()}
-      </text>
+      <g className="home-label">
+        <text
+          x="105"
+          y="75"
+          fontSize="12"
+          textAnchor="middle"
+          className="fill-muted-foreground"
+        >
+          {m.editor_category_bedroom()}
+        </text>
+      </g>
+      <g className="home-label">
+        <text
+          x="265"
+          y="120"
+          fontSize="12"
+          textAnchor="middle"
+          className="fill-muted-foreground"
+        >
+          {m.editor_category_living()}
+        </text>
+      </g>
     </svg>
   )
 }
