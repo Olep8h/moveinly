@@ -20,4 +20,4 @@ Before leaving the owner answered 21 questions (all as recommended except 8 and 
 
 - The full run (stage 9, the prompt without the scale readings' line): cover 97 %, room IoU 90 %, openings found 94 %, valid 11/11, the control not invented; doors both parts right 84 % (38 doors). The bar and the 80 % line for doors hold, so no fix round was needed.
 - Spent 2.17 USD (ledger 22.31 → 24.48); 3.83 USD of the period's 6 USD left, and nothing else plans to spend it.
-- `feat/plan-pack-draft` merged into `feat/plan-pack-6-12` (8fcf30d) with a line in `CLAUDE.md` (the draft's doors, walls and warnings) and one in `docs/PLAN.md`; then the whole e2e and CI before `dev`.
+- `feat/plan-pack-draft` merged into `feat/plan-pack-6-12` (8fcf30d) with a line in `CLAUDE.md` (the draft's doors, walls and warnings) and one in `docs/PLAN.md`; the whole Chromium e2e 443/443 and CI in three browsers (run 48957456097) green; in `dev` at 696c2bb (a fast-forward).
