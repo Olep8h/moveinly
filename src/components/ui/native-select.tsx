@@ -33,7 +33,7 @@ export function NativeSelect({
           'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
           isCompact
             ? 'h-7 pr-8 pl-2 text-xs'
-            : 'h-9 pr-9 pl-3 text-base md:text-sm',
+            : 'h-9 pr-9 pl-3 text-base md:pointer-fine:text-sm',
           selectClassName,
         )}
         {...props}

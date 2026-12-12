@@ -27,7 +27,7 @@ export function PlanPicture() {
         y="75"
         fontSize="12"
         textAnchor="middle"
-        className="fill-muted-foreground"
+        className="fill-muted-foreground home-label"
       >
         {m.editor_category_bedroom()}
       </text>
@@ -36,7 +36,7 @@ export function PlanPicture() {
         y="120"
         fontSize="12"
         textAnchor="middle"
-        className="fill-muted-foreground"
+        className="fill-muted-foreground home-label"
       >
         {m.editor_category_living()}
       </text>

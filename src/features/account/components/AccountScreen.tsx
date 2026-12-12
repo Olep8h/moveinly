@@ -1,3 +1,4 @@
+import { SiteHeader } from '#/components/layout/SiteHeader'
 import { LegalLinks } from '#/components/layout/LegalLinks'
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
@@ -10,7 +11,6 @@ import { AccountSkeleton } from './AccountSkeleton'
 import { SessionUnknown } from './SessionUnknown'
 import { SignInForm } from './SignInForm'
 import { SignedIn } from './SignedIn'
-import { LogoLink } from './LogoLink'
 import type { SignInMode } from '../useSignInForm'
 
 /**
@@ -31,14 +31,15 @@ export function AccountScreen(props: {
   useReturnAfterSignIn(session.user, props.isForCountry ? null : props.next)
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
-      <header className="flex items-center justify-between gap-4 py-5">
-        <LogoLink />
-        <div className="flex items-center gap-2 sm:gap-3">
-          <ProjectsLink />
-          <FeedbackButton />
-          <LocaleSwitcher />
-        </div>
-      </header>
+      <SiteHeader
+        nav={<ProjectsLink />}
+        tools={
+          <>
+            <FeedbackButton />
+            <LocaleSwitcher />
+          </>
+        }
+      />
       <main className="flex w-full flex-1 flex-col gap-14 pt-10 pb-16">
         <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
           <h1 className="text-3xl font-semibold tracking-tight">

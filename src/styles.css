@@ -218,6 +218,46 @@ html[data-reveal] [data-reveal-step] {
   }
 }
 
+/* The home page's pictures on a narrow stage (mobile audit, finding 14; owner's answer 8): the same
+   drawings, scaled down to a phone's width, had labels of 5-6 px. Where the picture's area
+   (`home-art`, in `HomeStepper`) is narrow, each label (`home-label`: a text, or a pill with its
+   text) grows about its own middle (`home-label-top-left`: from its top left corner), and the thin
+   lines marked `home-thin` keep their width in screen pixels. Nothing changes on a wider stage. */
+.home-art {
+  container: home-art / inline-size;
+}
+@container home-art (width < 420px) {
+  [data-stage-overview] {
+    --home-label-scale: 1.3;
+  }
+  [data-stage-picture] {
+    --home-label-scale: 1.15;
+  }
+  .home-label {
+    transform-box: fill-box;
+    transform-origin: center;
+    scale: var(--home-label-scale, 1);
+  }
+  .home-label-start {
+    transform-origin: left center;
+  }
+  .home-label-top-left {
+    transform-origin: left top !important;
+  }
+  .home-thin,
+  .home-thin :is(rect, circle, ellipse, line, polyline, path) {
+    vector-effect: non-scaling-stroke;
+  }
+}
+@container home-art (width < 330px) {
+  [data-stage-overview] {
+    --home-label-scale: 1.4;
+  }
+  [data-stage-picture] {
+    --home-label-scale: 1.25;
+  }
+}
+
 @keyframes stage-in {
   from {
     opacity: 0;
@@ -524,6 +564,59 @@ html[data-reveal] [data-reveal-step] {
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  /* Touch targets (mobile audit, finding 16; owner 2026-12-12): on a touch screen every link,
+     button and control can be hit across at least 44 x 44 px, by an invisible `::before` centred
+     on it; nothing is drawn or moved, and with a mouse nothing changes. In the base layer and with
+     no specificity, so a utility's own `position` (absolute, fixed, sticky) still wins. Left out:
+     SVG (no pseudo-elements), and an element whose `::after` covers a larger box (a card's link,
+     `after:absolute`): made `relative`, it would cover only itself. A box that clips (`truncate`)
+     clips its own area too. Neighbours closer than 44 px share the space: the later one wins. */
+  @media (pointer: coarse) {
+    :where(
+      a[href],
+      button,
+      summary,
+      label:has(input[type='checkbox'], input[type='radio']),
+      [role='button'],
+      [role='link'],
+      [role='tab'],
+      [role='menuitem'],
+      [role='menuitemradio'],
+      [role='menuitemcheckbox'],
+      [role='option'],
+      [role='switch'],
+      [role='checkbox'],
+      [role='radio'],
+      [role='slider']
+    ):where(:not(svg, svg *, [class*='after:absolute'])) {
+      position: relative;
+    }
+    :where(
+        a[href],
+        button,
+        summary,
+        label:has(input[type='checkbox'], input[type='radio']),
+        [role='button'],
+        [role='link'],
+        [role='tab'],
+        [role='menuitem'],
+        [role='menuitemradio'],
+        [role='menuitemcheckbox'],
+        [role='option'],
+        [role='switch'],
+        [role='checkbox'],
+        [role='radio'],
+        [role='slider']
+      ):where(:not(svg, svg *, [class*='after:absolute']))::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
   }
   html,
   body {

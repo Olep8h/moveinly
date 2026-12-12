@@ -209,7 +209,12 @@ test('on a phone, picking a step, also the first after the overview, does not mo
     const startLink = page.getByRole('link', { name: start })
     await expect(page.locator('[data-stage-overview]')).toBeVisible()
     await expect(buttons.locator('[aria-current]')).toHaveCount(0)
-    const before = await startLink.boundingBox()
+    // Where it stands on the page, not on the screen: the pick brings the stage into sight.
+    const pageY = () =>
+      startLink.evaluate(
+        (link) => link.getBoundingClientRect().top + window.scrollY,
+      )
+    const before = await pageY()
     const fourth = buttons.nth(3)
     await expect(async () => {
       await fourth.click()
@@ -217,8 +222,7 @@ test('on a phone, picking a step, also the first after the overview, does not mo
         timeout: 1000,
       })
     }).toPass()
-    const after = await startLink.boundingBox()
-    expect(after?.y).toBe(before?.y)
+    expect(await pageY()).toBe(before)
   }
 })
 

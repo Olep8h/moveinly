@@ -2,7 +2,8 @@
 // at phone widths (360, 375, 390, 430) and a tablet (768), Chromium with mobile emulation; WebKit
 // (iPhone 14) at 390 only. Screenshots go to docs/reviews/2026-12-12-mobile-audit/, and every
 // screen's measurements (horizontal overflow, small touch targets, inputs under 16 px, fixed
-// bars) to MOBILE_METRICS (a JSON-lines file; default in the system's temp folder).
+// bars) to MOBILE_METRICS (a JSON-lines file; default in the system's temp folder). With
+// MOBILE_SHOTS_OUT=<folder>/ the screenshots go there instead.
 //   pnpm build && E2E_PORT=3141 CI=1 pnpm exec playwright test -c scripts/screenshots/mobile.config.ts
 import { appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -18,9 +19,13 @@ import { approvedAccess } from '../../e2e/support/planDrafts'
 import { makePlanPng } from '../../e2e/support/png'
 import type { Page } from '@playwright/test'
 
-const OUT = fileURLToPath(
-  new URL('../../docs/reviews/2026-12-12-mobile-audit/', import.meta.url),
-)
+// MOBILE_SHOTS_OUT: another folder (ending in a slash), to look at a change without touching
+// the audit's pictures.
+const OUT =
+  process.env.MOBILE_SHOTS_OUT ??
+  fileURLToPath(
+    new URL('../../docs/reviews/2026-12-12-mobile-audit/', import.meta.url),
+  )
 const METRICS =
   process.env.MOBILE_METRICS ?? join(tmpdir(), 'moveinly-mobile-metrics.jsonl')
 

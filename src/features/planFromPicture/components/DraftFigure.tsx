@@ -1,3 +1,4 @@
+import { ByPointer } from '#/components/touch/ByPointer'
 import { useId } from 'react'
 import { m } from '#/paraglide/messages'
 import { usePreviewZoom } from '../usePreviewZoom'
@@ -31,7 +32,10 @@ export function DraftFigure(props: { sheet: SheetPicture; check: DraftCheck }) {
         hintId={hintId}
       />
       <p id={hintId} className="text-muted-foreground text-xs text-pretty">
-        {m.picture_zoom_hint()}
+        <ByPointer
+          touch={m.picture_zoom_hint_touch()}
+          other={m.picture_zoom_hint()}
+        />
       </p>
     </div>
   )

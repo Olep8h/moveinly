@@ -144,6 +144,7 @@ export function DraftPreview(props: {
           calibration={calibration}
           sheet={sheet}
           unit={unit}
+          toSheet={toSheet}
         />
       )}
     </svg>

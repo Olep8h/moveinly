@@ -24,7 +24,7 @@ export function RevealRooms(props: { content: RevealContent }) {
       y={y}
       textAnchor="middle"
       fontSize="12"
-      className="fill-muted-foreground font-medium"
+      className="fill-muted-foreground home-label font-medium"
     >
       {name()}
       <tspan x={x} dy="14" fontSize="11" className="tabular-nums">
