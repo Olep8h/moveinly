@@ -20,13 +20,18 @@ export function SortTabs(props: {
   onSort: (sort: SearchSort) => void
   /** The sorts offered; all when absent. */
   sorts?: readonly SearchSort[]
+  /** One row that scrolls sideways when narrow (the finder panel; finding 17 of the mobile audit). */
+  oneRow?: boolean
 }) {
   const hintId = useId()
   return (
     <div
       role="group"
       aria-label={m.catalogue_sort_label()}
-      className="flex flex-wrap gap-1 text-sm"
+      className={cn(
+        'flex gap-1 text-sm',
+        props.oneRow ? '-mx-1 overflow-x-auto px-1 py-0.5' : 'flex-wrap',
+      )}
     >
       {SORTS.filter(
         ({ sort }) => props.sorts === undefined || props.sorts.includes(sort),
@@ -45,7 +50,7 @@ export function SortTabs(props: {
               if (!isOff && !isOn) props.onSort(sort)
             }}
             className={cn(
-              'focus-visible:ring-ring rounded-lg px-2.5 py-1.5 outline-none focus-visible:ring-2',
+              'focus-visible:ring-ring shrink-0 rounded-lg px-2.5 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2',
               isOn
                 ? 'bg-secondary text-primary font-medium'
                 : 'hover:bg-accent',

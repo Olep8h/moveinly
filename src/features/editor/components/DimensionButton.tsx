@@ -31,7 +31,7 @@ export function DimensionButton(props: {
       data-edge-key={props.edgeKey}
       aria-label={props.name}
       title={props.name}
-      className="bg-card text-primary hover:bg-secondary focus-visible:ring-ring rounded-sm border px-1.5 py-0.5 text-xs leading-none font-medium whitespace-nowrap tabular-nums outline-none focus-visible:ring-2"
+      className="touch-area bg-card text-primary hover:bg-secondary focus-visible:ring-ring rounded-sm border px-1.5 py-0.5 text-xs leading-none font-medium whitespace-nowrap tabular-nums outline-none focus-visible:ring-2"
       onClick={props.onOpen}
       onKeyDown={(event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return

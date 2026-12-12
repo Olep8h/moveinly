@@ -144,7 +144,7 @@ export function VertexOverlay() {
               data-testid="corner-handle"
               aria-label={label}
               title={label}
-              className="bg-card border-primary focus-visible:ring-ring pointer-events-auto absolute size-3 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none rounded-full border-2 outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
+              className="bg-card border-primary focus-visible:ring-ring touch-area pointer-events-auto absolute size-3 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none rounded-full border-2 outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
               style={{ left: px.x, top: px.y }}
               onPointerDown={(event) => {
                 if (event.button !== 0) return
@@ -172,7 +172,7 @@ export function VertexOverlay() {
                 data-testid="add-corner"
                 aria-label={m.editor_add_corner()}
                 title={m.editor_add_corner()}
-                className="bg-card text-primary hover:bg-secondary focus-visible:ring-ring pointer-events-auto absolute flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border opacity-70 outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
+                className="bg-card text-primary hover:bg-secondary focus-visible:ring-ring touch-area pointer-events-auto absolute flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border opacity-70 outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
                 style={{ left: middle.x, top: middle.y }}
                 onClick={() => insertRoomPoint(roomId, point.id)}
               >

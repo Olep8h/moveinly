@@ -72,7 +72,7 @@ export function DragHandle(props: {
       data-testid={props.testId}
       aria-label={props.label}
       title={props.label}
-      className={`bg-card border-primary focus-visible:ring-ring pointer-events-auto absolute flex size-3 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none items-center justify-center rounded-full border-2 outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${props.className ?? ''}`}
+      className={`bg-card border-primary focus-visible:ring-ring touch-area pointer-events-auto absolute flex size-3 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none items-center justify-center rounded-full border-2 outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${props.className ?? ''}`}
       style={{ left: props.x, top: props.y }}
       onPointerDown={(event) => {
         if (event.button !== 0) return
