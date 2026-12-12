@@ -4,8 +4,9 @@ import { m } from '#/paraglide/messages'
 import { useUnderlayWidth } from './useUnderlayWidth'
 
 /**
- * The real width of the whole image, editable. Typing it sets the scale:
- * a way to calibrate without marking points, and the only one that works from the keyboard.
+ * The real width of the image as shown on the plan (only the part shown when it is cut down),
+ * editable. Typing it sets the scale: a way to calibrate without marking points, and the only one
+ * that works from the keyboard.
  */
 export function UnderlayWidthField({ widthMm }: { widthMm: number }) {
   const inputId = useId()

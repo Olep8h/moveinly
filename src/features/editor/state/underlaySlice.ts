@@ -5,7 +5,7 @@ import {
   planBounds,
   pointsEqual,
   roundPoint,
-  visibleUnderlayBounds,
+  withVisibleWidth,
 } from '#/domain'
 import { EMPTY_CALIBRATION } from './constants'
 import type { Underlay } from '#/domain'
@@ -186,29 +186,13 @@ export function createUnderlaySlice(
       const { plan, underlayImage } = get()
       if (!plan.underlay || !underlayImage || !isUsableWidth(widthMm))
         return false
-      const bounds = visibleUnderlayBounds(plan.underlay, underlayImage)
-      const mmPerPixel = widthMm / underlayImage.width
-      // Scale around the centre of the part shown, so it stays where the user is looking.
-      const factor = mmPerPixel / plan.underlay.mmPerPixel
-      const centre = {
-        x: bounds.x + bounds.width / 2,
-        y: bounds.y + bounds.height / 2,
-      }
-      const topLeft = roundPoint({
-        x: centre.x - (centre.x - plan.underlay.x) * factor,
-        y: centre.y - (centre.y - plan.underlay.y) * factor,
-      })
-      set({
-        plan: {
-          ...plan,
-          underlay: {
-            ...plan.underlay,
-            ...topLeft,
-            mmPerPixel,
-            locked: true,
-          },
-        },
-      })
+      // The width is the part shown's (the whole image without a crop), scaled around its middle,
+      // so it stays where the user is looking.
+      const underlay = withVisibleWidth(plan.underlay, underlayImage, widthMm)
+      // A narrow crop must not blow the whole image up beyond use.
+      if (!isUsableWidth(underlayImage.width * underlay.mmPerPixel))
+        return false
+      set({ plan: { ...plan, underlay: { ...underlay, locked: true } } })
       return true
     },
 
