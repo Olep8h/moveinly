@@ -1,3 +1,4 @@
+import { AbsoluteFill, useCurrentFrame } from 'remotion'
 import { BrochureScene } from './scenes/BrochureScene'
 import { BudgetScene } from './scenes/BudgetScene'
 import { DraftScene } from './scenes/DraftScene'
@@ -28,7 +29,21 @@ const SCENE_COMPONENTS: Record<SceneKind, ComponentType<SceneProps>> = {
   draft: DraftScene,
 }
 
+/** Scenes drawn by the page itself (all but the WebGL one). */
+const isPageDrawn = (kind: SceneKind) => kind !== 'threeD'
+
 export function SceneSwitch(props: SceneProps) {
-  const Scene = SCENE_COMPONENTS[props.placed.scene.kind]
-  return <Scene {...props} />
+  const frame = useCurrentFrame()
+  const { kind } = props.placed.scene
+  const Scene = SCENE_COMPONENTS[kind]
+  // A new element tree every frame: Chrome then paints the whole frame afresh instead of only
+  // what changed since the frame this tab drew before, which varies with how frames are shared
+  // among tabs and changed edge pixels from one render to the next.
+  return isPageDrawn(kind) ? (
+    <AbsoluteFill key={frame}>
+      <Scene {...props} />
+    </AbsoluteFill>
+  ) : (
+    <Scene {...props} />
+  )
 }

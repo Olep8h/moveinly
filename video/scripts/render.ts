@@ -14,6 +14,7 @@ import { VARIANT_IDS } from '../src/script/scenes'
 import { stillFrameOf, timelineOf } from '../src/script/timeline'
 import { LOCALES } from '../src/text/messages'
 import { webpackOverride } from '../src/webpackOverride'
+import { chromiumOptionsFor } from './chromium'
 import type { ChromiumOptions } from '@remotion/renderer'
 
 const args = process.argv.slice(2)
@@ -33,7 +34,7 @@ async function main() {
     entryPoint: path.resolve('src/index.ts'),
     webpackOverride,
   })
-  const chromiumOptions: ChromiumOptions = { gl }
+  const chromiumOptions = chromiumOptionsFor(gl)
   await mkdir(path.join(out, 'stills'), { recursive: true })
 
   for (const variant of VARIANT_IDS)

@@ -24,8 +24,8 @@ Compositions are `<variant>-<locale>`: `A1-cs`, `A1-en`, `A2-cs`, `A2-en`, `A3-c
   `out/stills/<id>-<nn>-<scene>.png` (about 15 minutes on an M-series Mac; wrap it in `caffeinate -i`).
   `pnpm render --only=A2-cs` renders one; `--no-stills`, `--out=<folder>`, `--gl=swangle` (software GL)
   as needed. `pnpm stills` renders the stills only (`--only=` works too).
-- `pnpm determinism [<id>]`: renders one composition twice (default `A2-cs`) into `out/determinism/` and
-  compares the files' SHA-256 and every frame's MD5.
+- `pnpm determinism [<id>] [--frames=60-230] [--concurrency=<n>] [--gl=swangle]`: renders every frame of one
+  composition (default `A1-cs`) twice as PNG into `out/determinism/` and compares them byte for byte.
 - `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check` (`pnpm format` to fix): this package's
   checks. The root's checks skip `video/`.
 
@@ -124,3 +124,14 @@ texts, furnishing?, brings?, view? }`; a variant is a list of scene ids in `VARI
 - 2026-12-12, room names on the plan are placed by hand (`LABELS` in `src/plan/flat.ts`) instead of the app's
   `roomCaptionPoint`: at this size a name must also keep clear of the size tags and the verdict; the bathroom
   door and the hall wardrobe were moved in the fixture so the bathroom's name fits.
+- 2026-12-12, determinism. The first check found 237 of A1-cs's 660 frames different between two renders
+  (anti-aliased edge pixels, mostly 1/255, a size tag's text by up to a pixel), all in the page-drawn
+  scenes; the 3D scene was already identical. Software GL (`--gl=swangle`) did not help (123 frames
+  differed), nor one render tab. The cause is Chrome repainting only what changed since the frame the same
+  tab drew before, which depends on how frames are shared among tabs. Fix: `SceneSwitch` gives every
+  page-drawn scene a new element tree each frame (`key={frame}`), so each frame is painted whole, and the
+  renders rasterise and composite on the CPU in one thread (`scripts/chromium.ts`: Chrome flags
+  `disable-gpu-rasterization`, `disable-gpu-compositing`, `num-raster-threads=1`; ANGLE GL stays for the 3D
+  scene, which renders reliably with it, so software GL was not needed and the isometric fallback was not
+  built). Result: A1-cs and A3-en rendered twice, 0 of 660 and 0 of 459 frames differ (`pnpm determinism`), and two renders of `A1-cs.mp4` have the same
+  SHA-256 (`01d14e81…d2cf25`).

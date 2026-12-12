@@ -1,77 +1,89 @@
-// Renders one composition twice and compares the two MP4s: the file's hash and every frame's
-// MD5 (ffmpeg's framemd5, through Remotion's own ffmpeg). Prints the result for the README.
+// Renders every frame of one composition twice as PNG and compares them byte for byte, so a
+// difference is found where it starts (an MP4's encoder carries one changed frame into the next
+// ones). Prints the result for the README.
 //
-//   pnpm determinism            A2-cs
-//   pnpm determinism A1-en
-import { execFileSync } from 'node:child_process'
+//   pnpm determinism                    A1-cs (it has every kind of A1's scenes, 3D included)
+//   pnpm determinism A3-en --gl=swangle
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdir, readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
+import { bundle } from '@remotion/bundler'
+import { renderFrames, selectComposition } from '@remotion/renderer'
+import { webpackOverride } from '../src/webpackOverride'
+import { chromiumOptionsFor } from './chromium'
+import type { ChromiumOptions } from '@remotion/renderer'
 
-const id = process.argv[2] ?? 'A2-cs'
-const runs = ['run-1', 'run-2'].map((run) =>
-  path.resolve('out/determinism', run),
-)
+const args = process.argv.slice(2)
+const id = args.find((arg) => !arg.startsWith('--')) ?? 'A1-cs'
+const option = (name: string) =>
+  args.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1]
+const concurrencyOption = option('concurrency')
+const concurrency = concurrencyOption ? Number(concurrencyOption) : null
+const range = option('frames')?.split('-').map(Number) as
+  [number, number] | undefined
+const gl = (option('gl') ?? 'angle') as ChromiumOptions['gl']
+const [variant, locale] = id.split('-')
+const root = path.resolve('out/determinism')
 
-const sha256 = (file: string) =>
-  createHash('sha256').update(readFileSync(file)).digest('hex')
-
-const frameHashes = (file: string) =>
-  execFileSync(
-    'pnpm',
-    [
-      'exec',
-      'remotion',
-      'ffmpeg',
-      '-v',
-      'error',
-      '-i',
-      file,
-      '-f',
-      'framemd5',
-      '-',
-    ],
-    {
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-    },
+async function hashes(folder: string): Promise<string[]> {
+  const files = (await readdir(folder))
+    .filter((file) => file.endsWith('.png'))
+    .sort()
+  return Promise.all(
+    files.map(async (file) =>
+      createHash('sha256')
+        .update(await readFile(path.join(folder, file)))
+        .digest('hex'),
+    ),
   )
-    .split('\n')
-    .filter((line) => line && !line.startsWith('#'))
-    .map((line) => line.split(',').at(-1)?.trim() ?? '')
+}
 
-for (const out of runs)
-  execFileSync(
-    'pnpm',
-    [
-      'exec',
-      'tsx',
-      'scripts/render.ts',
-      `--only=${id}`,
-      '--no-stills',
-      `--out=${out}`,
-    ],
-    {
-      stdio: 'inherit',
-    },
+async function main() {
+  await rm(root, { recursive: true, force: true })
+  const serveUrl = await bundle({
+    entryPoint: path.resolve('src/index.ts'),
+    webpackOverride,
+  })
+  const inputProps = { variant, locale }
+  const chromiumOptions = chromiumOptionsFor(gl)
+  const composition = await selectComposition({
+    serveUrl,
+    id,
+    inputProps,
+    chromiumOptions,
+  })
+  const runs: string[][] = []
+  for (const run of ['run-1', 'run-2']) {
+    const outputDir = path.join(root, run)
+    await renderFrames({
+      serveUrl,
+      composition,
+      inputProps,
+      chromiumOptions,
+      imageFormat: 'png',
+      concurrency,
+      frameRange: range ?? null,
+      outputDir,
+      onStart: () =>
+        console.log(
+          `${id} ${run}: rendering ${composition.durationInFrames} frames`,
+        ),
+      onFrameUpdate: () => undefined,
+    })
+    runs.push(await hashes(outputDir))
+  }
+  const [first, second] = runs
+  const differing = first
+    .map((hash, frame) => (hash === second[frame] ? null : frame))
+    .filter((frame) => frame !== null)
+  console.log(
+    `${id} (gl ${gl}, concurrency ${concurrency ?? 'default'}${range ? `, frames ${range.join('-')}` : ''}): ${first.length} and ${second.length} frames, ${differing.length} differ` +
+      (differing.length ? `: ${differing.join(', ')}` : ''),
   )
+  process.exit(differing.length === 0 && first.length === second.length ? 0 : 1)
+}
 
-const [first, second] = runs.map((out) => path.join(out, `${id}.mp4`))
-const [hashA, hashB] = [sha256(first), sha256(second)]
-const [framesA, framesB] = [frameHashes(first), frameHashes(second)]
-const differing = framesA.filter(
-  (hash, index) => hash !== framesB[index],
-).length
-
-console.log(
-  `\n${id}: MP4 sha256 ${hashA === hashB ? 'identical' : 'different'}`,
-)
-console.log(`  run 1 ${hashA}\n  run 2 ${hashB}`)
-console.log(
-  `  frames: ${framesA.length} and ${framesB.length}, differing: ${differing}`,
-)
-process.exit(
-  hashA === hashB || (differing === 0 && framesA.length === framesB.length)
-    ? 0
-    : 1,
-)
+main().catch((error: unknown) => {
+  console.error(error)
+  process.exit(1)
+})
