@@ -63,6 +63,7 @@ export function EndCardScene(props: SceneProps) {
             color: COLORS.body,
             lineHeight: 1.25,
             maxWidth: 760,
+            textWrap: 'balance',
             ...rise(T.claim),
           }}
         >

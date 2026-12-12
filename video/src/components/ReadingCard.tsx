@@ -32,8 +32,9 @@ export function ReadingCard(props: {
   const line = (shown: number) => ({
     opacity: shown,
     translate: `0 ${(1 - shown) * 14}px`,
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: 500,
+    whiteSpace: 'nowrap' as const,
     display: 'flex',
     gap: 12,
     alignItems: 'center',

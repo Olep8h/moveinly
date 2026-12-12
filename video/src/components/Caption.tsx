@@ -38,6 +38,7 @@ export function Caption(props: {
         fontWeight: 700,
         letterSpacing: '-0.03em',
         lineHeight: 1.08,
+        textWrap: 'balance',
         opacity: 1 - out,
         translate: `0 ${-24 * out}px`,
       }}

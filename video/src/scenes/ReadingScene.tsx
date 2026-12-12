@@ -23,7 +23,7 @@ export function ReadingScene(props: SceneProps) {
         style={{
           position: 'absolute',
           left: 64,
-          top: 420,
+          top: 500,
           opacity: enter,
           translate: `0 ${(1 - enter) * 60}px`,
         }}
