@@ -97,6 +97,7 @@ export function syntheticDraft(
     outline: null,
     rooms: [
       {
+        id: 'r1',
         name: 'Living room',
         kind: 'room',
         labelledArea: null,
@@ -108,6 +109,7 @@ export function syntheticDraft(
         ],
       },
       {
+        id: 'r2',
         name: 'Bedroom',
         kind: 'room',
         labelledArea: null,
@@ -124,6 +126,9 @@ export function syntheticDraft(
         type: 'door',
         from: { x: mid + wall / 2, y: y(0.3) },
         to: { x: mid + wall / 2, y: y(0.42) },
+        opensInto: 'r2',
+        hingeEnd: 'start',
+        leaves: 'single',
       },
       {
         type: 'window',

@@ -138,3 +138,42 @@ describe('closeGaps', () => {
     expect(Math.min(...ys(b))).toBe(Math.min(...ys(c)))
   })
 })
+
+describe('closeGaps: exterior walls', () => {
+  it('puts the outer faces of one wall drawn with a small step on one line', () => {
+    const result = run([
+      { contour: rect(0, 0, 4000, 3000) },
+      { contour: rect(4150, 80, 2000, 2920) },
+    ])
+    const [a, b] = result.contours
+    expect(Math.min(...ys(a))).toBe(0)
+    expect(Math.min(...ys(b))).toBe(0)
+  })
+
+  it('leaves a step of 150 mm or more, and faces of another wall', () => {
+    const step = run([
+      { contour: rect(0, 0, 4000, 3000) },
+      { contour: rect(4150, 160, 2000, 2840) },
+    ])
+    expect(Math.min(...ys(step.contours[1]))).toBe(160)
+    const far = run([
+      { contour: rect(0, 0, 3000, 3000) },
+      { contour: rect(9000, 80, 2000, 2920) },
+    ])
+    expect(Math.min(...ys(far.contours[1]))).toBe(80)
+  })
+
+  it('gives each outer face the band drawn outside it, out to the outline', () => {
+    // 300 mm on the left and the top, 500 mm on the right and the bottom.
+    const result = run(
+      [{ contour: rect(0, 0, 4000, 3000) }],
+      rect(-300, -300, 4800, 3800),
+    )
+    expect(result.thicknesses[0]).toEqual([300, 500, 500, 300])
+  })
+
+  it('takes the plan’s exterior thickness where the outline does not run along a face', () => {
+    const result = run([{ contour: rect(0, 0, 4000, 3000) }])
+    expect(result.thicknesses[0]).toEqual([300, 300, 300, 300])
+  })
+})

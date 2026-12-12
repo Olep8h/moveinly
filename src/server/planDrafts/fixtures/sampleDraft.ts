@@ -16,7 +16,12 @@ export const SAMPLE_DRAFT: Draft = {
       text: 'One dimension disagrees with the others.',
     },
   ],
-  scale: { mmPerPixel: 10, source: 'dimension', evidence: '4000 over 400 px' },
+  scale: {
+    mmPerPixel: 10,
+    source: 'dimension',
+    evidence: '4000 over 400 px',
+    readings: [],
+  },
   outline: [
     { x: 85, y: 85 },
     { x: 815, y: 85 },
@@ -25,6 +30,7 @@ export const SAMPLE_DRAFT: Draft = {
   ],
   rooms: [
     {
+      id: null,
       name: 'Room 1',
       kind: 'room',
       labelledArea: 12,
@@ -36,6 +42,7 @@ export const SAMPLE_DRAFT: Draft = {
       ],
     },
     {
+      id: null,
       name: 'Room 2',
       kind: 'room',
       labelledArea: null,
@@ -48,8 +55,29 @@ export const SAMPLE_DRAFT: Draft = {
     },
   ],
   openings: [
-    { type: 'door', from: { x: 500, y: 200 }, to: { x: 510, y: 280 } },
-    { type: 'window', from: { x: 200, y: 100 }, to: { x: 350, y: 100 } },
-    { type: 'passage', from: { x: 600, y: 400 }, to: { x: 700, y: 400 } },
+    {
+      type: 'door',
+      from: { x: 500, y: 200 },
+      to: { x: 510, y: 280 },
+      opensInto: null,
+      hingeEnd: null,
+      leaves: null,
+    },
+    {
+      type: 'window',
+      from: { x: 200, y: 100 },
+      to: { x: 350, y: 100 },
+      opensInto: null,
+      hingeEnd: null,
+      leaves: null,
+    },
+    {
+      type: 'passage',
+      from: { x: 600, y: 400 },
+      to: { x: 700, y: 400 },
+      opensInto: null,
+      hingeEnd: null,
+      leaves: null,
+    },
   ],
 }

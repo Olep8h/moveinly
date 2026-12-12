@@ -3,7 +3,7 @@ import { fromDraft } from './fromDraft'
 import { overlapShare } from './overlap'
 import { linkedEdges } from '../plan/roomEdges'
 import { parsePlan } from '../plan/migrations'
-import type { Draft, DraftRoom } from './schema'
+import type { Draft, DraftOpening, DraftRoom } from './schema'
 import type { PlanDocument } from '../plan/schema'
 import type { Point } from '../geometry/vec'
 
@@ -20,7 +20,29 @@ const room = (
   name: string,
   contour: Point[],
   extra: Partial<DraftRoom> = {},
-): DraftRoom => ({ name, kind: 'room', labelledArea: null, contour, ...extra })
+): DraftRoom => ({
+  id: null,
+  name,
+  kind: 'room',
+  labelledArea: null,
+  contour,
+  ...extra,
+})
+
+const opening = (
+  type: DraftOpening['type'],
+  from: Point,
+  to: Point,
+  extra: Partial<DraftOpening> = {},
+): DraftOpening => ({
+  type,
+  from,
+  to,
+  opensInto: null,
+  hingeEnd: null,
+  leaves: null,
+  ...extra,
+})
 
 function draftOf(partial: Partial<Draft>): Draft {
   return {
@@ -28,7 +50,7 @@ function draftOf(partial: Partial<Draft>): Draft {
     kind: 'floor-plan',
     levelsOnSheet: 1,
     warnings: [],
-    scale: { mmPerPixel: 10, source: 'dimension', evidence: '' },
+    scale: { mmPerPixel: 10, source: 'dimension', evidence: '', readings: [] },
     outline: null,
     rooms: [],
     openings: [],
@@ -90,6 +112,18 @@ describe('fromDraft', () => {
     expect(thick).toHaveLength(3)
   })
 
+  it('gives each outer wall the band drawn outside it, out to the outline', () => {
+    // 30 px (300 mm) at the left and the top, 50 px (500 mm) at the right and the bottom.
+    const plan = planOf(
+      draftOf({
+        rooms: [room('Kitchen', rect(100, 100, 400, 300))],
+        outline: rect(70, 70, 480, 380),
+      }),
+    )
+    const thickness = plan.rooms[0].points.map((p) => p.wallThickness)
+    expect(thickness).toEqual([300, 500, 500, 300])
+  })
+
   it('makes a valid plan of two rooms drawn overlapping', () => {
     const plan = planOf(
       draftOf({
@@ -108,8 +142,8 @@ describe('fromDraft', () => {
       draftOf({
         rooms: twoRooms,
         openings: [
-          { type: 'door', from: { x: 408, y: 200 }, to: { x: 408, y: 290 } },
-          { type: 'window', from: { x: 200, y: 600 }, to: { x: 320, y: 600 } },
+          opening('door', { x: 408, y: 200 }, { x: 408, y: 290 }),
+          opening('window', { x: 200, y: 600 }, { x: 320, y: 600 }),
         ],
       }),
       picture,
@@ -129,7 +163,7 @@ describe('fromDraft', () => {
     const result = fromDraft(
       draftOf({
         rooms: twoRooms,
-        scale: { mmPerPixel: null, source: 'none', evidence: '' },
+        scale: { mmPerPixel: null, source: 'none', evidence: '', readings: [] },
       }),
       picture,
     )
@@ -143,7 +177,12 @@ describe('fromDraft', () => {
     const result = fromDraft(
       draftOf({
         rooms: twoRooms,
-        scale: { mmPerPixel: 5000, source: 'dimension', evidence: '' },
+        scale: {
+          mmPerPixel: 5000,
+          source: 'dimension',
+          evidence: '',
+          readings: [],
+        },
       }),
       picture,
     )
@@ -192,7 +231,7 @@ describe('fromDraft', () => {
       { code: 'height-step', room: 'Living room' },
       { code: 'other', text: 'The stairs are cut off.' },
       { code: 'curved-walls' },
-      { code: 'scale-doubt' },
+      { code: 'scale-doubt', used: 'dimension', other: null, room: null },
       { code: 'sketch' },
       { code: 'other-levels' },
     ])
@@ -232,6 +271,9 @@ describe('fromDraft', () => {
     expect(result.warnings).toContainEqual({
       code: 'scale-mismatch',
       percent: 10,
+      used: 'dimension',
+      labelled: 12.4,
+      drawn: 15,
     })
     expect(
       result.warnings.filter((w) => w.code === 'area-mismatch'),
