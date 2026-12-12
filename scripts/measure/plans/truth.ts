@@ -18,12 +18,21 @@ export const truthSchema = z.object({
       contour: z.array(point).min(3),
     }),
   ),
-  /** Doors, windows and wall gaps, each as the segment it takes along its wall. */
+  /**
+   * Doors, windows and wall gaps, each as the segment it takes along its wall. A door also says how
+   * it opens: one leaf, two, or sliding; the room it opens into (an index into `rooms`, or
+   * `outside`); and the end of the segment its hinges are at (null for two leaves).
+   */
   openings: z.array(
     z.object({
       type: z.enum(['door', 'window', 'passage']),
       from: point,
       to: point,
+      leaves: z.enum(['single', 'double', 'sliding']).optional(),
+      opensInto: z
+        .union([z.number().int().nonnegative(), z.literal('outside')])
+        .optional(),
+      hingeEnd: z.enum(['start', 'end']).nullable().optional(),
     }),
   ),
   /** What the draft must warn about: a step in the floor (a podium), a sketch's rough sizes. */

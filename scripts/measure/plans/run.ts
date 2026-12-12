@@ -2,7 +2,8 @@
 // Stops before a call that could take the spend past BUDGET_USD (S0), or, with --budget=<usd>, past
 // what was spent before this run plus that much (a regression run).
 //   pnpm tsx --env-file=.env.measure.local scripts/measure/plans/run.ts <dataset> \
-//     --stage=1 --model=claude-opus-5-5 --effort=high --prompt=A --input=picture [--tool=zoom | --tiles [--tile-cap=<n>|none]] [--ids=n1,n2] [--repeat=1 | --rounds=2,3] [--budget=<usd>]
+//     --stage=1 --model=claude-opus-5-5 --effort=high --prompt=A --input=picture [--tool=zoom | --tiles [--tile-cap=<n>|none]] [--ids=n1,n2] [--repeat=1 | --rounds=2,3] [--budget=<usd>] [--locale=en|cs]
+// --locale names the language of the warnings' sentences, as the browser does (English by default).
 // The key is read from ANTHROPIC_MEASURE_KEY and never printed.
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
@@ -31,7 +32,13 @@ import {
 } from './zoom'
 import type { PromptId } from './prompts'
 import { DEFAULT_MAX_FACTOR, TILES_NOTE, cutTiles } from './tiles'
-import { tileCaption, wholeCaption } from '#/server/planDrafts/prompt'
+import {
+  languageNote,
+  tileCaption,
+  wholeCaption,
+} from '#/server/planDrafts/prompt'
+import { DRAFT_LOCALES } from '#/server/planDrafts/limits'
+import type { DraftLocale } from '#/server/planDrafts/limits'
 
 /** Stage 3 lowered it from 32000: no answer has used more than 5000 tokens, and the budget check counts all of it. */
 const MAX_TOKENS = 16000
@@ -56,9 +63,13 @@ const { values } = parseArgs({
     'tile-cap': { type: 'string' },
     rounds: { type: 'string' },
     budget: { type: 'string' },
+    locale: { type: 'string', default: 'en' },
   },
 })
 const model = values.model as ModelId
+const locale = values.locale as DraftLocale
+if (!DRAFT_LOCALES.includes(locale))
+  throw new Error(`--locale is one of ${DRAFT_LOCALES.join(', ')}`)
 if (!values.stage || !(model in PRICES))
   throw new Error('--stage and a known --model are needed')
 const effort = values.effort as 'low' | 'medium' | 'high' | 'xhigh'
@@ -172,7 +183,8 @@ for (const entry of readManifest(dataset)) {
       text:
         promptText(prompt, frame) +
         (zoom ? ZOOM_NOTE : '') +
-        (tiles ? TILES_NOTE : ''),
+        (tiles ? TILES_NOTE : '') +
+        languageNote(locale),
     })
 
     const started = Date.now()
@@ -299,6 +311,7 @@ for (const entry of readManifest(dataset)) {
             usage: total,
             zooms: looks,
             tiles,
+            locale,
             draft: parsed?.success ? parsed.data : null,
             raw: parsed?.success ? undefined : text.slice(0, 4000),
           },
