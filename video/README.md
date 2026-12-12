@@ -21,7 +21,7 @@ Compositions are `<variant>-<locale>`: `A1-cs`, `A1-en`, `A2-cs`, `A2-en`, `A3-c
   render).
 - `pnpm studio`: Remotion Studio on http://localhost:3000 (all six compositions, scrub, change props).
 - `pnpm render`: every MP4 into `out/<id>.mp4` and a still of every scene into
-  `out/stills/<id>-<nn>-<scene>.png` (about 15 minutes on an M-series Mac; wrap it in `caffeinate -i`).
+  `out/stills/<id>-<nn>-<scene>.png` (about 5 minutes on an M-series Mac; wrap it in `caffeinate -i`).
   `pnpm render --only=A2-cs` renders one; `--no-stills`, `--out=<folder>`, `--gl=swangle` (software GL)
   as needed. `pnpm stills` renders the stills only (`--only=` works too).
 - `pnpm determinism [<id>] [--frames=60-230] [--concurrency=<n>] [--gl=swangle]`: renders every frame of one
