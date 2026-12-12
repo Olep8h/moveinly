@@ -31,5 +31,6 @@ export function formatSquareMetres(mm2: number, locale: Locale): string {
 /** A count on its way to `target`, in whole steps, never past it. */
 export function countedTo(target: number, progress: number, step = 1): number {
   const clamped = Math.min(1, Math.max(0, progress))
-  return Math.floor((target * clamped) / step) * step
+  // Nearest step, so a spring that is a hair short of its end already shows the whole sum.
+  return Math.min(target, Math.round((target * clamped) / step) * step)
 }

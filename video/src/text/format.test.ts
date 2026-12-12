@@ -32,7 +32,8 @@ describe('formatSquareMetres', () => {
 describe('countedTo', () => {
   it('counts up in whole steps and stops at the target', () => {
     expect(countedTo(48_900, 0)).toBe(0)
-    expect(countedTo(48_900, 0.5, 100)).toBe(24_400)
+    expect(countedTo(48_900, 0.5, 100)).toBe(24_500)
+    expect(countedTo(48_900, 0.999, 100)).toBe(48_900)
     expect(countedTo(48_900, 1.2, 100)).toBe(48_900)
   })
 })

@@ -68,8 +68,9 @@ export function FitCheckScene(props: SceneProps) {
   )
   const sofa = plan.items.find((item) => item.id === SOFA_ID)
   const middle = sofa ? mmToPx(sofa, viewport) : { x: 0, y: 0 }
-  const left = sofa
-    ? mmToPx({ x: sofa.x - sofa.depth / 2, y: sofa.y }, viewport)
+  // The verdict stands over the sofa's top end, which stays put while the sofa changes length.
+  const top = sofa
+    ? mmToPx({ x: sofa.x, y: sofa.y - sofa.width / 2 }, viewport)
     : middle
   const flagShown = progress(ms, at('flag'), 200)
   // The verdict pops in when flagged, and again when it changes.
@@ -109,9 +110,9 @@ export function FitCheckScene(props: SceneProps) {
           tone={blocks ? 'clash' : 'ok'}
           style={{
             position: 'absolute',
-            left: left.x - 28,
-            top: middle.y + 90,
-            translate: '-100% -50%',
+            left: top.x - 20,
+            top: top.y - 24,
+            translate: '-50% -100%',
             scale: String(0.9 + 0.1 * pop),
             opacity: Math.min(1, pop * 2),
           }}

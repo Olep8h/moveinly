@@ -27,12 +27,12 @@ const DIALOG = { x: 64, y: 880 }
 const T = {
   enter: 0,
   type: 330,
-  press: 1300,
-  fill: 1600,
-  fly: 2250,
-  land: 2700,
+  press: 1150,
+  fill: 1350,
+  fly: 1950,
+  land: 2400,
 } as const
-const TYPE_EACH = 24
+const TYPE_EACH = 20
 
 /** A shop link becomes a product: typed, read from the page, and put on the sofa with its price. */
 export function ProductLinkScene(props: SceneProps) {

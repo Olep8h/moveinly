@@ -21,8 +21,8 @@ import { SceneCaption } from './SceneCaption'
 import type { SceneProps } from './types'
 
 const NOMINAL_FRAMES = 66
-const PANEL = { x: 64, y: 900 }
-const T = { enter: 0, rows: 250, rowEach: 90, fill: 500 } as const
+const PANEL = { x: 64, y: 990 }
+const T = { enter: 0, rows: 200, rowEach: 80, fill: 400 } as const
 const EXIT_MS = 260
 
 /** The living room's budget rises over the plan: the list, the sum counting up, the bar filling. */

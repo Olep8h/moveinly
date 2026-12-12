@@ -6,7 +6,7 @@ import type { Viewport } from '#/domain'
 import type { Locale } from '../text/messages'
 
 /** The pieces that say their size, the biggest and most familiar ones. */
-export const SIZED_ITEMS = ['bed', 'dining-table', 'wardrobe'] as const
+export const SIZED_ITEMS = ['bed', 'dining-table', 'bathtub'] as const
 
 /** "160 × 200 cm": width by depth in centimetres, as a shop writes it. */
 export function sizeText(width: number, depth: number, locale: Locale): string {

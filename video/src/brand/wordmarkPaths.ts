@@ -23,3 +23,36 @@ export function readWordmark(svg: string): WordmarkDrawing {
     line: paths[paths.length - 1],
   }
 }
+
+/** The box of a path made of straight moves (`M`, `L`, `H`, `V`), like the dimension line. */
+export function straightPathBox(d: string): {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+} {
+  const xs: number[] = []
+  const ys: number[] = []
+  let x = 0
+  let y = 0
+  for (const [, command, args] of d.matchAll(/([MLHVZ])([^MLHVZ]*)/gi)) {
+    const values = args
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map(Number)
+    const upper = command.toUpperCase()
+    if (upper === 'H') x = values[0]
+    else if (upper === 'V') y = values[0]
+    else if (upper === 'M' || upper === 'L') [x, y] = values
+    else continue
+    xs.push(x)
+    ys.push(y)
+  }
+  return {
+    minX: Math.min(...xs),
+    minY: Math.min(...ys),
+    maxX: Math.max(...xs),
+    maxY: Math.max(...ys),
+  }
+}

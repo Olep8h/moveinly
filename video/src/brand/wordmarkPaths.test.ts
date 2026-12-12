@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { readWordmark } from './wordmarkPaths'
+import { readWordmark, straightPathBox } from './wordmarkPaths'
 
 const svg = readFileSync(
   new URL(
@@ -22,5 +22,16 @@ describe('readWordmark', () => {
 
   it('refuses something else', () => {
     expect(() => readWordmark('<svg></svg>')).toThrow()
+  })
+})
+
+describe('straightPathBox', () => {
+  it('finds the box of the dimension line', () => {
+    expect(straightPathBox(readWordmark(svg).line)).toEqual({
+      minX: 518.69,
+      minY: 8.01,
+      maxX: 666.5,
+      maxY: 37.77,
+    })
   })
 })

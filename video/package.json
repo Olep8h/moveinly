@@ -5,9 +5,9 @@
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "compositions": "remotion compositions src/index.ts",
-    "render": "node scripts/render.mjs",
-    "stills": "node scripts/render.mjs --stills-only",
-    "determinism": "node scripts/determinism.mjs",
+    "render": "tsx scripts/render.ts",
+    "stills": "tsx scripts/render.ts --stills-only",
+    "determinism": "tsx scripts/determinism.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint",
     "format": "prettier --write .",

@@ -1,4 +1,5 @@
-import { FRAME } from '../layout/frame'
+import { useId } from 'react'
+import { FRAME, PLAN_FADE } from '../layout/frame'
 import { PlanDimensions } from './PlanDimensions'
 import { PlanFloors } from './PlanFloors'
 import { PlanGrid } from './PlanGrid'
@@ -26,6 +27,9 @@ export function PlanView(props: {
   children?: ReactNode
 }) {
   const { viewport, drawing, state } = props
+  const id = useId()
+  const fade = `${id}-fade`
+  const mask = `${id}-mask`
   return (
     <svg
       width={FRAME.width}
@@ -33,32 +37,61 @@ export function PlanView(props: {
       viewBox={`0 0 ${FRAME.width} ${FRAME.height}`}
       style={{ position: 'absolute', inset: 0 }}
     >
+      <defs>
+        <linearGradient
+          id={fade}
+          gradientUnits="userSpaceOnUse"
+          x1={0}
+          y1={PLAN_FADE.from}
+          x2={0}
+          y2={PLAN_FADE.to}
+        >
+          <stop offset={0} stopColor="#fff" stopOpacity={0} />
+          <stop offset={1} stopColor="#fff" stopOpacity={1} />
+        </linearGradient>
+        <mask
+          id={mask}
+          maskUnits="userSpaceOnUse"
+          x={0}
+          y={0}
+          width={FRAME.width}
+          height={FRAME.height}
+        >
+          <rect
+            width={FRAME.width}
+            height={FRAME.height}
+            fill={`url(#${fade})`}
+          />
+        </mask>
+      </defs>
       <PlanGrid viewport={viewport} opacity={props.grid ?? 1} />
-      <g
-        transform={`translate(${viewport.offsetX} ${viewport.offsetY}) scale(${viewport.scale})`}
-      >
-        <PlanFloors drawing={drawing} floors={state.floors} />
-        <PlanWalls drawing={drawing} walls={state.walls} />
-        <PlanOpenings
+      <g mask={`url(#${mask})`}>
+        <g
+          transform={`translate(${viewport.offsetX} ${viewport.offsetY}) scale(${viewport.scale})`}
+        >
+          <PlanFloors drawing={drawing} floors={state.floors} />
+          <PlanWalls drawing={drawing} walls={state.walls} />
+          <PlanOpenings
+            drawing={drawing}
+            openings={state.openings}
+            scale={viewport.scale}
+          />
+          <PlanItems drawing={drawing} state={state} scale={viewport.scale} />
+          {props.children}
+        </g>
+        <PlanDimensions
           drawing={drawing}
-          openings={state.openings}
-          scale={viewport.scale}
+          viewport={viewport}
+          shown={state.dimensions}
+          locale={props.locale}
         />
-        <PlanItems drawing={drawing} state={state} scale={viewport.scale} />
-        {props.children}
+        <RoomLabels
+          drawing={drawing}
+          viewport={viewport}
+          labels={state.labels}
+          locale={props.locale}
+        />
       </g>
-      <PlanDimensions
-        drawing={drawing}
-        viewport={viewport}
-        shown={state.dimensions}
-        locale={props.locale}
-      />
-      <RoomLabels
-        drawing={drawing}
-        viewport={viewport}
-        labels={state.labels}
-        locale={props.locale}
-      />
     </svg>
   )
 }

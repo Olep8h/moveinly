@@ -43,3 +43,9 @@ export function isInside(inner: Box, outer: Box): boolean {
     inner.y + inner.height <= outer.y + outer.height
   )
 }
+
+/**
+ * Where the plan fades out under the caption (frame pixels): a plan seen close up runs to the top
+ * of the frame, and the caption must stay on a clean ground.
+ */
+export const PLAN_FADE = { from: 400, to: 500 } as const

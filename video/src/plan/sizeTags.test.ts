@@ -13,7 +13,7 @@ describe('sizeTags', () => {
     expect(sizeTags(VIEWS.whole, 'cs').map((tag) => tag.id)).toEqual([
       'bed',
       'dining-table',
-      'wardrobe',
+      'bathtub',
     ])
   })
 })

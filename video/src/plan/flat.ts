@@ -17,7 +17,7 @@ const LABELS: Record<RoomId, { x: number; y: number }> = {
   living: { x: 2200, y: 1050 },
   bedroom: { x: 6250, y: 3350 },
   hall: { x: 5250, y: 4850 },
-  bathroom: { x: 6750, y: 5000 },
+  bathroom: { x: 6900, y: 4950 },
   loggia: { x: 2200, y: -1050 },
 }
 
