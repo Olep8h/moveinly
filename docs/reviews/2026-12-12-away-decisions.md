@@ -32,3 +32,28 @@ Before leaving the owner answered 21 questions (all as recommended except 8 and 
 - Determinism: two renders are byte-identical (same SHA-256) after every 2D frame is painted whole and the page is rasterised on the CPU; 3D keeps ANGLE GL, which was stable, so the isometric fallback was not needed.
 - Not used: a Remotion license key (nothing is sent to Remotion); `npx remotion skills add` failed, the skill files were read from Remotion's repository.
 - Seen by the lead in the stills: in A3's Check scene the brochure's own text shows faintly around the room names (cosmetic, left for the owner's review of the scenario).
+
+## 1. Mobile, variant B (`docs/plans/2026-12-12-mobile.md`, every decision in its "Decisions")
+
+- All 19 findings of the audit are fixed: the pages' ten on `feat/mobile-pages`, the editor's nine and the tablet rule on `feat/mobile-view`.
+- The phone layout of a project (under 768 px, or under 500 px tall on a touch screen; `src/features/editor/phone/`):
+  - The plan, 3D and the walk.
+  - A tap selects on release; a drag pans; only a piece already selected moves.
+  - The item sheet: product, change product, shop, rotate, move with arrows of 1 and 10 cm, to the wall, centre, duplicate, delete.
+  - The room sheet with "Furnish within a budget".
+  - "Add furniture", undo, redo and "Show the whole plan" at the bottom.
+  - The phone line with "Send link": a link for a project in the account, "Save to your account" first for one only in this browser.
+  - Hidden: drawing, walls, openings, handles, exact sizes, the plan image's settings, the context menu.
+- The decisions most worth the owner's look:
+  - The 44 px touch rule is global under `pointer: coarse` (an invisible `::before`; nothing changes with a mouse, the editor's layout on a tablet stays pixel for pixel).
+  - Page headers have two rows under 640 px on every page.
+  - The quiz has a magnifier on every photo at every width.
+  - "Take a photo" shows only on touch screens.
+  - On a phone, a tap on a wall, door or window selects the room under it.
+  - The sheet is not modal: at the side in landscape.
+- Tests:
+  - Unit 3325 passed.
+  - The whole e2e against the build in Chromium, Pixel 7 and iPhone 13: 496 passed.
+  - CI in all five browser projects on both branches (runs 48964450157 and 48965577311).
+  - Load-dependent home-page flakes under four agents (`home.spec.ts:303`, `a11y.spec.ts:157`) passed on retry; they are already in `docs/reviews/flaky-tests.md`.
+- In `dev`: pages at 8fb8d65, the phone layout at c493fae.
