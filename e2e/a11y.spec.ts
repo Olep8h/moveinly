@@ -240,7 +240,7 @@ test.describe('signed out', () => {
     )
   })
 
-  test('the style quiz: the start and one round', async ({
+  test('the style quiz: the start, one round and a photo shown larger', async ({
     page,
   }, testInfo) => {
     await page.goto('/style')
@@ -256,6 +256,14 @@ test.describe('signed out', () => {
     await page.getByRole('checkbox').first().check()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
     await audit(page, testInfo, '/style (round 1, one photo picked)')
+
+    // A photo shown larger by its magnifier (mobile audit, finding 5).
+    await page
+      .getByRole('button', { name: /^Show larger: / })
+      .first()
+      .click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await audit(page, testInfo, '/style (a photo shown larger)')
   })
 })
 

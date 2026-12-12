@@ -80,7 +80,9 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
           ) : projects.data.length === 0 ? (
             <FirstProject disabled={screen.isBusy} onCreate={create} />
           ) : (
-            <ul className="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
+            // One column template at every width, so a card is never wider than the list: without
+            // it the implicit column took a long name's full width (mobile audit, finding 3).
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
               {projects.data.map((project) => (
                 <li key={project.id}>
                   <ProjectCard

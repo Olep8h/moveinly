@@ -1,0 +1,83 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from '../fixtures'
+
+// The home page on a phone (mobile audit, findings 4, 14, 15).
+
+/** How much of `selector` is on the screen, from 0 to 1. */
+const shownShare = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const top = Math.max(0, box.top)
+    const bottom = Math.min(window.innerHeight, box.bottom)
+    return Math.max(0, bottom - top) / box.height
+  })
+
+test('a step tapped in the list brings the stage into sight', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const steps = page
+    .getByRole('list', { name: 'Six steps' })
+    .getByRole('button')
+  await expect(page.locator('[data-stage-overview]')).toBeVisible()
+  // On a phone the stage stands under the steps, out of sight at first.
+  expect(await shownShare(page, '#home-stage')).toBeLessThan(1)
+  await steps.nth(3).tap()
+  await expect(steps.nth(3)).toHaveAttribute('aria-current', 'step')
+  await expect.poll(() => shownShare(page, '#home-stage')).toBe(1)
+  await expect(
+    page.getByRole('button', { name: /^Sofa, 200 cm wide/ }),
+  ).toBeInViewport()
+})
+
+test('the plan on the stage has labels a phone can read', async ({ page }) => {
+  await page.goto('/')
+  const living = page
+    .locator('[data-stage-overview] text')
+    .filter({ hasText: /^Living room\d/ })
+  await expect(living).toBeVisible()
+  // Its first line, on the screen: about 8 px or more (it was 5-6 px).
+  const height = await living.evaluate(
+    (text) => text.getBoundingClientRect().height / 2,
+  )
+  expect(height).toBeGreaterThanOrEqual(8)
+  // And grown in its place: every room's name stays inside the drawing (Safari once scaled a bare
+  // SVG text about the picture's corner, which put the bedroom's name off the stage).
+  const outside = await page
+    .locator('[data-stage-overview] svg')
+    .first()
+    .evaluate((svg) => {
+      const box = svg.getBoundingClientRect()
+      return [...svg.querySelectorAll('text')]
+        .filter((text) => {
+          const at = text.getBoundingClientRect()
+          const x = at.left + at.width / 2
+          const y = at.top + at.height / 2
+          return x < box.left || x > box.right || y < box.top || y > box.bottom
+        })
+        .map((text) => text.textContent)
+    })
+  expect(outside).toEqual([])
+})
+
+test('the guest buttons fill the width, with no empty row under them', async ({
+  page,
+}) => {
+  await page.goto('/cs')
+  const actions = page.getByTestId('home-actions')
+  const start = actions.getByRole('link', { name: 'Začněte svým stylem' })
+  const account = actions.getByRole('link', { name: 'Už mám účet' })
+  await expect(start).toBeVisible()
+  const [box, startBox, accountBox] = await Promise.all([
+    actions.boundingBox(),
+    start.boundingBox(),
+    account.boundingBox(),
+  ])
+  if (!box || !startBox || !accountBox) throw new Error('no box')
+  expect(startBox.width).toBe(box.width)
+  expect(accountBox.y).toBeGreaterThan(startBox.y)
+  // The box ends where the second button does (give or take a pixel).
+  expect(box.y + box.height - (accountBox.y + accountBox.height)).toBeLessThan(
+    2,
+  )
+})

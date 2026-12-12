@@ -70,39 +70,44 @@ export function RevealStructure(props: {
       />
       <g
         {...revealStep('dimension', 0, FROM_LEFT)}
-        className="stroke-primary"
+        className="stroke-primary home-thin"
         strokeWidth="1.5"
       >
         <line x1="40" y1="30" x2="520" y2="30" />
         <line x1="40" y1="24" x2="40" y2="36" />
         <line x1="520" y1="24" x2="520" y2="36" />
       </g>
-      <text
-        ref={props.widthRef}
-        {...revealStep('size', 0)}
-        x="280"
-        y="22"
-        textAnchor="middle"
-        fontSize="13"
-        className="fill-primary font-semibold tabular-nums"
-      >
-        {content.width}
-      </text>
-      <g className="stroke-primary" strokeWidth="1.5">
+      <g className="home-label">
+        <text
+          ref={props.widthRef}
+          {...revealStep('size', 0)}
+          x="280"
+          y="22"
+          textAnchor="middle"
+          fontSize="13"
+          className="fill-primary font-semibold tabular-nums"
+        >
+          {content.width}
+        </text>
+      </g>
+      <g className="stroke-primary home-thin" strokeWidth="1.5">
         <line x1="14" y1="60" x2="14" y2="380" />
         <line x1="8" y1="60" x2="20" y2="60" />
         <line x1="8" y1="380" x2="20" y2="380" />
       </g>
-      <text
-        ref={props.depthRef}
-        {...revealStep('size', 1)}
-        transform="translate(4 220) rotate(-90)"
-        textAnchor="middle"
-        fontSize="13"
-        className="fill-primary font-semibold tabular-nums"
-      >
-        {content.depth}
-      </text>
+      {/* A group, so a narrow stage can scale the turned text about its own middle. */}
+      <g className="home-label">
+        <text
+          ref={props.depthRef}
+          {...revealStep('size', 1)}
+          transform="translate(4 220) rotate(-90)"
+          textAnchor="middle"
+          fontSize="13"
+          className="fill-primary font-semibold tabular-nums"
+        >
+          {content.depth}
+        </text>
+      </g>
       {WALLS.map((d, index) => (
         <path
           key={d}
@@ -116,7 +121,11 @@ export function RevealStructure(props: {
         />
       ))}
       {WINDOWS.map(([x, y, width, height], index) => (
-        <g key={`${x},${y}`} {...revealStep('window', index, FROM_MIDDLE)}>
+        <g
+          key={`${x},${y}`}
+          {...revealStep('window', index, FROM_MIDDLE)}
+          className="home-thin"
+        >
           <rect
             x={x}
             y={y}

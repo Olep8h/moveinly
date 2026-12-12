@@ -1,3 +1,4 @@
+import { ByPointer } from '#/components/touch/ByPointer'
 import { useId } from 'react'
 import { Ruler } from 'lucide-react'
 import { CalibrationLengthForm } from '#/components/calibration/CalibrationLengthForm'
@@ -30,7 +31,12 @@ export function CalibrationCard(props: {
         {m.picture_calib_text()}
       </p>
       <ol className="ml-4 flex list-decimal flex-col gap-1.5 text-sm">
-        <li>{m.picture_calib_step1()}</li>
+        <li>
+          <ByPointer
+            touch={m.picture_calib_step1_touch()}
+            other={m.picture_calib_step1()}
+          />
+        </li>
         <li>{m.picture_calib_step2()}</li>
       </ol>
       {!isComplete(calibration.line) && (

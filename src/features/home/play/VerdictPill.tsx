@@ -21,7 +21,7 @@ export function VerdictPill(props: {
   const y = above >= 22 ? above : at.y + HALF_DEPTH_PX + GAP
   const x = Math.min(340 - WIDTH, Math.max(20, at.x - WIDTH / 2))
   return (
-    <g aria-hidden="true" className="pointer-events-none">
+    <g aria-hidden="true" className="home-label home-thin pointer-events-none">
       <rect
         x={x}
         y={y}

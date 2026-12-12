@@ -17,7 +17,10 @@ export function RevealBudget(props: {
   const { content } = props
   return (
     <>
-      <g {...revealStep('tag', 0, FROM_MIDDLE)}>
+      <g
+        {...revealStep('tag', 0, FROM_MIDDLE)}
+        className="home-label home-label-soft"
+      >
         <rect
           x="75"
           y="96"
@@ -37,7 +40,10 @@ export function RevealBudget(props: {
           {m.home_reveal_sofa({ price: content.price })}
         </text>
       </g>
-      <g {...revealStep('budget', 0, FROM_MIDDLE)}>
+      <g
+        {...revealStep('budget', 0, FROM_MIDDLE)}
+        className="home-label home-label-top-left home-thin"
+      >
         <rect
           x="40"
           y="398"

@@ -2,7 +2,8 @@
 // at phone widths (360, 375, 390, 430) and a tablet (768), Chromium with mobile emulation; WebKit
 // (iPhone 14) at 390 only. Screenshots go to docs/reviews/2026-12-12-mobile-audit/, and every
 // screen's measurements (horizontal overflow, small touch targets, inputs under 16 px, fixed
-// bars) to MOBILE_METRICS (a JSON-lines file; default in the system's temp folder).
+// bars) to MOBILE_METRICS (a JSON-lines file; default in the system's temp folder). With
+// MOBILE_SHOTS_OUT=<folder>/ the screenshots go there instead.
 //   pnpm build && E2E_PORT=3141 CI=1 pnpm exec playwright test -c scripts/screenshots/mobile.config.ts
 import { appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

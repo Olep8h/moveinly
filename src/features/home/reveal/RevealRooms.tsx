@@ -16,20 +16,22 @@ const ROOMS = [
 
 /** The rooms' names and areas on the home page's plan (H1). */
 export function RevealRooms(props: { content: RevealContent }) {
+  // Each name in a group: Safari scales an SVG `text` about the picture's corner, not its own box.
   return ROOMS.map(({ name, x, y }, index) => (
-    <text
-      key={index}
-      {...revealStep('name', index)}
-      x={x}
-      y={y}
-      textAnchor="middle"
-      fontSize="12"
-      className="fill-muted-foreground font-medium"
-    >
-      {name()}
-      <tspan x={x} dy="14" fontSize="11" className="tabular-nums">
-        {props.content.areas[index]}
-      </tspan>
-    </text>
+    <g key={index} className="home-label">
+      <text
+        {...revealStep('name', index)}
+        x={x}
+        y={y}
+        textAnchor="middle"
+        fontSize="12"
+        className="fill-muted-foreground font-medium"
+      >
+        {name()}
+        <tspan x={x} dy="14" fontSize="11" className="tabular-nums">
+          {props.content.areas[index]}
+        </tspan>
+      </text>
+    </g>
   ))
 }

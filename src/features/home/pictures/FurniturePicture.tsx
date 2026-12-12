@@ -76,7 +76,7 @@ export function FurniturePicture() {
           cy={TABLE_PX.y}
           r={TABLE.size / 2 / 12.5}
           fill="#f0e4c8"
-          className="stroke-foreground/25"
+          className="stroke-foreground/25 home-thin"
         />
         <PlaySofa
           sofa={sofa}
@@ -93,7 +93,7 @@ export function FurniturePicture() {
           strokeWidth={shown === 'blocks-door' ? 1.5 : 1}
           strokeDasharray="2 2"
           className={cn(
-            'pointer-events-none fill-none',
+            'home-thin pointer-events-none fill-none',
             shown === 'blocks-door'
               ? 'stroke-destructive'
               : 'stroke-muted-foreground',
