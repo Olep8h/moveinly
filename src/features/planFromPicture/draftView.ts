@@ -24,13 +24,16 @@ export function convertDraft(
 ): { result: FromDraftResult; scaleRefused: boolean } {
   if (mmPerPixel === null)
     return { result: fromDraft(draft, sheet), scaleRefused: false }
+  // The person's length settles the scale: the sheet's other readings and the model's doubt go.
   const result = fromDraft(
     {
       ...draft,
+      warnings: draft.warnings.filter((w) => w.code !== 'scale-doubt'),
       scale: {
         mmPerPixel,
         source: 'dimension',
         evidence: 'set by the person',
+        readings: [],
       },
     },
     sheet,

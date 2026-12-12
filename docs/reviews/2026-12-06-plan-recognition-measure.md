@@ -212,6 +212,74 @@ The prompt moved into the product (`src/server/planDrafts/prompt.ts`; the measur
   `done`, 40 s, about 26 000 tokens in and 3 900 out, 0.18 USD, a valid plan after conversion.
 - Spent on the measurement in all: 18.65 USD (this run 2.02, the live call 0.18).
 
+## Regression run 3 (pack 6-12), 2026-12-12
+
+The prompt asks for a short id per room, room names without the brochure's numbers (a room named only by a number gets a plain name),
+each door's `leaves` (single, double, sliding), `opensInto` (a room's id or "outside") and `hingeEnd`, the warning code `dashed-partition`,
+the warnings' sentences in the person's language (`--locale=cs` here), and, at first, the scale's other `readings`.
+The truths now say which way each door opens (into which room, hinged at which end; sliding and double doors are not scored for the hinge),
+and `score.ts` gives a table of doors. One run of the 12 pictures (`run.ts --tiles --tile-cap=none --budget=2.4 --locale=cs`, stage 6;
+the budget stopped it before the control picture, which was run alone):
+
+| | cover | room IoU | rooms found | openings found | valid plan | warnings said and drawn | control invented | USD | s/answer |
+|---|---|---|---|---|---|---|---|---|---|
+| bar | ≥ 95% | | | ≥ 90% | all | 2/2 | no | | |
+| stage 4 | 96% | 95% | 100% | 94% | 11/11 | 2/2 | 0/1 | 2.04 | 37 |
+| stage 5 | 96% | 90% | 95% | 94% | 11/11 | 2/2 | 0/1 | 2.02 | 36 |
+| stage 6 | 89% | 81% | 86% | 86% | 11/11 | 2/2 | 0/1 | 2.12 | 36 |
+| stage 6 without its failed plan | 95% | 88% | 95% | 95% | 10/10 | 2/2 | 0/1 | | |
+
+Doors (the product's conversion; "before" is stages 4 and 5 as the product read them before this pack, every door to its default):
+
+| | doors scored | opens into the right room | hinge on the right side (one leaf) | both right (one leaf) | made sliding |
+|---|---|---|---|---|---|
+| stage 4, before | 42 | 48% | 58% | 29% | 0 |
+| stage 5, before | 42 | 48% | 53% | 26% | 0 |
+| stage 6 | 34 | 94% | 91% | 85% | 4 |
+
+- The bar does not hold on stage 6: one plan was drawn in a frame 0.89 times the sheet's (right shapes, wrong place; cover 26%), the
+  failure the plan had without tiles in S0 and never with them (stages 3-5, five answers). Two more answers of it with the same prompt:
+  one right, one the same failure; another plan's lower cover (86%) did not repeat (97%).
+  Three answers of it without the line asking for the scale's other readings were all right (cover 98%), so that line is out of the prompt
+  again; the schema keeps the field and the model still fills it. A whole run of the prompt as it stands now is still to do (about 2 USD; it needs the owner's "yes").
+- Doors: the direction is right far more often (both parts right 85% against 26-29%). Rooms are matched by id; a wide door (over 1100 mm, with a scale)
+  becomes sliding; a door the draft gives no direction keeps the default and is counted in the warning `door-direction`.
+- Room names came without the brochure's numbers on every plan, in Czech; the warnings' sentences came in Czech. `dashed-partition` came on one of the two plans
+  with a dashed partition (the other said nothing). `scale-doubt` came 3 times, `other` fell to 12 (16 in stage 5).
+- Over all 212 stored answers the conversion gives a valid plan every time; cover falls by 0.65 points on average (worst 8).
+- Spent on this pack: 3.66 USD (stage 6: 2.12; two more answers of the failed plan and one of the other: 0.70; three answers without the readings' line: 0.84).
+  On the measurement in all: 22.31 USD.
+
+### Regression run 4 (pack 6-12, the prompt as it stands), 2026-12-12
+
+The prompt of run 3 without the line asking for the scale's other readings; the owner's "yes" for the full run (2026-12-12).
+One run of the 12 pictures (`run.ts --tiles --tile-cap=none --budget=2.6 --locale=cs`, stage 9):
+
+| | cover | room IoU | rooms found | openings found | valid plan | warnings said and drawn | control invented | cover after conversion | USD | s/answer |
+|---|---|---|---|---|---|---|---|---|---|---|
+| bar | ≥ 95% | | | ≥ 90% | all | 2/2 | no | | | |
+| stage 5 | 96% | 90% | 95% | 94% | 11/11 | 2/2 | 0/1 | | 2.02 | 36 |
+| stage 6 | 89% | 81% | 86% | 86% | 11/11 | 2/2 | 0/1 | | 2.12 | 36 |
+| stage 9 | 97% | 90% | 95% | 94% | 11/11 | 2/2 | 0/1 | 96% | 2.17 | 38 |
+
+| doors | scored | opens into the right room | hinge on the right side (one leaf) | both right (one leaf) | made sliding |
+|---|---|---|---|---|---|
+| stage 6 | 34 | 94% | 91% | 85% | 4 |
+| stage 9 | 38 | 95% | 89% | 84% | 4 |
+
+- The bar holds. n1 came out right (cover 99%; 26% in stage 6), and every plan is at 93% or more (c2 86% in stage 6, 97% now).
+- Doors hold too (the owner's line for this run: both parts right on at least 80%).
+- So `feat/plan-pack-draft` goes into `dev` (through `feat/plan-pack-6-12`).
+- Spent: 2.17 USD; on the measurement in all: 24.48 USD.
+
+### Proposal: turning a door on the Check step (not built)
+
+85% of doors right still leaves about one door in seven per flat to fix, and today that is done in the editor. On the Check step the preview
+could take a click (or Enter on a door in a list of doors) on a door to turn it to its next state: the other side, then the other end, then
+back, with the swing drawn as in the editor. The turn is kept as a change to the draft (`opensInto` and `hingeEnd` of that opening, by index)
+and applied by `convertDraft` before `fromDraft`, so nothing new is stored and Undo is not needed beyond "click again". A door counted in
+`door-direction` is marked on the preview until it is turned or the person goes on.
+
 ## Limits of this measurement
 
 - 11 plans: enough to rank the options; a single plan moves a mean by several points.

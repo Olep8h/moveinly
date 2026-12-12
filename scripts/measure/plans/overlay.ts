@@ -1,7 +1,8 @@
 // Draws a prepared picture with the truth and/or a model's draft over it (and a coordinate grid while
 // tracing), into a PNG, through Playwright's Chromium.
 //   pnpm tsx scripts/measure/plans/overlay.ts <dataset> <id> --out=<png> [--truth] [--run=<answer.json>]
-//     [--grid=100] [--crop=x,y,w,h] [--width=1400]
+//     [--grid=100] [--crop=x,y,w,h] [--width=1400] [--ends]
+// --ends numbers every opening of a layer (D0, W1...) and rings its `from` end, to read door directions.
 import { existsSync, readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { chromium } from '@playwright/test'
@@ -22,6 +23,7 @@ const { values } = parseArgs({
     grid: { type: 'string' },
     crop: { type: 'string' },
     width: { type: 'string', default: '1400' },
+    ends: { type: 'boolean', default: false },
   },
 })
 if (!values.out) throw new Error('--out is needed')
@@ -101,7 +103,7 @@ const shapes = layers.flatMap((layer) =>
 // Openings: a door a solid bar, a window a dashed one, a passage dotted; each with its first letter.
 const DASH = { door: 'none', window: '6 3', passage: '2 3' } as const
 const bars = layers.flatMap((layer) =>
-  layer.openings.map((o) => {
+  layer.openings.map((o, index) => {
     const dash = o.type in DASH ? DASH[o.type as keyof typeof DASH] : 'none'
     return (
       `<line x1="${o.from.x}" y1="${o.from.y}" x2="${o.to.x}" y2="${o.to.y}" style="stroke:rgb(${layer.colour});stroke-width:${6 / scale};stroke-dasharray:${
@@ -112,7 +114,10 @@ const bars = layers.flatMap((layer) =>
               .map((n) => Number(n) / scale)
               .join(' ')
       };opacity:.85"/>` +
-      `<text x="${(o.from.x + o.to.x) / 2}" y="${(o.from.y + o.to.y) / 2 - 6 / scale}" class="o" style="fill:rgb(${layer.colour})">${o.type.slice(0, 1).toUpperCase()}</text>`
+      `<text x="${(o.from.x + o.to.x) / 2}" y="${(o.from.y + o.to.y) / 2 - 6 / scale}" class="o" style="fill:rgb(${layer.colour})">${o.type.slice(0, 1).toUpperCase()}${values.ends ? index : ''}</text>` +
+      (values.ends
+        ? `<circle cx="${o.from.x}" cy="${o.from.y}" r="${5 / scale}" style="fill:none;stroke:rgb(${layer.colour});stroke-width:${2 / scale}"/>`
+        : '')
     )
   }),
 )

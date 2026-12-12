@@ -1,5 +1,5 @@
 // The Messages API request for one draft, as the measurement's chosen variant asked it: the five
-// pictures, each after a line that places it, then the prompt; Opus 5.5 at high effort with
+// pictures, each after a line that places it, then the prompt (its notes in the person's language); Opus 5.5 at high effort with
 // adaptive thinking, the draft's JSON schema as the structured output, streamed.
 import { DRAFT_JSON_SCHEMA } from './draftJsonSchema'
 import {
@@ -35,7 +35,10 @@ export function messageBody(input: DraftInput) {
       image(tile),
     )
   })
-  content.push({ type: 'text', text: draftPrompt(input.width, input.height) })
+  content.push({
+    type: 'text',
+    text: draftPrompt(input.width, input.height, input.locale),
+  })
   return {
     model: PLAN_DRAFT_MODEL,
     max_tokens: PLAN_DRAFT_MAX_TOKENS,
