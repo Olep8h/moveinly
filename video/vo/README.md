@@ -97,3 +97,8 @@ leaves the computer. `MOVEINLY_VO_PYTHON` and `MOVEINLY_VO_MODELS` name other pl
   blue on light blue, what is still to come is grey.
 - 2026-12-13, loudness: -16 LUFS for the film as a whole, the true peak aimed at -2 dB because AAC adds a
   little; the finished MP4 is measured again and must stay under -1 dB.
+- 2026-12-13, voices to choose from (read on their own pages that day, none tried): ElevenLabs (Czech in
+  Multilingual v2 and v4; a commercial licence from the Starter plan, 6 USD a month; needs the owner's
+  account); MOSS-TTS (Apache 2.0, Czech among its 20 languages, speaks without a reference voice; 1.7B or 8B,
+  nothing said about Macs); Piper's `cs_CZ-jirka` (the voice's card says CC0; a small
+  model); `pocket-tts-czech` (CC BY 4.0; needs a recording of a voice, trained on speeches in parliament).
