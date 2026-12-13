@@ -8,30 +8,33 @@ export const PEAK_LIMIT_DB = -1
 /** Quiet kept before and after the speech, seconds. */
 const KEEP = 0.04
 
-/** The speech in a recording, from `silencedetect`'s log: without the silence at either end. */
-export function speechIn(
-  log: string,
-  seconds: number,
-): { start: number; end: number } {
-  const starts = [...log.matchAll(/silence_start: (-?[\d.]+)/g)].map((found) =>
-    Number(found[1]),
-  )
-  const ends = [...log.matchAll(/silence_end: (-?[\d.]+)/g)].map((found) =>
-    Number(found[1]),
-  )
-  if (starts[0] <= 0.01 && (ends.length === 0 || ends[0] >= seconds - 0.01))
-    throw new Error('The recording is silent')
-  const start = starts[0] <= 0.01 ? ends[0] : 0
-  const lastStart = starts.at(-1)
-  const lastEnd = ends.at(-1)
-  // The silence the recording ends in has no end, or ends with the recording.
-  const runsOut =
-    starts.length > ends.length ||
-    (lastEnd !== undefined && lastEnd >= seconds - 0.01)
-  const end = lastStart !== undefined && runsOut ? lastStart : seconds
+/** A stretch of time in a recording, seconds. */
+export interface Stretch {
+  start: number
+  end: number
+}
+
+/** The silences in a recording, from `silencedetect`'s log; one it ends in may have no end there. */
+export function silencesIn(log: string, seconds: number): Stretch[] {
+  const times = (edge: string) =>
+    [...log.matchAll(new RegExp(`silence_${edge}: (-?[\\d.]+)`, 'g'))].map(
+      (found) => Number(found[1]),
+    )
+  const ends = times('end')
+  return times('start').map((start, index) => ({
+    start: Math.max(0, start),
+    end: ends[index] ?? seconds,
+  }))
+}
+
+/** The speech in a recording: all of it but the silence at either end. */
+export function speechIn(silences: Stretch[], seconds: number): Stretch {
+  const atStart = silences.find((silence) => silence.start <= 0.01)
+  const atEnd = silences.find((silence) => silence.end >= seconds - 0.01)
+  if (atStart && atStart === atEnd) throw new Error('The recording is silent')
   return {
-    start: Math.max(0, start - KEEP),
-    end: Math.min(seconds, end + KEEP),
+    start: Math.max(0, (atStart?.end ?? 0) - KEEP),
+    end: Math.min(seconds, (atEnd?.start ?? seconds) + KEEP),
   }
 }
 

@@ -40,6 +40,14 @@ describe('pagesOf', () => {
     ])
   })
 
+  it('never ends a page with a one-letter word', () => {
+    const pages = texts(
+      pagesOf(words('dlouhatánská slova a '.repeat(8) + 'konec')),
+    )
+    expect(pages.length).toBeGreaterThan(3)
+    for (const page of pages) expect(page).not.toMatch(/ a$/)
+  })
+
   it('never makes a page too long', () => {
     const pages = texts(pagesOf(words('slovo '.repeat(40).trim())))
     for (const page of pages)

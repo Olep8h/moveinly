@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { alignWords, likeness, plain, recognitionOf } from './align'
+import {
+  alignWords,
+  likeness,
+  outOfPauses,
+  plain,
+  recognitionOf,
+} from './align'
 import type { HeardWord } from './align'
 import { wordsOf } from './script'
 
@@ -13,6 +19,18 @@ describe('likeness', () => {
     expect(likeness(plain('Nábytek?'), plain('nabytek'))).toBe(1)
     expect(likeness('gauc', 'kauc')).toBe(0.75)
     expect(likeness('', '')).toBe(1)
+  })
+})
+
+describe('outOfPauses', () => {
+  it('moves the start of a word that begins with the pause before it', () => {
+    const words = heard(
+      [1.06, 'dveře.', 1.5],
+      [1.52, 'Menší', 2.1],
+      [2.1, 'už', 2.3],
+    )
+    const moved = outOfPauses(words, [{ start: 1.55, end: 1.77 }])
+    expect(moved.map((word) => word.start)).toEqual([1.06, 1.77, 2.1])
   })
 })
 

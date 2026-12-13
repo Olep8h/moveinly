@@ -150,6 +150,26 @@ function share(
   })
 }
 
+/** How far before a pause a word may be said to start and still be the one after it, seconds. */
+const BEFORE_PAUSE = 0.1
+
+/**
+ * Recognition often lets a word begin with the pause before it. Such a word starts where the pause
+ * ends, so it is not marked while nothing is said.
+ */
+export function outOfPauses<T extends { start: number; end: number }>(
+  words: T[],
+  pauses: { start: number; end: number }[],
+): T[] {
+  return words.map((word) => {
+    const pause = pauses.find(
+      ({ start, end }) =>
+        word.start > start - BEFORE_PAUSE && word.start < end && word.end > end,
+    )
+    return pause ? { ...word, start: pause.end } : word
+  })
+}
+
 /** Gives every word of a recording `seconds` long its time. */
 export function alignWords(
   words: ScriptWord[],

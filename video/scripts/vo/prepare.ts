@@ -9,7 +9,7 @@
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { alignWords, recognitionOf } from '../../src/voice/align'
+import { alignWords, outOfPauses, recognitionOf } from '../../src/voice/align'
 import { outputNameOf, soundPaths } from '../../src/voice/films'
 import { PEAK_LIMIT_DB } from '../../src/voice/levels'
 import { voiceSchema } from '../../src/voice/voiceFile'
@@ -42,7 +42,7 @@ async function prepare(film: VoFilmId, voice: VoiceKind) {
     )
 
   console.log(`${outputNameOf(film, voice)}`)
-  const { seconds, before, after } = await levelLines(files)
+  const { lines, before, after } = await levelLines(files)
   console.log(
     `  loudness ${before.lufs} -> ${after.lufs} LUFS, true peak ${before.truePeakDb} -> ${after.truePeakDb} dB`,
   )
@@ -51,7 +51,11 @@ async function prepare(film: VoFilmId, voice: VoiceKind) {
 
   const heard = await transcribe(files.map(({ ready }) => ready))
   const timed = script.map((line, index) =>
-    alignWords(line.words, heard[index], seconds[index]),
+    alignWords(
+      line.words,
+      outOfPauses(heard[index], lines[index].pauses),
+      lines[index].seconds,
+    ),
   )
   script.forEach((line, index) => {
     const { words, recognised, doubtful } = recognitionOf(timed[index])
@@ -59,7 +63,7 @@ async function prepare(film: VoFilmId, voice: VoiceKind) {
       .map(({ text, heard: as }) => `"${text}" ${as ? `as "${as}"` : 'missed'}`)
       .join(', ')
     console.log(
-      `  ${line.id} ${seconds[index].toFixed(2)} s, ${recognised}/${words}` +
+      `  ${line.id} ${lines[index].seconds.toFixed(2)} s, ${recognised}/${words}` +
         (others ? `: ${others}` : ''),
     )
   })
@@ -76,7 +80,7 @@ async function prepare(film: VoFilmId, voice: VoiceKind) {
       id: line.id,
       scene: line.scene,
       file: paths.ready(line.id),
-      seconds: seconds[index],
+      seconds: lines[index].seconds,
       words: timed[index],
     })),
   })

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { loudnessIn, speechIn } from './levels'
+import { loudnessIn, silencesIn, speechIn } from './levels'
 
 describe('speechIn', () => {
+  const speech = (log: string, seconds: number) =>
+    speechIn(silencesIn(log, seconds), seconds)
+
   it('leaves out the silence at both ends, not the one inside', () => {
     const log = [
       '[silencedetect @ 0x1] silence_start: 0',
@@ -9,25 +12,27 @@ describe('speechIn', () => {
       '[silencedetect @ 0x1] silence_start: 1',
       '[silencedetect @ 0x1] silence_end: 1.4 | silence_duration: 0.4',
       '[silencedetect @ 0x1] silence_start: 2.5',
-      '[silencedetect @ 0x1] silence_end: 3 | silence_duration: 0.5',
     ].join('\n')
-    const speech = speechIn(log, 3)
-    expect(speech.start).toBeCloseTo(0.26)
-    expect(speech.end).toBeCloseTo(2.54)
+    expect(silencesIn(log, 3)).toEqual([
+      { start: 0, end: 0.3 },
+      { start: 1, end: 1.4 },
+      { start: 2.5, end: 3 },
+    ])
+    expect(speech(log, 3).start).toBeCloseTo(0.26)
+    expect(speech(log, 3).end).toBeCloseTo(2.54)
   })
 
-  it('takes the whole recording when it has no silence', () => {
-    expect(speechIn('', 2)).toEqual({ start: 0, end: 2 })
-  })
-
-  it('keeps an end without silence after a pause inside', () => {
-    const log = 'silence_start: 1\nsilence_end: 1.4 | silence_duration: 0.4'
-    expect(speechIn(log, 2)).toEqual({ start: 0, end: 2 })
+  it('takes the whole recording when it has no silence at its ends', () => {
+    expect(speech('', 2)).toEqual({ start: 0, end: 2 })
+    expect(speech('silence_start: 1\nsilence_end: 1.4', 2)).toEqual({
+      start: 0,
+      end: 2,
+    })
   })
 
   it('refuses a silent recording', () => {
-    expect(() => speechIn('silence_start: 0', 2)).toThrow('silent')
-    expect(() => speechIn('silence_start: 0\nsilence_end: 2', 2)).toThrow(
+    expect(() => speech('silence_start: 0', 2)).toThrow('silent')
+    expect(() => speech('silence_start: 0\nsilence_end: 2', 2)).toThrow(
       'silent',
     )
   })

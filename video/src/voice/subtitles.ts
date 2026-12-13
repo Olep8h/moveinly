@@ -5,7 +5,7 @@ import type { Cue } from './schedule'
 import type { VoiceWord } from './voiceFile'
 
 /** Two lines of the subtitles' type in the safe area. */
-export const PAGE_LETTERS = 42
+export const PAGE_LETTERS = 46
 /** A page comes this long before its first word, seconds. */
 const EARLY = 0.1
 
@@ -19,6 +19,9 @@ export interface Page {
 
 const lettersOf = (words: readonly { text: string }[]) =>
   words.reduce((sum, word) => sum + word.text.length + 1, -1)
+
+/** A Czech line never ends with a one-letter word: "z e-shopu", "A co". */
+const holdsNext = (word: { text: string }) => /^\p{L}$/u.test(word.text)
 
 const endsSentence = (word: { text: string }) => /[.!?…]["“”]?$/.test(word.text)
 
@@ -34,6 +37,7 @@ function cutSentence<T extends { text: string }>(words: T[]): T[][] {
   for (let count = 1; count < words.length; count++) {
     const length = lettersOf(words.slice(0, count))
     if (length > PAGE_LETTERS && count > 1) break
+    if (holdsNext(words[count - 1])) continue
     const comma = /[,;:–]$/.test(words[count - 1].text) ? PAGE_LETTERS / 4 : 0
     const score = Math.abs(length - target) - comma
     if (score < bestScore) {
@@ -94,15 +98,12 @@ export function currentWord(page: Page, ms: number): number {
   return page.words.filter((word) => ms >= word.startMs).length - 1
 }
 
-/**
- * Words in groups that stay on one line: a Czech line never ends with a one-letter word
- * ("z e-shopu", "A co").
- */
+/** Words in groups that stay on one line: a one-letter word with the next one. */
 export function unbroken<T extends { text: string }>(words: T[]): T[][] {
   const groups: T[][] = []
   for (const word of words) {
     const last = groups.at(-1)
-    if (last && /^\p{L}$/u.test(last[last.length - 1].text)) last.push(word)
+    if (last && holdsNext(last[last.length - 1])) last.push(word)
     else groups.push([word])
   }
   return groups

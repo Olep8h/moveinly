@@ -1,10 +1,16 @@
 // A film's recordings, each without the silence at its ends, brought to one loudness together: one
 // gain for the whole film, so a line spoken softly stays softer than the others.
-import { mkdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { loudnessIn, speechIn, TARGET } from '../../src/voice/levels'
+import {
+  loudnessIn,
+  silencesIn,
+  speechIn,
+  TARGET,
+} from '../../src/voice/levels'
 import { ffmpeg, secondsOf } from './ffmpeg'
-import type { Loudness } from '../../src/voice/levels'
+import type { Loudness, Stretch } from '../../src/voice/levels'
 
 /** The films' sound: 48 kHz, the same voice in both channels. */
 const FORMAT = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo'
@@ -19,19 +25,33 @@ export async function loudnessOf(file: string): Promise<Loudness> {
   return loudnessIn(log, 'input')
 }
 
+export interface Levelled {
+  lines: { seconds: number; pauses: Stretch[] }[]
+  before: Loudness
+  after: Loudness
+}
+
 export async function levelLines(
   lines: { raw: string; ready: string }[],
-): Promise<{ seconds: number[]; before: Loudness; after: Loudness }> {
+): Promise<Levelled> {
   const folder = path.dirname(lines[0].ready)
   await rm(folder, { recursive: true, force: true })
   await mkdir(folder, { recursive: true })
-  const whole = path.join(folder, 'whole.wav')
-  const level = path.join(folder, 'level.wav')
+  const workshop = await mkdtemp(path.join(tmpdir(), 'moveinly-vo-'))
+  const whole = path.join(workshop, 'whole.wav')
+  const level = path.join(workshop, 'level.wav')
 
-  const speeches = []
+  const speeches: (Stretch & { pauses: Stretch[] })[] = []
   for (const { raw } of lines) {
     const log = await ffmpeg(['-i', raw, '-af', SILENCE, '-f', 'null', '-'])
-    speeches.push(speechIn(log, await secondsOf(raw)))
+    const seconds = await secondsOf(raw)
+    const silences = silencesIn(log, seconds)
+    const { start, end } = speechIn(silences, seconds)
+    const pauses = silences.map((each) => ({
+      start: each.start - start,
+      end: each.end - start,
+    }))
+    speeches.push({ start, end, pauses })
   }
   const trims = speeches.map(
     ({ start, end }, index) =>
@@ -65,9 +85,9 @@ export async function levelLines(
   const after = await loudnessOf(level)
 
   let from = 0
-  const seconds: number[] = []
+  const levelled: Levelled['lines'] = []
   for (const [index, { ready }] of lines.entries()) {
-    const { start, end } = speeches[index]
+    const { start, end, pauses } = speeches[index]
     const to = from + (end - start)
     await ffmpeg([
       '-i',
@@ -78,10 +98,9 @@ export async function levelLines(
       'pcm_s16le',
       ready,
     ])
-    seconds.push(await secondsOf(ready))
+    levelled.push({ seconds: await secondsOf(ready), pauses })
     from = to
   }
-  await rm(whole)
-  await rm(level)
-  return { seconds, before, after }
+  await rm(workshop, { recursive: true })
+  return { lines: levelled, before, after }
 }

@@ -35,8 +35,12 @@ function stillFrames(film: VoFilmId, sound: VoiceFile) {
         name: `${String(sceneIndex + 1).padStart(2, '0')}-${placed.scene.id}-${index + 1}`,
         frame:
           placed.from +
-          Math.ceil((page.words[page.words.length - 1].startMs / 1000) * FPS) +
-          1,
+          Math.min(
+            Math.ceil(
+              (page.words[page.words.length - 1].startMs / 1000) * FPS,
+            ) + 1,
+            Math.ceil((page.untilMs / 1000) * FPS) - 1,
+          ),
       })),
   )
 }
