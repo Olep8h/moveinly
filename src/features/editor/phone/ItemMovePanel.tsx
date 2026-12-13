@@ -10,9 +10,11 @@ import {
   ArrowUp,
   ArrowUpToLine,
 } from 'lucide-react'
+import { useId } from 'react'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
+import { PlaceButton } from './PlaceButton'
 import { useItemMove } from './useItemMove'
 import { MOVE_STEPS, stepText } from './itemSheetView'
 import type { Item, Side } from '#/domain'
@@ -32,32 +34,62 @@ const ARROWS: ReadonlyArray<
   ['right', ArrowRight, m.editor_phone_move_right, 'col-start-3 row-start-2'],
   ['down', ArrowDown, m.editor_phone_move_down, 'col-start-2 row-start-2'],
 ]
-const WALLS: ReadonlyArray<readonly [Side, LucideIcon, () => string]> = [
-  ['left', ArrowLeftToLine, m.editor_align_flush_left],
-  ['top', ArrowUpToLine, m.editor_align_flush_top],
-  ['bottom', ArrowDownToLine, m.editor_align_flush_bottom],
-  ['right', ArrowRightToLine, m.editor_align_flush_right],
+const WALLS: ReadonlyArray<
+  readonly [Side, LucideIcon, () => string, () => string]
+> = [
+  [
+    'left',
+    ArrowLeftToLine,
+    m.editor_phone_side_left,
+    m.editor_align_flush_left,
+  ],
+  ['top', ArrowUpToLine, m.editor_phone_side_top, m.editor_align_flush_top],
+  [
+    'bottom',
+    ArrowDownToLine,
+    m.editor_phone_side_bottom,
+    m.editor_align_flush_bottom,
+  ],
+  [
+    'right',
+    ArrowRightToLine,
+    m.editor_phone_side_right,
+    m.editor_align_flush_right,
+  ],
+]
+const CENTRES: ReadonlyArray<
+  readonly ['x' | 'y', LucideIcon, () => string, () => string]
+> = [
+  [
+    'x',
+    AlignCenterHorizontal,
+    m.editor_phone_centre_x,
+    m.editor_align_centre_x,
+  ],
+  ['y', AlignCenterVertical, m.editor_phone_centre_y, m.editor_align_centre_y],
 ]
 
 /**
  * "Move" in a phone's item sheet (answer 3): drag the piece with a finger, or move it by 1 cm or
  * 10 cm with the arrows, against a wall, or into the middle between two walls (the panel's own
- * Position commands). Each press is one step to undo.
+ * Position commands). Each press is one step to undo. "Done" is in the sheet's heading, so the
+ * plan keeps the more room (owner's review, 2026-12-13).
  */
-export function ItemMovePanel(props: { item: Item; onDone: () => void }) {
+export function ItemMovePanel(props: { item: Item }) {
   const move = useItemMove(props.item)
   const locale = getLocale()
   const step = stepText(move.step, locale)
-  const icon = 'h-11 w-full'
+  const wallId = useId()
+  const centreId = useId()
   return (
-    <section aria-label={m.editor_phone_move()} className="flex flex-col gap-3">
+    <section aria-label={m.editor_phone_move()} className="flex flex-col gap-2">
       <div className="flex items-end gap-4">
         <div className="grid flex-1 grid-cols-3 grid-rows-2 gap-1">
           {ARROWS.map(([direction, Icon, label, place]) => (
             <Button
               key={direction}
               variant="outline"
-              className={`${icon} ${place}`}
+              className={`h-11 w-full ${place}`}
               data-testid={`item-move-${direction}`}
               aria-label={label({ step })}
               title={label({ step })}
@@ -85,49 +117,44 @@ export function ItemMovePanel(props: { item: Item; onDone: () => void }) {
           ))}
         </div>
       </div>
-      {/* One row: four walls, then the two middles, each group under its own heading. */}
-      <div className="grid grid-cols-6 gap-x-1 gap-y-1">
-        <h3 className="text-muted-foreground col-span-4 text-xs font-medium">
+      {/* One row: four walls, then the two middles (longer words, wider buttons), each group under
+          its own heading. */}
+      <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_repeat(2,minmax(0,1.4fr))] gap-1">
+        <h3
+          id={wallId}
+          className="text-muted-foreground col-span-4 text-xs font-medium"
+        >
           {m.editor_phone_to_wall()}
         </h3>
-        <h3 className="text-muted-foreground col-span-2 text-xs font-medium">
+        <h3
+          id={centreId}
+          className="text-muted-foreground col-span-2 text-xs font-medium whitespace-nowrap"
+        >
           {m.editor_phone_centre()}
         </h3>
-        {WALLS.map(([side, Icon, label]) => (
-          <Button
+        {WALLS.map(([side, icon, caption, title]) => (
+          <PlaceButton
             key={side}
-            variant="outline"
-            className={icon}
-            data-testid={`item-to-wall-${side}`}
-            aria-label={label()}
-            title={label()}
+            groupId={wallId}
+            icon={icon}
+            caption={caption()}
+            title={title()}
+            testId={`item-to-wall-${side}`}
             onClick={() => move.toWall(side)}
-          >
-            <Icon />
-          </Button>
+          />
         ))}
-        {(
-          [
-            ['x', AlignCenterHorizontal, m.editor_align_centre_x],
-            ['y', AlignCenterVertical, m.editor_align_centre_y],
-          ] as const
-        ).map(([axis, Icon, label]) => (
-          <Button
+        {CENTRES.map(([axis, icon, caption, title]) => (
+          <PlaceButton
             key={axis}
-            variant="outline"
-            className={icon}
-            data-testid={`item-centre-${axis}`}
-            aria-label={label()}
-            title={label()}
+            groupId={centreId}
+            icon={icon}
+            caption={caption()}
+            title={title()}
+            testId={`item-centre-${axis}`}
             onClick={() => move.centre(axis)}
-          >
-            <Icon />
-          </Button>
+          />
         ))}
       </div>
-      <Button className="h-11" onClick={props.onDone}>
-        {m.editor_phone_done()}
-      </Button>
     </section>
   )
 }

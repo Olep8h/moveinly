@@ -3,6 +3,7 @@ import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { HOME_ACTION, HOME_ACTION_ROW } from './homeActionLabels'
+import { SECOND_BUTTON_ATTRIBUTE } from './oneButtonMark'
 
 /**
  * The guest's two buttons: the quiz, and signing in. They are in the prerendered page, but seen
@@ -25,6 +26,7 @@ export function GuestActions({ isShown }: { isShown: boolean }) {
       <Button
         asChild
         variant="secondary"
+        {...{ [SECOND_BUTTON_ATTRIBUTE]: '' }}
         className={cn('text-foreground', HOME_ACTION)}
       >
         <Link to="/account" search={{ next: '/projects' }}>

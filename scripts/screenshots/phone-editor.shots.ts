@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '../../e2e/fixtures'
 import {
+  BUSY_FLAT,
   PHONE_FLAT,
   openPhoneFlat,
   tapPlanAt,
@@ -97,3 +98,38 @@ for (const size of SIZES) {
     })
   })
 }
+
+// The owner's review of 2026-12-13: labels on a wide flat, and the piece above its sheets.
+test.describe('busy flat', () => {
+  test.use({
+    viewport: { width: 375, height: 667 },
+    isMobile: true,
+    hasTouch: true,
+    account: 'signed-in',
+    accountProjects: [BUSY_FLAT],
+  })
+
+  test('labels and sheets', async ({ page }) => {
+    await openPhoneFlat(page, BUSY_FLAT)
+    await page.waitForTimeout(800)
+    await shoot(page, 'busy-plan')
+    for (const [name, at] of [
+      ['balcony', { x: -1300, y: 3450 }],
+      ['room-2', { x: 2500, y: 2000 }],
+      ['room-4', { x: 10300, y: 4500 }],
+    ] as const) {
+      await tapPlanAt(page, at)
+      await expect(page.getByTestId('room-sheet')).toBeVisible()
+      await page.waitForTimeout(400)
+      await shoot(page, `busy-${name}`)
+      await page.getByRole('button', { name: 'Close' }).click()
+    }
+    await tapPlanAt(page, { x: 4600, y: 3350 })
+    await expect(page.getByTestId('item-sheet')).toBeVisible()
+    await page.waitForTimeout(400)
+    await shoot(page, 'busy-item')
+    await page.getByTestId('item-sheet-move').click()
+    await page.waitForTimeout(400)
+    await shoot(page, 'busy-move')
+  })
+})

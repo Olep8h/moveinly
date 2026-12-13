@@ -21,6 +21,8 @@ export function PhoneSheet(props: {
   placement: 'bottom' | 'side'
   onSize: (size: number) => void
   onClose: () => void
+  /** A button beside the heading ("Done" while a piece is being moved). */
+  action?: ReactNode
   testId: string
   children: ReactNode
 }) {
@@ -70,6 +72,7 @@ export function PhoneSheet(props: {
             </p>
           )}
         </div>
+        {props.action}
         <Button
           variant="ghost"
           size="icon"

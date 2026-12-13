@@ -471,6 +471,14 @@ html[data-reveal] [data-reveal-step] {
   visibility: visible;
 }
 
+/* A signed-in person with no "Continue" has one button: where the stage stands below the buttons,
+   the second row of the sets that share their cell goes (`src/features/home/oneButtonMark.ts`). */
+@media (width < 64rem) {
+  :root[data-one-button] [data-home-second] {
+    display: none;
+  }
+}
+
 /* Until Inter arrives the text is set in Arial (Liberation Sans or Arimo on Linux and ChromeOS: the
    same widths) scaled to Inter's widths and line, so the swap hardly moves a line break. Without
    it a wider system font (DejaVu Sans on Linux) put the home page's title on one more line, and

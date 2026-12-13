@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
+import { watchLayoutShifts } from '../support/layoutShifts'
 
 // The home page on a phone (mobile audit, findings 4, 14, 15).
 
@@ -80,4 +81,41 @@ test('the guest buttons fill the width, with no empty row under them', async ({
   expect(box.y + box.height - (accountBox.y + accountBox.height)).toBeLessThan(
     2,
   )
+})
+
+test.describe('signed in, with "Getting started" hidden', () => {
+  test.use({ account: 'signed-in' })
+
+  test('the one button leaves no gap above the stage, nor a jump the next time', async ({
+    page,
+  }) => {
+    await page.route('**/api/account/getting-started', (route) =>
+      route.fulfill({
+        json: { status: 'ok', dismissed: true, choseFromCatalogue: false },
+      }),
+    )
+    const actions = page.getByTestId('home-actions')
+    const projects = actions.getByRole('link', { name: 'Open my projects' })
+    /** From the button's bottom to the stage's top. */
+    const gap = async () => {
+      const button = await projects.boundingBox()
+      const stage = await page.locator('#home-stage').boundingBox()
+      if (!button || !stage) throw new Error('no box')
+      return stage.y - (button.y + button.height)
+    }
+    await page.goto('/')
+    await expect(projects).toBeVisible()
+    // The gap between the two parts of the page (40 px), and no empty row for "Continue" (48 px more).
+    await expect.poll(gap).toBeLessThanOrEqual(41)
+
+    // The next visit knows it from the first paint: the stage does not move.
+    const shifts = await watchLayoutShifts(page)
+    await page.reload()
+    const fontsReady = await shifts.fontsReady()
+    await expect(projects).toBeVisible()
+    expect(await gap()).toBeLessThanOrEqual(41)
+    const { total, entries } = await shifts.read(fontsReady)
+    if (total !== null)
+      expect(total, JSON.stringify(entries, null, 2)).toBeLessThan(0.01)
+  })
 })

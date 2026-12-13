@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures'
 import {
+  BUSY_FLAT,
   PHONE_FLAT,
   openPhoneFlat,
   screenPointOf,
@@ -100,6 +101,50 @@ test('a tapped piece opens its sheet; it turns, moves and goes, and comes back w
     .toMatchObject({ x: 475 })
 })
 
+test('the selected piece stands clear of its sheet, also while it is moved', async ({
+  page,
+}) => {
+  await openPhoneFlat(page)
+  // The plan pushed down first, so the sofa is where the sheet comes up.
+  const height = page.viewportSize()?.height ?? 0
+  const start = await screenPointOf(page, { x: 2500, y: 1200 })
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x, height - 160, { steps: 5 })
+  await page.mouse.up()
+  const at = await screenPointOf(page, { x: 2500, y: 1200 })
+  expect(at.y).toBeGreaterThan(height - 220)
+  await tapPlanAt(page, { x: 700, y: 1800 })
+  const sheet = page.getByTestId('item-sheet')
+  await expect(sheet.getByRole('heading', { name: 'Armchair' })).toBeVisible()
+  // The sheet came up under the finger: the end of the tap must not press a button of it.
+  await page.waitForTimeout(400)
+  await expect(page.getByRole('dialog')).toBeHidden()
+  /** How far the armchair's lower side is above the sheet. */
+  const above = async () => {
+    const top = (await sheet.boundingBox())?.y ?? 0
+    return top - (await screenPointOf(page, { x: 700, y: 2200 })).y
+  }
+  await expect.poll(above).toBeGreaterThanOrEqual(50)
+
+  await sheet.getByTestId('item-sheet-move').click()
+  await expect(sheet.getByRole('button', { name: 'Done' })).toBeVisible()
+  await expect.poll(above).toBeGreaterThanOrEqual(50)
+  // The sheet leaves the plan well over half of the screen.
+  const box = await sheet.boundingBox()
+  expect(box?.height ?? height).toBeLessThanOrEqual(260)
+  // Every button says where it puts the piece, in words and not by its icon alone.
+  for (const [group, words] of [
+    ['To the wall', ['Left', 'Above', 'Below', 'Right']],
+    ['Centre between walls', ['Left–right', 'Up–down']],
+  ] as const)
+    for (const word of words) {
+      const button = sheet.getByRole('button', { name: `${group} ${word}` })
+      await expect(button).toHaveText(word)
+      await expect(button).toBeInViewport({ ratio: 1 })
+    }
+})
+
 test('a piece is dragged only once it is selected', async ({ page }) => {
   await openPhoneFlat(page)
   const canvas = page.getByTestId('editor-canvas')
@@ -196,8 +241,56 @@ test('3D: the controls fit, and the walk starts with a tap', async ({
   await expect(
     page.getByRole('button', { name: 'Leave the walk' }),
   ).toBeVisible()
-  await expect(page.getByTestId('view3d')).toHaveAttribute(
-    'data-walk-room',
-    /.+/,
+  const view = page.getByTestId('view3d')
+  await expect(view).toHaveAttribute('data-walk-room', /.+/)
+
+  // The first time, a line says how to walk with a finger; nothing covers it.
+  const hint = page.getByTestId('walk-touch-hint')
+  await expect(hint).toContainText('Drag with a finger to look around')
+  await expect(hint).toContainText('Tap the floor to walk there')
+  await expect(hint).toBeInViewport({ ratio: 1 })
+  const leave = page.getByRole('button', { name: 'Leave the walk' })
+  const status = await page.getByTestId('walk-status').boundingBox()
+  const hintBox = await hint.boundingBox()
+  const leaveBox = await leave.boundingBox()
+  expect(hintBox?.y ?? 0).toBeGreaterThanOrEqual(
+    (status?.y ?? 0) + (status?.height ?? 0),
   )
+  // The floor, which it says to tap, is not under it: the lower half of the view stays free.
+  expect((hintBox?.y ?? 0) + (hintBox?.height ?? 0)).toBeLessThanOrEqual(
+    (leaveBox?.y ?? 0) / 2,
+  )
+  // And it is so: a drag turns the head.
+  const heading = await view.getAttribute('data-walk-heading')
+  const size = page.viewportSize() ?? { width: 0, height: 0 }
+  await page.mouse.move(size.width / 2, size.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(size.width / 2 + 90, size.height / 2, { steps: 6 })
+  await page.mouse.up()
+  await expect(view).not.toHaveAttribute('data-walk-heading', heading ?? '')
+
+  await hint.getByRole('button', { name: 'Got it' }).tap()
+  await expect(hint).toBeHidden()
+  // Read once, it does not come back in this visit.
+  await leave.tap()
+  await page.getByRole('button', { name: 'Walk' }).tap()
+  await expect(view).toHaveAttribute('data-walk-room', /.+/)
+  await expect(hint).toBeHidden()
+})
+
+test.describe('a wide flat', () => {
+  test.use({ accountProjects: [BUSY_FLAT] })
+
+  test('the selected balcony is brought above its sheet', async ({ page }) => {
+    await openPhoneFlat(page, BUSY_FLAT)
+    await tapPlanAt(page, { x: -1300, y: 3450 })
+    const sheet = page.getByTestId('room-sheet')
+    await expect(sheet).toBeVisible()
+    await expect
+      .poll(async () => {
+        const top = (await sheet.boundingBox())?.y ?? 0
+        return top - (await screenPointOf(page, { x: -1300, y: 3900 })).y
+      })
+      .toBeGreaterThanOrEqual(50)
+  })
 })

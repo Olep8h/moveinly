@@ -3,6 +3,7 @@ import { Layer } from 'react-konva'
 import { DEFAULT_PARTITION_THICKNESS } from '#/domain'
 import { captionObstacles, hiddenItemIds, itemsInDrawOrder } from './roomView'
 import type { PlanDocument, Viewport } from '#/domain'
+import type { PlanLabel } from '../phone/planLabels'
 import type {
   Calibration,
   DraftOpening,
@@ -13,6 +14,7 @@ import type {
 import { ColumnShape } from './shapes/ColumnShape'
 import { CalibrationShape } from './shapes/CalibrationShape'
 import { RoomShape } from './shapes/RoomShape'
+import { PhoneLabels } from './shapes/PhoneLabels'
 import { RoomLabels } from './shapes/RoomLabels'
 import { HighlightedEdge } from './shapes/HighlightedEdge'
 import { FreeWallShape } from './shapes/FreeWallShape'
@@ -49,6 +51,8 @@ export interface RoomsLayerProps {
   /** A plan image is shown under the rooms, so their fills must let it through. */
   hasUnderlay: boolean
   locale: string
+  /** A phone's labels, all placed already: the rooms and the furniture then write none themselves. */
+  phoneLabels: ReadonlyArray<PlanLabel> | null
 }
 
 /** Rooms, their walls and labels, and the shape being drawn. Never receives pointer events. */
@@ -71,6 +75,7 @@ export function RoomsLayer({
   calibration,
   hasUnderlay,
   locale,
+  phoneLabels,
 }: RoomsLayerProps) {
   const obstacles = useMemo(() => captionObstacles(plan.items), [plan.items])
   const hidden = useMemo(() => hiddenItemIds(plan.items), [plan.items])
@@ -132,6 +137,7 @@ export function RoomsLayer({
             doorBlockedItemIds.has(item.id) || windowBlockedItemIds.has(item.id)
           }
           landsAfter={landsAfter}
+          isNamed={phoneLabels === null}
         />
       ))}
       {/* A piece hidden whole under a taller one is outlined over it. */}
@@ -153,17 +159,21 @@ export function RoomsLayer({
           />
         ))}
       {/* Labels come after the furniture: they must stay readable whatever stands in the room. */}
-      {plan.rooms.map((room) => (
-        <RoomLabels
-          key={room.id}
-          room={room}
-          plan={plan}
-          viewport={viewport}
-          obstacles={obstacles}
-          isSelected={room.id === selectedRoomId}
-          locale={locale}
-        />
-      ))}
+      {phoneLabels ? (
+        <PhoneLabels labels={phoneLabels} />
+      ) : (
+        plan.rooms.map((room) => (
+          <RoomLabels
+            key={room.id}
+            room={room}
+            plan={plan}
+            viewport={viewport}
+            obstacles={obstacles}
+            isSelected={room.id === selectedRoomId}
+            locale={locale}
+          />
+        ))
+      )}
       {draftOpening && (
         <DraftOpeningShape
           plan={plan}

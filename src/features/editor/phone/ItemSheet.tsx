@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { useEditor } from '../state/EditorStoreProvider'
 import { ItemMovePanel } from './ItemMovePanel'
 import { ItemSheetActions } from './ItemSheetActions'
 import { ItemSheetProduct } from './ItemSheetProduct'
-import { PhoneSheet } from './PhoneSheet'
+import { PhoneSheet, focusPhoneSheet } from './PhoneSheet'
 import { sizeLine } from './itemSheetView'
 import type { Item } from '#/domain'
 
@@ -22,17 +23,30 @@ export function ItemSheet(props: {
   const { item } = props
   const select = useEditor((state) => state.select)
   const [isMoving, setIsMoving] = useState(false)
+  const stopMoving = () => {
+    setIsMoving(false)
+    // "Done" goes away with the move's buttons: the focus stays in the sheet.
+    focusPhoneSheet()
+  }
   return (
     <PhoneSheet
       testId="item-sheet"
       heading={item.name || m.editor_item_title()}
-      detail={sizeLine(item, getLocale())}
+      // Not while it is moved: the sheet is then as low as it can be.
+      detail={isMoving ? undefined : sizeLine(item, getLocale())}
       placement={props.placement}
       onSize={props.onSize}
       onClose={() => select(null)}
+      action={
+        isMoving && (
+          <Button size="sm" className="-mt-0.5" onClick={stopMoving}>
+            {m.editor_phone_done()}
+          </Button>
+        )
+      }
     >
       {isMoving ? (
-        <ItemMovePanel item={item} onDone={() => setIsMoving(false)} />
+        <ItemMovePanel item={item} />
       ) : (
         <>
           <ItemSheetProduct item={item} />

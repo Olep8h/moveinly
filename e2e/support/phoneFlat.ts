@@ -123,9 +123,46 @@ export const PHONE_FLAT: AccountProject = {
   },
 }
 
-/** The flat open on the plan, its canvas drawn. */
-export async function openPhoneFlat(page: Page) {
-  await page.goto(`/projects/${PHONE_FLAT.id}`)
+const rect = (id: string, [x, y, width, depth]: number[]) => [
+  point(`${id}-1`, x, y),
+  point(`${id}-2`, x + width, y),
+  point(`${id}-3`, x + width, y + depth),
+  point(`${id}-4`, x, y + depth),
+]
+
+/**
+ * A wide flat of four rooms and a balcony whose captions and lengths ran over each other on a
+ * phone (the owner's review, 2026-12-13): a plan 14 m wide is drawn at about 25 px a metre.
+ */
+export const BUSY_FLAT: AccountProject = {
+  ...accountProject('7c1d2e3f-4a50-4b6c-9d7e-8f9a0b1c2d3e', 'Wide flat', 30),
+  plan: {
+    ...emptyPlan(),
+    rooms: [
+      {
+        id: 'balcony',
+        name: '',
+        kind: 'balcony',
+        at: [-2450, 3000, 2300, 900],
+      },
+      { id: 'r1', name: 'Room 1', kind: 'room', at: [0, 0, 1800, 3900] },
+      { id: 'r2', name: 'Room 2', kind: 'room', at: [1950, 0, 5300, 3900] },
+      { id: 'r3', name: 'Room 3', kind: 'room', at: [7400, 0, 2000, 3900] },
+      { id: 'r4', name: 'Room 4', kind: 'room', at: [9550, 0, 1500, 5400] },
+    ].map(({ at, ...room }) => ({ ...room, points: rect(room.id, at) })),
+    openings: [door('front', 'r2', 'r2-3', 600)],
+    items: [
+      item('sofa', 'sofa', 'Sofa, 3-seater', [4600, 3350, 2000, 950, 800]),
+      item('rug', 'rug', 'Rug', [4600, 2100, 2000, 1400, 10]),
+      item('bed', 'bed', 'Double bed', [8400, 1100, 1600, 2000, 500]),
+      item('tv', 'tv_stand', 'TV stand', [4600, 250, 1600, 400, 500]),
+    ],
+  },
+}
+
+/** A flat open on the plan, its canvas drawn. */
+export async function openPhoneFlat(page: Page, flat = PHONE_FLAT) {
+  await page.goto(`/projects/${flat.id}`)
   await page.locator('canvas').first().waitFor({ timeout: 20_000 })
 }
 

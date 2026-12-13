@@ -56,7 +56,7 @@ test('the sheets close with a button a finger can hit', async ({ page }) => {
   // Drawn at 32 px, at least 24 px everywhere; 44 px to a finger.
   expect(box.width).toBeGreaterThanOrEqual(24)
   expect(box.height).toBeGreaterThanOrEqual(24)
-  expect(await hasTouchArea(closeFilters)).toBe(true)
+  await expect.poll(() => hasTouchArea(closeFilters)).toBe(true)
   await closeFilters.tap()
   await expect(filters).toBeHidden()
 
@@ -64,7 +64,7 @@ test('the sheets close with a button a finger can hit', async ({ page }) => {
   const product = page.getByRole('dialog', { name: 'Product' })
   await expect(product).toBeVisible()
   const closeProduct = product.getByRole('button', { name: 'Close' })
-  expect(await hasTouchArea(closeProduct)).toBe(true)
+  await expect.poll(() => hasTouchArea(closeProduct)).toBe(true)
   await closeProduct.tap()
   await expect(product).toBeHidden()
 })

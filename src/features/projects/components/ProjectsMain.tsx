@@ -58,9 +58,11 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
               {screen.error}
             </p>
           )}
-          {screen.isOffline && screen.listFailure !== 'account' && (
+          {screen.syncTrouble && screen.listFailure !== 'account' && (
             <p role="status" className="text-muted-foreground text-sm">
-              {m.sync_offline()}
+              {screen.syncTrouble === 'offline'
+                ? m.sync_offline()
+                : m.sync_not_sent()}
             </p>
           )}
 

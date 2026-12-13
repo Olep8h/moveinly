@@ -18,7 +18,7 @@ import { ItemSheet } from './ItemSheet'
 import { PhoneBottomBar } from './PhoneBottomBar'
 import { PhoneHint } from './PhoneHint'
 import { RoomSheet } from './RoomSheet'
-import { freeBeside, sheetPlacement } from './keepClear'
+import { PHONE_CLEAR_MARGIN_PX, phoneFree, sheetPlacement } from './keepClear'
 import { useKeepSelectionClear } from './useKeepSelectionClear'
 import { usePhoneEditing } from './usePhoneEditing'
 
@@ -27,8 +27,8 @@ const EditorCanvas = lazy(loadEditorCanvas)
 /**
  * The plan on a phone (variant B of docs/plans/2026-12-12-mobile.md): the plan fills the screen,
  * with no drawing tools and no panels. A tap selects a piece or a room and opens its sheet; with
- * nothing selected the bar at the bottom offers "Add furniture", Undo and Redo. A selected piece
- * is kept clear of its sheet.
+ * nothing selected the bar at the bottom offers "Add furniture", Undo and Redo. What is selected
+ * is brought to the part of the plan its sheet leaves free.
  */
 export function PhonePlanWorkspace() {
   usePhoneEditing()
@@ -38,12 +38,12 @@ export function PhonePlanWorkspace() {
   const [sheetSize, setSheetSize] = useState(0)
   const free = useMemo(
     () =>
-      canvas && selected?.kind === 'item' && sheetSize > 0
-        ? freeBeside(canvas, { placement, size: sheetSize })
+      canvas && sheetSize > 0
+        ? phoneFree(canvas, { placement, size: sheetSize })
         : null,
-    [canvas, selected?.kind, placement, sheetSize],
+    [canvas, placement, sheetSize],
   )
-  useKeepSelectionClear(free)
+  useKeepSelectionClear(free, { margin: PHONE_CLEAR_MARGIN_PX, isPhone: true })
   return (
     <Workspace>
       <h1 className="sr-only">{m.editor_title()}</h1>
