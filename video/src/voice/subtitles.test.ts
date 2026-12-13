@@ -14,18 +14,17 @@ const texts = (pages: { text: string }[][]) =>
   pages.map((page) => page.map((word) => word.text).join(' '))
 
 describe('pagesOf', () => {
-  it('keeps short sentences together', () => {
+  it('gives a sentence a page', () => {
     expect(texts(pagesOf(words('Za měsíc klíče. A co nábytek?')))).toEqual([
-      'Za měsíc klíče. A co nábytek?',
+      'Za měsíc klíče.',
+      'A co nábytek?',
     ])
   })
 
-  it('starts a page with a sentence that does not fit', () => {
+  it('keeps a very short sentence with the next', () => {
     expect(
-      texts(
-        pagesOf(words('Tenhle gauč blokuje dveře. Menší už se sem vejde.')),
-      ),
-    ).toEqual(['Tenhle gauč blokuje dveře.', 'Menší už se sem vejde.'])
+      texts(pagesOf(words('moveinly. Zařiď byt dřív, než se nastěhuješ.'))),
+    ).toEqual(['moveinly. Zařiď byt dřív, než se nastěhuješ.'])
   })
 
   it('cuts a long sentence, after a comma when one is near the middle', () => {

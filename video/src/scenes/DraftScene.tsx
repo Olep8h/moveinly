@@ -24,6 +24,9 @@ export function DraftScene(props: SceneProps) {
   const speed = speedFor(NOMINAL_FRAMES, scene.durationInFrames)
   const ms = msAt(useCurrentFrame(), speed)
   const endMs = msAt(scene.durationInFrames, speed)
+  // The picture goes once the plan is drawn, also when the scene is held longer: the names on the
+  // two would stand over each other.
+  const pictureGoesMs = Math.min(endMs, msAt(NOMINAL_FRAMES)) - 700
   const viewport = VIEWS.whole
   const topLeft = mmToPx({ x: SHEET_CROP.minX, y: SHEET_CROP.minY }, viewport)
   const bottomRight = mmToPx(
@@ -33,7 +36,7 @@ export function DraftScene(props: SceneProps) {
   const picture =
     1 -
     0.55 * progress(ms, 150, 400, EASE.move) -
-    0.45 * progress(ms, endMs - 700, 450, EASE.move)
+    0.45 * progress(ms, pictureGoesMs, 450, EASE.move)
   const steps =
     progress(ms, 0, 200) *
     (1 - progress(ms, endMs - EXIT_MS, EXIT_MS, EASE.move))

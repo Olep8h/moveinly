@@ -21,7 +21,16 @@ const loudnorm = (more = '') =>
   `loudnorm=I=${TARGET.lufs}:TP=${TARGET.truePeakDb}:LRA=${TARGET.range}:print_format=json${more}`
 
 export async function loudnessOf(file: string): Promise<Loudness> {
-  const log = await ffmpeg(['-i', file, '-af', loudnorm(), '-f', 'null', '-'])
+  const log = await ffmpeg([
+    '-i',
+    file,
+    '-vn',
+    '-af',
+    loudnorm(),
+    '-f',
+    'null',
+    '-',
+  ])
   return loudnessIn(log, 'input')
 }
 

@@ -6,6 +6,8 @@ import type { VoiceWord } from './voiceFile'
 
 /** Two lines of the subtitles' type in the safe area. */
 export const PAGE_LETTERS = 46
+/** A sentence this short (a name, "Ano.") does not get a page of its own. */
+const SHORT_SENTENCE = 12
 /** A page comes this long before its first word, seconds. */
 const EARLY = 0.1
 
@@ -48,25 +50,25 @@ function cutSentence<T extends { text: string }>(words: T[]): T[][] {
   return [words.slice(0, best), ...cutSentence(words.slice(best))]
 }
 
-/** A line's words in pages: whole sentences together while they fit. */
+/** A line's words in pages: a sentence a page, a very short one together with the next. */
 export function pagesOf<T extends { text: string }>(words: T[]): T[][] {
   const sentences: T[][] = [[]]
   words.forEach((word, index) => {
     sentences[sentences.length - 1].push(word)
     if (endsSentence(word) && index < words.length - 1) sentences.push([])
   })
-  const pages: T[][] = []
-  for (const part of sentences.flatMap((sentence) => cutSentence(sentence))) {
-    const last = pages.at(-1)
+  const joined: T[][] = []
+  for (const sentence of sentences) {
+    const last = joined.at(-1)
     if (
       last &&
-      endsSentence(last[last.length - 1]) &&
-      lettersOf([...last, ...part]) <= PAGE_LETTERS
+      lettersOf(last) <= SHORT_SENTENCE &&
+      lettersOf([...last, ...sentence]) <= PAGE_LETTERS
     )
-      last.push(...part)
-    else pages.push([...part])
+      last.push(...sentence)
+    else joined.push([...sentence])
   }
-  return pages
+  return joined.flatMap((sentence) => cutSentence(sentence))
 }
 
 /** The pages of a scene's lines, in the scene's time. */
