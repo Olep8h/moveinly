@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MOTION, SPRING, springProgress } from './motion'
-import { ROLL_MS, rollAt } from './rolling'
+import { LONGEST_FRAME_MS, ROLL_MS, rollAt, rolledMs } from './rolling'
 
 describe('rollAt', () => {
   it('takes the `reveal` time', () => {
@@ -35,5 +35,24 @@ describe('rollAt', () => {
       const [value = 0] = rollAt([0], [126_000_00], ms).values
       expect(value).toBeLessThanOrEqual(126_000_00)
     }
+  })
+})
+
+describe('rolledMs', () => {
+  it('counts ordinary frames as they are', () => {
+    expect(rolledMs(100, 16)).toBe(116)
+  })
+
+  it('never lets one slow frame skip the roll: sums between the two are still shown', () => {
+    // A closing dialog held the page for 400 ms, then 10 frames a second (WebKit on CI).
+    let elapsed = 0
+    const between = new Set<number>()
+    for (const frame of [400, 100, 100]) {
+      elapsed = rolledMs(elapsed, frame)
+      const [value] = rollAt([450], [10450], elapsed).values
+      if (value > 450 && value < 10450) between.add(value)
+    }
+    expect(elapsed).toBe(3 * LONGEST_FRAME_MS)
+    expect(between.size).toBeGreaterThanOrEqual(2)
   })
 })
