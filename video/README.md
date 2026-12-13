@@ -2,7 +2,7 @@
 
 Motion graphics of the product itself for Instagram Reels and TikTok (brief:
 `docs/plans/2026-12-08-video-a-remotion.md`). Remotion 4, 1080 x 1920, 30 fps, three scenario variants,
-each in Czech and English. No voice and no music. Everything on screen is drawn from the app's own code:
+each in Czech and English, without voice or music, and two of them with a Czech voice-over (`vo/README.md`). Everything on screen is drawn from the app's own code:
 the plan is a real plan document drawn from `src/domain`, the 3D scene is the app's `Model`.
 
 ## Variants
@@ -15,11 +15,18 @@ the plan is a real plan document drawn from `src/domain`, the 3D scene is the ap
 
 Compositions are `<variant>-<locale>`: `A1-cs`, `A1-en`, `A2-cs`, `A2-en`, `A3-cs`, `A3-en`.
 
+## Voice-over
+
+`A1-vo-cs` and `A3-vo-cs` are A1 and A3 with a Czech voice, the same scenes stretched under it and subtitles
+word by word. The final voice is not chosen yet (Chatterbox does not speak Czech), so they need sound made
+on this computer: the script, the commands, the licences and the decisions are in `vo/README.md`. Without
+the sound everything else here works as before.
+
 ## Commands (in `video/`)
 
 - `pnpm install` once (the package has its own lockfile; Remotion downloads its headless Chrome on the first
   render).
-- `pnpm studio`: Remotion Studio on http://localhost:3000 (all six compositions, scrub, change props).
+- `pnpm studio`: Remotion Studio on http://localhost:3000 (all compositions, scrub, change props).
 - `pnpm render`: every MP4 into `out/<id>.mp4` and a still of every scene into
   `out/stills/<id>-<nn>-<scene>.png` (about 5 minutes on an M-series Mac; wrap it in `caffeinate -i`).
   `pnpm render --only=A2-cs` renders one; `--no-stills`, `--out=<folder>`, `--gl=swangle` (software GL)
