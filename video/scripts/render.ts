@@ -9,12 +9,13 @@
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { bundle } from '@remotion/bundler'
-import { renderMedia, renderStill, selectComposition } from '@remotion/renderer'
+import { renderStill, selectComposition } from '@remotion/renderer'
 import { VARIANT_IDS } from '../src/script/scenes'
 import { stillFrameOf, timelineOf } from '../src/script/timeline'
 import { LOCALES } from '../src/text/messages'
 import { webpackOverride } from '../src/webpackOverride'
 import { chromiumOptionsFor } from './chromium'
+import { renderFilm } from './renderFilm'
 import type { ChromiumOptions } from '@remotion/renderer'
 
 const args = process.argv.slice(2)
@@ -63,27 +64,13 @@ async function main() {
         }
       if (stillsOnly) continue
       const output = path.join(out, `${id}.mp4`)
-      let last = -1
-      await renderMedia({
+      await renderFilm({
         serveUrl,
         composition,
-        codec: 'h264',
-        crf: 18,
-        pixelFormat: 'yuv420p',
-        imageFormat: 'png',
         outputLocation: output,
         inputProps: { variant, locale },
         chromiumOptions,
-        overwrite: true,
-        onProgress: ({ progress }) => {
-          const step = Math.floor(progress * 10)
-          if (step !== last) {
-            last = step
-            process.stdout.write(`\r  ${id}.mp4 ${step * 10}%`)
-          }
-        },
       })
-      console.log(`\r  ${id}.mp4 done`)
     }
 }
 

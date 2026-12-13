@@ -19,7 +19,11 @@ export function sceneById(id: string): Scene {
 }
 
 export function timelineOf(variant: VariantId): Placed[] {
-  const scenes = VARIANTS[variant].map(sceneById)
+  return placeScenes(VARIANTS[variant].map(sceneById))
+}
+
+/** Scenes laid one after another, each as long as it says. */
+export function placeScenes(scenes: readonly Scene[]): Placed[] {
   let from = 0
   return scenes.map((scene, index) => {
     const caption = scene.texts.caption
