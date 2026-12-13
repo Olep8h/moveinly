@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { rollAt } from './rolling'
+import { rollAt, rolledMs } from './rolling'
 
 interface Rolled {
   /** The numbers and `key` this state was made for. */
@@ -60,10 +60,12 @@ export function useRolledValues(
   useEffect(() => {
     if (!rolling) return
     let frame = 0
-    let start: number | null = null
+    let last: number | null = null
+    let elapsed = 0
     const tick = (now: number) => {
-      start ??= now
-      const { values: next, done } = rollAt(from, to, now - start)
+      elapsed = rolledMs(elapsed, now - (last ?? now))
+      last = now
+      const { values: next, done } = rollAt(from, to, elapsed)
       setState((current) =>
         current.to === to
           ? { ...current, shown: next, rolling: !done }
