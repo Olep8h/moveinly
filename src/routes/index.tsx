@@ -7,6 +7,7 @@ import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { HomeStepper } from '#/features/home/HomeStepper'
 import { GUEST_MARK_SCRIPT } from '#/features/home/guestMark'
+import { ONE_BUTTON_SCRIPT } from '#/features/home/oneButtonMark'
 import { REVEAL_MARK_SCRIPT } from '#/features/home/reveal/revealMark'
 import { homeStructuredData, jsonLdText } from '#/features/home/structuredData'
 import { prerenderedHome } from '#/lib/prerendered'
@@ -53,6 +54,7 @@ export const Route = createFileRoute('/')({
           ),
         },
         { children: GUEST_MARK_SCRIPT },
+        { children: ONE_BUTTON_SCRIPT },
         { children: REVEAL_MARK_SCRIPT },
       ],
     }

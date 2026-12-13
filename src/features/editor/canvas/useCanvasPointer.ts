@@ -8,6 +8,7 @@ import { continueGesture } from './gestureMove'
 import { hoverAt, pinchGesture, startGesture } from './gestureStart'
 import { midpointOf, pickAt } from './picking'
 import { nextRoomName } from './placement'
+import { keepTapTailOn } from './tapTail'
 import type { MouseEvent, PointerEvent } from 'react'
 import type { Point } from '#/domain'
 import type { Selection } from '../state/editorStore'
@@ -124,6 +125,7 @@ export function useCanvasPointer() {
     const gesture = gestureRef.current
     if (!wasTracked || !gesture || pointers.size > 0) return
     gestureRef.current = null
+    if (event.pointerType === 'touch') keepTapTailOn(event.currentTarget)
     const state = store.getState()
     const canvasPoint = toCanvasPoint(event)
     // The drag is over: the lines that showed where the item lined up go. A snap's pulse plays to its

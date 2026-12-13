@@ -38,7 +38,9 @@ export interface ImageSync {
   isSettled: (id: string) => Promise<boolean>
   upload: (id: string) => Promise<ImageOutcome>
   /** Makes sure the image is in this browser, fetching it from the account if it is not. */
-  fetch: (id: string) => Promise<Exclude<ImageOutcome, 'refused' | 'no-storage'>>
+  fetch: (
+    id: string,
+  ) => Promise<Exclude<ImageOutcome, 'refused' | 'no-storage'>>
 }
 
 export function createImageSync(options: {

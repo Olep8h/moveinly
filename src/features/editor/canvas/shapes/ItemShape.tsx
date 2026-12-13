@@ -30,6 +30,8 @@ export function ItemShape(props: {
   isBlockingDoor: boolean
   /** A piece that arrives after this time (`performance.now()`) lands with a spring (A3). */
   landsAfter: number
+  /** The piece writes its own name (not on a phone: `phoneLabels` of `RoomsLayer`). */
+  isNamed: boolean
 }) {
   const { item, viewport, isSelected, isColliding, isBlockingDoor } = props
   const groupRef = useRef<Konva.Group>(null)
@@ -53,6 +55,7 @@ export function ItemShape(props: {
     warning ?? (isSelected ? canvasTheme.accent : canvasTheme.itemOutline)
   const points = toFlatPx(outline, viewport)
   const hasLabel =
+    props.isNamed &&
     item.name !== '' &&
     box !== null &&
     (box.maxX - box.minX) * viewport.scale >= MIN_ITEM_LABEL_WIDTH_PX &&

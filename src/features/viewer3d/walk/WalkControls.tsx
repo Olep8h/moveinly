@@ -24,7 +24,8 @@ export function WalkControls(props: {
       </Button>
       <span className="bg-border h-5 w-px" aria-hidden="true" />
       <label className="text-muted-foreground flex items-center gap-2 pr-1 text-sm">
-        {m.view3d_walk_go_to()}
+        {/* Not drawn on the narrowest phones: the bar keeps one row, and the floor stays in sight. */}
+        <span className="max-[400px]:sr-only">{m.view3d_walk_go_to()}</span>
         {/* 16 px on a touch screen: iOS zooms into a smaller field (finding 9). */}
         <NativeSelect
           density="compact"

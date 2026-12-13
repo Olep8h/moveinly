@@ -26,7 +26,7 @@ test('a photo can be taken, and a picture is read to the Check step', async ({
   await expect(
     card.getByRole('button', { name: 'Choose a file' }),
   ).toBeVisible()
-  await expect(card.getByText('A picture or PDF of the plan')).toBeVisible()
+  await expect(card.getByText('Choose a photo or file')).toBeVisible()
   await expect(card.getByText('Drop a picture or PDF here')).toBeHidden()
 
   // The four steps stand in one row.

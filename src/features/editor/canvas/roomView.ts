@@ -62,6 +62,8 @@ export interface EdgeLabel {
   /** Centre of the label in screen pixels. */
   x: number
   y: number
+  /** The same label on the other side of the wall, inside the room. */
+  inside: Point
 }
 
 /** Where to show the length of every room edge: outside the wall, at the middle of the edge. */
@@ -92,19 +94,23 @@ export function roomEdgeLabels(
       vec.add(innerMiddle, vec.scale(outward, wall.thickness)),
       viewport,
     )
+    const inner = mmToPx(innerMiddle, viewport)
     const lengthMm = vec.distance(start, end)
+    // Labels are horizontal text: beside a vertical wall they need half their width as extra room.
+    const gap = {
+      x:
+        outward.x *
+        (EDGE_LABEL_OFFSET_PX + Math.abs(outward.x) * EDGE_LABEL_HALF_WIDTH_PX),
+      y: outward.y * EDGE_LABEL_OFFSET_PX,
+    }
 
     return {
       pointId: wall.pointId,
       lengthMm,
       lengthPx: lengthMm * viewport.scale,
-      // Labels are horizontal text: beside a vertical wall they need half their width as extra room.
-      x:
-        anchor.x +
-        outward.x *
-          (EDGE_LABEL_OFFSET_PX +
-            Math.abs(outward.x) * EDGE_LABEL_HALF_WIDTH_PX),
-      y: anchor.y + outward.y * EDGE_LABEL_OFFSET_PX,
+      x: anchor.x + gap.x,
+      y: anchor.y + gap.y,
+      inside: { x: inner.x - gap.x, y: inner.y - gap.y },
     }
   })
 }
