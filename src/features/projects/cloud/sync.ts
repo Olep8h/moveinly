@@ -84,6 +84,8 @@ export type SyncStatus =
   /** Only in this browser so far. */
   | 'local'
   | 'synced'
+  /** The plan is in the account as it is here; its plan image is only in this browser. */
+  | 'image-here'
   /** Changed here, not yet on the server. */
   | 'pending'
   | 'conflict'
@@ -335,11 +337,14 @@ export function createProjectSync(options: {
     }
 
     // The image first, so that the plan does not get there before it. An image the server will
-    // not have (not really an image, the account full) does not hold the plan back: the plan
-    // matters more, and other devices open it without the image.
+    // not have (not really an image, the account full, no storage) does not hold the plan back:
+    // the plan matters more, and other devices open it without the image.
     const imageId = project.plan.underlay?.imageId
     if (imageId !== undefined && images) {
-      if ((await images.upload(imageId)) === 'offline') return 'offline'
+      const sent = await images.upload(imageId)
+      if (sent === 'offline') return 'offline'
+      // Only the image was left to send, and it could not go: the same plan is not sent again.
+      if (sent === 'no-storage' && !isDirty(project, state)) return 'synced'
     }
 
     let result: PutResult
@@ -646,11 +651,8 @@ export function createProjectSync(options: {
       // The account's from its first moment, but not sent yet.
       if (state.revision === null) return 'local'
       const project = await local.get(id)
-      return project &&
-        !isDirty(project, state) &&
-        !(await hasUnsentImage(project))
-        ? 'synced'
-        : 'pending'
+      if (!project || isDirty(project, state)) return 'pending'
+      return (await hasUnsentImage(project)) ? 'image-here' : 'synced'
     },
 
     conflictOf: async (id) => (await ownState(id))?.conflict ?? null,

@@ -107,10 +107,11 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
     deleting,
     resolving,
 
-    isOffline:
-      account.user !== null &&
-      account.view !== null &&
-      account.view.outcome !== 'done',
+    /** How the last sync fell short: the account out of reach, or only something not sent. */
+    syncTrouble:
+      account.user !== null && account.view && account.view.outcome !== 'done'
+        ? account.view.outcome
+        : null,
     /** Where a project stands with the account; null when not known yet. */
     syncStatusOf: (id: string): SyncStatus | null =>
       account.view?.statuses[id] ?? null,

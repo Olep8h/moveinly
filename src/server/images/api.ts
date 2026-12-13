@@ -64,7 +64,8 @@ export async function answerImageRequest(
   if (userId === null || userId === '') return answer(401, 'signed-out')
   if (request.headers.get('x-owner-id') !== userId)
     return answer(409, 'other-user')
-  if (storage === null) return answer(503, 'unavailable')
+  // Not "try again later": this server keeps no images (the shared preview, docs/preview.md).
+  if (storage === null) return answer(501, 'no-storage')
   if (!UUID.test(imageId)) return answer(400, 'invalid')
   const key = imageKey(userId, imageId)
   try {

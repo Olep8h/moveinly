@@ -26,6 +26,12 @@ export function SyncStatusLine(props: {
           {m.sync_status_pending()}
         </p>
       )
+    case 'image-here':
+      return (
+        <p className="text-muted-foreground text-xs">
+          {m.sync_status_image_here()}
+        </p>
+      )
     case 'synced':
       return (
         <p className="text-muted-foreground text-xs">

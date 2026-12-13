@@ -12,8 +12,11 @@ export interface ImageFile {
 
 /** The account's images, as the server offers them. Calls reject when the server cannot be reached. */
 export interface RemoteImages {
-  /** 'refused' when the server will not have this file (too large, not an image, the account is full). */
-  put: (id: string, file: ImageFile) => Promise<'ok' | 'refused'>
+  /**
+   * 'refused' when the server will not have this file (too large, not an image, the account is
+   * full); 'no-storage' when it keeps no images at all.
+   */
+  put: (id: string, file: ImageFile) => Promise<'ok' | 'refused' | 'no-storage'>
   get: (id: string) => Promise<ImageFile | null>
 }
 
@@ -24,6 +27,8 @@ export type ImageOutcome =
   /** There is no such image to send, or to fetch. */
   | 'missing'
   | 'refused'
+  /** The server was reached, but keeps no images: the image stays in this browser. */
+  | 'no-storage'
 
 export interface ImageSync {
   /**
@@ -33,7 +38,7 @@ export interface ImageSync {
   isSettled: (id: string) => Promise<boolean>
   upload: (id: string) => Promise<ImageOutcome>
   /** Makes sure the image is in this browser, fetching it from the account if it is not. */
-  fetch: (id: string) => Promise<Exclude<ImageOutcome, 'refused'>>
+  fetch: (id: string) => Promise<Exclude<ImageOutcome, 'refused' | 'no-storage'>>
 }
 
 export function createImageSync(options: {
@@ -62,12 +67,14 @@ export function createImageSync(options: {
       const data = record.data ?? (await record.blob?.arrayBuffer())
       const type = record.type ?? record.blob?.type
       if (!data || !type) return 'missing'
-      let result: 'ok' | 'refused'
+      let result: 'ok' | 'refused' | 'no-storage'
       try {
         result = await remote.put(id, { data, type, name: record.name })
       } catch {
         return 'offline'
       }
+      // Nothing to remember: the server may have a storage the next time.
+      if (result === 'no-storage') return result
       await database.images.update(
         id,
         result === 'ok' ? { uploadedBy: ownerId } : { refusedBy: ownerId },
