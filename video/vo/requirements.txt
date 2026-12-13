@@ -1,0 +1,6 @@
+# The speech recognition behind the subtitles' times (README.md). Python 3.12, in an environment
+# outside the repository.
+faster-whisper==1.2.1
+ctranslate2==4.9.3
+# faster-whisper 1.2.1 does not say so, but it cannot open a file with PyAV 17 and later.
+av==16.1.0
