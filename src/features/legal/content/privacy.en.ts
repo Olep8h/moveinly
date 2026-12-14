@@ -8,8 +8,8 @@ export const privacyEn: LegalDocument = {
   title: 'Privacy policy',
   updated: {
     label: 'Last updated:',
-    date: '13 December 2026',
-    iso: '2026-12-13',
+    date: '14 December 2026',
+    iso: '2026-12-14',
   },
   intro: [
     'This policy explains what personal data moveinly keeps, why, where and for how long, and what you can do about it. moveinly is a web app for planning how a new home will be furnished.',
@@ -202,7 +202,7 @@ export const privacyEn: LegalDocument = {
         {
           list: [
             [
-              'Cloudflare, Inc.: hosts the app (Cloudflare Workers), keeps the server logs (Workers Logs), counts visits (Web Analytics), protects our forms with Turnstile, limits requests, and keeps our weekly backups: once a week a job on Cloudflare (Containers) copies our database and the plan images, encrypts the copy before it leaves the job, and stores it in Cloudflare R2 in the EU, where Cloudflare cannot read it. Its terms: ',
+              'Cloudflare, Inc.: hosts the app (Cloudflare Workers), keeps the server logs (Workers Logs), counts visits (Web Analytics), protects our forms with Turnstile, limits requests, and keeps our weekly backups: once a week the operator’s own computer copies our database and the plan images, encrypts the copy, deletes the unencrypted files, and stores the encrypted copy in Cloudflare R2 in the EU, where Cloudflare cannot read it. Its terms: ',
               {
                 text: 'Cloudflare Data Processing Addendum',
                 href: 'https://www.cloudflare.com/cloudflare-customer-dpa/',

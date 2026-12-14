@@ -6,8 +6,8 @@ export const privacyCs: LegalDocument = {
   title: 'Zásady ochrany osobních údajů',
   updated: {
     label: 'Poslední změna:',
-    date: '13. prosince 2026',
-    iso: '2026-12-13',
+    date: '14. prosince 2026',
+    iso: '2026-12-14',
   },
   intro: [
     'Tyto zásady vysvětlují, jaké osobní údaje moveinly uchovává, proč, kde a jak dlouho a co s tím můžete dělat. moveinly je webová aplikace pro plánování zařízení nového bytu.',
@@ -200,7 +200,7 @@ export const privacyCs: LegalDocument = {
         {
           list: [
             [
-              'Cloudflare, Inc.: hostuje aplikaci (Cloudflare Workers), uchovává záznamy serveru (Workers Logs), počítá návštěvy (Web Analytics), chrání naše formuláře službou Turnstile, omezuje počet požadavků a uchovává naše týdenní zálohy: jednou týdně úloha na Cloudflare (Containers) zkopíruje naši databázi a obrázky plánů, kopii zašifruje dřív, než úlohu opustí, a uloží ji do Cloudflare R2 v EU, kde ji Cloudflare nemůže číst. Její podmínky: ',
+              'Cloudflare, Inc.: hostuje aplikaci (Cloudflare Workers), uchovává záznamy serveru (Workers Logs), počítá návštěvy (Web Analytics), chrání naše formuláře službou Turnstile, omezuje počet požadavků a uchovává naše týdenní zálohy: jednou týdně počítač provozovatele zkopíruje naši databázi a obrázky plánů, kopii zašifruje, nezašifrované soubory smaže a zašifrovanou kopii uloží do Cloudflare R2 v EU, kde ji Cloudflare nemůže číst. Její podmínky: ',
               {
                 text: 'Cloudflare Data Processing Addendum',
                 href: 'https://www.cloudflare.com/cloudflare-customer-dpa/',
