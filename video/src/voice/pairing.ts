@@ -16,6 +16,8 @@ const EXTRA = 0.25
 /** A written number may be heard as several words, two short words as one. */
 const MAX_HEARD_PER_WORD = 8
 const MAX_WORDS_PER_HEARD = 3
+/** Several words are one of the script's only when they are at least this much like it. */
+const APART = 0.5
 /** Words are heard as one only when the one is all of them: else one of them was missed. */
 const JOINED = 0.9
 
@@ -112,6 +114,7 @@ export function pairings(
         for (let count = 1; count <= MAX_HEARD_PER_WORD; count++) {
           if (j + count > heard.length) break
           const a = alike(i, 1, j, count)
+          if (count > 1 && a < APART) continue
           offer(1 - a, { words: 1, heard: count, alike: a })
         }
         for (let count = 2; count <= MAX_WORDS_PER_HEARD; count++) {

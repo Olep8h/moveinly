@@ -166,6 +166,13 @@ describe('chooseTakes', () => {
     expect(problems[0]).toContain('"Menší", "už", "se", "vejde." not heard')
   })
 
+  it('shows how far a line got, not the words of the lines after it', () => {
+    const words = heard('Tenhle gauč blokuje okno.', THREE_D, END)
+    const { problems } = chooseTakes([fit, threeD, end], words)
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('"Tenhle gauč blokuje" (at 0:01.0)')
+  })
+
   it('refuses a word put into a line', () => {
     const { problems } = chooseTakes(
       [fit],

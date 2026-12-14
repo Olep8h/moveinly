@@ -31,6 +31,8 @@ const exec = promisify(execFile)
 
 /** The level the whole recording is brought to before it is cut, so silence means the same in all. */
 const WORKING_LUFS = -20
+/** How far over the level of what is left of the room's noise its peaks may reach. */
+const NOISE_PEAKS_DB = 18
 /** Silence between two pieces, seconds at least. */
 const PAUSE = 0.3
 /** Silence a piece keeps on either side when it is given to recognition, seconds. */
@@ -111,8 +113,11 @@ async function cleaned(recording: string, workshop: string) {
     console.log(
       `  ! Too loud in ${sound.clipped} places, the sound is cut off there: hold the phone further away.`,
     )
-  // Between the room that is left and the voice, whichever way the recording leans.
-  const threshold = Math.max(-50, Math.min(-36, sound.quietDb + gain + 8))
+  // `silencedetect` looks at peaks, and a noise's peaks stand well over its level.
+  const threshold = Math.max(
+    -50,
+    Math.min(-32, sound.quietDb + gain + NOISE_PEAKS_DB),
+  )
   const log = await ffmpeg([
     '-i',
     file,

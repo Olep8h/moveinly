@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { VARIANTS } from '../script/scenes'
 import { VO_FILM_IDS, VO_FILMS } from './films'
-import { parseScript, spokenText, wordsOf } from './script'
+import { parseScript, spokenText, syllablesIn, wordsOf } from './script'
 
 describe('wordsOf', () => {
   it('takes plain words as they are, punctuation included', () => {
@@ -75,5 +75,16 @@ describe('the scripts', () => {
     const markdown = readFileSync(path.resolve(`vo/${script}.cs.md`), 'utf8')
     const scenes = parseScript(markdown).map((line) => line.scene)
     expect([...new Set(scenes)]).toEqual([...VARIANTS[variant]])
+  })
+})
+
+describe('syllablesIn', () => {
+  it.each([
+    ['Za měsíc přebíráš klíče.', 8],
+    ['Tenhle gauč blokuje dveře.', 8],
+    ['čtvrt u okna', 4],
+    ['z e-shopu', 3],
+  ])('counts "%s"', (text, syllables) => {
+    expect(syllablesIn(text)).toBe(syllables)
   })
 })
