@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures'
-import { answer, projectsRequestOf } from '../support/accountProjects'
+import { takeProjects } from '../support/accountProjects'
 import { PHONE_FLAT, openPhoneFlat } from '../support/phoneFlat'
 import type { Page } from '@playwright/test'
 
@@ -108,29 +108,7 @@ test('a project only in this browser is saved to the account first, then its lin
   ).toBeVisible()
   await expect(line.getByRole('button', { name: 'Send link' })).toHaveCount(0)
 
-  // The account takes the project now.
-  let revision = 0
-  await page.route('**/_serverFn/**', async (route) => {
-    const asked = projectsRequestOf(route.request())
-    if (asked?.action !== 'put') return route.fallback()
-    revision += 1
-    const now = Date.now()
-    return answer(route, {
-      status: 'ok',
-      action: 'put',
-      result: {
-        ok: true,
-        project: {
-          id: asked.id,
-          name: 'My flat',
-          plan: {},
-          revision,
-          createdAt: now,
-          updatedAt: now,
-        },
-      },
-    })
-  })
+  await takeProjects(page)
   await line.getByRole('button', { name: 'Save to your account' }).click()
   await expect(line.getByRole('status')).toHaveText(
     'Saved to your account. Now you can send the link.',
@@ -151,4 +129,22 @@ test('a failed save says so and offers no link', async ({ page }) => {
     'Your account could not be reached. Try again in a moment.',
   )
   await expect(line.getByRole('button', { name: 'Send link' })).toHaveCount(0)
+})
+
+test('once the editor has sent the project by itself, the line offers its link', async ({
+  page,
+}) => {
+  await takeProjects(page)
+  await page.goto('/editor')
+  await page.locator('canvas').first().waitFor({ timeout: 20_000 })
+  const line = page.getByTestId('phone-line')
+  await expect(
+    line.getByText(/This project is only in this browser so far/),
+  ).toBeVisible()
+  // A new name is stored and goes on to the account, as every save does.
+  const name = page.getByRole('textbox', { name: 'Project name' })
+  await name.fill('Karlín')
+  await name.press('Enter')
+  await expect(line.getByRole('button', { name: 'Send link' })).toBeVisible()
+  await expect(line.getByText(/only in this browser/)).toHaveCount(0)
 })

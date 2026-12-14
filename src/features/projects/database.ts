@@ -53,6 +53,8 @@ export interface PlanPictureRecord {
   projectName: string
   /** An empty project the draft is meant for; null for a new project. */
   into: string | null
+  /** The doors turned in its draft on the Check step (`keptTurns`); absent until one is. */
+  turns?: Record<number, number>
   /** When it was kept, in milliseconds since the epoch. */
   keptAt: number
 }

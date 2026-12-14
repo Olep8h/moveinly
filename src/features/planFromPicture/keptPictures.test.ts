@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createProjectDatabase } from '#/features/projects/database'
-import { KEPT_DAYS, keptPicturesOf } from './keptPictures'
+import { KEPT_DAYS, keptPicturesOf, keptTurns } from './keptPictures'
 
 const DAY = 24 * 60 * 60 * 1000
 let n = 0
@@ -70,5 +70,22 @@ describe('the kept pictures of readings', () => {
     expect(await ann.get('old')).toBeNull()
     expect(await ann.sweep()).toBe(1)
     expect(await ann.ids()).toEqual(new Set(['new']))
+  })
+  it('keeps the doors turned beside the picture, and only while it is there', async () => {
+    const ann = keptPicturesOf(open(), 'ann')
+    await ann.keep(picture('g1'))
+    expect(keptTurns((await ann.get('g1'))?.turns)).toEqual({})
+    await ann.keepTurns('g1', { 0: 1, 3: 0 })
+    const kept = await ann.get('g1')
+    expect(keptTurns(kept?.turns)).toEqual({ 0: 1, 3: 0 })
+    expect(kept?.data.byteLength).toBe(3)
+    await ann.remove('g1')
+    await ann.keepTurns('g1', { 0: 2 })
+    expect(await ann.get('g1')).toBeNull()
+  })
+  it('reads turns it cannot understand as none', () => {
+    expect(keptTurns({ 0: 7 })).toEqual({})
+    expect(keptTurns({ door: 1 })).toEqual({})
+    expect(keptTurns('x')).toEqual({})
   })
 })

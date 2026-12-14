@@ -272,7 +272,11 @@ One run of the 12 pictures (`run.ts --tiles --tile-cap=none --budget=2.6 --local
 - So `feat/plan-pack-draft` goes into `dev` (through `feat/plan-pack-6-12`).
 - Spent: 2.17 USD; on the measurement in all: 24.48 USD.
 
-### Proposal: turning a door on the Check step (not built)
+### Proposal: turning a door on the Check step
+
+Built on 2026-12-14 (the owner's variant A, `docs/PLAN.md`), with two changes: the first press changes the hinges, not the side (stage 9:
+hinges right at 89 %, the room at 95 %), and the turn is put on the converted plan, not on the draft, so it works where the draft names no room.
+The proposal as it was:
 
 85% of doors right still leaves about one door in seven per flat to fix, and today that is done in the editor. On the Check step the preview
 could take a click (or Enter on a door in a list of doors) on a door to turn it to its next state: the other side, then the other end, then

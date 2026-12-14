@@ -111,6 +111,7 @@ export function PictureMain(props: {
           state={state}
           use={screen.use}
           onScale={flow.calibrated}
+          onTurnDoor={flow.turnDoor}
           onUse={(plan, mmPerPixel) =>
             void screen.use.put(state.sheet, mmPerPixel, plan)
           }

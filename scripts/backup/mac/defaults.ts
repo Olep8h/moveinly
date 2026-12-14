@@ -1,5 +1,5 @@
 // The settings of the Mac's job that are no secret, the same as the container's variables
-// (workers/backup/wrangler.jsonc; a test holds them equal). `.env.backup.local` holds the rest.
+// (workers/backup/wrangler.jsonc; a test holds them equal). The settings file holds the rest (docs/backup.md).
 export const MAC_DEFAULTS = {
   BACKUP_R2_BUCKET: 'moveinly-backups',
   MAIL_FROM: 'moveinly <noreply@moveinly.app>',

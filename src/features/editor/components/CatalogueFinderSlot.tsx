@@ -2,7 +2,7 @@ import { ClientOnly } from '@tanstack/react-router'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { focusFinderTrigger } from '#/features/catalogue/finderFocus'
 import { useCatalogueFinderComponent } from '#/features/catalogue/finderModule'
-import { FinderLoadError } from '#/features/catalogue/components/FinderLoadError'
+import { FinderFrame } from '#/features/catalogue/components/FinderFrame'
 import { markCatalogueOpen } from '#/features/catalogue/timing'
 import { useEditor } from '../state/EditorStoreProvider'
 import type { ChoiceFlightPlan } from '#/features/catalogue/choiceFlight'
@@ -24,7 +24,7 @@ export function CatalogueFinderSlot() {
   const [flight, setFlight] = useState<ChoiceFlightPlan | null>(null)
   const openItemId = finder?.itemId ?? null
   // The panel's own chunk (`finderModule.ts`): rendered once it is there, without `Suspense`;
-  // a chunk that could not be loaded (offline) is said, with "Try again".
+  // until then its frame stands in, also to say that it could not be loaded (offline).
   const chunk = useCatalogueFinderComponent(finder !== null)
   const CatalogueFinder = chunk.component
   // The start of "open to the first rows" (`catalogue/timing.ts`): before the chunk is loaded.
@@ -38,6 +38,7 @@ export function CatalogueFinderSlot() {
           <CatalogueFinder
             key={finder.itemId}
             itemId={finder.itemId}
+            isInPlace={chunk.hasWaited}
             onClose={() => {
               focusFinderTrigger(finder.itemId)
               close()
@@ -51,11 +52,12 @@ export function CatalogueFinderSlot() {
             }}
           />
         )}
-        {finder !== null && chunk.view === 'failed' && (
-          <FinderLoadError
+        {(chunk.view === 'loading' || chunk.view === 'failed') && (
+          <FinderFrame
+            hasFailed={chunk.view === 'failed'}
             onRetry={chunk.retry}
             onClose={() => {
-              focusFinderTrigger(finder.itemId)
+              if (openItemId !== null) focusFinderTrigger(openItemId)
               close()
             }}
           />

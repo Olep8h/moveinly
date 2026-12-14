@@ -14,7 +14,8 @@ export function ActionToast() {
   return (
     <div
       data-testid="action-toast"
-      className="pointer-events-none absolute bottom-16 left-1/2 z-40 -translate-x-1/2"
+      // As wide as its words, up to the plan's width: centred by `left`, it would else get half of it.
+      className="pointer-events-none absolute bottom-16 left-1/2 z-40 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2"
     >
       <div
         className={cn(

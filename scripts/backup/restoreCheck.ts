@@ -1,6 +1,6 @@
 // The monthly restore check, on the owner's Mac (docs/backup.md):
 //   pnpm backup:restore-check --identity <key file> [--folder <2026-12-13T0517Z>] [--keep]
-// Downloads the newest backup (.env.backup.local), decrypts it with the owner's key file, restores
+// Downloads the newest backup (the job's settings), decrypts it with the owner's key file, restores
 // it into a throwaway Postgres 18 and compares every table's rows and every plan image with the
 // manifest. The key is never read by this script, only passed to `age`. restore-check.sh gives it a
 // private temporary folder and removes that, with the server, however this ends.
@@ -43,9 +43,7 @@ async function main(): Promise<boolean> {
     )
   const parsed = checkSettings({ ...MAC_DEFAULTS, ...process.env })
   if (!parsed.ok)
-    throw new BackupError(
-      `Settings (.env.backup.local): ${parsed.problems.join('; ')}`,
-    )
+    throw new BackupError(`Settings: ${parsed.problems.join('; ')}`)
   say(`age ${await checkAge()}`)
 
   const bucket = openBucket(parsed.settings.backups)

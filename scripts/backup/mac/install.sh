@@ -1,16 +1,16 @@
 #!/bin/bash
 # `pnpm backup:install`: puts the weekly backup's job on this Mac and has launchd start it
 # (docs/backup.md). Run it again after a change to scripts/backup: launchd runs the copy made here,
-# not the working tree. Signed-in user only, no sudo.
+# not the working tree, and reads its settings from the same folder (.env). Signed-in user only, no
+# sudo.
 # With BACKUP_INSTALL_DIR set (rehearse.sh) it only writes the files there.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 NODE=$(command -v node)
 LABEL=app.moveinly.backup
-TARGET=${BACKUP_INSTALL_DIR:-$HOME/Library/Application Support/moveinly-backup}
-SETTINGS=${BACKUP_SETTINGS:-$ROOT/.env.backup.local}
 LOG="$HOME/Library/Logs/moveinly-backup.log"
 . "$ROOT/scripts/backup/mac/lib.sh"
+TARGET=$BACKUP_HOME
 
 check_tools
 check_settings_file "$SETTINGS"
@@ -19,7 +19,7 @@ mkdir -p "$TARGET"
 chmod 700 "$TARGET"
 (cd "$ROOT" && "$NODE" --import tsx scripts/backup/bundle.ts mac "$TARGET")
 cp "$ROOT/scripts/backup/mac/lib.sh" "$ROOT/scripts/backup/mac/run.sh" "$TARGET/"
-printf 'NODE=%q\nSETTINGS=%q\n' "$NODE" "$SETTINGS" >"$TARGET/config.sh"
+printf 'NODE=%q\n' "$NODE" >"$TARGET/config.sh"
 
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 [ -z "${BACKUP_INSTALL_DIR:-}" ] || PLIST="$TARGET/$LABEL.plist"

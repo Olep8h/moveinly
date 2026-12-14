@@ -6,8 +6,9 @@
 //   pnpm render --only=A2-cs             one composition (and its stills)
 //   pnpm render --gl=swangle             software GL, if the GPU's is unstable
 //   pnpm render --out=out/run2 --no-stills
-//   pnpm render --only=A1-cs --music=track.mp3 [--music-from=12.5] [--bpm=90]
-//                                        with music from `music/`, to `out/A1-cs-music.mp4`
+//   pnpm render --only=A1-cs --music=lofi.mp3 [--music-from=12.5] [--bpm=90] [--name=late]
+//                                        with music from `music/`, to `out/A1-cs-lofi.mp4`
+//                                        (or `out/A1-cs-late.mp4`)
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { bundle } from '@remotion/bundler'
@@ -54,7 +55,7 @@ async function main() {
       if (only && only !== id) continue
       const inputProps: VideoProps = { variant, locale }
       if (track) inputProps.music = await track.forFilm(durationOf(variant))
-      const filmName = track ? `${id}-music` : id
+      const filmName = track ? `${id}-${track.name}` : id
       const composition = await selectComposition({
         serveUrl,
         id,
