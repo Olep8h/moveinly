@@ -57,7 +57,7 @@ const VARIANTS: Variant[] = [
   },
   {
     name: 'piper-jirka-slow',
-    about: 'slower, longer pauses, a narrator taking his time',
+    about: 'slower, longer pauses',
     voice: 'cs_CZ-jirka-medium',
     seed: 1,
     length_scale: 1.15,
@@ -68,7 +68,7 @@ const VARIANTS: Variant[] = [
   },
   {
     name: 'piper-jirka-lively',
-    about: 'a little faster, more variation in melody and rhythm',
+    about: 'a little faster, more random variation in sound and rhythm',
     voice: 'cs_CZ-jirka-medium',
     seed: 1,
     length_scale: 0.95,
