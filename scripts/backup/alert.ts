@@ -13,7 +13,7 @@ export interface AlertSettings {
   from: string
 }
 
-export function alertMail(reason: string, when: Date): OwnerMail {
+export function alertMail(reason: string, when: Date, logs: string): OwnerMail {
   return {
     subject: 'moveinly: the weekly backup failed',
     text: [
@@ -21,7 +21,7 @@ export function alertMail(reason: string, when: Date): OwnerMail {
       '',
       reason,
       '',
-      'Logs: Cloudflare dashboard → Workers → moveinly-backup → Logs (kept 7 days).',
+      `Log: ${logs}.`,
       'What to do: docs/backup.md, "When a backup fails".',
     ].join('\n'),
   }
@@ -31,9 +31,10 @@ export async function sendAlert(
   settings: AlertSettings,
   reason: string,
   when: Date,
+  logs: string,
   fetcher: typeof fetch = fetch,
 ): Promise<void> {
-  await sendOwnerMail(alertMail(reason, when), {
+  await sendOwnerMail(alertMail(reason, when, logs), {
     apiKey: settings.apiKey,
     to: settings.to,
     from: settings.from,

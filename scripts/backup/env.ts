@@ -55,7 +55,11 @@ function backupBucket(
     problems.push(
       'BACKUP_R2_ENDPOINT is not an R2 endpoint in the EU jurisdiction',
     )
-  const prefix = kind === 'write' ? 'BACKUP_R2' : 'BACKUP_R2_READ'
+  // The restore check takes a read-only token when there is one, else the job's own.
+  const prefix =
+    kind === 'read' && env.BACKUP_R2_READ_ACCESS_KEY_ID?.trim()
+      ? 'BACKUP_R2_READ'
+      : 'BACKUP_R2'
   return {
     endpoint,
     bucket: need('BACKUP_R2_BUCKET'),

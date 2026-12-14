@@ -1,6 +1,6 @@
-// The manifest goes into each backup, encrypted like the rest: what the dump restored to on the
-// container (every table's rows) and every image's size and SHA-256. The restore check compares a
-// restore with it. Counts are never printed by the job: they would sit in Workers Logs.
+// The manifest goes into each backup, encrypted like the rest: what the dump restored to in the
+// job (every table's rows) and every image's size and SHA-256. The restore check compares a
+// restore with it. Counts are never printed by the job: they would sit in a log.
 import { z } from 'zod'
 
 const tableSchema = z.object({

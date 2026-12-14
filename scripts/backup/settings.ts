@@ -1,8 +1,5 @@
-// The weekly backup of production (docs/plans/2026-12-11-weekly-backup.md, docs/backup.md).
+// The weekly backup of production (docs/backup.md).
 // What goes into a backup and where it is kept: plain data, read by the job and the restore check.
-
-/** The image the job and the restore check take `pg_dump`, `pg_restore` and a throwaway server from. */
-export const POSTGRES_IMAGE = 'postgres:18'
 
 /**
  * Tables whose rows stay out of the dump; their definitions stay in, so a restored database is whole.
@@ -32,7 +29,7 @@ export const BACKUP_FILES = {
   manifest: 'manifest.json.age',
 } as const
 
-/** The restore check says so when the newest backup is older than this. */
+/** Older than this, the newest backup makes the watch mail the owner and the restore check fail. */
 export const MAX_BACKUP_AGE_DAYS = 8
 
 /** `age` 1.3 is the first that reads and writes post-quantum keys (`age1pq1…`). */
@@ -46,3 +43,10 @@ export const JOB_TIME_LIMIT_MS = 12 * 60_000
 
 /** Exit codes of the job: 2 means it failed and the owner was mailed already. */
 export const EXIT = { done: 0, failedUnmailed: 1, failedMailed: 2 } as const
+
+/** Where the failure mail sends the owner for the job's log. */
+export const LOGS = {
+  mac: '~/Library/Logs/moveinly-backup.log on the Mac',
+  container:
+    'Cloudflare dashboard → Workers → moveinly-backup → Logs (kept 7 days)',
+} as const

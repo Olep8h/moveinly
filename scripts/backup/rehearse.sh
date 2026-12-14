@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # `pnpm backup:rehearse`: a local trial of the whole backup (docs/backup.md, "Rehearsal"). Stand-ins
 # for production in Docker (Postgres 18 with a neon_auth schema and the role of role.sql; versitygw
-# for Neon's image storage and for R2), a throwaway age key; then the backup container itself
-# (workers/backup/container, built for this machine) runs the job against them, a run with a wrong
-# password must fail without showing it, and `pnpm backup:restore-check` checks the backup.
-# Touches nothing outside Docker and a temporary folder. Run after any change to scripts/backup or
-# the container. Needs Docker and age 1.3+.
+# for Neon's image storage and for R2), a throwaway age key; then the job runs against them as it
+# would for real: `mac` installs it into a temporary folder and starts its run.sh (Homebrew's
+# postgresql@18 does the test restore), `container` builds and runs the container kept in reserve. A
+# run with a wrong password must fail without showing it, a run that is killed must leave nothing
+# behind, and the restore check must pass on the backup.
+# Touches nothing outside Docker and temporary folders: launchd is left alone and no mail is sent.
+# Run after any change to scripts/backup. Needs Docker, postgresql@18 and age 1.3+.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-ROOT_DIR=$(pwd)
+KIND=${1:-mac}
+case "$KIND" in mac | container) ;; *) echo "rehearse.sh mac | container" >&2; exit 1 ;; esac
 TMP=$(mktemp -d)
 PG=moveinly-rehearsal-pg
 S3=moveinly-rehearsal-s3
@@ -88,19 +91,17 @@ age-keygen -o "$TMP/key.txt" 2>/dev/null
 chmod 600 "$TMP/key.txt"
 RECIPIENT=$(age-keygen -y "$TMP/key.txt")
 
-echo "== the container"
-pnpm --silent backup:bundle
-docker build --quiet -t "$JOB_IMAGE" workers/backup/container >/dev/null
-
-# What the backup Worker gives the container, pointed at the stand-ins. A rehearsal never mails
-# (the job then exits 1 on a failure).
-cat > "$TMP/job.env" <<ENV
+[ "$KIND" = mac ] && HOST=127.0.0.1 || HOST=host.docker.internal
+# The job's settings, pointed at the stand-ins. A rehearsal never mails (the job then exits 1 on a
+# failure).
+settings() {
+  cat <<ENV
 BACKUP_REHEARSAL=on
-BACKUP_STORAGE_ENDPOINT=http://host.docker.internal:$S3_PORT
+BACKUP_STORAGE_ENDPOINT=http://$HOST:$S3_PORT
 BACKUP_STORAGE_REGION=auto
 BACKUP_STORAGE_ACCESS_KEY_ID=rehearsal
 BACKUP_STORAGE_SECRET_ACCESS_KEY=rehearsal-secret
-BACKUP_R2_ENDPOINT=http://host.docker.internal:$S3_PORT
+BACKUP_R2_ENDPOINT=http://$HOST:$S3_PORT
 BACKUP_R2_BUCKET=moveinly-backups
 BACKUP_R2_ACCESS_KEY_ID=rehearsal
 BACKUP_R2_SECRET_ACCESS_KEY=rehearsal-secret
@@ -108,26 +109,77 @@ BACKUP_AGE_RECIPIENT=$RECIPIENT
 RESEND_API_KEY=re_rehearsal
 BACKUP_ALERT_TO=owner@example.invalid
 MAIL_FROM=moveinly <noreply@moveinly.app>
+BACKUP_DATABASE_URL=postgresql://backup_reader:$1@$HOST:$PG_PORT/postgres
 ENV
-job() {
-  docker run --rm --env-file "$TMP/job.env" -e BACKUP_DATABASE_URL="$1" "$JOB_IMAGE"
+}
+umask 077
+APP="$TMP/app folder"
+export BACKUP_SETTINGS="$TMP/settings"
+settings rehearsal-reader >"$BACKUP_SETTINGS"
+
+if [ "$KIND" = mac ]; then
+  echo "== the job, installed into a temporary folder"
+  # Notifications go into a file instead of the screen.
+  mkdir "$TMP/bin"
+  printf '#!/bin/bash\necho "${@: -1}" >>%q\n' "$TMP/notified" >"$TMP/bin/osascript"
+  chmod +x "$TMP/bin/osascript"
+  export BACKUP_REHEARSAL_PATH="$TMP/bin${BACKUP_REHEARSAL_PATH:+:$BACKUP_REHEARSAL_PATH}"
+  BACKUP_INSTALL_DIR="$APP" scripts/backup/mac/install.sh
+  start_job() { /bin/bash "$APP/run.sh" "${1:---now}"; }
+else
+  echo "== the container"
+  pnpm --silent exec tsx scripts/backup/bundle.ts container
+  docker build --quiet -t "$JOB_IMAGE" workers/backup/container >/dev/null
+  start_job() { docker run --rm --env-file "$BACKUP_SETTINGS" "$JOB_IMAGE"; }
+fi
+
+# The private temporary folders of runs on this Mac, and the Postgres servers in them.
+left_behind() {
+  ls -d "$(getconf DARWIN_USER_TEMP_DIR)"moveinly.*.* 2>/dev/null || true
+  ps -axo command= | grep -E 'postgres.*/moveinly\.[0-9]+\.' | grep -v grep || true
+}
+nothing_left() {
+  [ "$KIND" = mac ] || return 0
+  if [ -n "$(left_behind)" ]; then
+    echo "Left behind after $1:" >&2
+    left_behind >&2
+    exit 1
+  fi
+  echo "nothing left behind after $1: ok"
 }
 
 echo "== a run with a wrong password fails, without showing it"
-if job "postgresql://backup_reader:wrong-password-x@host.docker.internal:$PG_PORT/postgres" \
-  >"$TMP/fail.log" 2>&1; then
+settings wrong-password-x >"$BACKUP_SETTINGS"
+if start_job >"$TMP/fail.log" 2>&1; then
   echo "The run with a wrong password did not fail" >&2
   exit 1
 fi
+settings rehearsal-reader >"$BACKUP_SETTINGS"
 if grep -qF wrong-password-x "$TMP/fail.log"; then
   echo "The failed run's log shows the password" >&2
   exit 1
 fi
 cat "$TMP/fail.log"
+nothing_left "a failed run"
+if [ "$KIND" = mac ]; then
+  grep -q "no mail could be sent" "$TMP/notified"
+  echo "the screen was told: ok"
+
+  echo "== a run killed during its test restore leaves nothing"
+  /bin/bash "$APP/run.sh" --now >"$TMP/killed.log" 2>&1 &
+  KILLED=$!
+  for _ in $(seq 1 600); do
+    ls "$(getconf DARWIN_USER_TEMP_DIR)"moveinly."$KILLED".*/pg-*/data/postmaster.pid >/dev/null 2>&1 && break
+    kill -0 "$KILLED" 2>/dev/null || { cat "$TMP/killed.log" >&2; echo "It ended before it could be killed" >&2; exit 1; }
+    sleep 0.05
+  done
+  kill -TERM "$KILLED"
+  wait "$KILLED" && { echo "The killed run says it is done" >&2; exit 1; }
+  nothing_left "a killed run"
+fi
 
 echo "== the job"
-job "postgresql://backup_reader:rehearsal-reader@host.docker.internal:$PG_PORT/postgres" 2>&1 |
-  tee "$TMP/job.log"
+start_job 2>&1 | tee "$TMP/job.log"
 grep -q '^Backup done$' "$TMP/job.log"
 
 for leak in ann@example.com session-token 123456 signing-key oauth-secret 'a plan image' "$OWNER/" 'product 1'; do
@@ -137,14 +189,20 @@ for leak in ann@example.com session-token 123456 signing-key oauth-secret 'a pla
   fi
 done
 echo "the job's log shows no data: ok"
+nothing_left "a good run"
+if [ "$KIND" = mac ]; then
+  [ -z "$(start_job --if-due 2>&1)" ] || { echo "A second backup was made in one week" >&2; exit 1; }
+  echo "no second backup in the same week: ok"
+fi
 
 echo "== the restore check"
-env BACKUP_REHEARSAL=on BACKUP_R2_ENDPOINT="http://127.0.0.1:$S3_PORT" BACKUP_R2_BUCKET=moveinly-backups \
-  BACKUP_R2_READ_ACCESS_KEY_ID=rehearsal BACKUP_R2_READ_SECRET_ACCESS_KEY=rehearsal-secret \
-  pnpm --silent exec tsx scripts/backup/restoreCheck.ts --identity "$TMP/key.txt" | tee "$TMP/check.log"
+HOST=127.0.0.1
+settings rehearsal-reader >"$BACKUP_SETTINGS"
+scripts/backup/mac/restore-check.sh --identity "$TMP/key.txt" | tee "$TMP/check.log"
+KIND=mac nothing_left "the restore check"
 for empty in neon_auth.session neon_auth.verification neon_auth.jwks neon_auth.project_config public.catalogue_products; do
   grep -qF "  $empty: 0 rows, ok" "$TMP/check.log" || { echo "$empty was not left empty" >&2; exit 1; }
 done
 echo "the left-out tables are there, empty: ok"
 
-echo "== rehearsal passed (stand-ins removed on exit; $ROOT_DIR untouched)"
+echo "== rehearsal passed (stand-ins removed on exit)"

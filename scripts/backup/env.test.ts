@@ -78,7 +78,14 @@ describe('job settings', () => {
 })
 
 describe('restore check settings', () => {
-  it('uses the read-only token', () => {
+  it('uses the job’s token when there is no read-only one', () => {
+    const parsed = checkSettings(job)
+    expect(parsed.ok && parsed.settings.backups.accessKeyId).toBe(
+      job.BACKUP_R2_ACCESS_KEY_ID,
+    )
+  })
+
+  it('uses the read-only token when there is one', () => {
     const parsed = checkSettings({
       BACKUP_R2_ENDPOINT: job.BACKUP_R2_ENDPOINT,
       BACKUP_R2_BUCKET: 'moveinly-backups',

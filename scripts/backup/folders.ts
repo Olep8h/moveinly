@@ -1,6 +1,6 @@
 // A backup is a folder named by the UTC time the job started, to the minute: `2026-12-13T0517Z/`.
 // Names sort by time, and two runs never share one (the bucket lock refuses an overwrite anyway).
-import { BACKUP_FILES } from './settings'
+import { BACKUP_FILES, MAX_BACKUP_AGE_DAYS } from './settings'
 
 const FOLDER = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})(\d{2})Z$/
 
@@ -51,4 +51,11 @@ export function ageInDays(folder: string, now: Date): number {
   const time = timeOfFolder(folder)
   if (!time) throw new Error('Not a backup folder')
   return Math.floor((now.getTime() - time.getTime()) / 86_400_000)
+}
+
+/** Over MAX_BACKUP_AGE_DAYS old, to the minute. */
+export function isTooOld(folder: string, now: Date): boolean {
+  const time = timeOfFolder(folder)
+  if (!time) throw new Error('Not a backup folder')
+  return now.getTime() - time.getTime() > MAX_BACKUP_AGE_DAYS * 86_400_000
 }
