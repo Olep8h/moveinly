@@ -26,6 +26,8 @@ import type { ChoiceFlightPlan } from '../choiceFlight'
  */
 export function CatalogueFinder(props: {
   itemId: string
+  /** Its frame stands there already (`FinderFrame`): it takes its place without coming in. */
+  isInPlace: boolean
   onClose: () => void
   /** A product was chosen: the panel is to close; the flight is null under reduced motion. */
   onChosen: (flight: ChoiceFlightPlan | null) => void
@@ -53,7 +55,7 @@ export function CatalogueFinder(props: {
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        initial={{ x: 24, opacity: 0 }}
+        initial={props.isInPlace ? false : { x: 24, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: MOTION.base, ease: MOTION.enter }}
         className="bg-card absolute inset-y-0 right-0 z-30 flex w-[min(28rem,100%)] flex-col border-l shadow-lg outline-none"

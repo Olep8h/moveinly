@@ -1454,6 +1454,7 @@
   "picture_gone_title": "Toto čtení tu není",
   "picture_gone_text": "Je starší než 30 dní, už bylo použito, nebo je jeho obrázek v jiném prohlížeči. Můžete začít znovu.",
   "picture_draft_added": "Návrh přidán: místnosti {rooms}, dveře {doors}, okna {windows}. Dále: porovnejte stěny s obrázkem.",
+  "picture_draft_added_phone": "Návrh přidán: místnosti {rooms}, dveře {doors}, okna {windows}. Stěny upravíte na počítači nebo tabletu.",
   "picture_ready_title": "Váš plán je přečtený",
   "picture_ready_text": "Čtení skončilo, když jste byli pryč. Zkontrolujte návrh, než ho vložíme do projektu.",
   "picture_running_title": "Váš plán se čte",

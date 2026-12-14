@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { localizeHref } from '#/paraglide/runtime'
 import { m } from '#/paraglide/messages'
 import { browserStorage } from './browserStorage'
-import { createDexieSyncStateStore } from './cloud/dexieSyncStateStore'
+import {
+  createDexieSyncStateStore,
+  watchSyncState,
+} from './cloud/dexieSyncStateStore'
 import { pushToAccount } from './cloud/pushToAccount'
 import { projectLinkOf, shareChoiceOf, shareMethodOf } from './share'
 import type { ShareChoice, ShareData } from './share'
@@ -19,7 +22,8 @@ export type ShareNote =
  * "Send link" for a project open on a phone (answer 5): whether the account has it (`link`) or it
  * must be saved there first (`save-first`, by the same push the editor does after every save),
  * and the sending itself: the share sheet, else the clipboard, else the address on screen.
- * Browser only; `choice` is null until the sync state has been read.
+ * Browser only; `choice` is null until the sync state has been read, and follows it from then on:
+ * the editor sends a new project by itself after its first save.
  */
 export function useShareProject(props: {
   projectId: string
@@ -38,9 +42,13 @@ export function useShareProject(props: {
     return next
   }, [projectId, ownerId])
 
-  useEffect(() => {
-    void readChoice()
-  }, [readChoice])
+  useEffect(
+    () =>
+      watchSyncState(browserStorage().database, projectId, (state) =>
+        setChoice(shareChoiceOf(state, ownerId)),
+      ),
+    [projectId, ownerId],
+  )
 
   const saveToAccount = async () => {
     setNote({ kind: 'saving' })

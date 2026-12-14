@@ -137,6 +137,10 @@ test('while the first page loads, the panel shows at least eight skeleton rows',
   await page.route('**/api/catalogue', () => undefined)
   const item = await sofaInRoom(page)
   await item.getByRole('button', { name: 'Find in catalogue' }).click()
+  // The panel itself, not the frame that stands in until its code is there.
+  await expect(
+    finderOf(page).getByRole('group', { name: 'Sort' }),
+  ).toBeVisible()
   const rows = finderOf(page).getByTestId('skeleton-row')
   await expect(rows).toHaveCount(8)
   expect((await rows.first().boundingBox())?.height).toBe(132)

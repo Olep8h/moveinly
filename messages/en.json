@@ -1454,6 +1454,7 @@
   "picture_gone_title": "This reading is not here",
   "picture_gone_text": "It is past 30 days, it was used already, or its picture is in another browser. You can start again.",
   "picture_draft_added": "Draft added: rooms {rooms}, doors {doors}, windows {windows}. Next: check the walls against the picture.",
+  "picture_draft_added_phone": "Draft added: rooms {rooms}, doors {doors}, windows {windows}. Walls can be changed on a computer or tablet.",
   "picture_ready_title": "Your plan has been read",
   "picture_ready_text": "The reading finished while you were away. Check the draft before it goes into a project.",
   "picture_running_title": "Your plan is being read",
