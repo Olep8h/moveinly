@@ -32,13 +32,13 @@ The log is `~/Library/Logs/moveinly-backup.log`: the steps, versions, sizes, the
 
 ## Where the secrets are
 
-In `.env.backup.local` in the repository's folder `moveinly` (git-ignored, mode 600; the job refuses to run when others can read it), not in the Keychain. FileVault encrypts the disk, so the file is safe on a stolen Mac. Against a program that runs as the same user the Keychain would not add much: a job that runs unattended needs items that the `security` tool may read without asking, and then any program of the user can read them the same way. In return the Keychain can ask for a password in the middle of an unattended run, and the file is the one place the restore check reads too.
+In `~/Library/Application Support/moveinly-backup/.env`, beside the installed job (the folder 700, the file 600; the job refuses to run when others can read it), not in the Keychain. No working copy of the repository is read when the job runs, so any of them can be removed or moved (since 2026-12-14; before that the file was `.env.backup.local` in one of them). FileVault encrypts the disk, so the file is safe on a stolen Mac. Against a program that runs as the same user the Keychain would not add much: a job that runs unattended needs items that the `security` tool may read without asking, and then any program of the user can read them the same way. In return the Keychain can ask for a password in the middle of an unattended run, and the file is the one place the restore check reads too.
 
 What the secrets can do, should they leak: read the database and the plan images (they cannot write), add files to the backup bucket (the bucket lock keeps anyone from changing or removing a backup for 56 days), and send mail from `moveinly.app`. They cannot decrypt a backup.
 
 ## Setting up (the owner, once)
 
-Skip what is there already. Keep every value in the password manager; none goes into the repository, the chat or a terminal's history. The commands are run in the folder `moveinly`.
+Skip what is there already. Keep every value in the password manager; none goes into the repository, the chat or a terminal's history. The commands are run in any working copy of the repository with its packages installed.
 
 1. **Tools.** `brew install postgresql@18 age`. Do not start the Postgres service: the job starts its own for a minute.
 2. **A trial with stand-ins.** Docker running: `pnpm backup:rehearse` ends with `rehearsal passed`. Nothing real is touched.
@@ -55,7 +55,12 @@ Skip what is there already. Keep every value in the password manager; none goes 
 6. **Its connection string.** Neon → Connect → role `backup_reader`, database `neondb`, **connection pooling off** (the host has no `-pooler`): `postgresql://backup_reader:<password>@ep-….eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`.
 7. **Neon storage, read only.** Neon → the project → Settings → Credentials → Create credential: name `moveinly-backup`, scope **storage:read** only, on the production branch. Note its Access Key ID and Secret. The endpoint and region are production's `STORAGE_ENDPOINT` and `STORAGE_REGION`.
 8. **Resend.** A separate API key: Resend → API Keys → Create: name `moveinly-backup`, permission **Sending access**, domain `moveinly.app`.
-9. **The settings.** `touch .env.backup.local && chmod 600 .env.backup.local`, then in an editor (a value with `#` or spaces goes in double quotes):
+9. **The settings.** Make the file, then fill it in (a value with `#`, `&` or spaces goes in double quotes):
+
+   ```sh
+   D="$HOME/Library/Application Support/moveinly-backup"
+   mkdir -p "$D" && chmod 700 "$D" && touch "$D/.env" && chmod 600 "$D/.env" && open -e "$D/.env"
+   ```
 
    ```
    BACKUP_DATABASE_URL=<step 6>
@@ -82,7 +87,7 @@ Skip what is there already. Keep every value in the password manager; none goes 
 
     Within about 20 minutes "moveinly: no fresh backup" comes. Then put it on its daily time: `pnpm backup:watch:deploy`.
 
-11. **The job.** `pnpm backup:install`. It copies the job into `~/Library/Application Support/moveinly-backup`, writes `~/Library/LaunchAgents/app.moveinly.backup.plist` and loads it. There has been no backup yet, so the first one starts at once, under launchd as every later one; follow it with `tail -f ~/Library/Logs/moveinly-backup.log` until `Backup done`. macOS says that a background item was added: leave it allowed.
+11. **The job.** `pnpm backup:install`. It copies the job beside its settings, writes `~/Library/LaunchAgents/app.moveinly.backup.plist` and loads it. There has been no backup yet, so the first one starts at once, under launchd as every later one; follow it with `tail -f ~/Library/Logs/moveinly-backup.log` until `Backup done`. macOS says that a background item was added: leave it allowed.
 12. **The failure mail and notification.** `pnpm backup:alert-test`: a mail and a notification come. No notification: System Settings → Notifications → Script Editor → allow.
 13. **The restore check** below, with the key from the password manager.
 
@@ -92,7 +97,7 @@ A read-only R2 token for the restore check (`BACKUP_R2_READ_ACCESS_KEY_ID`, `BAC
 
 - `pnpm backup:now` makes a backup right away (the installed job, in the terminal).
 - After a change to `scripts/backup`: `pnpm backup:rehearse`, then `pnpm backup:install` again. launchd runs the installed copy, not the working tree, so the branch that is checked out does not matter.
-- If the folder `moveinly` moves: `pnpm backup:install` again (the settings file is read where it was at the install).
+- A changed setting counts from the next run; nothing is installed again for it. To look at or change them: `open -e ~/Library/"Application Support"/moveinly-backup/.env`.
 - `pnpm backup:uninstall` takes the job off the Mac; the settings, the log and the backups stay.
 
 ## Monthly restore check
@@ -106,7 +111,7 @@ A read-only R2 token for the restore check (`BACKUP_R2_READ_ACCESS_KEY_ID`, `BAC
 
 The mail names the step; the log has the lines around it. The job tries again at the next start (the next day at 09:00 or the next sign-in), or at once with `pnpm backup:now`. Common causes:
 
-- a secret changed (the database password, a rotated token): put the new one into `.env.backup.local`;
+- a secret changed (the database password, a rotated token): put the new one into the settings file;
 - `initdb was not found`, or Node: `brew install postgresql@18 age`, and `pnpm backup:install` with the Node in use;
 - Neon moved to Postgres 19 (`pg_dump 18 does not match the server's 19`): `brew install postgresql@19`, change the version in `scripts/backup/mac/lib.sh` and the container's Dockerfile, rehearse, install;
 - a new schema or table the role cannot read.
@@ -125,13 +130,13 @@ A run that failed halfway may leave a folder with only some files in R2: the wat
 
 ## Rehearsal
 
-`pnpm backup:rehearse` (Docker, `postgresql@18`, `age`): stand-ins for production in Docker (Postgres 18 with a `neon_auth` schema and `role.sql`'s role, versitygw for Neon's storage and R2), a throwaway key, and the job installed into a temporary folder by `install.sh` itself, launchd left alone. A run with a wrong password must fail without showing it and tell the screen; a run killed during its test restore must leave no file and no server; a run must succeed with no data in its log; a second one in the same week must not happen; and the restore check must pass with the left-out tables empty. Run it after any change to `scripts/backup`.
+`pnpm backup:rehearse` (Docker, `postgresql@18`, `age`): stand-ins for production in Docker (Postgres 18 with a `neon_auth` schema and `role.sql`'s role, versitygw for Neon's storage and R2), a throwaway key, and the job installed into a temporary folder by `install.sh` itself, launchd left alone. A run with a wrong password must fail without showing it and tell the screen; a run killed during its test restore must leave no file and no server; a run must succeed with no data in its log; a second one in the same week must not happen; the restore check must pass with the left-out tables empty; and the uninstall must keep the settings. Run it after any change to `scripts/backup`.
 
 ## The container, in reserve
 
 `workers/backup`: the Worker `moveinly-backup` starts a container on Cloudflare every Sunday (Postgres 18's tools, Node, `age`; the same `job.ts`) and mails when it cannot start or stops without a word. It needs Workers Paid (5 $ a month) and is not deployed: the owner decided on 2026-12-14 to leave it until there are paying users. It would not need the Mac to be on.
 
-To switch: Workers Paid; every value of step 9 as a secret of that Worker (`pnpm exec wrangler secret put <NAME> -c workers/backup/wrangler.jsonc`), and `BACKUP_TRIGGER_TOKEN` (`openssl rand -hex 32`); `pnpm backup:container:rehearse`; `pnpm backup:container:deploy`; `BACKUP_WORKER_URL` and `BACKUP_TRIGGER_TOKEN` in `.env.backup.local` for `pnpm backup:container:trigger [--alert-test]`; `pnpm backup:uninstall`; and the privacy policy says again where the backup is made. The watch stays as it is.
+To switch: Workers Paid; every value of step 9 as a secret of that Worker (`pnpm exec wrangler secret put <NAME> -c workers/backup/wrangler.jsonc`), and `BACKUP_TRIGGER_TOKEN` (`openssl rand -hex 32`); `pnpm backup:container:rehearse`; `pnpm backup:container:deploy`; `BACKUP_WORKER_URL` and `BACKUP_TRIGGER_TOKEN` in the settings file for `pnpm backup:container:trigger [--alert-test]`; `pnpm backup:uninstall`; and the privacy policy says again where the backup is made. The watch stays as it is.
 
 ## Costs
 

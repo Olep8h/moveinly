@@ -18,9 +18,10 @@ fail() {
   exit 1
 }
 
-# NODE and SETTINGS, written by install.sh.
+# NODE, written by install.sh.
 [ -f "$HERE/config.sh" ] || fail "Not installed: run pnpm backup:install"
 . "$HERE/config.sh"
+SETTINGS="$HERE/.env"
 # nvm removes a version's folder on an update: any other Node 22 or newer does.
 if [ ! -x "$NODE" ]; then
   NODE=

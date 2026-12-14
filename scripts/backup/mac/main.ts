@@ -22,7 +22,7 @@ async function main(): Promise<number> {
   if (process.argv.includes('--alert-test')) {
     const alert = alertSettings(env)
     if (!alert) {
-      console.error('No mail settings in .env.backup.local')
+      console.error('No mail settings in the settings file')
       return EXIT.failedUnmailed
     }
     await sendAlert(
