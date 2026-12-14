@@ -7,6 +7,7 @@ import { VerdictIcon } from '../components/VerdictIcon'
 import { closedPath } from '../components/svg'
 import { FRAME } from '../layout/frame'
 import { viewBetween } from '../layout/views'
+import { beatIn, onBeat, TOUCHDOWN_MS } from '../music/beat'
 import { EASE, mix, msAt, progress, springFrom, SPRING } from '../motion/time'
 import {
   drawingOf,
@@ -27,6 +28,8 @@ const NOMINAL_FRAMES = 75
 const CAMERA_MS = 900
 /** When each step happens in the nominal length; a longer scene leaves more time between them. */
 const STEP = { land: 350, flag: 850, shrink: 1500 } as const
+/** How far the sofa's landing may move for the beat, before the verdict on it. */
+const LAND_ROOM = { earlier: 150, later: 200 }
 
 /**
  * "Does it fit?": a 300 cm sofa lands by the hall door, the app's own rule (`doorBlockingItemIds`)
@@ -39,6 +42,12 @@ export function FitCheckScene(props: SceneProps) {
   const ms = msAt(frame)
   const stretch = Math.max(1, scene.durationInFrames / NOMINAL_FRAMES)
   const at = (step: keyof typeof STEP) => STEP[step] * stretch
+  const landAt =
+    onBeat(
+      at('land') + TOUCHDOWN_MS,
+      LAND_ROOM,
+      beatIn(props.bpm, props.placed.from),
+    ) - TOUCHDOWN_MS
 
   const smallWidth =
     FLAT.items.find((item) => item.id === SOFA_ID)?.width ?? BIG_SOFA_WIDTH
@@ -48,14 +57,14 @@ export function FitCheckScene(props: SceneProps) {
   const drawing = drawingOf(plan)
   const blocks = doorBlockingItemIds(plan).has(SOFA_ID)
   const flagged = ms >= at('flag')
-  const landed = springFrom(ms, at('land'), SPRING.land)
+  const landed = springFrom(ms, landAt, SPRING.land)
 
   const furnished = itemsOf(scene.furnishing ?? 'empty').filter(
     (id) => id !== SOFA_ID,
   )
   const state = drawnState(drawing, furnished)
   const items =
-    ms >= at('land') ? { ...state.items, [SOFA_ID]: landed } : state.items
+    ms >= landAt ? { ...state.items, [SOFA_ID]: landed } : state.items
   const marks: PlanState['marks'] = flagged
     ? { [SOFA_ID]: blocks ? ('clash' as const) : ('ok' as const) }
     : {}
@@ -95,7 +104,7 @@ export function FitCheckScene(props: SceneProps) {
           />
         )}
       </PlanView>
-      {ms >= at('land') && (
+      {ms >= landAt && (
         <SizeTag
           text={message(props.locale, 'fit_sofa', {
             size: Math.round(width / 10),

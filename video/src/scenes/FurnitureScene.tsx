@@ -1,6 +1,7 @@
 import { useCurrentFrame } from 'remotion'
 import { PlanView } from '../components/PlanView'
 import { SizeTag } from '../components/SizeTag'
+import { beatIn, cascadeOnBeat } from '../music/beat'
 import { msAt, speedFor, springFrom, SPRING } from '../motion/time'
 import { DRAWING, itemsOf, VIEWS } from '../plan/flat'
 import { drawnState } from '../plan/planState'
@@ -9,8 +10,7 @@ import { SceneCaption } from './SceneCaption'
 import type { SceneProps } from './types'
 
 const NOMINAL_FRAMES = 90
-const FIRST_MS = 200
-const EACH_MS = 70
+const CASCADE = { firstMs: 200, eachMs: 70 }
 /** A piece's size is written once it has landed. */
 const TAG_AFTER_MS = 350
 
@@ -18,12 +18,19 @@ const TAG_AFTER_MS = 350
 export function FurnitureScene(props: SceneProps) {
   const frame = useCurrentFrame()
   const { scene } = props.placed
-  const ms = msAt(frame, speedFor(NOMINAL_FRAMES, scene.durationInFrames))
+  const speed = speedFor(NOMINAL_FRAMES, scene.durationInFrames)
+  const ms = msAt(frame, speed)
   const already = itemsOf(scene.furnishing ?? 'empty')
   const landing = itemsOf(scene.brings ?? 'full').filter(
     (id) => !already.includes(id),
   )
-  const landsAt = (id: string) => FIRST_MS + landing.indexOf(id) * EACH_MS
+  const cascade = cascadeOnBeat(
+    landing.length,
+    CASCADE,
+    beatIn(props.bpm, props.placed.from, speed),
+  )
+  const landsAt = (id: string) =>
+    cascade.firstMs + landing.indexOf(id) * cascade.eachMs
   const state = drawnState(DRAWING, already)
   const items = {
     ...state.items,
