@@ -1,4 +1,4 @@
-// `pnpm backup:trigger [--alert-test]`: starts a backup now, or sends the failure mail as a test,
+// The container in reserve: `pnpm backup:container:trigger [--alert-test]`: starts a backup now, or sends the failure mail as a test,
 // through the backup Worker (workers/backup). Reads BACKUP_WORKER_URL and BACKUP_TRIGGER_TOKEN
 // from the owner's `.env.backup.local`; prints only the Worker's short answer.
 import { parseArgs } from 'node:util'

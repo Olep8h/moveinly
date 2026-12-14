@@ -33,11 +33,16 @@
     "catalogue:style-measure": "tsx scripts/catalogue/style/measure.ts",
     "catalogue:style-report": "tsx scripts/catalogue/style/report.ts",
     "catalogue:style-scores": "tsx scripts/catalogue/style-scores.ts",
-    "backup:bundle": "tsx scripts/backup/bundle.ts",
-    "backup:rehearse": "scripts/backup/rehearse.sh",
-    "backup:deploy": "pnpm backup:bundle && wrangler deploy -c workers/backup/wrangler.jsonc",
-    "backup:trigger": "tsx --env-file=.env.backup.local scripts/backup/trigger.ts",
-    "backup:restore-check": "tsx --env-file=.env.backup.local scripts/backup/restoreCheck.ts"
+    "backup:install": "scripts/backup/mac/install.sh",
+    "backup:uninstall": "scripts/backup/mac/uninstall.sh",
+    "backup:now": "scripts/backup/mac/now.sh",
+    "backup:alert-test": "scripts/backup/mac/now.sh --alert-test",
+    "backup:restore-check": "scripts/backup/mac/restore-check.sh",
+    "backup:rehearse": "scripts/backup/rehearse.sh mac",
+    "backup:watch:deploy": "wrangler deploy -c workers/backup-watch/wrangler.jsonc",
+    "backup:container:rehearse": "scripts/backup/rehearse.sh container",
+    "backup:container:deploy": "tsx scripts/backup/bundle.ts container && wrangler deploy -c workers/backup/wrangler.jsonc",
+    "backup:container:trigger": "tsx --env-file=.env.backup.local scripts/backup/trigger.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

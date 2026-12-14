@@ -1,11 +1,12 @@
-// The weekly backup of production (docs/backup.md): a cron trigger starts a container
+// The weekly backup of production in a container: kept in reserve, not deployed (docs/backup.md; the
+// backup runs on the owner's Mac, scripts/backup/mac). A cron trigger starts a container
 // (container/Dockerfile: Postgres 18's tools, Node and age, running scripts/backup/run.ts) from a
 // Durable Object that watches it. The container mails the owner itself when a run fails; this
 // Worker mails when the container could not start, stopped without mailing, or left no backup.
 import { DurableObject } from 'cloudflare:workers'
 import { sendAlert } from '../../../scripts/backup/alert'
 import { openBucket } from '../../../scripts/backup/bucket'
-import { EXIT } from '../../../scripts/backup/settings'
+import { EXIT, LOGS } from '../../../scripts/backup/settings'
 import {
   alertSettingsOf,
   containerEnv,
@@ -27,7 +28,7 @@ async function tellOwner(env: BackupEnv, reason: string): Promise<boolean> {
     return false
   }
   try {
-    await sendAlert(settings, reason, new Date())
+    await sendAlert(settings, reason, new Date(), LOGS.container)
     return true
   } catch (error) {
     console.error(

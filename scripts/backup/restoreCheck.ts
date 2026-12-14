@@ -1,9 +1,9 @@
 // The monthly restore check, on the owner's Mac (docs/backup.md):
 //   pnpm backup:restore-check --identity <key file> [--folder <2026-12-13T0517Z>] [--keep]
-// Downloads the newest backup with the read-only R2 token (.env.backup.local), decrypts it with
-// the owner's key file, restores it into a throwaway Postgres 18 in Docker and compares every
-// table's rows and every plan image with the manifest. The key is never read by this script, only
-// passed to `age`.
+// Downloads the newest backup (.env.backup.local), decrypts it with the owner's key file, restores
+// it into a throwaway Postgres 18 and compares every table's rows and every plan image with the
+// manifest. The key is never read by this script, only passed to `age`. restore-check.sh gives it a
+// private temporary folder and removes that, with the server, however this ends.
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,16 +11,17 @@ import { parseArgs } from 'node:util'
 import { checkAge, decrypt } from './age'
 import { openBucket } from './bucket'
 import { checkSettings } from './env'
-import { ageInDays, newestBackup, timeOfFolder } from './folders'
+import { ageInDays, isTooOld, newestBackup, timeOfFolder } from './folders'
 import { imageKeyOf } from './imageFiles'
 import { unpackImages } from './imagesArchive'
+import { MAC_DEFAULTS } from './mac/defaults'
 import {
   compareImages,
   compareTables,
   manifestSchema,
   parseRowCounts,
 } from './manifest'
-import { pullImage, startDockerServer } from './pgDocker'
+import { startNativeServer } from './pgNative'
 import { BACKUP_FILES, MAX_BACKUP_AGE_DAYS } from './settings'
 import { REFERENCED_IMAGES, ROW_COUNTS_SCRIPT } from './sql'
 import { BackupError, say } from './tools'
@@ -40,7 +41,7 @@ async function main(): Promise<boolean> {
     throw new BackupError(
       `The key file can be read by others (mode ${mode.toString(8)}): chmod 600 it`,
     )
-  const parsed = checkSettings(process.env)
+  const parsed = checkSettings({ ...MAC_DEFAULTS, ...process.env })
   if (!parsed.ok)
     throw new BackupError(
       `Settings (.env.backup.local): ${parsed.problems.join('; ')}`,
@@ -55,7 +56,7 @@ async function main(): Promise<boolean> {
   const age = ageInDays(folder, new Date())
   say(`Backup ${folder} (${age} days old)`)
   let fine = true
-  if (!values.folder && age > MAX_BACKUP_AGE_DAYS) {
+  if (!values.folder && isTooOld(folder, new Date())) {
     say(
       `! The newest backup is older than ${MAX_BACKUP_AGE_DAYS} days: is the weekly job running?`,
     )
@@ -75,8 +76,7 @@ async function main(): Promise<boolean> {
       await decrypt(values.identity!, file, file.replace(/\.age$/, ''))
     }
     say('Downloaded and decrypted')
-    await pullImage()
-    return startDockerServer()
+    return startNativeServer()
   })().catch(async (error: unknown) => {
     await rm(work, { recursive: true, force: true })
     throw error
@@ -137,15 +137,14 @@ async function main(): Promise<boolean> {
     return fine
   } finally {
     if (keepServer) {
-      say(
-        `Kept: the files in ${work}, the database in the container ${db.name}`,
-      )
-      say(`  psql: docker exec -it ${db.name} psql -U postgres`)
-      say(`  when done: docker rm --force ${db.name} && rm -rf '${work}'`)
+      // restore-check.sh leaves its folder alone when it finds this file, and says how to remove it.
+      await writeFile(join(tmpdir(), 'keep'), '')
+      say(`Kept: the files in ${work}, the database running beside them`)
+      say(`  psql ${db.connection}`)
     } else {
       await db.stop()
       await rm(work, { recursive: true, force: true })
-      say('Removed the files and the container')
+      say('Removed the files and the database')
     }
   }
 }
