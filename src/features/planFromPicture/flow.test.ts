@@ -216,9 +216,10 @@ describe('reading', () => {
     ).toEqual({ step: 'session', reason: 'signed-out', id: 'g1' })
   })
   it('a reading started earlier resumes without a preparation to go back to', () => {
-    const resumed = run([{ type: 'resumed', id: 'g2', sheet, startedAt: 5 }], {
-      step: 'resuming',
-    })
+    const resumed = run(
+      [{ type: 'resumed', id: 'g2', sheet, startedAt: 5, turns: { 4: 1 } }],
+      { step: 'resuming' },
+    )
     expect(resumed).toMatchObject({ step: 'reading', id: 'g2' })
     expect(heldPicture(resumed)).toBeNull()
   })
@@ -250,6 +251,24 @@ describe('the result', () => {
     )
     expect(result).toMatchObject({ step: 'result', mmPerPixel: 12.5 })
     expect(stepNumberOf(result)).toBe(4)
+  })
+  it('counts the turns of its doors, on top of those kept from before a reload', () => {
+    const done = {
+      type: 'polled',
+      status: { state: 'done', draft, attemptsLeft: 3 },
+    } as const
+    expect(run([done], reading)).toMatchObject({ turns: {} })
+    const result = run(
+      [
+        { type: 'resumed', id: 'g2', sheet, startedAt: 5, turns: { 4: 1 } },
+        done,
+        { type: 'turn-door', index: 4 },
+        { type: 'turn-door', index: 0 },
+        { type: 'calibrated', mmPerPixel: 12.5 },
+      ],
+      { step: 'resuming' },
+    )
+    expect(result).toMatchObject({ step: 'result', turns: { 0: 1, 4: 2 } })
   })
   it('"Try again" goes back to the same preparation', () => {
     expect(

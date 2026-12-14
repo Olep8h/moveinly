@@ -7,7 +7,7 @@ import { m } from '#/paraglide/messages'
 import { cutTiles, decodePicture, drawPrepared, headOf } from './canvasPicture'
 import { MAX_FILE_BYTES, sniffFileKind } from './fileKind'
 import { START, flowReducer, heldPicture } from './flow'
-import { keptPicturesOf } from './keptPictures'
+import { keptPicturesOf, keptTurns } from './keptPictures'
 import { drawPage, openPdf } from './pdfPages'
 import { chooseErrorOf, releaseCanvas, releasePicture } from './release'
 import {
@@ -96,6 +96,7 @@ export function usePictureFlow(target: FlowTarget) {
           id: record.id,
           sheet: sheetOf(record),
           startedAt: record.keptAt,
+          turns: keptTurns(record.turns),
         })
       })
     return () => {
@@ -104,6 +105,15 @@ export function usePictureFlow(target: FlowTarget) {
     // Once, for the reading the page was opened with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeId])
+
+  // The doors turned are kept beside the picture, so a reload loses none of them.
+  const turned = state.step === 'result' ? state.turns : null
+  useEffect(() => {
+    if (state.step !== 'result' || Object.keys(state.turns).length === 0) return
+    void kept.keepTurns(state.id, state.turns).catch(() => {})
+    // Only a turn writes: `kept` is made anew at every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turned])
 
   const reading = useReadingPoll(state, dispatch, remote)
 
@@ -319,6 +329,7 @@ export function usePictureFlow(target: FlowTarget) {
     },
     calibrated: (mmPerPixel: number) =>
       dispatch({ type: 'calibrated', mmPerPixel }),
+    turnDoor: (index: number) => dispatch({ type: 'turn-door', index }),
     forget: (id: string) => kept.remove(id).catch(() => {}),
   }
 }

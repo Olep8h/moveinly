@@ -22,6 +22,7 @@ export function ResultStep(props: {
   state: Extract<FlowState, { step: 'result' }>
   use: { isBusy: boolean; failed: boolean }
   onScale: (mmPerPixel: number) => void
+  onTurnDoor: (index: number) => void
   onUse: (plan: PlanDocument, mmPerPixel: number) => void
   /**
    * With the scale to put the picture at ('guess': not known yet, the editor's first guess);
@@ -45,7 +46,11 @@ export function ResultStep(props: {
     )
   return (
     <div className="motion-safe:animate-screen-in grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <DraftFigure sheet={props.state.sheet} check={check} />
+      <DraftFigure
+        sheet={props.state.sheet}
+        check={check}
+        onTurnDoor={props.onTurnDoor}
+      />
       <div className="bg-card flex flex-col gap-4 rounded-xl border p-4">
         <div className="flex flex-col gap-1">
           <StepHeading focus={props.focus}>

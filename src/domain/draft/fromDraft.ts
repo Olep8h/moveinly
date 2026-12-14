@@ -12,6 +12,7 @@ import { placeOpenings } from './placeOpenings'
 import { contourOf, squareContours, tidyContour } from './squaring'
 import { closeGaps } from './walls'
 import { areaWarnings, modelWarnings, scaleDoubt } from './warnings'
+import type { PlacedDoor } from './placeOpenings'
 import type { EdgeRole } from './walls'
 import type { DraftWarning } from './warnings'
 import type { Draft, DraftRoom } from './schema'
@@ -38,6 +39,8 @@ export type FromDraftResult =
       /** False when the draft had no usable scale: the person sets it before using the plan. */
       scaleKnown: boolean
       warnings: DraftWarning[]
+      /** The plan's doors, each with its place in the draft (`turnDoors`). */
+      doors: PlacedDoor[]
     }
 
 interface Candidate {
@@ -210,7 +213,7 @@ export function fromDraft(
   const {
     openings,
     leftOut: openingsLeftOut,
-    directionsGuessed,
+    doors,
   } = placeOpenings(
     plan,
     draft.openings.map((o) => ({
@@ -227,6 +230,7 @@ export function fromDraft(
   plan.openings = openings
   if (openingsLeftOut > 0)
     warnings.push({ code: 'openings-left-out', count: openingsLeftOut })
+  const directionsGuessed = doors.filter((door) => door.guessed).length
   if (directionsGuessed > 0)
     warnings.push({ code: 'door-direction', count: directionsGuessed })
 
@@ -254,5 +258,6 @@ export function fromDraft(
     mmPerPixel,
     scaleKnown: known,
     warnings,
+    doors,
   }
 }

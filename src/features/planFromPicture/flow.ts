@@ -3,7 +3,8 @@
 // that step needs, so a step can never show what belongs to another. Pure: the hook
 // (`usePictureFlow`) does the browser's part and dispatches what happened.
 import { FULL_CROP, turn, turnCrop } from './prepare'
-import type { Draft } from '#/domain'
+import { turnedOnce } from '#/domain'
+import type { Draft, DoorTurns } from '#/domain'
 import type { Crop, QuarterTurns } from './prepare'
 import type { DraftStatus, ReadingPhase, StartRefusal } from './remote'
 import type { Size } from './tiles'
@@ -81,6 +82,8 @@ export type FlowState =
       progress: ReadingProgress
       /** Polls in a row that got no answer. */
       misses: number
+      /** The doors turned before the page was loaded again; none for a new reading. */
+      turns: DoorTurns
     }
   | {
       step: 'result'
@@ -90,6 +93,8 @@ export type FlowState =
       attemptsLeft: number
       /** The scale the person set by calibrating; null while it is the draft's own. */
       mmPerPixel: number | null
+      /** The doors the person turned. */
+      turns: DoorTurns
     }
   | {
       step: 'failed'
@@ -124,8 +129,15 @@ export type FlowEvent =
   | { type: 'refused'; reason: RefusalReason }
   | { type: 'polled'; status: DraftStatus }
   | { type: 'poll-missed' }
-  | { type: 'resumed'; id: string; sheet: SheetPicture; startedAt: number }
+  | {
+      type: 'resumed'
+      id: string
+      sheet: SheetPicture
+      startedAt: number
+      turns: DoorTurns
+    }
   | { type: 'calibrated'; mmPerPixel: number }
+  | { type: 'turn-door'; index: number }
   | { type: 'try-again'; back: PrepareState }
   | { type: 'gone' }
   | { type: 'restart' }
@@ -216,6 +228,7 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
             startedAt: event.now,
             progress: { phase: 'waiting', rooms: 0, openings: 0 },
             misses: 0,
+            turns: {},
           }
         default:
           return state
@@ -229,6 +242,7 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
             startedAt: event.startedAt,
             progress: { phase: 'waiting', rooms: 0, openings: 0 },
             misses: 0,
+            turns: event.turns,
           }
         : state
     case 'reading':
@@ -258,6 +272,7 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
             draft: event.status.draft,
             attemptsLeft: event.status.attemptsLeft,
             mmPerPixel: null,
+            turns: state.turns,
           }
         case 'failed':
           return {
@@ -274,9 +289,14 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
       }
       return state
     case 'result':
-      return event.type === 'calibrated'
-        ? { ...state, mmPerPixel: event.mmPerPixel }
-        : state
+      switch (event.type) {
+        case 'calibrated':
+          return { ...state, mmPerPixel: event.mmPerPixel }
+        case 'turn-door':
+          return { ...state, turns: turnedOnce(state.turns, event.index) }
+        default:
+          return state
+      }
     default:
       return state
   }

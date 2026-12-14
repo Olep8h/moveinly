@@ -35,6 +35,13 @@ export interface DrawnOpening {
   leaves?: 'single' | 'double' | 'sliding' | null
 }
 
+/** A door that found its wall: its place in the draft, and whether its direction had to be guessed. */
+export interface PlacedDoor {
+  openingId: string
+  index: number
+  guessed: boolean
+}
+
 /** The room a point lies in (the last drawn wins, as on the plan); null outside every room. */
 function roomAt(plan: PlanDocument, point: Point): Room | null {
   for (let i = plan.rooms.length - 1; i >= 0; i--)
@@ -45,16 +52,28 @@ function roomAt(plan: PlanDocument, point: Point): Room | null {
 /** Outside the flat: no room there, or a balcony, loggia or terrace. */
 const isOutside = (room: Room | null) => room === null || room.kind !== 'room'
 
+/** The rooms on the two sides of a door: `left` of its host's direction, and `right`. */
+export function roomsBeside(
+  plan: PlanDocument,
+  line: HostLine,
+  door: Pick<Door, 'offset' | 'width'>,
+): { left: Room | null; right: Room | null } {
+  const middle = door.offset + door.width / 2
+  const reach = Math.min(PROBE, door.width / 2)
+  return {
+    left: roomAt(plan, pointOnHost(line, middle, line.bandTo + reach)),
+    right: roomAt(plan, pointOnHost(line, middle, line.bandFrom - reach)),
+  }
+}
+
 /** The side of the host (`left` of its direction, or `right`) the door's leaf opens to; null when unclear. */
 function sideOf(
   plan: PlanDocument,
   line: HostLine,
-  middle: number,
-  reach: number,
+  door: Door,
   opensInto: string,
 ): Door['swing'] | null {
-  const left = roomAt(plan, pointOnHost(line, middle, line.bandTo + reach))
-  const right = roomAt(plan, pointOnHost(line, middle, line.bandFrom - reach))
+  const { left, right } = roomsBeside(plan, line, door)
   const into = (room: Room | null) =>
     opensInto === 'outside' ? isOutside(room) : room?.id === opensInto
   if (into(left) && !into(right)) return 'left'
@@ -82,10 +101,8 @@ function doorOf(
   drawn: DrawnOpening,
   sizesKnown: boolean,
 ): { door: Door; guessed: boolean } {
-  const middle = door.offset + door.width / 2
-  const reach = Math.min(PROBE, door.width / 2)
   const side = drawn.opensInto
-    ? sideOf(plan, line, middle, reach, drawn.opensInto)
+    ? sideOf(plan, line, door, drawn.opensInto)
     : null
   if (drawn.leaves === 'sliding' || (sizesKnown && door.width > WIDE_DOOR)) {
     const before = door.offset
@@ -117,11 +134,11 @@ export function placeOpenings(
   drawn: readonly DrawnOpening[],
   tolerance: number,
   sizesKnown = true,
-): { openings: Opening[]; leftOut: number; directionsGuessed: number } {
+): { openings: Opening[]; leftOut: number; doors: PlacedDoor[] } {
   const openings: Opening[] = []
+  const doors: PlacedDoor[] = []
   let leftOut = 0
-  let directionsGuessed = 0
-  for (const opening of drawn) {
+  for (const [index, opening] of drawn.entries()) {
     const sofar = { ...plan, openings }
     const middle = {
       x: (opening.from.x + opening.to.x) / 2,
@@ -165,8 +182,8 @@ export function placeOpenings(
       opening,
       sizesKnown,
     )
-    if (guessed) directionsGuessed++
+    doors.push({ openingId: door.id, index, guessed })
     openings.push(door)
   }
-  return { openings, leftOut, directionsGuessed }
+  return { openings, leftOut, doors }
 }
