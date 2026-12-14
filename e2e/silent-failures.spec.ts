@@ -157,6 +157,9 @@ test('"Find in catalogue" says when its panel cannot be loaded, and loads it on 
   await expect(finder.getByRole('alert')).toHaveCount(0)
   await expect(finder.getByTestId('skeleton-row').first()).toBeAttached()
 
+  // The focus comes into the panel a moment after it is drawn (an effect; about 20 ms on
+  // CI): an Escape pressed in between goes to the plan, and the panel stays.
+  await expect(finder).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(finder).toHaveCount(0)
 })
