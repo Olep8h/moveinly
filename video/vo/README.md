@@ -3,12 +3,29 @@
 The films A1 and A3 with a Czech voice and subtitles word by word. They play the same scenes as `A1-cs`
 and `A3-cs`, which do not change; a scene is as long as its line needs.
 
-**Blocked: there is no voice yet.** The owner chose Chatterbox Multilingual, but it does not speak Czech
-(checked 2026-12-13 in its `src/chatterbox/mtl_tts.py`: 23 languages, Polish and Russian among them, no
-`cs`, the third version included). The owner picks another one. Everything around the voice works and was
-tried with a stand-in, macOS's own Czech voice: those files say `SCRATCH` and are never published.
+**No voice is chosen yet.** The owner's criterion (2026-12-14): the voice-over must sound like a professional
+narrator, so that a synthesis is not noticeable; when that cannot be had for free, better no voice at all.
+Until then the silent A1 and A3 are the main films. Two ways lead to a voice: a person's recording (below), or
+one of the synthetic samples if the owner finds one good enough. What was made with macOS's own voice says
+`SCRATCH` and is never published.
 
-## When there is a voice
+## From a phone recording
+
+`RECORDING.md` says how to record. Then, in the repository's root (once before: `pnpm install` in `video/` and
+"Set up once: speech recognition" below):
+
+```sh
+pnpm video:vo <recording> <a1|a3>      # video/out/A1-vo-cs.mp4
+```
+
+The recording is an m4a (Apple Lossless too) or a wav with the whole script, in any folder. The command takes the
+noise away, finds the last whole take of every line (a mistake, a false start or a line said again later do
+not matter), writes one WAV per line into `vo/out/<film>/raw/` (what was there is replaced) and runs
+`vo:prepare` and `vo:render`. A line it cannot find whole stops it: the message names the line, shows what was
+heard, and no film is made. `--accept=<line>[,<line>]` takes a line that was listened to although it was
+heard otherwise; `--scratch` marks the film as not for publishing.
+
+## From an engine, or from separate files
 
 1. One WAV per line of the script (any sample rate, mono or stereo) into the film's folder, named by the
    line: `vo/out/a1/raw/01-a1-hook.wav`, `vo/out/a1/raw/02-plan-draw.wav`... `pnpm vo:prepare` lists the
@@ -29,9 +46,15 @@ make the WAVs of the changed lines again and run `pnpm vo:prepare`.
 
 ## Commands (in `video/`)
 
+- `pnpm vo <recording> <a1|a3>` is `pnpm video:vo` from here.
+- `pnpm vo:samples` makes the samples of synthetic voices: three lines of A1 by Piper, measured, with a
+  `README.txt`, in `vo/out/samples/`.
+- `pnpm vo:made-up` joins the stand-in recordings into a made-up phone recording with a room's noise, a line
+  said wrongly and a false start (`vo/out/a1-recording-SCRATCH.m4a`), to try
+  `pnpm vo vo/out/a1-recording-SCRATCH.m4a a1 --scratch`.
 - `pnpm vo:scratch` makes the stand-in recordings (`say`, only on a Mac with the Czech voice Zuzana;
   `--rate=185` words a minute).
-- `pnpm vo:prepare` cuts the silence at the ends of each recording, brings the film to -16 LUFS with a true
+- `pnpm vo:prepare` cuts the silence at the ends of each recording, brings the film to -14 LUFS with a true
   peak under -1 dB (one measurement for all its lines), finds every word's time and writes
   `vo/out/<film>/ready/` and `vo/out/<film>/voice.json`. It prints how many of the script's words were
   recognised and which were not: with a real voice, those are the lines to listen to. About a minute and a
@@ -56,7 +79,30 @@ VIRTUAL_ENV=~/.moveinly-vo/venv uv pip install -r vo/requirements.txt
 The first `pnpm vo:prepare` downloads the model (2.9 GB) into `~/.moveinly-vo/models`; after that nothing
 leaves the computer. `MOVEINLY_VO_PYTHON` and `MOVEINLY_VO_MODELS` name other places.
 
+## Set up once: Piper, for the samples
+
+Not needed for a recording. Its own environment, 280 MB with the voices:
+
+```sh
+uv venv --python 3.12 ~/.moveinly-vo/piper
+VIRTUAL_ENV=~/.moveinly-vo/piper uv pip install piper-tts==1.9.1
+mkdir -p ~/.moveinly-vo/piper-voices && cd ~/.moveinly-vo/piper-voices
+from=https://huggingface.co/rhasspy/piper-voices/resolve/8906ee338f2b6ae9049217f711d93875525f4eb6/cs/cs_CZ
+for voice in jirka kasandra; do for end in onnx onnx.json; do
+  curl -fLO "$from/$voice/medium/cs_CZ-$voice-medium.$end"
+done; done
+```
+
+`MOVEINLY_PIPER_PYTHON` and `MOVEINLY_PIPER_VOICES` name other places.
+
 ## How it works
+
+- `scripts/vo/recording.ts` is the way of a phone recording. `clean.py` reads it and takes the noise away
+  (`highpass`, `afftdn`); the recording is cut at its pauses and every piece is recognised on its own,
+  because in one go Whisper skips repeated phrases. `src/voice/takes.ts` finds the takes: an alignment of each
+  line with any stretch of the heard words (`pairing.ts`: misheard words, numbers in digits or in words through
+  `numbers.ts`), where a word missing, another word or a word too many means "not whole". `cut.ts` says where to
+  cut, shortens a pause inside a line to 0.5 s and drops a cough in it. Pure, with tests.
 
 - `src/voice/script.ts` reads the text; `align.ts` gives its words the times of the recognised ones (a word
   that was not recognised gets a time between its neighbours, so the subtitles always show the script's
@@ -68,17 +114,53 @@ leaves the computer. `MOVEINLY_VO_PYTHON` and `MOVEINLY_VO_MODELS` name other pl
 
 ## Licences
 
-| What                                         | Licence                                                                                                                                | In a published video |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| faster-whisper, Whisper large-v3 (the model) | MIT (the model's page on Hugging Face says so)                                                                                         | only gives times     |
-| macOS system voices (`say`)                  | macOS's licence allows content for personal, non-commercial use                                                                        | no                   |
-| The final voice                              | open: check the engine's licence **and** the licence of the voice's weights and training data; many Czech voices forbid commercial use | before it is chosen  |
+| What                                                          | Licence                                                                                                                                     | In a published video                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| A person's recording                                          | the speaker's consent; their own voice for the owner                                                                                        | yes, with the speaker's written "yes" when it is not the owner |
+| faster-whisper, Whisper large-v3 (the model)                  | MIT (the model's page on Hugging Face says so)                                                                                              | only gives times                                               |
+| Piper, the engine (`piper-tts` 1.9.1, `OHF-Voice/piper1-gpl`) | GPL-3.0-or-later; it covers the program, which is not given to anybody here                                                                 | the licence asks nothing of the sound                          |
+| Piper's voice `cs_CZ-jirka-medium`                            | its recordings are CC0, its base voice (`hifi_tts_92`) is CC BY 4.0; on Piper's own list of voices whose whole chain permits commercial use | yes, with a credit to the Hi-Fi TTS dataset (openslr.org/109)  |
+| Piper's voice `cs_CZ-kasandra-medium`                         | its card says CC BY 4.0, but not what it was trained from; Piper leaves it off that list, and its author sells "license terms" for it       | not before asking the author                                   |
+| Chatterbox                                                    | MIT, but no Czech (below)                                                                                                                   | -                                                              |
+| macOS system voices (`say`)                                   | macOS's licence allows content for personal, non-commercial use                                                                             | no                                                             |
+
+Piper's project says itself that it is no lawyer and grants nothing over the voices (`docs/LICENSING.md`,
+`docs/COMMERCIAL_USE.md` there, read 2026-12-14).
 
 ## Decisions
 
-- 2026-12-13, the voice is blocked: Chatterbox has no Czech. Saying Czech through its Polish or Russian was
-  not tried (it would be a foreign accent), no other engine was installed and no service connected: the
-  owner decides.
+- 2026-12-13, the voice is blocked: Chatterbox has no Czech. Checked again at the sources on 2026-12-14,
+  version 3 included, and still so:
+  - the code on the default branch (`github.com/resemble-ai/chatterbox`, `src/chatterbox/mtl_tts.py`, last
+    commit 2026-11-04): 23 languages, no `cs`; another language is refused with "Unsupported language_id". The
+    table is the same for version 3 (`t3_mtl23ls_v3.safetensors`);
+  - its README: the same 23 languages (the table's "23+" names no other); single-language packs for Chinese,
+    Hindi, two kinds of Spanish and two of Portuguese, none for Czech; and since 2026-11-04 "as of August
+    2026, Chatterbox is retired research and is no longer maintained";
+  - the model's page on Hugging Face (`ResembleAI/chatterbox`): "supporting 23 languages", no `cs` in its list;
+    none of the company's 21 models is Czech. The only release on GitHub is v0.1.2 (2025), the last on PyPI
+    0.1.7 (2026-03-26), before version 3;
+  - the tokenizer does have a tag `[cs]` (and `[sk]`, `[hu]`, `[ro]`...), which the code does not let through: a
+    place kept for a language, not a sign that the model learned it. It was not tried;
+  - a Czech version by somebody else (`Thomcles/Chatterbox-TTS-Czech`) opens only after signing in and is not
+    the company's.
+
+  Saying Czech through its Polish or Russian was not tried (it would be a foreign accent).
+
+- 2026-12-14, the criterion (owner, after listening to the films with macOS's voice): like a professional
+  narrator, or no voice. The silent A1 and A3 stay the main films. "Múvinly" is right.
+- 2026-12-14, samples for the owner's ear only from Piper (`cs_CZ-jirka`, and `cs_CZ-kasandra` to compare): no
+  film is made with it before he chooses. Measured, not heard: Jirka's melody stays within about 5 semitones
+  whatever the settings (Kasandra's within 10), and more variation (`noise_scale` 0.8 and over) makes
+  recognition mishear more words.
+- 2026-12-14, a live voice from one phone recording. Noise is taken away by `afftdn`, which needs no model file;
+  `arnndn` needs one. The ffmpeg that comes with Remotion has neither, nor Apple Lossless, but PyAV, there
+  already for faster-whisper, has them all: nothing new was installed.
+- 2026-12-14, a line not found whole stops the film; so does a word misheard and then said again by itself.
+  A wrong film that looks right is worse than another minute of recording.
+- 2026-12-14, loudness: -14 LUFS for every film (it was -16), the true peak of the finished MP4 under -1 dB.
+  One gain for the whole film when its peaks allow it; when they do not, `loudnorm` follows the voice, and is
+  aimed a second time if it lands more than 0.2 LU off.
 - 2026-12-13, the stand-in is macOS `say` because it is there already and speaks Czech; only to judge
   rhythm and subtitles.
 - 2026-12-13, dependency: faster-whisper 1.2.1 with the model large-v3 (Python, outside the repository). It
@@ -95,8 +177,8 @@ leaves the computer. `MOVEINLY_VO_PYTHON` and `MOVEINLY_VO_MODELS` name other pl
   say the same, and two texts at once compete. The hook's big lines stay (they stop the scroll
   with the sound off), as does the address; there the subtitles stand under them. The word being said is
   blue on light blue, what is still to come is grey.
-- 2026-12-13, loudness: -16 LUFS for the film as a whole, the true peak aimed at -2 dB because AAC adds a
-  little; the finished MP4 is measured again and must stay under -1 dB.
+- 2026-12-13, the true peak is aimed at -2 dB because AAC adds a little; the finished MP4 is measured again and
+  must stay under -1 dB.
 - 2026-12-13, voices to choose from (read on their own pages that day, none tried): ElevenLabs (Czech in
   Multilingual v2 and v4; a commercial licence from the Starter plan, 6 USD a month; needs the owner's
   account); MOSS-TTS (Apache 2.0, Czech among its 20 languages, speaks without a reference voice; 1.7B or 8B,

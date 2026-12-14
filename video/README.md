@@ -18,8 +18,9 @@ Compositions are `<variant>-<locale>`: `A1-cs`, `A1-en`, `A2-cs`, `A2-en`, `A3-c
 ## Voice-over
 
 `A1-vo-cs` and `A3-vo-cs` are A1 and A3 with a Czech voice, the same scenes stretched under it and subtitles
-word by word. The final voice is not chosen yet (Chatterbox does not speak Czech), so they need sound made
-on this computer: the script, the commands, the licences and the decisions are in `vo/README.md`. Without
+word by word. No voice is chosen yet, so the silent films are the main ones. One phone recording of the
+script becomes such a film with `pnpm video:vo <recording> <a1|a3>` in the repository's root
+(`vo/RECORDING.md`); the script, the commands, the licences and the decisions are in `vo/README.md`. Without
 the sound everything else here works as before.
 
 ## Commands (in `video/`)
