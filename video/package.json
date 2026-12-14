@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "studio": "remotion studio src/index.ts",
+    "studio:music": "MOVEINLY_STUDIO=music remotion studio src/index.ts",
     "compositions": "remotion compositions src/index.ts",
     "render": "tsx scripts/render.ts",
     "stills": "tsx scripts/render.ts --stills-only",

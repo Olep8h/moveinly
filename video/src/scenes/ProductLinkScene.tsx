@@ -3,6 +3,7 @@ import { mmToPx } from '#/domain'
 import { PlanView } from '../components/PlanView'
 import { ProductDialog } from '../components/ProductDialog'
 import { ProductTag } from '../components/ProductTag'
+import { beatIn, onBeat } from '../music/beat'
 import {
   EASE,
   mix,
@@ -32,17 +33,27 @@ const T = {
   fly: 1950,
   land: 2400,
 } as const
+/** How far the flight onto the sofa may move for the beat: the form is read by then, and the price still has its time. */
+const LAND_ROOM = { earlier: 150, later: 250 }
 const TYPE_EACH = 20
 
 /** A shop link becomes a product: typed, read from the page, and put on the sofa with its price. */
 export function ProductLinkScene(props: SceneProps) {
   const frame = useCurrentFrame()
   const { scene } = props.placed
-  const ms = msAt(frame, speedFor(NOMINAL_FRAMES, scene.durationInFrames))
+  const speed = speedFor(NOMINAL_FRAMES, scene.durationInFrames)
+  const ms = msAt(frame, speed)
+  // The price lands on the beat, its flight moved as a whole.
+  const landAt = onBeat(
+    T.land,
+    LAND_ROOM,
+    beatIn(props.bpm, props.placed.from, speed),
+  )
+  const flyAt = landAt - (T.land - T.fly)
   const viewport = VIEWS[scene.view ?? 'living']
   const state = drawnState(DRAWING, itemsOf(scene.furnishing ?? 'full'))
-  const landed = springFrom(ms, T.land, SPRING.land)
-  const marks: PlanState['marks'] = ms >= T.land ? { [SOFA_ID]: 'ok' } : {}
+  const landed = springFrom(ms, landAt, SPRING.land)
+  const marks: PlanState['marks'] = ms >= landAt ? { [SOFA_ID]: 'ok' } : {}
 
   const url = message(props.locale, 'product_url')
   const typed = Math.max(
@@ -51,15 +62,15 @@ export function ProductLinkScene(props: SceneProps) {
   )
   const press = progress(ms, T.press, 90) - progress(ms, T.press + 90, 120)
   const enter = progress(ms, T.enter, 320, EASE.enter)
-  const leave = progress(ms, T.fly, 260, EASE.move)
+  const leave = progress(ms, flyAt, 260, EASE.move)
 
   const sofa = FLAT.items.find((item) => item.id === SOFA_ID)
   const target = sofa ? mmToPx(sofa, viewport) : { x: 540, y: 900 }
   // The product's name and price leave the dialog's product row and fly onto the sofa.
   const from = { x: DIALOG.x + 420, y: DIALOG.y + 450 }
-  const flight = progress(ms, T.fly, T.land - T.fly, EASE.move)
+  const flight = progress(ms, flyAt, landAt - flyAt, EASE.move)
   const tagText = `${message(props.locale, 'product_name')} · ${formatCrowns(PRODUCT.price, props.locale)}`
-  const flying = ms >= T.fly && ms < T.land
+  const flying = ms >= flyAt && ms < landAt
 
   return (
     <>
@@ -97,7 +108,7 @@ export function ProductLinkScene(props: SceneProps) {
           landed={1}
         />
       )}
-      {ms >= T.land && (
+      {ms >= landAt && (
         <ProductTag
           text={tagText}
           x={target.x}

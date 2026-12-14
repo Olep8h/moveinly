@@ -3,10 +3,10 @@
 The films A1 and A3 with a Czech voice and subtitles word by word. They play the same scenes as `A1-cs`
 and `A3-cs`, which do not change; a scene is as long as its line needs.
 
-**No voice is chosen yet.** The owner's criterion (2026-12-14): the voice-over must sound like a professional
+**No voice until there is a live recording** (owner, 2026-12-14, after listening to the Piper samples: they sound
+synthetic too). The films are published silent. The owner's criterion (2026-12-14): the voice-over must sound like a professional
 narrator, so that a synthesis is not noticeable; when that cannot be had for free, better no voice at all.
-Until then the silent A1 and A3 are the main films. Two ways lead to a voice: a person's recording (below), or
-one of the synthetic samples if the owner finds one good enough. What was made with macOS's own voice says
+The way to a voice is a person's recording (below); the rest of this page is kept for it. What was made with macOS's own voice says
 `SCRATCH` and is never published.
 
 ## From a phone recording

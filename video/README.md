@@ -2,7 +2,7 @@
 
 Motion graphics of the product itself for Instagram Reels and TikTok (brief:
 `docs/plans/2026-12-08-video-a-remotion.md`). Remotion 4, 1080 x 1920, 30 fps, three scenario variants,
-each in Czech and English, without voice or music, and two of them with a Czech voice-over (`vo/README.md`). Everything on screen is drawn from the app's own code:
+each in Czech and English, silent; music (below) and a Czech voice-over (`vo/README.md`) are optional. Everything on screen is drawn from the app's own code:
 the plan is a real plan document drawn from `src/domain`, the 3D scene is the app's `Model`.
 
 ## Variants
@@ -18,10 +18,33 @@ Compositions are `<variant>-<locale>`: `A1-cs`, `A1-en`, `A2-cs`, `A2-en`, `A3-c
 ## Voice-over
 
 `A1-vo-cs` and `A3-vo-cs` are A1 and A3 with a Czech voice, the same scenes stretched under it and subtitles
-word by word. No voice is chosen yet, so the silent films are the main ones. One phone recording of the
+word by word. The films are published without a voice until there is a live recording (owner, 2026-12-14). One phone recording of the
 script becomes such a film with `pnpm video:vo <recording> <a1|a3>` in the repository's root
 (`vo/RECORDING.md`); the script, the commands, the licences and the decisions are in `vo/README.md`. Without
 the sound everything else here works as before.
+
+## Music
+
+The films are published silent, and the music is added in TikTok or Instagram from their own library
+(owner, 2026-12-14). A version with music built in, for anywhere else:
+
+```sh
+pnpm render --only=A1-cs --no-stills --music=track.mp3 --music-from=12.5 --bpm=94
+```
+
+- The track is a file in `video/music/` (git-ignored; make the folder). Nothing is downloaded here: choose the track, check
+  its licence, and keep the proof of it.
+- The film is `out/A1-cs-music.mp4`, beside the silent one. Without `--only` all six are made.
+- The part under the film is measured and brought to about -18 LUFS (less if its peaks would pass -2 dB). It fades in over
+  0.5 s and out over the last second, and ends with the film. A track that is too short is an error.
+- `--music-from`: the second of the track the film starts at, 0 when not given. With `--bpm` it must be a beat, best the
+  first one of a bar.
+- `--bpm` (optional) puts accents on the beat: the first and the last piece of the furniture, the sofa's landing in "does
+  it fit", the price landing on the sofa. Each moves by a quarter of a second at most, to a half beat when no whole one is
+  near; scenes keep their lengths. 94-95 BPM fits A1 best (all three on whole beats).
+- `pnpm studio:music` opens the Studio with the tracks of `music/` (the films with a voice have no sound there). In the
+  props: `"music": { "file": "track.mp3", "fromSeconds": 12.5, "gainDb": -6, "bpm": 94 }`; `gainDb` is what the render
+  prints.
 
 ## Commands (in `video/`)
 
@@ -72,6 +95,11 @@ texts, furnishing?, brings?, view? }`; a variant is a list of scene ids in `VARI
 
 ## Decisions
 
+- 2026-12-14, music is a prop of the composition (`music`, absent by default), not a second set of compositions: without it
+  the film is the same to the byte (A1-cs.mp4 keeps its SHA-256). The loudness is one gain worked out by the render script,
+  so the track's own dynamics stay; the fades are Remotion's volume per frame. No new dependency.
+- 2026-12-14, accents follow the beat by moving inside their scenes (`src/music/beat.ts`, pure). Scene cuts do not move: that
+  would change the films' lengths with every track.
 - 2026-12-12, the video is its own pnpm workspace (`video/pnpm-workspace.yaml`, its own lockfile and
   `node_modules`). Why: Remotion, its bundler and its browser stay out of the app's lockfile, install and CI;
   the app's checks (`pnpm lint`, `typecheck`, `format:check`, `test` at the root) skip `video/` on purpose
