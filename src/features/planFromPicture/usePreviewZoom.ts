@@ -4,6 +4,7 @@ import {
   clientToSheet,
   panView,
   pixelsPerUnit,
+  revealInView,
   viewForKey,
   viewLimits,
   viewMiddle,
@@ -59,6 +60,9 @@ export function usePreviewZoom(sheet: Size, frame: ViewBox) {
     zoomIn: () => zoomAt(ZOOM_STEP),
     zoomOut: () => zoomAt(1 / ZOOM_STEP),
     fit: () => setView(frame),
+    /** Moves the view so that what got the focus, between `a` and `b`, is in it. */
+    reveal: (a: Point, b: Point) =>
+      setView((current) => revealInView(current, a, b, sheet)),
     /** A key on the figure: true when it did something. */
     key: (key: string): boolean => {
       const next = viewForKey(view, key, frame, limits, sheet)

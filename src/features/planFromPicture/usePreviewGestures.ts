@@ -5,8 +5,8 @@ import type { KeyboardEvent, PointerEvent, RefObject } from 'react'
 import type { Point } from '#/domain'
 import type { PreviewZoom } from './usePreviewZoom'
 
-/** A pointer that moved less than this many screen pixels between down and up is a click. */
-export const TAP_SLOP_PX = 4
+/** A pointer that moved less than this many screen pixels between down and up is a click; a finger rolls more. */
+const TAP_SLOP_PX = { mouse: 4, touch: 10 }
 
 interface Gesture {
   pointers: Map<number, Point>
@@ -27,13 +27,14 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 /**
  * The figure's gestures: a drag moves the view, two fingers pinch it, Ctrl or ⌘ with the wheel
  * (a touchpad's pinch too; Safari's comes as its own gesture events) zooms at the pointer, the keys move and zoom it while it has the
- * focus. A press that hardly moved is a click (`onTap`, the calibration's mark): a drag never is.
+ * focus. A press that hardly moved is a click (`onTap`: the calibration's mark, a door's turn): a
+ * drag never is.
  * A plain wheel is left to the page. Browser only.
  */
 export function usePreviewGestures(
   svg: RefObject<SVGSVGElement | null>,
   zoom: PreviewZoom,
-  onTap: ((client: Point) => void) | null,
+  onTap: ((client: Point, pointerType: string) => void) | null,
 ) {
   const gesture = useRef<Gesture>({
     pointers: new Map(),
@@ -98,8 +99,9 @@ export function usePreviewGestures(
       const now = at(event)
       const box = event.currentTarget.getBoundingClientRect()
       if (g.pointers.size === 1) {
-        if (!g.moved && g.start && distance(g.start, now) > TAP_SLOP_PX)
-          g.moved = true
+        const slop =
+          event.pointerType === 'mouse' ? TAP_SLOP_PX.mouse : TAP_SLOP_PX.touch
+        if (!g.moved && g.start && distance(g.start, now) > slop) g.moved = true
         if (g.moved)
           zoom.dragScreen(now.x - previous.x, now.y - previous.y, box)
         g.pointers.set(event.pointerId, now)
@@ -120,7 +122,7 @@ export function usePreviewGestures(
       if (!g.pointers.has(event.pointerId)) return
       const isTap = g.pointers.size === 1 && !g.moved
       release(event.pointerId)
-      if (isTap && onTap) onTap(at(event))
+      if (isTap && onTap) onTap(at(event), event.pointerType)
     },
     onPointerCancel: (event: PointerEvent<SVGSVGElement>) =>
       release(event.pointerId),

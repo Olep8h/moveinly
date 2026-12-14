@@ -3,7 +3,12 @@ import type { AiAccessAnswer } from './aiAccess'
 
 /** How a reading the page starts ends, in the stand-in. */
 export type DraftOutcome =
-  'plan' | 'plan-without-scale' | 'not-a-plan' | 'unavailable' | 'failed'
+  | 'plan'
+  | 'plan-with-doors'
+  | 'plan-without-scale'
+  | 'not-a-plan'
+  | 'unavailable'
+  | 'failed'
 
 /** One tile of a POST, without its picture (what a spec checks). */
 export interface SentTile {
@@ -63,11 +68,13 @@ export const approvedAccess = (used = 0): AiAccessAnswer => ({
 /**
  * A small synthetic draft in the sheet's own pixels (never a real plan): a living room and a
  * bedroom side by side, a door between them and a window. With a scale, the flat is 6 m wide.
+ * `secondDoor`: another door right beside the first, which way it opens not read.
  */
 export function syntheticDraft(
   width: number,
   height: number,
   withScale: boolean,
+  secondDoor = false,
 ) {
   const x = (share: number) => Math.round(width * share)
   const y = (share: number) => Math.round(height * share)
@@ -130,6 +137,18 @@ export function syntheticDraft(
         hingeEnd: 'start',
         leaves: 'single',
       },
+      ...(secondDoor
+        ? [
+            {
+              type: 'door',
+              from: { x: mid + wall / 2, y: y(0.45) },
+              to: { x: mid + wall / 2, y: y(0.57) },
+              opensInto: null,
+              hingeEnd: null,
+              leaves: null,
+            },
+          ]
+        : []),
       {
         type: 'window',
         from: { x: x(0.18), y: y(0.1) - wall / 2 },
@@ -276,7 +295,8 @@ export function answerPlanDrafts(
             draft: syntheticDraft(
               run.width,
               run.height,
-              state.outcome === 'plan',
+              state.outcome !== 'plan-without-scale',
+              state.outcome === 'plan-with-doors',
             ),
             attemptsLeft: left,
           },

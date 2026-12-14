@@ -12,6 +12,7 @@ import {
   viewLimits,
   wheelFactor,
   zoomView,
+  revealInView,
 } from './previewFrame'
 import type { DraftShapes } from './draftView'
 import type { Point } from '#/domain'
@@ -245,5 +246,20 @@ describe('wheelFactor', () => {
 
   it('takes a big jump as a small step', () => {
     expect(wheelFactor(-10_000, 0)).toBeCloseTo(Math.exp(0.4))
+  })
+})
+
+describe('what gets the focus', () => {
+  const page = { width: 1000, height: 800 }
+  const view = { x: 100, y: 100, width: 200, height: 200 }
+  it('is brought to the middle when it is out of the view', () => {
+    expect(
+      revealInView(view, { x: 600, y: 300 }, { x: 600, y: 340 }, page),
+    ).toEqual({ x: 500, y: 220, width: 200, height: 200 })
+  })
+  it('moves nothing when it is seen', () => {
+    expect(
+      revealInView(view, { x: 120, y: 120 }, { x: 160, y: 120 }, page),
+    ).toBe(view)
   })
 })

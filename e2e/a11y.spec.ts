@@ -409,6 +409,26 @@ test.describe('signed in', () => {
         skip(browserName),
       )
     })
+
+    test('the draft with doors to turn', async ({
+      page,
+      planDrafts,
+      browserName,
+    }, testInfo) => {
+      planDrafts.outcome = 'plan-with-doors'
+      await page.goto('/projects/new')
+      await choose(page)
+      await page.getByRole('button', { name: 'Read the plan' }).click()
+      await expect(
+        page.getByRole('button', { name: /^Turn the door/ }),
+      ).toHaveCount(2, { timeout: 15_000 })
+      await audit(
+        page,
+        testInfo,
+        '/projects/new (check, doors)',
+        skip(browserName),
+      )
+    })
   })
 
   test('the feedback dialog', async ({ page }, testInfo) => {

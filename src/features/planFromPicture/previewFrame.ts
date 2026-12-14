@@ -156,6 +156,23 @@ export const viewMiddle = (view: ViewBox): Point => ({
   y: view.y + view.height / 2,
 })
 
+/** The view moved to have the middle of `a` and `b` in its own middle, unless both are in it already. */
+export function revealInView(
+  view: ViewBox,
+  a: Point,
+  b: Point,
+  sheet: Size,
+): ViewBox {
+  const isSeen = (p: Point) =>
+    p.x >= view.x &&
+    p.x <= view.x + view.width &&
+    p.y >= view.y &&
+    p.y <= view.y + view.height
+  if (isSeen(a) && isSeen(b)) return view
+  const at = viewMiddle(view)
+  return panView(view, (a.x + b.x) / 2 - at.x, (a.y + b.y) / 2 - at.y, sheet)
+}
+
 /** Where the element's box shows the view (`preserveAspectRatio` "xMidYMid meet"). */
 export interface ElementBox {
   left: number
