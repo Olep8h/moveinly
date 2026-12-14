@@ -44,7 +44,7 @@ through a messenger: they squeeze the sound.
 In the repository's root (the first time: `video/vo/README.md`, "Set up once"):
 
 ```sh
-pnpm video:vo "~/Downloads/moje nahrávka.m4a" a1
+pnpm video:vo ~/Downloads/"moje nahrávka.m4a" a1
 ```
 
 `a3` for the other film. It takes three to four minutes and leaves `video/out/A1-vo-cs.mp4`.
