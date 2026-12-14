@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { ageInDays, folderOf, newestBackup, timeOfFolder } from './folders'
+import {
+  ageInDays,
+  folderOf,
+  isTooOld,
+  newestBackup,
+  timeOfFolder,
+} from './folders'
 
 describe('backup folders', () => {
   it('names a folder by the UTC minute', () => {
@@ -44,5 +50,12 @@ describe('backup folders', () => {
       ageInDays('2026-12-13T0517Z', new Date('2026-12-21T05:17:00Z')),
     ).toBe(8)
     expect(() => ageInDays('x', new Date())).toThrow()
+  })
+
+  it('is too old past eight days, to the minute', () => {
+    const folder = '2026-12-13T0800Z'
+    expect(isTooOld(folder, new Date('2026-12-21T08:00:00Z'))).toBe(false)
+    expect(isTooOld(folder, new Date('2026-12-21T08:01:00Z'))).toBe(true)
+    expect(() => isTooOld('x', new Date())).toThrow()
   })
 })

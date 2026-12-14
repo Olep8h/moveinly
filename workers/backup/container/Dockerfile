@@ -1,7 +1,7 @@
 # The backup container (docs/backup.md): Postgres 18's own tools (pg_dump, pg_restore, psql and
 # a server for the test restore), Node to run the job (scripts/backup/run.ts, bundled into
-# run.mjs by `pnpm backup:bundle`) and age 1.4 built from its source.
-# Wrangler builds it for linux/amd64 on `pnpm backup:deploy`; `pnpm backup:rehearse` builds it
+# run.mjs by scripts/backup/bundle.ts) and age 1.4 built from its source.
+# Wrangler builds it for linux/amd64 on `pnpm backup:container:deploy`; `pnpm backup:container:rehearse` builds it
 # for the Mac it runs on.
 
 # age, built from source: the Go checksum database vouches for the module.

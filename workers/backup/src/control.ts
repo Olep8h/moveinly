@@ -1,8 +1,11 @@
 // The backup Worker's decisions, pure: what the container is given, who may start a run by hand,
 // how a stopped container's exit is read, and whether last week's backup is there.
 import type { AlertSettings } from '../../../scripts/backup/alert'
-import { ageInDays, newestBackup } from '../../../scripts/backup/folders'
-import { MAX_BACKUP_AGE_DAYS } from '../../../scripts/backup/settings'
+import {
+  ageInDays,
+  isTooOld,
+  newestBackup,
+} from '../../../scripts/backup/folders'
 
 /** Everything the job (scripts/backup/run.ts) reads; nothing else of the Worker goes in. */
 export const CONTAINER_ENV_KEYS = [
@@ -101,8 +104,7 @@ export function stalenessNote(
 ): string | null {
   const newest = newestBackup(keys)
   if (!newest) return null
-  const days = ageInDays(newest, now)
-  return days > MAX_BACKUP_AGE_DAYS
-    ? `The newest whole backup is ${newest}, ${days} days old: last week's run left none.`
+  return isTooOld(newest, now)
+    ? `The newest whole backup is ${newest}, ${ageInDays(newest, now)} days old: last week's run left none.`
     : null
 }

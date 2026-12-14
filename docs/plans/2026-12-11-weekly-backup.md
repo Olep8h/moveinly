@@ -1,5 +1,7 @@
 # Weekly encrypted backup of production
 
+> Since 2026-12-14 the job runs on the owner's Mac and the container is kept in reserve: `docs/backup.md`.
+
 Owner's decisions: `docs/PLAN.md`, section 7, item 6 (variant A: Cloudflare R2; key K1; conditions of 2026-12-05) and the answers of 2026-12-11 (below). Branch `chore/weekly-backup`. How it runs and the owner's steps: `docs/backup.md`.
 
 ## What was measured (2026-12-11, read only)
