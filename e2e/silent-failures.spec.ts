@@ -120,16 +120,14 @@ test.describe('the plan image of an opened project', () => {
   })
 })
 
-test('"Find in catalogue" says when its panel cannot be loaded, and loads it on "Try again"', async ({
-  page,
-}) => {
+/** The editor with a sofa selected and "Find in catalogue" pressed while its panel's code cannot be had. */
+async function openFinderOffline(page: Page) {
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/editor')
   const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
   await expect(page.locator('canvas').first()).toBeVisible()
   // Offline for the panel's own code (its chunk in a build, its module in development),
   // from the moment the editor is open: nothing asks for it before an item is selected.
-  const panelCode = /\/CatalogueFinder(\.tsx|-[\w-]+\.js)(\?|$)/
   await page.route(panelCode, (route) => route.abort('internetdisconnected'))
   await page.route('**/api/catalogue', () => undefined)
   const box = await canvas.boundingBox()
@@ -147,7 +145,13 @@ test('"Find in catalogue" says when its panel cannot be loaded, and loads it on 
     .click()
   const item = page.getByRole('region', { name: 'Item' })
   await item.getByRole('button', { name: 'Find in catalogue' }).click()
+}
+const panelCode = /\/CatalogueFinder(\.tsx|-[\w-]+\.js)(\?|$)/
 
+test('"Find in catalogue" says when its panel cannot be loaded, and loads it on "Try again"', async ({
+  page,
+}) => {
+  await openFinderOffline(page)
   const finder = page.getByRole('dialog', { name: 'Find in catalogue' })
   await expect(finder.getByRole('alert')).toHaveText(
     'The catalogue could not be opened. Check your connection and try again.',
@@ -155,13 +159,55 @@ test('"Find in catalogue" says when its panel cannot be loaded, and loads it on 
   await page.unroute(panelCode)
   await finder.getByRole('button', { name: 'Try again' }).click()
   await expect(finder.getByRole('alert')).toHaveCount(0)
-  await expect(finder.getByTestId('skeleton-row').first()).toBeAttached()
+  await expect(finder.getByRole('group', { name: 'Sort' })).toBeVisible()
 
   // The focus comes into the panel a moment after it is drawn (an effect; about 20 ms on
   // CI): an Escape pressed in between goes to the plan, and the panel stays.
   await expect(finder).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(finder).toHaveCount(0)
+})
+
+test('"Find in catalogue" keeps its frame while its panel is on its way, and Escape calls it off', async ({
+  page,
+}) => {
+  await openFinderOffline(page)
+  const finder = page.getByRole('dialog', { name: 'Find in catalogue' })
+  const error = finder.getByRole('alert')
+  await expect(error).toBeVisible()
+  // A slow network now: the code comes when the test lets it.
+  await page.unroute(panelCode)
+  let arrive = () => {}
+  const held = new Promise<void>((resolve) => (arrive = resolve))
+  let isAsked = false
+  await page.route(panelCode, async (route) => {
+    isAsked = true
+    await held
+    await route.continue()
+  })
+  await finder.getByRole('button', { name: 'Try again' }).click()
+  await expect.poll(() => isAsked).toBe(true)
+  await expect(error).toHaveCount(0)
+  await expect(finder).toBeVisible()
+  await expect(finder.getByTestId('skeleton-row').first()).toBeVisible()
+  // "Try again" is gone: the focus is in the frame, not lost to the page.
+  await expect(finder).toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(finder).toHaveCount(0)
+  // The sofa is still selected, with the focus on the button that opened the panel.
+  const trigger = page
+    .getByRole('region', { name: 'Item' })
+    .getByRole('button', { name: 'Find in catalogue' })
+  await expect(trigger).toBeFocused()
+  const arrived = page.waitForResponse(panelCode)
+  arrive()
+  await arrived
+  await page.waitForTimeout(300)
+  await expect(finder).toHaveCount(0)
+
+  await trigger.click()
+  await expect(finder.getByRole('group', { name: 'Sort' })).toBeVisible()
 })
 
 test.describe('/account', () => {

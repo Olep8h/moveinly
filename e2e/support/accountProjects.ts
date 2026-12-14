@@ -1,4 +1,4 @@
-import type { Request, Route } from '@playwright/test'
+import type { Page, Request, Route } from '@playwright/test'
 
 /** A project as the account holds it (`CloudProject` on the server). */
 export interface AccountProject {
@@ -145,4 +145,36 @@ export function answerProjects(
       project: projects.find((project) => project.id === asked.id) ?? null,
     })
   return answer(route, { status: 'unavailable' })
+}
+
+/** From now on the account takes every project sent to it. Gives the ids in the order they came. */
+export async function takeProjects(
+  page: Page,
+  onPut?: (id: string) => void,
+): Promise<string[]> {
+  const taken: string[] = []
+  await page.route('**/_serverFn/**', async (route) => {
+    const asked = projectsRequestOf(route.request())
+    if (asked?.action !== 'put' || asked.id === undefined)
+      return route.fallback()
+    taken.push(asked.id)
+    onPut?.(asked.id)
+    const now = Date.now()
+    return answer(route, {
+      status: 'ok',
+      action: 'put',
+      result: {
+        ok: true,
+        project: {
+          id: asked.id,
+          name: 'My flat',
+          plan: {},
+          revision: taken.length,
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+    })
+  })
+  return taken
 }

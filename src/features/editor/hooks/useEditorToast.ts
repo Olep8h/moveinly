@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { focusEditorCanvas } from '../canvas/focus'
 import { toastText } from '../components/toastText'
+import { useIsPhoneLayout } from '../phone/EditorLayoutContext'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import type { EditorToast } from '../state/types'
 
@@ -15,6 +16,7 @@ export const TOAST_MS = 6000
 export function useEditorToast() {
   const store = useEditorStore()
   const toast = useEditor((state) => state.toast)
+  const isPhone = useIsPhoneLayout()
   // Held for one message: a new one starts its own time, whatever happened to the last.
   const [heldToast, setHeldToast] = useState<EditorToast | null>(null)
   const isHeld = toast !== null && heldToast === toast
@@ -29,7 +31,7 @@ export function useEditorToast() {
   }, [store, toast, isHeld])
 
   return {
-    text: toast === null ? null : toastText(toast),
+    text: toast === null ? null : toastText(toast, isPhone),
     canUndo: toast !== null,
     undo: () => {
       if (toast === null) return
