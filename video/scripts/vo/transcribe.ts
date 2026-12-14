@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { z } from 'zod'
-import type { HeardWord } from '../../src/voice/align'
+import type { HeardWord } from '../../src/voice/pairing'
 
 const exec = promisify(execFile)
 
@@ -23,13 +23,18 @@ const heardSchema = z.array(
   }),
 )
 
-export async function transcribe(files: string[]): Promise<HeardWord[][]> {
+/** The environment's Python, or what to do when there is none. */
+export function pythonAt(): string {
   if (!existsSync(PYTHON))
     throw new Error(
       `No Python at ${PYTHON}: set up faster-whisper once (video/vo/README.md)`,
     )
+  return PYTHON
+}
+
+export async function transcribe(files: string[]): Promise<HeardWord[][]> {
   const { stdout } = await exec(
-    PYTHON,
+    pythonAt(),
     [path.resolve('vo/transcribe.py'), ...files],
     { maxBuffer: 16 * 1024 * 1024 },
   )

@@ -15,6 +15,9 @@ export const option = (name: string) =>
     .slice(1)
     .join('=')
 
+/** What is not a flag: `pnpm vo <recording> <film>`. */
+export const words = args.filter((arg) => !arg.startsWith('--'))
+
 /** The public folder of the films' sound. */
 export const SOUND = path.resolve('vo/out')
 

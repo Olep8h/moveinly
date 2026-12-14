@@ -17,8 +17,11 @@ const FORMAT = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo'
 /** What counts as silence at the ends of a recording. */
 const SILENCE = 'silencedetect=noise=-45dB:duration=0.05'
 
-const loudnorm = (more = '') =>
-  `loudnorm=I=${TARGET.lufs}:TP=${TARGET.truePeakDb}:LRA=${TARGET.range}:print_format=json${more}`
+/** Nearer to the target than this nobody hears, LU. */
+const CLOSE_LU = 0.2
+
+const loudnorm = (more = '', lufs: number = TARGET.lufs) =>
+  `loudnorm=I=${lufs}:TP=${TARGET.truePeakDb}:LRA=${TARGET.range}:print_format=json${more}`
 
 export async function loudnessOf(file: string): Promise<Loudness> {
   const log = await ffmpeg([
@@ -48,7 +51,7 @@ export async function levelLines(
   await mkdir(folder, { recursive: true })
   const workshop = await mkdtemp(path.join(tmpdir(), 'moveinly-vo-'))
   const whole = path.join(workshop, 'whole.wav')
-  const level = path.join(workshop, 'level.wav')
+  const levelFile = path.join(workshop, 'level.wav')
 
   const speeches: (Stretch & { pauses: Stretch[] })[] = []
   for (const { raw } of lines) {
@@ -82,16 +85,23 @@ export async function levelLines(
     `:measured_I=${before.lufs}:measured_TP=${before.truePeakDb}` +
     `:measured_LRA=${before.range}:measured_thresh=${before.threshold}` +
     `:offset=${before.offset}:linear=true`
-  await ffmpeg([
-    '-i',
-    whole,
-    '-af',
-    `${loudnorm(measured)},${FORMAT}`,
-    '-c:a',
-    'pcm_s24le',
-    level,
-  ])
-  const after = await loudnessOf(level)
+  const level = async (lufs: number) => {
+    await ffmpeg([
+      '-i',
+      whole,
+      '-af',
+      `${loudnorm(measured, lufs)},${FORMAT}`,
+      '-c:a',
+      'pcm_s24le',
+      levelFile,
+    ])
+    return loudnessOf(levelFile)
+  }
+  let after = await level(TARGET.lufs)
+  // One gain for all is not possible when a peak would pass the limit: loudnorm then follows the
+  // voice, and lands a little off. Aimed by as much to the other side it comes closer.
+  if (Math.abs(after.lufs - TARGET.lufs) > CLOSE_LU)
+    after = await level(TARGET.lufs + (TARGET.lufs - after.lufs))
 
   let from = 0
   const levelled: Levelled['lines'] = []
@@ -100,7 +110,7 @@ export async function levelLines(
     const to = from + (end - start)
     await ffmpeg([
       '-i',
-      level,
+      levelFile,
       '-af',
       `atrim=${from}:${to},asetpts=PTS-STARTPTS`,
       '-c:a',
