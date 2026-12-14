@@ -29,8 +29,10 @@ function numberOf(
 export function musicAsked(option: (name: string) => string | undefined) {
   const asked = option('music')
   if (!asked) {
-    if (option('bpm') || option('music-from'))
-      throw new Error('--bpm and --music-from go with --music=<file in music/>')
+    if (['bpm', 'music-from', 'name'].some((name) => option(name)))
+      throw new Error(
+        '--bpm, --music-from and --name go with --music=<file in music/>',
+      )
     return null
   }
   const file = asked.replace(/^(\.\/)?(video\/)?music\//, '')
@@ -38,9 +40,15 @@ export function musicAsked(option: (name: string) => string | undefined) {
   if (file !== path.basename(file) || !existsSync(track))
     throw new Error(`There is no ${asked} in ${MUSIC_FOLDER}`)
   const bpm = numberOf(option('bpm'), 'bpm', 40, 240)
+  const name = option('name') ?? path.parse(file).name
+  // The films without music and those with a voice keep their own files.
+  if (!/^[\p{L}\d][\p{L}\d _.-]*$/u.test(name) || name.startsWith('vo-'))
+    throw new Error(`"${name}" cannot be in a film's name: give --name=<word>`)
   const fromSeconds = numberOf(option('music-from'), 'music-from', 0, 3600) ?? 0
 
   return {
+    /** The film's file is named by it: `A1-cs-<name>.mp4`. */
+    name,
     async forFilm(frames: number): Promise<Music> {
       const seconds = frames / FPS
       const left = (await secondsOf(track)) - fromSeconds
