@@ -1,6 +1,6 @@
 // The container in reserve: `pnpm backup:container:trigger [--alert-test]`: starts a backup now, or sends the failure mail as a test,
 // through the backup Worker (workers/backup). Reads BACKUP_WORKER_URL and BACKUP_TRIGGER_TOKEN
-// from the owner's `.env.backup.local`; prints only the Worker's short answer.
+// from the job's settings file; prints only the Worker's short answer.
 import { parseArgs } from 'node:util'
 
 const { values } = parseArgs({
@@ -10,7 +10,7 @@ const base = process.env.BACKUP_WORKER_URL?.trim()
 const token = process.env.BACKUP_TRIGGER_TOKEN?.trim()
 if (!base || !token) {
   console.error(
-    'Set BACKUP_WORKER_URL and BACKUP_TRIGGER_TOKEN in .env.backup.local',
+    'Set BACKUP_WORKER_URL and BACKUP_TRIGGER_TOKEN in the settings file (docs/backup.md)',
   )
   process.exit(1)
 }

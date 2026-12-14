@@ -1,5 +1,10 @@
-# Shared by run.sh and restore-check.sh (sourced, for macOS's bash 3.2): a private temporary folder
-# for everything that is ever unencrypted, removed however the work ends, and the tools' place.
+# Shared by the scripts here (sourced, for macOS's bash 3.2): where the job lives, a private temporary
+# folder for everything that is ever unencrypted, removed however the work ends, and the tools' place.
+
+# The installed job and its settings, outside every working copy of the repository, so none of them
+# is needed by it. BACKUP_INSTALL_DIR: rehearse.sh.
+BACKUP_HOME=${BACKUP_INSTALL_DIR:-$HOME/Library/Application Support/moveinly-backup}
+SETTINGS="$BACKUP_HOME/.env"
 
 # Homebrew's Postgres 18 is keg-only, and launchd gives a short PATH. BACKUP_REHEARSAL_PATH: rehearse.sh.
 export PATH="${BACKUP_REHEARSAL_PATH:+$BACKUP_REHEARSAL_PATH:}/opt/homebrew/opt/postgresql@18/bin:/usr/local/opt/postgresql@18/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
