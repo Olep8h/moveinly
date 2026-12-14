@@ -20,6 +20,7 @@
     "test:e2e": "playwright test",
     "deploy": "CLOUDFLARE_ENV= MOVEINLY_ANALYTICS=on vite build && wrangler deploy",
     "deploy:preview": "node scripts/preview/check-config.mjs config && CLOUDFLARE_ENV=preview vite build && node scripts/preview/check-config.mjs build && wrangler deploy",
+    "video:vo": "cd video && pnpm exec tsx scripts/vo/recording.ts",
     "db:generate": "drizzle-kit generate",
     "catalogue:import": "tsx scripts/catalogue/import.ts",
     "catalogue:page-sizes": "tsx scripts/catalogue/page-sizes.ts",

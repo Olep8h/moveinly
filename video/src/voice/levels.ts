@@ -1,7 +1,7 @@
 // Reading ffmpeg's measurements: where a recording's speech begins and ends, and how loud it is.
 
-/** What the films aim at: about the loudness phones' feeds play at, with room for AAC's overshoot. */
-export const TARGET = { lufs: -16, truePeakDb: -2, range: 11 } as const
+/** What the films aim at: the loudness phones' feeds play at, with room for AAC's overshoot. */
+export const TARGET = { lufs: -14, truePeakDb: -2, range: 11 } as const
 /** What a finished film may not pass. */
 export const PEAK_LIMIT_DB = -1
 

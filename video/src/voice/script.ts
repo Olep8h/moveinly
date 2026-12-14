@@ -73,3 +73,16 @@ export function parseScript(markdown: string): ScriptLine[] {
 export function spokenText(line: ScriptLine): string {
   return line.words.map((word) => word.spoken).join(' ')
 }
+
+/** Syllables of a Czech text by its vowels ("ou", "au" and "eu" are one), to say how fast it is said. */
+export function syllablesIn(text: string): number {
+  const vowels = /ou|au|eu|[aáeéěiíoóuúůyý]/giu
+  // "Měsíc", "čtvrt": a word without a vowel still has one syllable.
+  return text
+    .split(/\s+/)
+    .filter((word) => /\p{L}{2}/u.test(word) || /[aáiouy]/iu.test(word))
+    .reduce(
+      (sum, word) => sum + Math.max(1, word.match(vowels)?.length ?? 0),
+      0,
+    )
+}

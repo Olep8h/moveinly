@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  alignWords,
-  likeness,
-  outOfPauses,
-  plain,
-  recognitionOf,
-} from './align'
-import type { HeardWord } from './align'
+import { alignWords, outOfPauses, recognitionOf } from './align'
+import { likeness, plain } from './pairing'
+import type { HeardWord } from './pairing'
 import { wordsOf } from './script'
 
 /** "0.1 Ahoj 0.5" per word. */
@@ -99,6 +94,27 @@ describe('alignWords', () => {
       expect(timed[2]).toMatchObject({ text: '48 000', start: 0.5, end: 1.5 })
       expect(recognitionOf(timed)).toMatchObject({ words: 4, recognised: 4 })
     }
+  })
+
+  it("reads the script's number words heard as digits, and its digits heard as words", () => {
+    const words = alignWords(
+      wordsOf('Najde pět místností.'),
+      heard([0, 'Najde', 0.4], [0.4, '5', 0.6], [0.6, 'místností', 1]),
+      1,
+    )
+    const digits = alignWords(
+      wordsOf('Má 220 centimetrů.'),
+      heard(
+        [0, 'Má', 0.2],
+        [0.2, 'dvě', 0.4],
+        [0.4, 'stě', 0.6],
+        [0.6, 'dvacet', 0.9],
+        [0.9, 'centimetrů', 1.4],
+      ),
+      1.4,
+    )
+    expect(recognitionOf(words)).toMatchObject({ words: 3, recognised: 3 })
+    expect(digits[1]).toMatchObject({ start: 0.2, likeness: 1 })
   })
 
   it('shares one heard word between two of the script', () => {
