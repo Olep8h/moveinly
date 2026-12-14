@@ -81,3 +81,17 @@ The rehearsal's run takes seconds on a tiny database; the real duration is read 
 5. On the owner's "yes": `pnpm backup:deploy`, `pnpm backup:trigger --alert-test` (the mail comes), `pnpm backup:trigger` (the first run).
 6. The owner's restore check with the key from the password manager; then the key file is deleted.
 7. `docs/PLAN.md`: item 6 solved, decision log; `CLAUDE.md`: commands.
+
+## Outcome (2026-12-14)
+
+Built as "Mac + watch" in place of the container (owner, 2026-12-14; `docs/backup.md` is how it works now) and running on production. Checked by the owner:
+
+- `pnpm backup:install` on 2026-12-14; the first backup is `2026-12-14T1330Z`: 23 tables, the same as in production, the plan images in it.
+- `pnpm backup:alert-test`: the mail came.
+- `pnpm backup:restore-check` with the key from the owner's password manager: `Restore check passed`, 23 tables, differing 0.
+- The watch `moveinly-backup-watch` is on its daily time (`41 9 * * *` UTC); its "no fresh backup" mail came in the trial.
+- The monthly restore check: the owner has a reminder of their own for the first Sunday of the month.
+
+Afterwards the settings moved out of the working copy `moveinly-dev` (`.env.backup.local`) into the job's own folder, `~/Library/Application Support/moveinly-backup/.env`, so no working copy is needed by the job. Until the owner has moved the file and installed again, the installed job reads the old place: `moveinly-dev` is not removed before that.
+
+Not seen yet: a Sunday's run started by launchd on its own (the first is due on 2026-12-20).

@@ -114,8 +114,11 @@ ENV
 }
 umask 077
 APP="$TMP/app folder"
-export BACKUP_SETTINGS="$TMP/settings"
-settings rehearsal-reader >"$BACKUP_SETTINGS"
+# The job and its settings live in one folder, as on the real Mac.
+export BACKUP_INSTALL_DIR="$APP"
+mkdir "$APP"
+SETTINGS="$APP/.env"
+settings rehearsal-reader >"$SETTINGS"
 
 if [ "$KIND" = mac ]; then
   echo "== the job, installed into a temporary folder"
@@ -124,13 +127,13 @@ if [ "$KIND" = mac ]; then
   printf '#!/bin/bash\necho "${@: -1}" >>%q\n' "$TMP/notified" >"$TMP/bin/osascript"
   chmod +x "$TMP/bin/osascript"
   export BACKUP_REHEARSAL_PATH="$TMP/bin${BACKUP_REHEARSAL_PATH:+:$BACKUP_REHEARSAL_PATH}"
-  BACKUP_INSTALL_DIR="$APP" scripts/backup/mac/install.sh
+  scripts/backup/mac/install.sh
   start_job() { /bin/bash "$APP/run.sh" "${1:---now}"; }
 else
   echo "== the container"
   pnpm --silent exec tsx scripts/backup/bundle.ts container
   docker build --quiet -t "$JOB_IMAGE" workers/backup/container >/dev/null
-  start_job() { docker run --rm --env-file "$BACKUP_SETTINGS" "$JOB_IMAGE"; }
+  start_job() { docker run --rm --env-file "$SETTINGS" "$JOB_IMAGE"; }
 fi
 
 # The private temporary folders of runs on this Mac, and the Postgres servers in them.
@@ -149,12 +152,12 @@ nothing_left() {
 }
 
 echo "== a run with a wrong password fails, without showing it"
-settings wrong-password-x >"$BACKUP_SETTINGS"
+settings wrong-password-x >"$SETTINGS"
 if start_job >"$TMP/fail.log" 2>&1; then
   echo "The run with a wrong password did not fail" >&2
   exit 1
 fi
-settings rehearsal-reader >"$BACKUP_SETTINGS"
+settings rehearsal-reader >"$SETTINGS"
 if grep -qF wrong-password-x "$TMP/fail.log"; then
   echo "The failed run's log shows the password" >&2
   exit 1
@@ -197,12 +200,19 @@ fi
 
 echo "== the restore check"
 HOST=127.0.0.1
-settings rehearsal-reader >"$BACKUP_SETTINGS"
+settings rehearsal-reader >"$SETTINGS"
 scripts/backup/mac/restore-check.sh --identity "$TMP/key.txt" | tee "$TMP/check.log"
 KIND=mac nothing_left "the restore check"
 for empty in neon_auth.session neon_auth.verification neon_auth.jwks neon_auth.project_config public.catalogue_products; do
   grep -qF "  $empty: 0 rows, ok" "$TMP/check.log" || { echo "$empty was not left empty" >&2; exit 1; }
 done
 echo "the left-out tables are there, empty: ok"
+
+if [ "$KIND" = mac ]; then
+  scripts/backup/mac/uninstall.sh
+  [ -f "$SETTINGS" ] && [ ! -e "$APP/run.sh" ] && [ ! -e "$APP/job.mjs" ] ||
+    { echo "The uninstall removed the settings, or left the job" >&2; exit 1; }
+  echo "the uninstall keeps the settings: ok"
+fi
 
 echo "== rehearsal passed (stand-ins removed on exit)"
