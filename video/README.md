@@ -29,12 +29,13 @@ The films are published silent, and the music is added in TikTok or Instagram fr
 (owner, 2026-12-14). A version with music built in, for anywhere else:
 
 ```sh
-pnpm render --only=A1-cs --no-stills --music=track.mp3 --music-from=12.5 --bpm=94
+pnpm render --only=A1-cs --no-stills --music=lofi.mp3 --music-from=14.33 --bpm=84
 ```
 
 - The track is a file in `video/music/` (git-ignored; make the folder). Nothing is downloaded here: choose the track, check
   its licence, and keep the proof of it.
-- The film is `out/A1-cs-music.mp4`, beside the silent one. Without `--only` all six are made.
+- The film is named by the track, `out/A1-cs-lofi.mp4`, beside the silent one; `--name=<word>` gives another name, for two
+  versions with one track. Without `--only` all six are made.
 - The part under the film is measured and brought to about -18 LUFS (less if its peaks would pass -2 dB). It fades in over
   0.5 s and out over the last second, and ends with the film. A track that is too short is an error.
 - `--music-from`: the second of the track the film starts at, 0 when not given. With `--bpm` it must be a beat, best the
@@ -45,6 +46,17 @@ pnpm render --only=A1-cs --no-stills --music=track.mp3 --music-from=12.5 --bpm=9
 - `pnpm studio:music` opens the Studio with the tracks of `music/` (the films with a voice have no sound there). In the
   props: `"music": { "file": "track.mp3", "fromSeconds": 12.5, "gainDb": -6, "bpm": 94 }`; `gainDb` is what the render
   prints.
+
+### The tracks tried (2026-12-14)
+
+| Track (Pixabay) | Tempo                | Start of the film    | Heard there                                     |
+| --------------- | -------------------- | -------------------- | ----------------------------------------------- |
+| `lofi.mp3`      | 84 BPM               | `--music-from=14.33` | the first beat of a bar, the drums are in       |
+| `innervibe.mp3` | 70 BPM (felt as 140) | `--music-from=24.37` | the steady beat, which starts at about 24 s     |
+| `innervibe.mp3` | 70 BPM               | `--music-from=0.37`  | the track's opening: chords, no steady beat yet |
+
+**Both are marked "Content ID Registered" on Pixabay** (owner, 2026-12-14): fine for TikTok and Instagram, but on YouTube a
+film with one of them may get a copyright claim. For YouTube take another track or the silent film.
 
 ## Commands (in `video/`)
 
