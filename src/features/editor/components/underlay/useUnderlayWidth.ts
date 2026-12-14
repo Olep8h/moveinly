@@ -4,8 +4,9 @@ import { getLocale } from '#/paraglide/runtime'
 import { useEditor } from '../../state/EditorStoreProvider'
 
 /**
- * The real width of the whole plan image as a field: typing it sets the scale. Shows the width
- * the image has now, also after the scale was changed elsewhere (by marking a line).
+ * The real width of the plan image as shown (the part shown, when it is cut down) as a field:
+ * typing it sets the scale. Shows the width it has now, also after the scale or the cut was
+ * changed elsewhere (by marking a line, or "Show the whole sheet").
  */
 export function useUnderlayWidth(widthMm: number) {
   const setUnderlayWidth = useEditor((state) => state.setUnderlayWidth)

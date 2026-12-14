@@ -12,7 +12,16 @@ export const CLICK_TOLERANCE_PX = 3
 export const HOST_REACH_PX = 24
 
 export type Gesture =
-  | { kind: 'pan'; travelledPx: number; deselectOnClick: boolean }
+  | {
+      kind: 'pan'
+      travelledPx: number
+      deselectOnClick: boolean
+      /**
+       * The phone's layout: what a tap (a press that did not travel) selects; null clears the
+       * selection. A drag pans and selects nothing.
+       */
+      tap?: Selection | null
+    }
   | { kind: 'draw'; start: Point }
   | { kind: 'drawWall'; start: Point }
   /** Dragging a wall of a room across itself; the walls facing it in other rooms follow. */

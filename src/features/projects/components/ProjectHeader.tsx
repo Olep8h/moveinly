@@ -9,7 +9,9 @@ import { FirstProductNote } from '#/features/editor/firstSuccess/FirstProductNot
 import { ShoppingButton } from '#/features/products/components/ShoppingButton'
 import { m } from '#/paraglide/messages'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
+import { useIsPhoneLayout } from '#/features/editor/phone/EditorLayoutContext'
 import { EditorGettingStarted } from './EditorGettingStarted'
+import { PhoneProjectHeader } from './PhoneProjectHeader'
 import { SaveIndicator } from './SaveIndicator'
 import type { SaveStatus } from '../autosave'
 import type { SessionUser } from '#/features/account/session'
@@ -31,6 +33,7 @@ export function ProjectHeader(props: {
   onExport: () => void
 }) {
   const backRef = useRef<HTMLAnchorElement>(null)
+  if (useIsPhoneLayout()) return <PhoneProjectHeader {...props} />
   return (
     <>
       <div className="flex min-w-0 items-center gap-3">

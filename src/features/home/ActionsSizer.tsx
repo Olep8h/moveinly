@@ -7,6 +7,7 @@ import {
   HOME_ACTION,
   HOME_SIGNED_IN_ROW,
 } from './homeActionLabels'
+import { SECOND_BUTTON_ATTRIBUTE } from './oneButtonMark'
 
 /**
  * Never seen: the signed-in person's buttons with every "Continue" there can be, laid in the same
@@ -22,7 +23,9 @@ export function ActionsSizer() {
       className={cn(HOME_SIGNED_IN_ROW, 'invisible')}
     >
       <span className={button}>{m.home_open_projects()}</span>
-      <span className={button}>{CONTINUE_LABEL[step]()}</span>
+      <span className={button} {...{ [SECOND_BUTTON_ATTRIBUTE]: '' }}>
+        {CONTINUE_LABEL[step]()}
+      </span>
     </div>
   ))
 }

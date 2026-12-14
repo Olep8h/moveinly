@@ -10,6 +10,8 @@ import {
   cropAroundPlan,
   visibleCrop,
   visibleUnderlayBounds,
+  visibleUnderlayWidth,
+  withVisibleWidth,
 } from './underlayCrop'
 import type { PlanDocument, Underlay } from './schema'
 
@@ -167,5 +169,51 @@ describe('cropAroundPlan', () => {
     })
     const crop = cropAroundPlan(plan, { ...UNDERLAY, mmPerPixel: 3.7 }, IMAGE)
     expect(underlayCropSchema.safeParse(crop).success).toBe(true)
+  })
+})
+
+describe('the width of the part shown', () => {
+  const cropped: Underlay = {
+    ...UNDERLAY,
+    crop: { x: 500, y: 200, width: 800, height: 400 },
+  }
+
+  it('is the whole image without a crop, else the part shown', () => {
+    expect(visibleUnderlayWidth(UNDERLAY, IMAGE)).toBe(20_000)
+    expect(visibleUnderlayWidth(cropped, IMAGE)).toBe(8000)
+    // A crop past the image's edge counts only what is on it.
+    expect(
+      visibleUnderlayWidth(
+        { ...UNDERLAY, crop: { x: 1800, y: 0, width: 600, height: 100 } },
+        IMAGE,
+      ),
+    ).toBe(2000)
+  })
+
+  it('scales the image so the part shown has that width, around its middle', () => {
+    // The part shown is 5000..13000 by 2000..6000 mm, its middle at (9000, 4000).
+    const scaled = withVisibleWidth(cropped, IMAGE, 12_000)
+    expect(scaled.mmPerPixel).toBe(15)
+    expect(visibleUnderlayWidth(scaled, IMAGE)).toBe(12_000)
+    expect(scaled.crop).toEqual(cropped.crop)
+    expect(visibleUnderlayBounds(scaled, IMAGE)).toEqual({
+      x: 3000,
+      y: 1000,
+      width: 12_000,
+      height: 6000,
+    })
+    expect(scaled).toMatchObject({ x: -4500, y: -2000 })
+  })
+
+  it('without a crop scales the whole image around its middle', () => {
+    const scaled = withVisibleWidth(UNDERLAY, IMAGE, 10_000)
+    expect(scaled).toMatchObject({ x: 5000, y: 2500, mmPerPixel: 5 })
+  })
+
+  it('keeps the image on whole millimetres', () => {
+    const scaled = withVisibleWidth(cropped, IMAGE, 7777)
+    expect(Number.isInteger(scaled.x)).toBe(true)
+    expect(Number.isInteger(scaled.y)).toBe(true)
+    expect(visibleUnderlayWidth(scaled, IMAGE)).toBeCloseTo(7777)
   })
 })

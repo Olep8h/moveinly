@@ -1,0 +1,28 @@
+{
+  "include": ["src", "scripts", "*.ts", "*.js"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    // The app's pure code is imported, never copied: `#/domain`, `#/lib/motion` and the 3D viewer's
+    // meshes. The bundler gets the same alias (`src/webpackOverride.ts`).
+    "paths": {
+      "#/*": ["../src/*"]
+    },
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  }
+}

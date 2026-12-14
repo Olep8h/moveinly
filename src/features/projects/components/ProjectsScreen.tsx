@@ -1,3 +1,4 @@
+import { SiteHeader } from '#/components/layout/SiteHeader'
 import { Link } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
@@ -7,7 +8,6 @@ import { m } from '#/paraglide/messages'
 import { useOwnedStorage } from '../useOwnedStorage'
 import { ProjectCardsSkeleton } from './ProjectCardsSkeleton'
 import { ProjectsMain } from './ProjectsMain'
-import { LogoLink } from '#/features/account/components/LogoLink'
 import { SignedOutWelcome } from './SignedOutWelcome'
 
 /**
@@ -20,28 +20,33 @@ export function ProjectsScreen() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-5">
-        <LogoLink />
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Link
-            to="/catalog"
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm text-sm outline-none focus-visible:ring-2"
-          >
-            {m.catalog_link()}
-          </Link>
-          {storage.state === 'ready' && (
+      <SiteHeader
+        nav={
+          <>
             <Link
-              to="/style"
+              to="/catalog"
               className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm text-sm outline-none focus-visible:ring-2"
             >
-              {m.style_projects_link()}
+              {m.catalog_link()}
             </Link>
-          )}
-          <AccountLink />
-          <FeedbackButton />
-          <LocaleSwitcher />
-        </div>
-      </header>
+            {storage.state === 'ready' && (
+              <Link
+                to="/style"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm text-sm outline-none focus-visible:ring-2"
+              >
+                {m.style_projects_link()}
+              </Link>
+            )}
+          </>
+        }
+        tools={
+          <>
+            <AccountLink />
+            <FeedbackButton />
+            <LocaleSwitcher />
+          </>
+        }
+      />
 
       {storage.state === 'ready' ? (
         <ProjectsMain storage={storage} />

@@ -17,7 +17,8 @@ export function Workspace({ children }: { children: ReactNode }) {
   const drop = useWorkspaceDrop()
   return (
     <main
-      className="relative min-h-0 flex-1 overflow-hidden"
+      // A container: what lies over the plan sizes itself by the plan's width, not the window's.
+      className="@container/workspace relative min-h-0 flex-1 overflow-hidden"
       onDragOver={drop.onDragOver}
       onDrop={drop.onDrop}
     >

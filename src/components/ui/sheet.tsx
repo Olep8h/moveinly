@@ -14,6 +14,8 @@ const SIDES = {
   right:
     'inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
   left: 'inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
+  bottom:
+    'inset-x-0 bottom-0 max-h-dvh rounded-t-2xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
 } as const
 
 function SheetContent({
@@ -43,7 +45,8 @@ function SheetContent({
         <SheetPrimitive.Close
           aria-label={closeLabel}
           title={closeLabel}
-          className="absolute top-4 right-4 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          // 32 px, its icon where it always was; 44 px to a finger (`styles.css`).
+          className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <XIcon className="size-4" aria-hidden="true" />
         </SheetPrimitive.Close>

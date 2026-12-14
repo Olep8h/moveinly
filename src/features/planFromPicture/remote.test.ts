@@ -24,6 +24,21 @@ describe('starting a reading', () => {
   })
 })
 
+describe('the request', () => {
+  it('names the language the model should write its notes in', async () => {
+    answer(202, { id: 'g1', attemptsLeft: 4 })
+    await remote.start(body)
+    await remote.start({ ...body, locale: 'cs' })
+    const sent = vi
+      .mocked(fetch)
+      .mock.calls.map(([, init]) => JSON.parse(String(init?.body)) as unknown)
+    expect(sent).toEqual([
+      { ...body, locale: 'en' },
+      { ...body, locale: 'cs' },
+    ])
+  })
+})
+
 describe('following a reading', () => {
   it('says when the session ended or another account is signed in, not that the connection is lost', async () => {
     answer(401, { status: 'signed-out' })

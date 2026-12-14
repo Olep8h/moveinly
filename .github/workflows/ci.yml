@@ -39,6 +39,7 @@ jobs:
   # One job per browser, side by side: the three in one job went over 30 minutes (2026-12-01).
   # Pushes to main and runs started by hand test all three browsers (the gate before a deploy);
   # pushes to dev and pull requests test Chromium only (owner, 2026-12-02).
+  # The phones (`e2e/mobile/`, 2026-12-12): Pixel 7 (Chromium) everywhere, iPhone 13 (WebKit) with the three.
   e2e:
     name: End-to-end tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -46,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '["chromium","firefox","webkit"]' || '["chromium"]') }}
+        browser: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '["chromium","firefox","webkit","pixel7","iphone13"]' || '["chromium","pixel7"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,7 +60,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       # The suite runs in Chromium, Firefox and WebKit (the engine of Safari), one per job.
-      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser == 'pixel7' && 'chromium' || matrix.browser == 'iphone13' && 'webkit' || matrix.browser }}
       # With CI set, Playwright starts the production build itself (pnpm start: the Workers runtime, locally).
       - run: pnpm test:e2e --project=${{ matrix.browser }}
       - name: Upload the Playwright report

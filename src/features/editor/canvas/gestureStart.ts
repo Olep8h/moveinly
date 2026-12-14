@@ -1,7 +1,13 @@
 // How a gesture begins, and what the pointer does while nothing is pressed.
 import { isLocked, locateOnHost, pxToMm, vec } from '#/domain'
 import { HOST_REACH_PX } from './gesture'
-import { isOnMovableUnderlay, movableOf, pickAt, roomEdgeAt } from './picking'
+import {
+  isOnMovableUnderlay,
+  movableOf,
+  pickAllAt,
+  pickAt,
+  roomEdgeAt,
+} from './picking'
 import { polygonTargetAt, snapPoint, wallEndFor } from './placement'
 import type { Point } from '#/domain'
 import type { EditorState } from '../state/editorStore'
@@ -21,12 +27,19 @@ export function pinchGesture(state: EditorState): Gesture {
  */
 export function startGesture(
   state: EditorState,
-  press: { canvasPoint: Point; isPan: boolean; altKey: boolean },
+  press: {
+    canvasPoint: Point
+    isPan: boolean
+    altKey: boolean
+    /** The phone's layout (`phoneLayout.ts`): only pieces and rooms, and a tap to select. */
+    isPhone?: boolean
+  },
 ): { gesture: Gesture; usesSelectTool: boolean } {
   const planPoint = pxToMm(press.canvasPoint, state.viewport)
   const other = (gesture: Gesture) => ({ gesture, usesSelectTool: false })
   if (press.isPan)
     return other({ kind: 'pan', travelledPx: 0, deselectOnClick: false })
+  if (press.isPhone) return other(startPhoneGesture(state, planPoint))
   if (state.tool === 'rect') {
     const start = snapPoint(state, planPoint, press.altKey)
     state.setDraftRect({ a: start, b: start })
@@ -93,6 +106,36 @@ export function startGesture(
     })
   }
   return taken({ kind: 'pan', travelledPx: 0, deselectOnClick: true })
+}
+
+/**
+ * A press on a phone. A tap selects the piece of furniture on top, else the room under it (walls,
+ * doors, windows and columns are changed on a computer or a tablet); on nothing, it clears the
+ * selection. A first touch never moves anything: only a piece already selected (and not locked)
+ * is dragged; everything else pans the view.
+ */
+export function startPhoneGesture(
+  state: EditorState,
+  planPoint: Point,
+): Gesture {
+  const target =
+    pickAllAt(state, planPoint).find(
+      (entry) => entry.kind === 'item' || entry.kind === 'room',
+    ) ?? null
+  const isSelected =
+    target !== null &&
+    state.selection?.kind === target.kind &&
+    state.selection.id === target.id
+  if (target?.kind === 'item' && isSelected && !isLocked(state.plan, target)) {
+    const movable = movableOf(state, target)
+    if (movable)
+      return {
+        kind: 'move',
+        target,
+        grabOffset: vec.sub(movable.points[0], planPoint),
+      }
+  }
+  return { kind: 'pan', travelledPx: 0, deselectOnClick: false, tap: target }
 }
 
 /**

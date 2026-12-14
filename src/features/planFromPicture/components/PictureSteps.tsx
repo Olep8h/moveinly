@@ -9,11 +9,15 @@ const NAMES = [
   m.picture_step_check,
 ]
 
-/** The four named steps of the guided page: done ones ticked, the current one named as such. */
+/**
+ * The four named steps of the guided page: done ones ticked, the current one named as such. On a
+ * phone four columns, each name under its number, so the list never wraps (mobile audit, finding
+ * 18); from 640 px one row.
+ */
 export function PictureSteps(props: { current: 1 | 2 | 3 | 4 }) {
   return (
     <nav aria-label={m.picture_steps_label()}>
-      <ol className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      <ol className="grid grid-cols-4 gap-1 text-xs sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2 sm:text-sm">
         {NAMES.map((name, i) => {
           const number = i + 1
           const isDone = number < props.current
@@ -23,7 +27,7 @@ export function PictureSteps(props: { current: 1 | 2 | 3 | 4 }) {
               key={number}
               aria-current={isCurrent ? 'step' : undefined}
               className={cn(
-                'flex items-center gap-2',
+                'flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:gap-2 sm:text-left',
                 isCurrent
                   ? 'text-foreground font-medium'
                   : 'text-muted-foreground',

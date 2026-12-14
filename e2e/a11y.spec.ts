@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './fixtures'
 import { showLeftTab } from './support/editorPanels'
 import { WALK_FLAT } from './support/walkFlat'
+import { PHONE_FLAT } from './support/phoneFlat'
 import { openAdminPage } from './support/admin'
 import { answerProducts, productDetail } from './support/catalogueProduct'
 import { approvedAccess } from './support/planDrafts'
@@ -239,7 +240,7 @@ test.describe('signed out', () => {
     )
   })
 
-  test('the style quiz: the start and one round', async ({
+  test('the style quiz: the start, one round and a photo shown larger', async ({
     page,
   }, testInfo) => {
     await page.goto('/style')
@@ -255,6 +256,14 @@ test.describe('signed out', () => {
     await page.getByRole('checkbox').first().check()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
     await audit(page, testInfo, '/style (round 1, one photo picked)')
+
+    // A photo shown larger by its magnifier (mobile audit, finding 5).
+    await page
+      .getByRole('button', { name: /^Show larger: / })
+      .first()
+      .click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await audit(page, testInfo, '/style (a photo shown larger)')
   })
 })
 
@@ -450,6 +459,40 @@ test.describe('signed in', () => {
 
     await showLeftTab(page, 'Project')
     await audit(page, testInfo, '/editor (project tab)')
+  })
+
+  test.describe('the project on a phone', () => {
+    // The phone's layout in a desktop browser: a phone's width (answer 1 of the mobile plan).
+    test.use({
+      accountProjects: [PHONE_FLAT],
+      viewport: { width: 390, height: 844 },
+    })
+
+    test('the plan, the line and an item sheet', async ({
+      page,
+      browserName,
+    }, testInfo) => {
+      test.skip(browserName === 'firefox', FIREFOX_CRASH)
+      await page.goto(`/projects/${PHONE_FLAT.id}`)
+      await expect(page.locator('canvas').first()).toBeVisible()
+      await expect(page.getByTestId('phone-line')).toBeVisible()
+      await audit(page, testInfo, '/projects/<id> on a phone')
+
+      const canvas = page.getByTestId('editor-canvas')
+      const view = (await canvas.getAttribute('data-view')) ?? ''
+      const [scale, offsetX, offsetY] = view.split(',').map(Number)
+      const box = await canvas.boundingBox()
+      if (!box) throw new Error('canvas has no size')
+      // The sofa, with a click: a desktop browser has no touch screen.
+      await page.mouse.click(
+        box.x + offsetX + 2500 * scale,
+        box.y + offsetY + 3450 * scale,
+      )
+      await expect(page.getByTestId('item-sheet')).toBeVisible()
+      await audit(page, testInfo, '/projects/<id> on a phone (item sheet)')
+      await page.getByTestId('item-sheet-move').click()
+      await audit(page, testInfo, '/projects/<id> on a phone (move)')
+    })
   })
 
   test.describe('the walk', () => {

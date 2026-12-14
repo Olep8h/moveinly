@@ -28,7 +28,7 @@ export function LengthInput(props: {
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? 'length-input-error' : undefined}
           value={text}
-          className="focus-visible:ring-ring aria-invalid:ring-destructive w-14 rounded-xs text-right text-xs tabular-nums outline-none focus-visible:ring-2 aria-invalid:ring-2"
+          className="focus-visible:ring-ring aria-invalid:ring-destructive w-14 rounded-xs text-right text-xs tabular-nums pointer-coarse:w-16 outline-none focus-visible:ring-2 aria-invalid:ring-2"
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => type(event.currentTarget.value)}
           onKeyDown={(event) => {

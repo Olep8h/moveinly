@@ -8,6 +8,8 @@ import { MODEL_FOV } from './walk/walkFov'
 import { useWalkWheel } from './walk/useWalkWheel'
 import { showsDaylight } from './walk/walkLimits'
 import { daylightPatches, itemShadows, planScene, roomLights } from '#/domain'
+import { PANEL_FLAGS } from '#/features/editor/components/visitFlags'
+import { useVisitFlag } from '#/features/editor/components/useVisitFlag'
 import { m } from '#/paraglide/messages'
 import { CameraSwing } from './CameraSwing'
 import { Model } from './Model'
@@ -21,10 +23,11 @@ import { hasWebGL } from './webgl'
 import { WalkControls } from './walk/WalkControls'
 import { WalkMotion } from './walk/WalkMotion'
 import { WalkStatusLine } from './walk/WalkStatusLine'
+import { WalkTouchHint } from './walk/WalkTouchHint'
 import { useWalk } from './walk/useWalk'
 import type { Swing } from './CameraSwing'
 import type { CameraView } from './cameraPath'
-import type { PlanDocument, Viewport } from '#/domain'
+import type { PlanDocument, Point, Viewport } from '#/domain'
 
 /** What the canvas showed when the model was opened: the 3D view starts from it (A2). */
 export interface PlanViewOnCanvas {
@@ -65,9 +68,16 @@ export default function PlanView3D({
   }, [])
   const [isSupported] = useState(hasWebGL)
   const [areWallsLow, setAreWallsLow] = useState(false)
+  // The view's shape when it opens: the plan's canvas had the same box (else the window's).
+  const [aspect] = useState(() =>
+    planView
+      ? planView.canvas.width / Math.max(1, planView.canvas.height)
+      : window.innerWidth / Math.max(1, window.innerHeight),
+  )
   const frame = useMemo(
-    () => (scene.bounds ? framing(scene.bounds) : null),
-    [scene.bounds],
+    () =>
+      scene.bounds ? framing(scene.bounds, { aspect, fovDegrees: FOV }) : null,
+    [scene.bounds, aspect],
   )
   const camera = useCameraControls(frame)
   const maxDistance = frame ? frame.size * 4 + 10 : 0
@@ -109,6 +119,10 @@ export default function PlanView3D({
     wantsMotion,
   })
   const walkModeRef = walk.modeRef
+  const [isHintSeen, setHintSeen] = useVisitFlag(
+    PANEL_FLAGS.walkHintSeen,
+    false,
+  )
   useWalkWheel(containerRef, walk)
   // The swing that leads out of the model, and what to do when it ends.
   const leaving = useRef<{ swing: Swing; done: () => void } | null>(null)
@@ -142,6 +156,12 @@ export default function PlanView3D({
     if (leaving.current?.swing !== ended) return
     leaving.current.done()
     leaving.current = null
+  }
+
+  // A tap that walked somewhere has shown how: the touch hint need not be read any more.
+  const walkTo = (point: Point) => {
+    if (!isHintSeen) setHintSeen(true)
+    walk.goToPoint(point)
   }
 
   /** An action whose button goes away: the focus stays in the view, so the keys go on working. */
@@ -216,7 +236,7 @@ export default function PlanView3D({
               areWallsLow && walk.mode === 'model' ? LOW_WALL_HEIGHT : Infinity
             }
             showCeilings={walk.mode !== 'model'}
-            onFloorClick={walk.isWalking ? walk.goToPoint : undefined}
+            onFloorClick={walk.isWalking ? walkTo : undefined}
           />
           <OrbitControls
             ref={camera.controlsRef}
@@ -248,6 +268,9 @@ export default function PlanView3D({
         </>
       ) : (
         <>
+          {walk.isWalking && !isHintSeen && (
+            <WalkTouchHint onClose={inside(() => setHintSeen(true))} />
+          )}
           {walk.isWalking && (
             <WalkControls
               walk={{

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Stage } from 'react-konva'
 import { getLocale } from '#/paraglide/runtime'
+import { usePlanLabels } from '../phone/usePlanLabels'
 import { useEditor, useEditorStore } from '../state/EditorStoreProvider'
 import { GhostLayer } from './GhostLayer'
 import { GridLayer } from './GridLayer'
@@ -40,6 +41,7 @@ export function PlanStage() {
     [ghost, proposalGhosts],
   )
   const activeGhosts = useMemo(() => (ghost ? [ghost] : []), [ghost])
+  const phoneLabels = usePlanLabels()
   /** The id of the selected thing when it is of this kind. */
   const selectedOf = (kind: NonNullable<typeof selection>['kind']) =>
     selection?.kind === kind ? selection.id : null
@@ -79,6 +81,7 @@ export function PlanStage() {
         calibration={calibration}
         hasUnderlay={plan.underlay !== undefined && underlayImage !== null}
         locale={getLocale()}
+        phoneLabels={phoneLabels}
       />
       <GhostLayer
         plan={plan}

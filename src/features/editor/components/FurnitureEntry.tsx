@@ -17,6 +17,8 @@ export const CATALOGUE_DRAG_TYPE = 'application/x-moveinly-item'
 export function FurnitureEntry(props: {
   entry: CatalogueEntry
   idPrefix: string
+  /** Added from a phone's sheet: it says so instead of focusing the plan. */
+  onAdded?: () => void
 }) {
   const { entry } = props
   const addItem = useEditor((state) => state.addItem)
@@ -32,6 +34,7 @@ export function FurnitureEntry(props: {
         className="flex min-w-0 flex-1 cursor-grab items-center gap-2 text-left outline-hidden after:absolute after:inset-0 after:rounded-md after:content-[''] active:cursor-grabbing"
         onClick={() => {
           addItem(templateOf(entry))
+          if (props.onAdded) return props.onAdded()
           // The new item is selected: arrows and Q/E act on it from the canvas.
           focusEditorCanvas()
         }}

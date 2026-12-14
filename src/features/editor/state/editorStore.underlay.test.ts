@@ -4,6 +4,7 @@ import {
   createRectRoom,
   planSchema,
   visibleUnderlayBounds,
+  visibleUnderlayWidth,
 } from '#/domain'
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createEditorStore } from './editorStore'
@@ -285,6 +286,34 @@ describe('setUnderlayWidth', () => {
       y: -3000,
       locked: true,
     })
+  })
+
+  it('with the image cut down, shows and sets the width of the part shown', async () => {
+    const { store } = await storeWithUnderlay()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 2000, y: 1000 }, 'Hall')
+    expect(store.getState().setUnderlayWholeSheet(false)).toBe(true)
+    const image = store.getState().underlayImage
+    const before = store.getState().plan.underlay
+    if (!image || !before) throw new Error('no image')
+    // 1076 of the image's 2000 px are shown, at 4 mm a pixel.
+    expect(visibleUnderlayWidth(before, image)).toBe(4304)
+    expect(store.getState().setUnderlayWidth(8608)).toBe(true)
+    const after = store.getState().plan.underlay
+    if (!after) throw new Error('no image')
+    expect(after.mmPerPixel).toBe(8)
+    expect(visibleUnderlayWidth(after, image)).toBe(8608)
+    expect(after.crop).toEqual(before.crop)
+    expect(after.locked).toBe(true)
+  })
+
+  it('refuses a width for the part shown that would make the whole image absurdly wide', async () => {
+    const { store } = await storeWithUnderlay()
+    store.getState().addRectRoom({ x: 0, y: 0 }, { x: 2000, y: 1000 }, 'Hall')
+    store.getState().setUnderlayWholeSheet(false)
+    const before = store.getState().plan
+    // 400 m for 1076 of 2000 px: the whole image would be about 743 m wide.
+    expect(store.getState().setUnderlayWidth(400_000)).toBe(false)
+    expect(store.getState().plan).toBe(before)
   })
 
   it('refuses a width outside half a metre to 500 metres', async () => {

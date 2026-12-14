@@ -6,6 +6,7 @@ import { HomeActions } from './HomeActions'
 import { PlanReveal } from './reveal/PlanReveal'
 import { OVERVIEW } from './stepper'
 import { HOME_STEPS } from './steps'
+import { useStageReveal } from './useStageReveal'
 import { useStepper } from './useStepper'
 
 const STAGE_ID = 'home-stage'
@@ -22,6 +23,7 @@ const STAGE_ID = 'home-stage'
 export function HomeStepper() {
   const stepper = useStepper(HOME_STEPS.length)
   const { step } = stepper
+  const reveal = useStageReveal()
   const isOverview = step === OVERVIEW
   const Picture = isOverview
     ? PlanReveal
@@ -31,7 +33,10 @@ export function HomeStepper() {
 
   return (
     <main className="flex flex-1 flex-wrap content-start items-stretch gap-10 pt-8 pb-16">
-      <section className="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
+      <section
+        ref={reveal.stepsRef}
+        className="flex min-w-0 flex-[1_1_340px] flex-col gap-6"
+      >
         <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl sm:leading-[1.05]">
           {m.home_title()}
         </h1>
@@ -48,7 +53,12 @@ export function HomeStepper() {
                   type="button"
                   aria-current={isOn ? 'step' : undefined}
                   aria-controls={STAGE_ID}
-                  onClick={() => stepper.pick(index)}
+                  onClick={(event) => {
+                    stepper.pick(index)
+                    // A tap or a click (not Enter or Space, whose focus stays here): the stage
+                    // comes into sight where it stands under the steps.
+                    if (event.detail > 0) reveal.askReveal()
+                  }}
                   className={cn(
                     'focus-visible:ring-ring flex min-h-11 w-full items-start gap-3.5 rounded-xl border px-3.5 py-3 text-left transition-colors outline-none focus-visible:ring-2',
                     isOn
@@ -95,9 +105,10 @@ export function HomeStepper() {
       </section>
 
       <section
+        ref={reveal.stageRef}
         id={STAGE_ID}
         aria-label={m.home_stage_label()}
-        className="bg-card flex min-w-0 flex-[1.3_1_460px] flex-col gap-5 rounded-xl border p-4 sm:p-7"
+        className="bg-card flex min-w-0 flex-[1.3_1_460px] scroll-my-4 flex-col gap-5 rounded-xl border p-4 sm:p-7"
       >
         {/* Where the steps stand, and the way on: the hint that there is more than one. */}
         <div className="flex min-h-8 items-center gap-3">
@@ -137,7 +148,7 @@ export function HomeStepper() {
             {isLast ? <RotateCcw /> : <ArrowRight />}
           </Button>
         </div>
-        <div className="flex flex-1 items-center justify-center sm:min-h-[420px]">
+        <div className="home-art flex flex-1 items-center justify-center sm:min-h-[420px]">
           <div
             // A new element for every step, so its picture comes in once when it is picked. The
             // overview plays its own reveal, and is as tall as the stage's room (420 px).
@@ -148,7 +159,9 @@ export function HomeStepper() {
               'w-full',
               isOverview
                 ? 'aspect-[568/470] max-w-[507px]'
-                : 'motion-safe:animate-stage-in aspect-[3/2] max-w-[560px]',
+                : // On a phone a step's picture takes the stage's whole width, its "Your turn" line
+                  // under it rather than inside a 3:2 box (mobile audit, finding 14).
+                  'motion-safe:animate-stage-in aspect-[3/2] max-w-[560px] max-sm:aspect-auto',
             )}
           >
             <Picture />

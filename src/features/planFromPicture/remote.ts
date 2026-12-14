@@ -3,8 +3,13 @@
 // reading stands. Every answer is checked with Zod; the model's draft is checked again here.
 import { z } from 'zod'
 import { DRAFT_WARNING_CODES, draftSchema } from '#/domain'
+import { getLocale } from '#/paraglide/runtime'
 import type { Draft } from '#/domain'
-import type { TileMediaType, TileRole } from '#/server/planDrafts/limits'
+import type {
+  DraftLocale,
+  TileMediaType,
+  TileRole,
+} from '#/server/planDrafts/limits'
 
 const listSchema = z.object({
   enabled: z.boolean(),
@@ -31,6 +36,8 @@ export interface StartBody {
   /** The whole sheet's size. */
   width: number
   height: number
+  /** The language of the model's notes; the page's own when not given. */
+  locale?: DraftLocale
 }
 
 /** Why a reading did not start; nothing was counted for any of them. */
@@ -145,7 +152,7 @@ export function planDraftsOf(ownerId: string) {
       return parsed.data
     },
 
-    /** Sends the tiles; once this answers `ok`, the attempt counts. */
+    /** Sends the tiles and the page's language; once this answers `ok`, the attempt counts. */
     start: async (
       body: StartBody,
       signal?: AbortSignal,
@@ -156,7 +163,7 @@ export function planDraftsOf(ownerId: string) {
           method: 'POST',
           credentials: 'same-origin',
           headers: headersOf(ownerId, true),
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, locale: body.locale ?? getLocale() }),
           signal,
         })
       } catch {

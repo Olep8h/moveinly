@@ -53,6 +53,8 @@ function remoteFor(owner: string): RemoteProjects {
 let serverImages: Map<string, ImageFile>
 /** Ids the server will not take (too large, say). */
 let refusedImages: Set<string>
+/** False for a server without a storage for images (the shared preview). */
+let hasImageStorage = true
 
 function remoteImagesFor(owner: string): RemoteImages {
   const reach = <T>(call: () => T) =>
@@ -60,6 +62,7 @@ function remoteImagesFor(owner: string): RemoteImages {
   return {
     put: (id, file) =>
       reach(() => {
+        if (!hasImageStorage) return 'no-storage' as const
         if (refusedImages.has(id)) return 'refused' as const
         serverImages.set(`${owner}/${id}`, file)
         return 'ok' as const
@@ -140,6 +143,7 @@ beforeEach(async () => {
   loseNextAnswer = false
   serverImages = new Map()
   refusedImages = new Set()
+  hasImageStorage = true
 })
 
 describe('project sync', () => {
@@ -1015,7 +1019,7 @@ describe('createProjectSync: plan images', () => {
       }),
       syncedUpdatedAt: (await laptop.local.get(flat.id))?.updatedAt ?? null,
     })
-    expect(await laptop.sync.statusOf(flat.id)).toBe('pending')
+    expect(await laptop.sync.statusOf(flat.id)).toBe('image-here')
     await laptop.sync.pull()
     expect(await laptop.sync.statusOf(flat.id)).toBe('synced')
     await tablet.sync.pull()
@@ -1060,6 +1064,33 @@ describe('createProjectSync: plan images', () => {
     const mine = await tablet.local.get(flat.id)
     expect(widthOf(mine?.plan)).toBe(6000)
     expect(mine?.plan?.underlay?.imageId).toBe('image-1')
+  })
+
+  it('sends the plan to a server that keeps no images, and says the image stays here', async () => {
+    hasImageStorage = false
+    const laptop = browser()
+    const tablet = browser()
+    const flat = await withImage(laptop)
+    expect(await laptop.sync.pull()).toBe('done')
+    expect(await onServer()).toEqual(['Flat:4000'])
+    expect(await laptop.sync.statusOf(flat.id)).toBe('image-here')
+
+    // Nothing changed: the plan is not sent again at every sync.
+    expect(await laptop.sync.pull()).toBe('done')
+    expect((await listProjects(server, 'ann'))[0].revision).toBe(1)
+
+    // The image is only here: signing out must not take it away unasked.
+    expect(await laptop.sync.unsentProjects()).toEqual([flat.id])
+
+    // Another device opens the plan without it.
+    expect(await tablet.sync.pull()).toBe('done')
+    expect(widthOf((await tablet.local.get(flat.id))?.plan)).toBe(4000)
+
+    // Once there is a storage, the image goes.
+    hasImageStorage = true
+    expect(await laptop.sync.pull()).toBe('done')
+    expect([...serverImages.keys()]).toEqual(['ann/image-1'])
+    expect(await laptop.sync.statusOf(flat.id)).toBe('synced')
   })
 
   it('takes the plan in when the server has lost its image', async () => {

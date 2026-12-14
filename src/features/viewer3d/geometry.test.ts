@@ -35,6 +35,18 @@ describe('3D geometry helpers', () => {
     expect(frame.target.toArray()).toEqual([3, 0, 2])
     expect(frame.position.y).toBeGreaterThan(2.6)
     expect(frame.position.z).toBeGreaterThan(frame.target.z)
+    // A view as tall as a phone held upright stands further back, so the width fits.
+    const bounds = { minX: 0, minY: 0, maxX: 8650, maxY: 4000, height: 2600 }
+    const wide = framing(bounds)
+    const narrow = framing(bounds, { aspect: 0.5, fovDegrees: 45 })
+    expect(narrow.target.toArray()).toEqual(wide.target.toArray())
+    expect(narrow.position.distanceTo(narrow.target)).toBeGreaterThan(
+      1.5 * wide.position.distanceTo(wide.target),
+    )
+    // Wide enough, nothing changes.
+    expect(framing(bounds, { aspect: 2, fovDegrees: 45 }).position).toEqual(
+      wide.position,
+    )
     // A tiny plan is still looked at from a sensible distance.
     expect(
       framing({ minX: 0, minY: 0, maxX: 500, maxY: 500, height: 2600 }).size,

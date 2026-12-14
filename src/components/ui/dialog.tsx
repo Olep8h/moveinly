@@ -30,7 +30,8 @@ function DialogContent({
         <DialogPrimitive.Close
           aria-label={closeLabel}
           title={closeLabel}
-          className="absolute top-4 right-4 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          // 32 px, its icon where it always was; 44 px to a finger (`styles.css`).
+          className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <XIcon className="size-4" aria-hidden="true" />
         </DialogPrimitive.Close>

@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 // E2E_PORT lets a second run happen while something else holds port 3000.
 const port = Number(process.env.E2E_PORT ?? 3000)
 const isCI = Boolean(process.env.CI)
+// Specs written for a phone: run only by the phone projects.
+const MOBILE_SPECS = /[\\/]mobile[\\/].*\.spec\.ts$/
 
 export default defineConfig({
   testDir: './e2e',
@@ -21,11 +23,30 @@ export default defineConfig({
     // The catalogue's motion is off under reduced motion: tests see the end state at once.
     reducedMotion: 'reduce',
   },
-  // `pnpm test:e2e` runs all three; `--project=chromium` (or firefox, webkit) runs one.
+  // `pnpm test:e2e` runs all of them; `--project=chromium` (or firefox, webkit, pixel7, iphone13) runs one.
+  // The desktop browsers run everything but `e2e/mobile/`; the phones run only `e2e/mobile/` (2026-12-12).
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    {
+      name: 'chromium',
+      testIgnore: MOBILE_SPECS,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'firefox',
+      testIgnore: MOBILE_SPECS,
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      testIgnore: MOBILE_SPECS,
+      use: { ...devices['Desktop Safari'] },
+    },
+    { name: 'pixel7', testMatch: MOBILE_SPECS, use: { ...devices['Pixel 7'] } },
+    {
+      name: 'iphone13',
+      testMatch: MOBILE_SPECS,
+      use: { ...devices['iPhone 13'] },
+    },
   ],
   webServer: {
     command: isCI ? 'pnpm start' : 'pnpm dev',

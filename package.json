@@ -20,6 +20,7 @@
     "test:e2e": "playwright test",
     "deploy": "CLOUDFLARE_ENV= MOVEINLY_ANALYTICS=on vite build && wrangler deploy",
     "deploy:preview": "node scripts/preview/check-config.mjs config && CLOUDFLARE_ENV=preview vite build && node scripts/preview/check-config.mjs build && wrangler deploy",
+    "video:vo": "cd video && pnpm exec tsx scripts/vo/recording.ts",
     "db:generate": "drizzle-kit generate",
     "catalogue:import": "tsx scripts/catalogue/import.ts",
     "catalogue:page-sizes": "tsx scripts/catalogue/page-sizes.ts",
@@ -31,7 +32,17 @@
     "catalogue:label": "tsx scripts/catalogue/style/label.ts",
     "catalogue:style-measure": "tsx scripts/catalogue/style/measure.ts",
     "catalogue:style-report": "tsx scripts/catalogue/style/report.ts",
-    "catalogue:style-scores": "tsx scripts/catalogue/style-scores.ts"
+    "catalogue:style-scores": "tsx scripts/catalogue/style-scores.ts",
+    "backup:install": "scripts/backup/mac/install.sh",
+    "backup:uninstall": "scripts/backup/mac/uninstall.sh",
+    "backup:now": "scripts/backup/mac/now.sh",
+    "backup:alert-test": "scripts/backup/mac/now.sh --alert-test",
+    "backup:restore-check": "scripts/backup/mac/restore-check.sh",
+    "backup:rehearse": "scripts/backup/rehearse.sh mac",
+    "backup:watch:deploy": "wrangler deploy -c workers/backup-watch/wrangler.jsonc",
+    "backup:container:rehearse": "scripts/backup/rehearse.sh container",
+    "backup:container:deploy": "tsx scripts/backup/bundle.ts container && wrangler deploy -c workers/backup/wrangler.jsonc",
+    "backup:container:trigger": "tsx --env-file=.env.backup.local scripts/backup/trigger.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

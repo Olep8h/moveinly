@@ -12,6 +12,7 @@ import type { Draft } from './draft'
 import {
   areaOf,
   coverIoU,
+  doorDirections,
   matchOpenings,
   matchRooms,
   toPixels,
@@ -57,6 +58,8 @@ interface Row {
   openingsFound: number | null
   openingsPlaced: number | null
   openingsPrecision: number | null
+  /** The found doors of the converted plan that open the right way (`doorDirections`). */
+  doors: ReturnType<typeof doorDirections> | null
   usd: number
   seconds: number
 }
@@ -92,6 +95,7 @@ function scoreOne(
       openingsFound: truth.openings.length ? 0 : null,
       openingsPlaced: truth.openings.length ? 0 : null,
       openingsPrecision: null,
+      doors: null,
     }
   const drawn = draft.rooms.map((r) =>
     r.contour.map((p) => toPixels(p, frame, W, H)),
@@ -185,6 +189,14 @@ function scoreOne(
         : openings.truth
           ? 0
           : null,
+    doors: product
+      ? doorDirections(
+          truth.openings,
+          truthRooms,
+          product.doors,
+          OPENING_REACH * Math.max(W, H),
+        )
+      : null,
   }
 }
 
@@ -259,6 +271,23 @@ for (const variant of [...new Set(rows.map((r) => r.variant))].sort()) {
   const floor = r.filter((x) => x.cover !== null)
   console.log(
     `| ${variant} | ${r.filter((x) => x.ok).length}/${r.length} | ${pct(mean(floor.map((x) => x.cover)))} | ${pct(mean(floor.map((x) => x.roomIoU)))} | ${pct(mean(floor.map((x) => x.found)))} | ${(mean(floor.map((x) => x.extra)) ?? 0).toFixed(1)} | ${pct(medianOrNull(r.map((x) => x.areaErr)))} | ${pct(medianOrNull(r.map((x) => x.scaleErr)))} | ${pct(mean(r.map((x) => x.openingsFound)))} | ${pct(mean(r.map((x) => x.openingsPlaced)))} | ${pct(mean(r.map((x) => x.openingsPrecision)))} | ${share(r.map((x) => x.invented))} | ${share(r.map((x) => x.warned))} | ${share(r.map((x) => x.validPlan))} | ${pct(mean(floor.map((x) => x.coverAfter)))} | ${r.reduce((s, x) => s + x.usd, 0).toFixed(2)} | ${Math.round(mean(r.map((x) => x.seconds)) ?? 0)} |`,
+  )
+}
+
+// Doors: of the doors found, how many open the right way after conversion (summed over the plans).
+console.log(
+  '\n| variant | doors scored | opens into the right room | hinge on the right side (one leaf) | both right (one leaf) | made sliding |',
+)
+console.log('|---|---|---|---|---|---|')
+for (const variant of [...new Set(rows.map((r) => r.variant))].sort()) {
+  const sum = (key: keyof NonNullable<Row['doors']>) =>
+    rows
+      .filter((x) => x.variant === variant)
+      .reduce((total, x) => total + (x.doors?.[key] ?? 0), 0)
+  const of = (right: number, all: number) =>
+    all ? `${right}/${all} (${pct(right / all)})` : '–'
+  console.log(
+    `| ${variant} | ${sum('into')} | ${of(sum('intoRight'), sum('into'))} | ${of(sum('hingeRight'), sum('hinge'))} | ${of(sum('bothRight'), sum('hinge'))} | ${sum('sliding')} |`,
   )
 }
 

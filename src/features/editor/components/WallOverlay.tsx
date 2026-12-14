@@ -167,7 +167,7 @@ export function WallOverlay() {
             data-testid="wall-length-button"
             aria-label={lengthName}
             title={lengthName}
-            className="bg-card text-primary hover:bg-secondary focus-visible:ring-ring rounded-sm border px-1.5 py-0.5 text-xs leading-none font-medium whitespace-nowrap tabular-nums outline-none focus-visible:ring-2"
+            className="touch-area bg-card text-primary hover:bg-secondary focus-visible:ring-ring rounded-sm border px-1.5 py-0.5 text-xs leading-none font-medium whitespace-nowrap tabular-nums outline-none focus-visible:ring-2"
             onClick={() => setIsEditingLength(true)}
           >
             {lengthText} cm

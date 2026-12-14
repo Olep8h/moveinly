@@ -24,7 +24,9 @@ export function AccountLink() {
   return (
     <Link
       to="/account"
-      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex max-w-56 items-center gap-1.5 rounded-sm text-sm outline-none focus-visible:ring-2"
+      // On a phone the icon alone, in a box of 32 px (mobile audit, finding 6: at least 24 px
+      // everywhere; on a touch screen its area is 44 px, `styles.css`).
+      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex max-w-56 items-center gap-1.5 rounded-sm text-sm outline-none focus-visible:ring-2 max-sm:size-8 max-sm:justify-center max-sm:rounded-md"
     >
       <CircleUserRound className="size-4 shrink-0" aria-hidden="true" />
       {/* On a phone the icon alone; the words stay its name. */}

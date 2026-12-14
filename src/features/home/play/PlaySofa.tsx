@@ -42,31 +42,33 @@ export function PlaySofa(props: {
         rx="6"
         strokeWidth={props.isFlagged ? 2.5 : 1}
         className={cn(
-          'transition-[fill,stroke] duration-(--duration-fast) motion-reduce:transition-none',
+          'home-thin transition-[fill,stroke] duration-(--duration-fast) motion-reduce:transition-none',
           props.isFlagged
             ? 'fill-[#fbd5cf] stroke-destructive'
             : 'fill-[#e5e3e0] stroke-foreground/35',
         )}
       />
-      <rect
-        x={at.x - 27}
-        y={at.y - 10}
-        width="54"
-        height="20"
-        rx="4"
-        className="fill-primary"
-      />
-      <text
-        x={at.x}
-        y={at.y + 4}
-        fontSize="11"
-        fontWeight="600"
-        textAnchor="middle"
-        fill="#fff"
-        className="pointer-events-none select-none"
-      >
-        200 cm
-      </text>
+      <g className="home-label">
+        <rect
+          x={at.x - 27}
+          y={at.y - 10}
+          width="54"
+          height="20"
+          rx="4"
+          className="fill-primary"
+        />
+        <text
+          x={at.x}
+          y={at.y + 4}
+          fontSize="11"
+          fontWeight="600"
+          textAnchor="middle"
+          fill="#fff"
+          className="pointer-events-none select-none"
+        >
+          200 cm
+        </text>
+      </g>
     </g>
   )
 }

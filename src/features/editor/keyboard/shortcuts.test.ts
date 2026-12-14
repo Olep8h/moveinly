@@ -72,6 +72,24 @@ describe('editor shortcuts', () => {
     }
   })
 
+  it('starts no drawing in the phone layout', () => {
+    const { store, get } = setup()
+    for (const key of ['r', 'p', 'w', 'c', 'd', 'o']) {
+      const press = {
+        key,
+        shiftKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        target: null,
+      }
+      expect(runShortcut(press, store.getState(), { isPhone: true })).toBe(
+        false,
+      )
+    }
+    expect(get().tool).toBe('select')
+  })
+
   it('leaves alone a key that is not a shortcut, and keys with Alt', () => {
     const { press, get } = setup()
     expect(press('x')).toBe(false)

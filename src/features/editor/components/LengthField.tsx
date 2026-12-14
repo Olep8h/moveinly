@@ -105,7 +105,7 @@ export function LengthField(props: {
               .join(' ') || undefined
           }
           title={props.hint ?? (isCompact ? props.label : undefined)}
-          className={`border-input focus-visible:ring-ring aria-invalid:border-destructive read-only:text-muted-foreground read-only:bg-muted h-7 min-w-0 rounded-md border px-1.5 text-right text-xs tabular-nums outline-none focus-visible:ring-2 ${isCompact ? 'w-12' : 'w-16'}`}
+          className={`border-input focus-visible:ring-ring aria-invalid:border-destructive read-only:text-muted-foreground read-only:bg-muted h-7 min-w-0 rounded-md border px-1.5 text-right text-xs tabular-nums outline-none focus-visible:ring-2 ${isCompact ? 'w-12 pointer-coarse:w-14' : 'w-16 pointer-coarse:w-20'}`}
           onChange={(event) => {
             setText(event.currentTarget.value)
             setIsInvalid(false)

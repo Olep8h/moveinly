@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { listenForSafariPinch } from '#/lib/safariPinch'
 import { wheelFactor } from './previewFrame'
 import type { KeyboardEvent, PointerEvent, RefObject } from 'react'
 import type { Point } from '#/domain'
@@ -25,7 +26,7 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 /**
  * The figure's gestures: a drag moves the view, two fingers pinch it, Ctrl or ⌘ with the wheel
- * (a touchpad's pinch too) zooms at the pointer, the keys move and zoom it while it has the
+ * (a touchpad's pinch too; Safari's comes as its own gesture events) zooms at the pointer, the keys move and zoom it while it has the
  * focus. A press that hardly moved is a click (`onTap`, the calibration's mark): a drag never is.
  * A plain wheel is left to the page. Browser only.
  */
@@ -43,9 +44,19 @@ export function usePreviewGestures(
   useEffect(() => {
     const element = svg.current
     if (!element) return
+    const pinch = listenForSafariPinch(element, (factor, client) => {
+      const box = element.getBoundingClientRect()
+      zoomAtScreen(
+        factor,
+        client ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+        box,
+      )
+    })
     const onWheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return
       event.preventDefault()
+      // Safari's pinch is zoomed by its gesture events; a wheel meanwhile would zoom it twice.
+      if (pinch.isPinching()) return
       zoomAtScreen(
         wheelFactor(event.deltaY, event.deltaMode),
         at(event),
@@ -54,7 +65,10 @@ export function usePreviewGestures(
     }
     // Not React's listener: that one is passive, and the page's own zoom must be stopped.
     element.addEventListener('wheel', onWheel, { passive: false })
-    return () => element.removeEventListener('wheel', onWheel)
+    return () => {
+      pinch.stop()
+      element.removeEventListener('wheel', onWheel)
+    }
   }, [svg, zoomAtScreen])
 
   const release = (pointerId: number) => {

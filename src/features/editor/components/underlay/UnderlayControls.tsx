@@ -3,6 +3,7 @@ import { Ruler } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Switch } from '#/components/ui/switch'
+import { visibleUnderlayWidth } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { focusEditorCanvas } from '../../canvas/focus'
 import { useEditor } from '../../state/EditorStoreProvider'
@@ -38,7 +39,7 @@ export function UnderlayControls(props: {
         </p>
         <UnderlayWidthField
           key={image.id}
-          widthMm={image.width * underlay.mmPerPixel}
+          widthMm={visibleUnderlayWidth(underlay, image)}
         />
       </div>
 

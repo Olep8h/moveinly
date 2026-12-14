@@ -162,52 +162,140 @@ export interface Opening {
   to: Pt
 }
 
+const middleOf = (o: { from: Pt; to: Pt }) => ({
+  x: (o.from.x + o.to.x) / 2,
+  y: (o.from.y + o.to.y) / 2,
+})
+
 /**
- * Each truth opening's drawn opening: the nearest one whose middle lies within `tolerance` pixels or
- * half the truth opening's length of the truth's middle, each drawn opening used once.
- * `found` needs the same type too; `foundAnyType` only the place.
+ * Each truth opening's drawn opening, as [truth, drawn] index pairs: the nearest one whose middle
+ * lies within `tolerance` pixels or half the truth opening's length of the truth's middle, each
+ * drawn opening used once; with `sameType`, of the same type only.
+ */
+export function pairOpenings(
+  truth: readonly Opening[],
+  drawn: readonly Opening[],
+  tolerance: number,
+  sameType: boolean,
+): Array<[number, number]> {
+  const used = new Set<number>()
+  const pairs: Array<[number, number]> = []
+  truth.forEach((t, i) => {
+    const m = middleOf(t)
+    const reach = Math.max(
+      tolerance,
+      Math.hypot(t.to.x - t.from.x, t.to.y - t.from.y) / 2,
+    )
+    let best = -1
+    let bestDistance = Infinity
+    drawn.forEach((d, j) => {
+      if (used.has(j) || (sameType && d.type !== t.type)) return
+      const distance = Math.hypot(middleOf(d).x - m.x, middleOf(d).y - m.y)
+      if (distance <= reach && distance < bestDistance) {
+        best = j
+        bestDistance = distance
+      }
+    })
+    if (best >= 0) {
+      used.add(best)
+      pairs.push([i, best])
+    }
+  })
+  return pairs
+}
+
+/**
+ * Each truth opening's drawn opening (`pairOpenings`): `found` needs the same type too,
+ * `foundAnyType` only the place.
  */
 export function matchOpenings(
   truth: readonly Opening[],
   drawn: readonly Opening[],
   tolerance: number,
 ) {
-  const mid = (o: Opening) => ({
-    x: (o.from.x + o.to.x) / 2,
-    y: (o.from.y + o.to.y) / 2,
-  })
-  const count = (sameType: boolean) => {
-    const used = new Set<number>()
-    let found = 0
-    for (const t of truth) {
-      const m = mid(t)
-      const reach = Math.max(
-        tolerance,
-        Math.hypot(t.to.x - t.from.x, t.to.y - t.from.y) / 2,
-      )
-      let best = -1
-      let bestDistance = Infinity
-      drawn.forEach((d, j) => {
-        if (used.has(j) || (sameType && d.type !== t.type)) return
-        const distance = Math.hypot(mid(d).x - m.x, mid(d).y - m.y)
-        if (distance <= reach && distance < bestDistance) {
-          best = j
-          bestDistance = distance
-        }
-      })
-      if (best >= 0) {
-        used.add(best)
-        found++
-      }
-    }
-    return found
-  }
   return {
     truth: truth.length,
     drawn: drawn.length,
-    found: count(true),
-    foundAnyType: count(false),
+    found: pairOpenings(truth, drawn, tolerance, true).length,
+    foundAnyType: pairOpenings(truth, drawn, tolerance, false).length,
   }
+}
+
+/** A truth door with the way it opens (`truth.ts`). */
+export interface TruthDoor extends Opening {
+  leaves?: 'single' | 'double' | 'sliding'
+  opensInto?: number | 'outside'
+  hingeEnd?: 'start' | 'end' | null
+}
+
+/** A door of the converted plan, in the picture's pixels. */
+export interface PlanDoor extends Opening {
+  /** Where its hinges are; null for a sliding door. */
+  hinge: Pt | null
+  /** A point on the floor its leaf opens over, a little past the wall. */
+  opensTo: Pt
+  sliding: boolean
+}
+
+/**
+ * How many of the found doors open the right way. A door counts when the truth knows its
+ * direction and the plan's door swings: `into` (the room it opens into, or outside, which is any
+ * place out of the truth's rooms) for one leaf and two, `hinge` and `both` for one leaf only.
+ */
+export function doorDirections(
+  truth: readonly TruthDoor[],
+  truthRooms: readonly Pt[][],
+  drawn: readonly PlanDoor[],
+  tolerance: number,
+) {
+  const counts = {
+    into: 0,
+    intoRight: 0,
+    hinge: 0,
+    hingeRight: 0,
+    bothRight: 0,
+    sliding: 0,
+  }
+  const roomAt = (p: Pt): number | 'outside' => {
+    const index = truthRooms.findIndex((room) => containsPoint(room, p))
+    return index < 0 ? 'outside' : index
+  }
+  for (const [i, j] of pairOpenings(truth, drawn, tolerance, true)) {
+    const t = truth[i]
+    const d = drawn[j]
+    if (t.opensInto === undefined || t.leaves === 'sliding') continue
+    if (d.sliding) {
+      counts.sliding++
+      continue
+    }
+    const intoRight = roomAt(d.opensTo) === t.opensInto
+    counts.into++
+    if (intoRight) counts.intoRight++
+    if (t.leaves === 'double' || !t.hingeEnd || !d.hinge) continue
+    const end = t.hingeEnd === 'start' ? t.from : t.to
+    const other = t.hingeEnd === 'start' ? t.to : t.from
+    const hingeRight =
+      Math.hypot(d.hinge.x - end.x, d.hinge.y - end.y) <
+      Math.hypot(d.hinge.x - other.x, d.hinge.y - other.y)
+    counts.hinge++
+    if (hingeRight) counts.hingeRight++
+    if (hingeRight && intoRight) counts.bothRight++
+  }
+  return counts
+}
+
+/** Point in polygon (even-odd). */
+export function containsPoint(polygon: readonly Pt[], p: Pt): boolean {
+  let inside = false
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i]
+    const b = polygon[(i + 1) % polygon.length]
+    if (a.y > p.y !== b.y > p.y) {
+      const x = a.x + ((p.y - a.y) * (b.x - a.x)) / (b.y - a.y)
+      if (x > p.x) inside = !inside
+    }
+  }
+  return inside
 }
 
 /** The share of the smaller polygon that the other one covers (0 when they only touch). */

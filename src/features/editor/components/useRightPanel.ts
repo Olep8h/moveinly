@@ -7,6 +7,8 @@ import { PANEL_FLAGS } from './visitFlags'
  * rest of the visit. Above that width it is always there (CSS decides, so nothing jumps).
  * The button that was pressed disappears: the focus moves to the one that replaced it.
  */
+export type RightPanelState = ReturnType<typeof useRightPanel>
+
 export function useRightPanel() {
   const [isOpen, setIsOpen] = useVisitFlag(PANEL_FLAGS.panelOpen, false)
   const showRef = useRef<HTMLButtonElement>(null)
@@ -26,6 +28,14 @@ export function useRightPanel() {
     isOpen,
     show: () => toggle(true),
     hide: () => toggle(false),
+    /** Folds it without moving the focus: the left panel was opened on a tablet (one at a time). */
+    fold: () => {
+      const inside = document
+        .getElementById('editor-right-panel')
+        ?.contains(document.activeElement)
+      setIsOpen(false)
+      if (inside) setFocusAfterToggle(true)
+    },
     showRef,
     hideRef,
   }

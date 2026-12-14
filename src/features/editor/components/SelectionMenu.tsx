@@ -33,6 +33,10 @@ export function SelectionMenu() {
   return (
     <ContextMenuContent
       aria-label={m.editor_menu_label()}
+      // Kept inside the window on a narrow screen (finding 12 of the mobile audit): a gap from the
+      // edges, no wider than the window, and scrolling when taller than the room left.
+      collisionPadding={8}
+      className="max-h-(--radix-context-menu-content-available-height) max-w-[calc(100vw-1rem)] overflow-y-auto"
       // When the menu closes, the focus goes back to the plan a moment later. If the menu has been
       // opened again by then (a quick second right click), that late focus would land outside the
       // new menu and close it at once: give the focus back only when no menu is open.

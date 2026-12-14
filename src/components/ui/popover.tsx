@@ -4,6 +4,8 @@ import { cn } from '#/lib/utils'
 
 const Popover = PopoverPrimitive.Root
 const PopoverTrigger = PopoverPrimitive.Trigger
+/** Where the popover stands when its trigger is elsewhere (a menu item opened it). */
+const PopoverAnchor = PopoverPrimitive.Anchor
 
 function PopoverContent({
   className,
@@ -27,4 +29,4 @@ function PopoverContent({
   )
 }
 
-export { Popover, PopoverTrigger, PopoverContent }
+export { Popover, PopoverAnchor, PopoverTrigger, PopoverContent }

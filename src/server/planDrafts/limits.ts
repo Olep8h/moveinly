@@ -15,6 +15,10 @@ export const TILE_ROLES = [
 ] as const
 export type TileRole = (typeof TILE_ROLES)[number]
 
+/** The languages the model may write its notes in: the app's own; English when not said. */
+export const DRAFT_LOCALES = ['en', 'cs'] as const
+export type DraftLocale = (typeof DRAFT_LOCALES)[number]
+
 export const TILE_MEDIA_TYPES = [
   'image/jpeg',
   'image/png',

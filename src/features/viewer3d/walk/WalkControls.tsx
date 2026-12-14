@@ -16,7 +16,7 @@ export function WalkControls(props: {
     <div
       role="group"
       aria-label={m.view3d_controls()}
-      className="bg-card absolute bottom-4 left-4 flex items-center gap-2 rounded-xl border p-1 shadow-sm"
+      className="bg-card absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-2 rounded-xl border p-1 shadow-sm"
     >
       <Button variant="ghost" size="sm" onClick={walk.leave}>
         <LogOut />
@@ -24,9 +24,12 @@ export function WalkControls(props: {
       </Button>
       <span className="bg-border h-5 w-px" aria-hidden="true" />
       <label className="text-muted-foreground flex items-center gap-2 pr-1 text-sm">
-        {m.view3d_walk_go_to()}
+        {/* Not drawn on the narrowest phones: the bar keeps one row, and the floor stays in sight. */}
+        <span className="max-[400px]:sr-only">{m.view3d_walk_go_to()}</span>
+        {/* 16 px on a touch screen: iOS zooms into a smaller field (finding 9). */}
         <NativeSelect
           density="compact"
+          selectClassName="pointer-coarse:h-9 pointer-coarse:text-base"
           value={walk.status.room?.id ?? ''}
           onChange={(event) => walk.goToRoom(event.target.value)}
         >

@@ -9,6 +9,7 @@ import { useCanvasKeys } from './useCanvasKeys'
 import { useCanvasPointer } from './useCanvasPointer'
 import { useCanvasViewport } from './useCanvasViewport'
 import { useOwedFocus } from './useOwedFocus'
+import { useViewAttribute } from './useViewAttribute'
 
 /** Tailwind needs whole class names in the source: one per cursor a wall can have. */
 const WALL_CURSOR_CLASS = {
@@ -34,6 +35,7 @@ export default function EditorCanvas() {
   const containerRef = useRef<HTMLDivElement>(null)
   useCanvasViewport(containerRef)
   useOwedFocus(containerRef)
+  useViewAttribute(containerRef)
   const pointer = useCanvasPointer()
   const onKeyDown = useCanvasKeys()
   const tool = useEditor((state) => state.tool)

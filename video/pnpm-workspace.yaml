@@ -1,0 +1,6 @@
+# The video is its own pnpm workspace: its dependencies (Remotion, a bundled browser) stay out of
+# the app's lockfile, install and CI. See README.md, "Decisions".
+allowBuilds:
+  esbuild: true
+packages:
+  - .

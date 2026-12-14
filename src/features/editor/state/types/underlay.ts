@@ -38,7 +38,7 @@ export interface UnderlaySlice {
   setCalibrationCursor: (point: Point) => void
   /** Rescales the plan image so the two marked points are `realLengthMm` apart. */
   applyCalibration: (realLengthMm: number) => boolean
-  /** Sets the scale from the real width of the whole image. A keyboard alternative to marking two points. */
+  /** Sets the scale from the real width of the part of the image shown (the whole image without a crop), around its middle. A keyboard alternative to marking two points. */
   setUnderlayWidth: (widthMm: number) => boolean
   /**
    * Reads the image of an opened plan from the image store; without the file the plan forgets its

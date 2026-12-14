@@ -11,7 +11,7 @@ const SEAT = 'fill-primary/10 stroke-primary'
 export function RevealFurniture() {
   const item = (index: number) => revealStep('item', index, FROM_MIDDLE)
   return (
-    <g strokeWidth="1.5">
+    <g strokeWidth="1.5" className="home-thin">
       <g {...item(0)}>
         <rect x="70" y="80" width="190" height="56" rx="8" className={ITEM} />
         <rect x="80" y="92" width="170" height="36" rx="6" className={SEAT} />

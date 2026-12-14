@@ -3,6 +3,7 @@ import { showLeftTab } from './support/editorPanels'
 import { makeJpxPdf, makePlanPdf, planJp2 } from './support/pdf'
 import { approvedAccess } from './support/planDrafts'
 import { makePlanPng } from './support/png'
+import { safariPinch } from './support/safariPinch'
 import type { Locator, Page } from '@playwright/test'
 
 /**
@@ -79,13 +80,26 @@ test.describe('with access', () => {
       page.getByRole('heading', { name: 'How do you want to start?' }),
     ).toBeVisible()
     await expect(planCard(page)).toContainText('Attempts left: 3 of 3')
+    // The tab is named after the step.
+    await expect(page).toHaveTitle('How do you want to start? · moveinly')
+    // "Draw it yourself" holds a picture, so it stands as tall as the plan card.
+    const drawCard = page.getByRole('region', { name: 'Draw it yourself' })
+    await expect(drawCard.getByTestId('draw-picture')).toBeVisible()
+    const [planBox, drawBox] = await Promise.all([
+      planCard(page).boundingBox(),
+      drawCard.boundingBox(),
+    ])
+    expect(drawBox?.height).toBeCloseTo(planBox?.height ?? 0, 0)
 
     await choosePicture(page)
+    await expect(page).toHaveTitle('Prepare the picture · moveinly')
     await readThePlan(page)
+    await expect(page).toHaveTitle('Reading your plan · moveinly')
     await expect(page.getByText('You can close this tab.')).toBeVisible()
     await expect(
       page.getByRole('heading', { name: 'Here is the draft' }),
     ).toBeVisible({ timeout: 15_000 })
+    await expect(page).toHaveTitle('Here is the draft · moveinly')
 
     // The request: the sheet itself first, at 0, 0 and its own size, then four quarters.
     expect(planDrafts.sent).toHaveLength(1)
@@ -142,12 +156,19 @@ test.describe('with access', () => {
       name: 'Show the whole sheet',
     })
     await expect(wholeSheet).not.toBeChecked()
+    // "Width on plan" is the width of the part shown.
+    const width = project.getByLabel('Width on plan, m')
+    const metres = async () =>
+      Number((await width.inputValue()).replace(',', '.'))
+    const cutWidth = await metres()
     await wholeSheet.check()
     await expect(wholeSheet).toBeChecked()
     await expect.poll(() => canvasPixels(page)).not.toBe(opened)
+    await expect.poll(metres).toBeGreaterThan(cutWidth)
     await wholeSheet.uncheck()
     await expect(wholeSheet).not.toBeChecked()
     await expect.poll(() => canvasPixels(page)).toBe(opened)
+    await expect.poll(metres).toBe(cutWidth)
 
     // The toolbar's Undo (Ctrl+Z; the message went with the picture's change) takes the rooms
     // away; the picture stays under the plan.
@@ -281,6 +302,14 @@ test.describe('with access', () => {
     await zoom.getByRole('button', { name: 'Fit to the draft' }).click()
     await expect.poll(() => viewBoxOf(preview)).toEqual(framed)
 
+    // Safari's touchpad pinch zooms the view, not the page.
+    expect(await safariPinch(preview, [1.2, 1.5])).toBe(true)
+    await expect
+      .poll(async () => (await viewBoxOf(preview)).width)
+      .toBeLessThan(framed.width)
+    await zoom.getByRole('button', { name: 'Fit to the draft' }).click()
+    await expect.poll(() => viewBoxOf(preview)).toEqual(framed)
+
     // A drag moves the view.
     const box = await preview.boundingBox()
     if (!box) throw new Error('no preview')
@@ -403,6 +432,56 @@ test.describe('with access', () => {
       expect(handle.y + handle.height / 2).toBeCloseTo(box.y + box.height, 0)
   })
 
+  test('the crop: a corner moves two edges, a drag outside draws a new frame', async ({
+    page,
+  }) => {
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await page.getByRole('button', { name: 'Crop' }).click()
+    const frame = page.getByTestId('crop-frame')
+    const box = await frame.boundingBox()
+    expect(box).not.toBeNull()
+    if (!box) return
+    // A drag across the whole picture (there is no crop yet) draws one.
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.25)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, {
+      steps: 5,
+    })
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.75, {
+      steps: 5,
+    })
+    await page.mouse.up()
+    const left = page.getByRole('slider', { name: 'Left edge of the crop' })
+    const top = page.getByRole('slider', { name: 'Top edge of the crop' })
+    await expect(left).toHaveAttribute('aria-valuenow', '20')
+    await expect(top).toHaveAttribute('aria-valuenow', '25')
+    await expect(
+      page.getByRole('slider', { name: 'Right edge of the crop' }),
+    ).toHaveAttribute('aria-valuenow', '70')
+    // The top left corner, with the keyboard, moves the left and the top edge.
+    const corner = page.getByRole('button', { name: /^Top left corner/ })
+    await corner.focus()
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('ArrowUp')
+    await expect(left).toHaveAttribute('aria-valuenow', '10')
+    await expect(top).toHaveAttribute('aria-valuenow', '24')
+    await expect(corner).toHaveAccessibleName(
+      'Top left corner of the crop: 10 % from the left, 24 % from the top',
+    )
+    // A drag outside the crop draws a new one in its place (the focus may have scrolled).
+    const now = await frame.boundingBox()
+    if (!now) return
+    await page.mouse.move(now.x + now.width * 0.95, now.y + now.height * 0.9)
+    await page.mouse.down()
+    await page.mouse.move(now.x + now.width * 0.6, now.y + now.height * 0.5, {
+      steps: 5,
+    })
+    await page.mouse.up()
+    await expect(left).toHaveAttribute('aria-valuenow', '60')
+    await expect(top).toHaveAttribute('aria-valuenow', '50')
+  })
+
   test('a file of another kind is refused before anything is sent', async ({
     page,
   }) => {
@@ -415,6 +494,31 @@ test.describe('with access', () => {
     await expect(planCard(page).getByRole('alert')).toContainText(
       'No attempt was used.',
     )
+  })
+
+  test('while reading, a caption over the picture says what the reading is busy with', async ({
+    page,
+    planDrafts,
+  }) => {
+    planDrafts.pollsBeforeDone = 1000
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/projects/new')
+    await choosePicture(page)
+    await readThePlan(page)
+    const caption = page.getByTestId('reading-caption')
+    // The model thinks first (the stand-in's first answer).
+    await expect(caption).toHaveText('Looking at the whole sheet…')
+    await expect(page.getByTestId('reading-sweep')).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText(
+      'Looking at the whole sheet…',
+    )
+    // Then its answer holds two rooms and a door: the live region says the rooms once.
+    await expect(caption).toHaveText('Placing doors and windows…')
+    await expect(page.getByRole('status')).toHaveText('Rooms found: 2')
+    // Under reduced motion the band does not move: it is not there at all.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.getByTestId('reading-sweep')).toBeHidden()
+    await expect(caption).toBeVisible()
   })
 
   test('the tab closed while reading: the draft waits on the projects page', async ({

@@ -131,8 +131,15 @@ describe('answerImageRequest', () => {
     // Signed in as someone other than the account the browser is working for.
     expect((await ask('GET', { userId: 'bob' })).status).toBe(409)
     expect((await ask('PUT', { owner: null })).status).toBe(409)
-    expect((await ask('GET', { storage: null })).status).toBe(503)
     expect(files.size).toBe(0)
+  })
+
+  it('says that it keeps no images, which is not a failure to try again', async () => {
+    for (const method of ['GET', 'PUT'] as const) {
+      const answer = await ask(method, { storage: null })
+      expect(answer.status).toBe(501)
+      expect(await answer.json()).toEqual({ status: 'no-storage' })
+    }
   })
 
   it('takes only ids it could have made itself', async () => {

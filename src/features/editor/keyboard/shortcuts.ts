@@ -42,9 +42,10 @@ function runCommand(event: Key, state: EditorState): boolean {
 }
 
 /** A key on its own. True when it was a shortcut. */
-function runKey(event: Key, state: EditorState): boolean {
+function runKey(event: Key, state: EditorState, isPhone: boolean): boolean {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-  if (Object.hasOwn(TOOL_KEYS, key)) {
+  // A phone's layout draws nothing: the keys that start drawing are off there.
+  if (Object.hasOwn(TOOL_KEYS, key) && !isPhone) {
     state.setTool(TOOL_KEYS[key])
     return true
   }
@@ -137,10 +138,14 @@ function runKey(event: Key, state: EditorState): boolean {
  * Acts on a key press anywhere on the editor's page. Returns true when the key was a shortcut:
  * the browser must then not act on it as well.
  */
-export function runShortcut(event: Key, state: EditorState): boolean {
+export function runShortcut(
+  event: Key,
+  state: EditorState,
+  options: { isPhone?: boolean } = {},
+): boolean {
   if ((event.ctrlKey || event.metaKey) && !event.altKey)
     return runCommand(event, state)
   if (event.ctrlKey || event.metaKey || event.altKey) return false
   if (isTyping(event.target)) return false
-  return runKey(event, state)
+  return runKey(event, state, options.isPhone === true)
 }

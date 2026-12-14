@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { pxToMm, vec } from '#/domain'
+import { useIsPhoneLayout } from '../phone/EditorLayoutContext'
 import { useEditorStore } from '../state/EditorStoreProvider'
 import { CLICK_TOLERANCE_PX } from './gesture'
 import { finishGesture, selectBelow } from './gestureEnd'
@@ -7,6 +8,7 @@ import { continueGesture } from './gestureMove'
 import { hoverAt, pinchGesture, startGesture } from './gestureStart'
 import { midpointOf, pickAt } from './picking'
 import { nextRoomName } from './placement'
+import { keepTapTailOn } from './tapTail'
 import type { MouseEvent, PointerEvent } from 'react'
 import type { Point } from '#/domain'
 import type { Selection } from '../state/editorStore'
@@ -29,6 +31,7 @@ function toCanvasPoint(
  */
 export function useCanvasPointer() {
   const store = useEditorStore()
+  const isPhone = useIsPhoneLayout()
   /** Active pointers in canvas coordinates, by pointer id. */
   const pointersRef = useRef(new Map<number, Point>())
   const gestureRef = useRef<Gesture | null>(null)
@@ -62,6 +65,7 @@ export function useCanvasPointer() {
       canvasPoint,
       isPan: event.button === 1 || state.isPanKeyHeld,
       altKey: event.altKey,
+      isPhone,
     })
     gestureRef.current = started.gesture
     if (started.usesSelectTool)
@@ -79,6 +83,8 @@ export function useCanvasPointer() {
     const state = store.getState()
 
     if (!previous) {
+      // A phone draws nothing and drags no wall: nothing follows the pointer.
+      if (isPhone) return
       // Hovering: drafts follow the pointer.
       const wall = hoverAt(state, current, event.altKey)
       state.hoverWall(wall && { roomId: wall.roomId, pointId: wall.pointId })
@@ -119,6 +125,7 @@ export function useCanvasPointer() {
     const gesture = gestureRef.current
     if (!wasTracked || !gesture || pointers.size > 0) return
     gestureRef.current = null
+    if (event.pointerType === 'touch') keepTapTailOn(event.currentTarget)
     const state = store.getState()
     const canvasPoint = toCanvasPoint(event)
     // The drag is over: the lines that showed where the item lined up go. A snap's pulse plays to its
@@ -182,6 +189,8 @@ export function useCanvasPointer() {
      * the menu is for the current selection.
      */
     onContextMenu: (event: MouseEvent<HTMLElement>) => {
+      // A phone has no menu: a long press is not a right click there, the sheet has the actions.
+      if (isPhone) return event.preventDefault()
       const state = store.getState()
       // The right button, or Ctrl+click on a Mac.
       const isFromPointer = event.button === 2 || event.ctrlKey

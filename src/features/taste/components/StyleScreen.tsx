@@ -1,3 +1,4 @@
+import { SiteHeader } from '#/components/layout/SiteHeader'
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
@@ -8,7 +9,6 @@ import { useStyleScreen } from '../useStyleScreen'
 import { ErrorState } from '#/components/states/ErrorState'
 import { QuizIntro } from './QuizIntro'
 import { QuizResult } from './QuizResult'
-import { LogoLink } from '#/features/account/components/LogoLink'
 import { QuizRound } from './QuizRound'
 import { StyleSkeleton } from './StyleSkeleton'
 
@@ -21,15 +21,16 @@ export function StyleScreen(props: { next: string | null }) {
   const { view, quiz } = screen
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-6">
-      <header className="flex items-center justify-between gap-4 py-5">
-        <LogoLink />
-        <div className="flex items-center gap-2 sm:gap-3">
-          <ProjectsLink />
-          <AccountLink />
-          <FeedbackButton />
-          <LocaleSwitcher />
-        </div>
-      </header>
+      <SiteHeader
+        nav={<ProjectsLink />}
+        tools={
+          <>
+            <AccountLink />
+            <FeedbackButton />
+            <LocaleSwitcher />
+          </>
+        }
+      />
       <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">
         <h1
           ref={screen.headingRef}

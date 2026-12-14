@@ -15,13 +15,24 @@ for (const width of [360, 390])
         const controls = [...element.querySelectorAll('a, button')]
           .filter((control) => control.getClientRects().length > 0)
           .map((control) => control.getBoundingClientRect())
+        const logo = controls[0]
+        // Since 2026-12-12 the links stand on a second row under the logo (`SiteHeader`): only
+        // what shares the logo's row has to keep its distance sideways.
+        const beside = controls
+          .slice(1)
+          .filter((box) => box.top < logo.bottom && box.bottom > logo.top)
         return {
           right: Math.max(...controls.map((box) => box.right)),
-          logoRight: controls[0]?.right ?? 0,
-          nextLeft: controls[1]?.left ?? Infinity,
+          logoRight: logo.right,
+          nextLeft: Math.min(...beside.map((box) => box.left)),
+          below: controls
+            .slice(1)
+            .filter((box) => !beside.includes(box))
+            .every((box) => box.top >= logo.bottom),
           screen: document.documentElement.clientWidth,
         }
       })
       expect(layout.right).toBeLessThanOrEqual(layout.screen - 16)
       expect(layout.nextLeft - layout.logoRight).toBeGreaterThanOrEqual(12)
+      expect(layout.below).toBe(true)
     })

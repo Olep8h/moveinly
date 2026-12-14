@@ -60,22 +60,66 @@ export function progressLines(stage: ReadingStage): {
 }
 
 /**
- * What the polite live region says: one sentence per step reached, not one per room, so a screen
- * reader hears "Rooms found: 6" once the rooms are written, not every count on the way.
+ * The caption over the picture while it is read: what the reading is busy with, from what the
+ * server says (the model not started, thinking, writing; rooms and openings counted in its
+ * answer so far) and, while the model thinks, how long it has been, since the answer then says
+ * nothing more. A caption changes every dozen seconds or so at most, never on each count.
+ */
+export type ReadingCaption =
+  | 'starting'
+  | 'sheet'
+  | 'labels'
+  | 'layout'
+  | 'long'
+  | 'tracing'
+  | 'openings'
+  | 'checking'
+
+/** While the model thinks: the whole sheet first, then the labels, then how the rooms fit. */
+export const CAPTION_LABELS_FROM_MS = 15_000
+export const CAPTION_LAYOUT_FROM_MS = 28_000
+/** A reading that has not started writing by now takes longer than most (they take 30–40 s). */
+export const CAPTION_LONG_FROM_MS = 75_000
+
+/** Null while the picture is on its way (the list says so). */
+export function readingCaptionOf(
+  stage: ReadingStage,
+  elapsedMs: number,
+): ReadingCaption | null {
+  if (stage.stage === 'sending') return null
+  if (stage.stage === 'checking') return 'checking'
+  if (stage.openings > 0) return 'openings'
+  if (stage.phase === 'writing' || stage.rooms > 0) return 'tracing'
+  if (elapsedMs >= CAPTION_LONG_FROM_MS) return 'long'
+  if (stage.phase === 'waiting') return 'starting'
+  if (elapsedMs >= CAPTION_LAYOUT_FROM_MS) return 'layout'
+  if (elapsedMs >= CAPTION_LABELS_FROM_MS) return 'labels'
+  return 'sheet'
+}
+
+/**
+ * What the polite live region says: the caption as it changes, and once the openings come, how
+ * many rooms were found (rooms are written before openings, so they are all there by then). Never
+ * one sentence per room or per second.
  */
 export type Announcement =
   | { key: 'sending' }
-  | { key: 'reading' }
+  | { key: 'caption'; caption: ReadingCaption }
   | { key: 'rooms'; count: number }
   | { key: 'checking'; rooms: number; openings: number }
 
-export function announcementOf(stage: ReadingStage): Announcement {
+export function announcementOf(
+  stage: ReadingStage,
+  elapsedMs: number,
+): Announcement {
   if (stage.stage === 'sending') return { key: 'sending' }
   if (stage.stage === 'checking')
     return { key: 'checking', rooms: stage.rooms, openings: stage.openings }
-  // Rooms are written before openings: once an opening comes, the rooms are all there.
   if (stage.openings > 0) return { key: 'rooms', count: stage.rooms }
-  return { key: 'reading' }
+  return {
+    key: 'caption',
+    caption: readingCaptionOf(stage, elapsedMs) ?? 'starting',
+  }
 }
 
 /** Minutes and seconds since the start, as a clock shows them: "0:09", "1:05". */

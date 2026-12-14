@@ -1,3 +1,4 @@
+import { ByPointer } from '#/components/touch/ByPointer'
 import { useId } from 'react'
 import {
   Crop as CropIcon,
@@ -108,7 +109,10 @@ export function PrepareStep(props: {
         </div>
         {state.cropping && (
           <p className="text-muted-foreground text-xs text-pretty">
-            {m.picture_crop_hint()}
+            <ByPointer
+              touch={m.picture_crop_hint_touch()}
+              other={m.picture_crop_hint()}
+            />
           </p>
         )}
         {!isFullCrop(state.crop) && (

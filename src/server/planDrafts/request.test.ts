@@ -28,6 +28,13 @@ describe('readDraftRequest', () => {
     })
   })
 
+  it('takes the language of the notes, English when none is said', () => {
+    expect(readDraftRequest(requestBody())?.locale).toBe('en')
+    expect(readDraftRequest({ ...requestBody(), locale: 'cs' })?.locale).toBe(
+      'cs',
+    )
+  })
+
   it('puts the tiles in their order whatever order they came in', () => {
     const body = requestBody()
     body.tiles.reverse()
@@ -70,6 +77,8 @@ describe('readDraftRequest', () => {
       () => withTile(1, { data: 'A'.repeat(MAX_TILE_CHARS + 4) }),
     ],
     ['not an object', () => 'tiles'],
+    ['a language the app has not', () => ({ ...requestBody(), locale: 'de' })],
+    ['a language that is not a word', () => ({ ...requestBody(), locale: 7 })],
   ])('refuses %s', (_name, body) => {
     expect(readDraftRequest(body())).toBeNull()
   })

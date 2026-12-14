@@ -4,13 +4,14 @@
 import { z } from 'zod'
 import { imageSizeOfBase64 } from './imageSize'
 import {
+  DRAFT_LOCALES,
   MAX_PICTURE_SIDE,
   MAX_TILE_CHARS,
   MAX_TILES_CHARS,
   TILE_MEDIA_TYPES,
   TILE_ROLES,
 } from './limits'
-import type { TileMediaType, TileRole } from './limits'
+import type { DraftLocale, TileMediaType, TileRole } from './limits'
 
 const side = z.number().int().min(1).max(MAX_PICTURE_SIDE)
 const offset = z.number().int().min(0).max(MAX_PICTURE_SIDE)
@@ -35,6 +36,8 @@ const requestSchema = z.strictObject({
   tiles: z.array(tileSchema).length(TILE_ROLES.length),
   width: side,
   height: side,
+  /** The interface's language, for the model's notes; English when not said. */
+  locale: z.enum(DRAFT_LOCALES).optional(),
 })
 
 export interface Rect {
@@ -54,11 +57,12 @@ export interface DraftTile {
   shown: { width: number; height: number }
 }
 
-/** A checked request: the sheet's size and the five tiles, the whole sheet first. */
+/** A checked request: the sheet's size, the five tiles (the whole sheet first) and the notes' language. */
 export interface DraftInput {
   width: number
   height: number
   tiles: DraftTile[]
+  locale: DraftLocale
 }
 
 /** The request, checked; null when anything in it is not as it must be. */
@@ -104,5 +108,5 @@ export function readDraftRequest(value: unknown): DraftInput | null {
       shown: { width: size.width, height: size.height },
     })
   }
-  return { width, height, tiles }
+  return { width, height, tiles, locale: parsed.data.locale ?? 'en' }
 }

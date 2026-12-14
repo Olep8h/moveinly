@@ -2,6 +2,7 @@
 // The document does not hold the image's size, so every answer here is clamped to the image.
 import { wallPolygon } from '../geometry/freeWall'
 import { boundingBox } from '../geometry/polygon'
+import { roundPoint } from '../geometry/vec'
 import { roomWalls } from '../geometry/walls'
 import type { ImageSize } from './underlay'
 import type { PlanDocument, Underlay, UnderlayCrop } from './schema'
@@ -51,6 +52,39 @@ export function visibleUnderlayBounds(
     width: crop.width * underlay.mmPerPixel,
     height: crop.height * underlay.mmPerPixel,
   }
+}
+
+/** The real width of the part of the image that is shown (the whole image without a crop), in mm. */
+export function visibleUnderlayWidth(
+  underlay: Underlay,
+  image: ImageSize,
+): number {
+  return visibleCrop(underlay, image).width * underlay.mmPerPixel
+}
+
+/**
+ * The image scaled so the part that is shown is `widthMm` wide, around that part's middle, which
+ * stays where it is on the plan (the image's corner rounded to whole millimetres). The crop, in the
+ * image's pixels, stays on the same part of the picture.
+ */
+export function withVisibleWidth(
+  underlay: Underlay,
+  image: ImageSize,
+  widthMm: number,
+): Underlay {
+  const crop = visibleCrop(underlay, image)
+  const bounds = visibleUnderlayBounds(underlay, image)
+  const mmPerPixel = widthMm / crop.width
+  const factor = mmPerPixel / underlay.mmPerPixel
+  const middle = {
+    x: bounds.x + bounds.width / 2,
+    y: bounds.y + bounds.height / 2,
+  }
+  const corner = roundPoint({
+    x: middle.x - (middle.x - underlay.x) * factor,
+    y: middle.y - (middle.y - underlay.y) * factor,
+  })
+  return { ...underlay, ...corner, mmPerPixel }
 }
 
 /**

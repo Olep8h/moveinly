@@ -3,6 +3,8 @@ import type { RemoteImages } from './imageSync'
 
 /** Answers that sending the same file again will not change. */
 const REFUSALS = new Set([400, 413, 415])
+/** The server has no storage for images at all (`src/server/images/api.ts`). */
+const NO_STORAGE = 501
 
 export function remoteImagesOf(ownerId: string): RemoteImages {
   const headers = { 'x-owner-id': ownerId }
@@ -19,6 +21,7 @@ export function remoteImagesOf(ownerId: string): RemoteImages {
         body: file.data,
       })
       if (answer.ok) return 'ok'
+      if (answer.status === NO_STORAGE) return 'no-storage'
       if (REFUSALS.has(answer.status)) return 'refused'
       if (answer.status === 409) {
         const body: unknown = await answer.json().catch(() => null)
@@ -30,7 +33,7 @@ export function remoteImagesOf(ownerId: string): RemoteImages {
     get: async (id) => {
       const answer = await fetch(address(id), { headers })
       // An id the server would never have stored is an image it does not have.
-      if (answer.status === 404 || answer.status === 400) return null
+      if ([400, 404, NO_STORAGE].includes(answer.status)) return null
       if (!answer.ok)
         throw new Error(`The image could not be fetched: ${answer.status}`)
       let name = ''

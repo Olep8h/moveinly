@@ -3,6 +3,7 @@ import { AI_STATUS_NAMES } from '../labels'
 import { AdminTime } from './AdminTime'
 import { AiRequestActions } from './AiRequestActions'
 import { CELL, CellLabel } from './CellLabel'
+import { EmailText } from './EmailText'
 import type { AdminAiRequest, AiRowDecision } from '../aiRequestsRemote'
 
 /** One account of the owner's access list: a table row, a card on a narrow screen. */
@@ -27,9 +28,9 @@ export function AiRequestRow(props: {
         <a
           id={emailId}
           href={`mailto:${row.email}`}
-          className="text-primary focus-visible:ring-ring rounded-sm break-all underline-offset-2 outline-none hover:underline focus-visible:ring-2"
+          className="text-primary focus-visible:ring-ring rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2"
         >
-          {row.email}
+          <EmailText email={row.email} />
         </a>
       </td>
       <td role="cell" className={`${CELL} md:min-w-56`}>

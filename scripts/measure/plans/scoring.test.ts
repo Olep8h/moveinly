@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   coverIoU,
+  doorDirections,
   matchOpenings,
   matchRooms,
   rasterize,
@@ -122,5 +123,63 @@ describe('matching openings', () => {
     expect(matchOpenings([door(0, 0, 100)], [door(40, 0, 100)], 10).found).toBe(
       1,
     )
+  })
+
+  it('counts the doors that open into the right room with the hinge on the right side', () => {
+    // Two rooms side by side, a door in the wall between them at x 10, y 2 to 6.
+    const rooms = [square(0, 0, 10), square(10, 0, 10)]
+    const truth = [
+      {
+        type: 'door' as const,
+        from: { x: 10, y: 2 },
+        to: { x: 10, y: 6 },
+        leaves: 'single' as const,
+        opensInto: 1,
+        hingeEnd: 'start' as const,
+      },
+      {
+        type: 'door' as const,
+        from: { x: 10, y: 7 },
+        to: { x: 10, y: 9 },
+        leaves: 'double' as const,
+        opensInto: 'outside' as const,
+        hingeEnd: null,
+      },
+    ]
+    const right = {
+      type: 'door' as const,
+      from: { x: 10, y: 2 },
+      to: { x: 10, y: 6 },
+      hinge: { x: 10, y: 2 },
+      opensTo: { x: 12, y: 4 },
+      sliding: false,
+    }
+    const wrongWay = {
+      ...right,
+      from: { x: 10, y: 7 },
+      to: { x: 10, y: 9 },
+      opensTo: { x: 8, y: 8 },
+    }
+    expect(doorDirections(truth, rooms, [right, wrongWay], 1)).toEqual({
+      into: 2,
+      intoRight: 1,
+      hinge: 1,
+      hingeRight: 1,
+      bothRight: 1,
+      sliding: 0,
+    })
+    const flipped = {
+      ...right,
+      hinge: { x: 10, y: 6 },
+      opensTo: { x: 8, y: 4 },
+    }
+    expect(doorDirections(truth, rooms, [flipped], 1)).toMatchObject({
+      intoRight: 0,
+      hingeRight: 0,
+      bothRight: 0,
+    })
+    expect(
+      doorDirections(truth, rooms, [{ ...right, sliding: true }], 1),
+    ).toMatchObject({ into: 0, sliding: 1 })
   })
 })
