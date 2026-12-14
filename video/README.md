@@ -55,6 +55,9 @@ pnpm render --only=A1-cs --no-stills --music=lofi.mp3 --music-from=14.33 --bpm=8
 | `innervibe.mp3` | 70 BPM (felt as 140) | `--music-from=24.37` | the steady beat, which starts at about 24 s     |
 | `innervibe.mp3` | 70 BPM               | `--music-from=0.37`  | the track's opening: chords, no steady beat yet |
 
+Both are kept (owner, 2026-12-14): all six films are made with `lofi.mp3` and with `innervibe.mp3` from 24.37 s, named
+`<film>-<language>-<track>.mp4`. With both, every accent is on a beat or a half beat.
+
 **Both are marked "Content ID Registered" on Pixabay** (owner, 2026-12-14): fine for TikTok and Instagram, but on YouTube a
 film with one of them may get a copyright claim. For YouTube take another track or the silent film.
 

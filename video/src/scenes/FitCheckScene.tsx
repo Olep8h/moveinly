@@ -28,8 +28,8 @@ const NOMINAL_FRAMES = 75
 const CAMERA_MS = 900
 /** When each step happens in the nominal length; a longer scene leaves more time between them. */
 const STEP = { land: 350, flag: 850, shrink: 1500 } as const
-/** How far the sofa's landing may move for the beat, before the verdict on it. */
-const LAND_ROOM = { earlier: 150, later: 200 }
+/** How far the sofa's landing may move for the beat, before the verdict on it: together over a half beat from 79 BPM up. */
+const LAND_ROOM = { earlier: 180, later: 200 }
 
 /**
  * "Does it fit?": a 300 cm sofa lands by the hall door, the app's own rule (`doorBlockingItemIds`)
