@@ -14,7 +14,7 @@ The plugins' 0-100 scores are left out: they are the plugins' own heuristics.
 
 | # | What | Why | Who | State |
 |---|---|---|---|---|
-| 1 | Cloudflare: Always Use HTTPS | `http://moveinly.app/*` answers 200, not a redirect: a second copy of every page for crawlers | owner | to do |
+| 1 | Cloudflare: Always Use HTTPS | `http://moveinly.app/*` answers 200, not a redirect: a second copy of every page for crawlers | owner | done 2026-12-15 (301) |
 | 2 | Links to the Czech home page: `/cs`, not `/cs/` | the language switch and the logo met a 307 | Claude | `fix/locale-link-no-slash`, not merged |
 | 3 | `WebSite` in the home page's JSON-LD | Google takes the site's name in results from it; moveinly.com has it, we do not | Claude | `feat/website-structured-data`, not merged |
 | 4 | An About page, en and cs | says in plain words what moveinly is and who runs it; the page `sameAs` and profiles point to | owner | later |

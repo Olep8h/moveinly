@@ -53,4 +53,4 @@ Released: `main` `6f0188b` (CI run 48801945587, green at the first attempt), ver
 
 Done by the owner (reported 2026-12-15): the Rich Results Test finds 2 valid items; Seznam Webmaster is confirmed by the meta tag; Bing Webmaster is confirmed and has the sitemap; the site is in Google's index and is the first result for "moveinly" in Czechia.
 
-Open after the audit of 2026-12-15 (`docs/reviews/2026-12-15-seo-web-quality-audit.md`): `http://moveinly.app` answers 200 without a redirect, the owner turns on Always Use HTTPS in Cloudflare; links to `/cs/` (a 307 to `/cs`) are fixed on `fix/locale-link-no-slash`.
+Open after the audit of 2026-12-15 (`docs/reviews/2026-12-15-seo-web-quality-audit.md`): `http://moveinly.app` answered 200 without a redirect until the owner turned on Always Use HTTPS in Cloudflare the same day (301 now); links to `/cs/` (a 307 to `/cs`) are fixed on `fix/locale-link-no-slash`.

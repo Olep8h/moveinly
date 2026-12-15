@@ -1,6 +1,6 @@
 # The SEO release (proposed 2026-12-15)
 
-Status: proposed. Nothing is merged or pushed before the owner's "yes". `dev` and `main` hold the same
+Status: the owner said "yes" to `dev` and the preview on 2026-12-15; `main` and production wait for another "yes". `dev` and `main` hold the same
 code today, so the release is these four branches and nothing else.
 
 | Order | Branch | What a visitor or a crawler gets |
@@ -26,8 +26,7 @@ No migration, no new setting or secret, no change to the plan schema.
 4. `dev` into `main`; push; CI in three browsers.
 5. Owner: "yes" to the deploy. `pnpm run deploy`.
 6. After it, with curl: the links to `/cs` on `/` and `/cs`; `WebSite` with `alternateName` `moveinly.app`; the six
-   public pages 200; the sitemap unchanged; `/cs/projects` and `/cs/editor` 200; `http://` answers 301 (the owner's
-   switch in Cloudflare).
+   public pages 200; the sitemap unchanged; `/cs/projects` and `/cs/editor` 200; `http://` still answers 301.
 7. Owner: the JSON-LD in https://validator.schema.org (the Rich Results Test does not show `WebSite`), then
    "Request indexing" for `/` in Search Console.
 
