@@ -2,6 +2,7 @@ import {
   HeadContent,
   Scripts,
   createRootRouteWithContext,
+  notFound,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
@@ -10,6 +11,7 @@ import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 
 import { getLocale } from '#/paraglide/runtime'
 import { beaconScript, isAnalyticsBuild } from '#/lib/analytics'
+import { isMissingIn } from '#/lib/pageAddresses'
 import { staleChunkScript } from '#/lib/staleChunks'
 import { m } from '#/paraglide/messages'
 import { registerSessionEndedHandler } from '#/features/account/sessionEndedHandler'
@@ -29,12 +31,14 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
-  beforeLoad: async () => {
+  beforeLoad: ({ location }) => {
     // Other redirect strategies are possible; see
     // https://github.com/TanStack/router/tree/main/examples/react/i18n-paraglide#offline-redirect
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('lang', getLocale())
     }
+    // A public page that has no version in this language: its route is not an address of ours.
+    if (isMissingIn(location.pathname, getLocale())) throw notFound()
   },
 
   head: () => ({

@@ -1,6 +1,7 @@
 // What the Worker answers before the app (`src/server.ts`): the move from an old address to the
 // site's one address (owner, 2026-12-10), robots.txt and the sitemap. Pure: the settings come in.
-import { PRERENDERED_PATHS } from '#/lib/prerendered'
+import { PRERENDERED_PATHS, addressesOf, alternatesOf } from '#/lib/prerendered'
+import type { PrerenderedPage } from '#/lib/prerendered'
 import { siteUrl } from '#/lib/site'
 import type { SiteSettings } from './site'
 
@@ -51,23 +52,25 @@ export function robotsTxt(settings: SiteSettings): string {
   ].join('\n')
 }
 
-/** The sitemap: the pages that are the same for everyone, each with its other language. */
-export function sitemapXml(settings: SiteSettings): string {
-  const pairs = PRERENDERED_PATHS.map(({ en, cs }) => {
-    const alternates = [
-      `<xhtml:link rel="alternate" hreflang="en" href="${siteUrl(en, settings.appOrigin)}"/>`,
-      `<xhtml:link rel="alternate" hreflang="cs" href="${siteUrl(cs, settings.appOrigin)}"/>`,
-      `<xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl(en, settings.appOrigin)}"/>`,
-    ]
-    return [en, cs].map(
+/** The sitemap: the pages that are the same for everyone, each with its other language, if it has one. */
+export function sitemapXml(
+  settings: SiteSettings,
+  pages: ReadonlyArray<PrerenderedPage> = PRERENDERED_PATHS,
+): string {
+  const urls = pages.flatMap((page) => {
+    const alternates = alternatesOf(page).map(
+      ({ hrefLang, path }) =>
+        `<xhtml:link rel="alternate" hreflang="${hrefLang}" href="${siteUrl(path, settings.appOrigin)}"/>`,
+    )
+    return addressesOf([page]).map(
       (path) =>
         `<url><loc>${siteUrl(path, settings.appOrigin)}</loc>${alternates.join('')}</url>`,
     )
-  }).flat()
+  })
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
-    ...pairs,
+    ...urls,
     '</urlset>',
     '',
   ].join('\n')

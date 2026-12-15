@@ -96,6 +96,27 @@ describe('seoHead', () => {
     }
   })
 
+  it('names only the languages the page has', () => {
+    const czechOnly = { route: '/will-it-fit', cs: '/cs/vejde-se-nabytek' }
+    const head = seoHead(
+      { ...PAGE, path: '/will-it-fit', locale: 'cs' },
+      ORIGIN,
+      [czechOnly],
+    )
+    expect(head.links).toEqual([
+      {
+        rel: 'canonical',
+        href: 'https://moveinly.app/cs/vejde-se-nabytek',
+      },
+    ])
+    expect(contentOf(head, 'og:locale:alternate')).toEqual([])
+    expect(() =>
+      seoHead({ ...PAGE, path: '/will-it-fit', locale: 'en' }, ORIGIN, [
+        czechOnly,
+      ]),
+    ).toThrow()
+  })
+
   it('refuses a page that is not public', () => {
     expect(() =>
       seoHead({ ...PAGE, path: '/editor', locale: 'en' }, ORIGIN),

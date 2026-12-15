@@ -1,11 +1,10 @@
 // What a public page tells search engines and link previews (owner, 2026-12-10): its one address
-// (canonical), the same page in the other language (hreflang), and an Open Graph card with the
+// (canonical), the same page in the other language, if it has one (hreflang), and an Open Graph card with the
 // picture of its language (`public/og/moveinly-<locale>.png`, 1200 x 630, made by `pnpm og:images`
 // from `scripts/og/ogCard.ts`; owner, 2026-12-11), also as Twitter's large card.
-import { PRERENDERED_PATHS } from './prerendered'
+import { PRERENDERED_PATHS, alternatesOf } from './prerendered'
+import type { PageLocale as Locale, PrerenderedPage } from './prerendered'
 import { appOrigin, siteUrl } from './site'
-
-type Locale = 'en' | 'cs'
 
 const OG_LOCALES: Record<Locale, string> = { en: 'en_US', cs: 'cs_CZ' }
 const SITE_NAME = 'moveinly'
@@ -17,7 +16,7 @@ export const ogImagePath = (locale: Locale): string =>
   `/og/moveinly-${locale}.png`
 
 export interface PageSeo {
-  /** The page's English address, one of `PRERENDERED_PATHS`. */
+  /** The page's route, one of `PRERENDERED_PATHS`. */
   path: string
   locale: Locale
   /** The page's title as a preview shows it. */
@@ -28,10 +27,15 @@ export interface PageSeo {
 }
 
 /** The `meta` and `links` of a page's head for `page`, on `origin` (the build's site by default). */
-export function seoHead(page: PageSeo, origin: string = appOrigin()) {
-  const pair = PRERENDERED_PATHS.find(({ en }) => en === page.path)
-  if (!pair) throw new Error(`Not a public page: ${page.path}`)
-  const urlIn = (locale: Locale) => siteUrl(pair[locale], origin)
+export function seoHead(
+  page: PageSeo,
+  origin: string = appOrigin(),
+  pages: ReadonlyArray<PrerenderedPage> = PRERENDERED_PATHS,
+) {
+  const versions = pages.find(({ route }) => route === page.path)
+  const address = versions?.[page.locale]
+  if (!versions || !address)
+    throw new Error(`Not a public page in "${page.locale}": ${page.path}`)
   const other: Locale = page.locale === 'en' ? 'cs' : 'en'
   return {
     meta: [
@@ -40,9 +44,11 @@ export function seoHead(page: PageSeo, origin: string = appOrigin()) {
       { property: 'og:site_name', content: SITE_NAME },
       { property: 'og:title', content: page.title },
       { property: 'og:description', content: page.description },
-      { property: 'og:url', content: urlIn(page.locale) },
+      { property: 'og:url', content: siteUrl(address, origin) },
       { property: 'og:locale', content: OG_LOCALES[page.locale] },
-      { property: 'og:locale:alternate', content: OG_LOCALES[other] },
+      ...(versions[other]
+        ? [{ property: 'og:locale:alternate', content: OG_LOCALES[other] }]
+        : []),
       {
         property: 'og:image',
         content: siteUrl(ogImagePath(page.locale), origin),
@@ -54,10 +60,12 @@ export function seoHead(page: PageSeo, origin: string = appOrigin()) {
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
-      { rel: 'canonical', href: urlIn(page.locale) },
-      { rel: 'alternate', hrefLang: 'en', href: urlIn('en') },
-      { rel: 'alternate', hrefLang: 'cs', href: urlIn('cs') },
-      { rel: 'alternate', hrefLang: 'x-default', href: urlIn('en') },
+      { rel: 'canonical', href: siteUrl(address, origin) },
+      ...alternatesOf(versions).map(({ hrefLang, path }) => ({
+        rel: 'alternate',
+        hrefLang,
+        href: siteUrl(path, origin),
+      })),
     ],
   }
 }
