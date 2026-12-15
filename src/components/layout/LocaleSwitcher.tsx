@@ -1,7 +1,8 @@
 import { useLocation } from '@tanstack/react-router'
 
+import { hrefIn } from '#/lib/pageAddresses'
 import { m } from '#/paraglide/messages'
-import { getLocale, locales, localizeHref } from '#/paraglide/runtime'
+import { getLocale, locales } from '#/paraglide/runtime'
 import type { Locale } from '#/paraglide/runtime'
 
 const localeNames: Record<Locale, () => string> = {
@@ -10,7 +11,7 @@ const localeNames: Record<Locale, () => string> = {
 }
 
 /**
- * The languages, as links to the same page in each. On a phone (owner, 2026-12-05: the header must
+ * The languages, as links to the same page in each (the home page of one the page does not have). On a phone (owner, 2026-12-05: the header must
  * fit 360 px) only the other language, as its code (EN, CS).
  */
 export function LocaleSwitcher() {
@@ -25,7 +26,7 @@ export function LocaleSwitcher() {
         // and client locale in sync, and the switcher works before hydration.
         <a
           key={locale}
-          href={localizeHref(pathname, { locale })}
+          href={hrefIn(pathname, locale)}
           lang={locale}
           hrefLang={locale}
           aria-current={locale === current ? 'true' : undefined}
