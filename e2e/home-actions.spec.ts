@@ -251,7 +251,12 @@ test.describe('a signed-in person', () => {
         name: 'Pokračovat: zjistěte svůj styl',
       }),
     ).toHaveAttribute('href', '/cs/style?next=%2Fprojects')
-    expect(await logo(page).getAttribute('href')).toBe('/cs/')
+    // Not "/cs/": that address only redirects to this one.
+    expect(await logo(page).getAttribute('href')).toBe('/cs')
+    await expect(page.locator('a[hreflang="cs"]')).toHaveAttribute(
+      'href',
+      '/cs',
+    )
   })
 
   test('with a style taken and no project, Continue goes to the editor', async ({

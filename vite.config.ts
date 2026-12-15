@@ -63,6 +63,8 @@ const config = defineConfig({
       project: './project.inlang',
       outdir: './src/paraglide',
       strategy: ['url', 'baseLocale'],
+      // The Czech home page is "/cs" (its canonical address); links to "/cs/" only met a redirect.
+      trailingSlash: 'never',
     }),
     // The app is built for, and in development runs in, the Cloudflare Workers runtime.
     cloudflare({ viteEnvironment: { name: 'ssr' } }),

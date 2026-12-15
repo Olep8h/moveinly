@@ -97,6 +97,7 @@ Later phases (do not add yet): background jobs (Inngest or Trigger.dev), image m
 - i18n: messages in `messages/{en,cs}.json`, compiled by the Paraglide Vite plugin into `src/paraglide` (git-ignored).
   Locale comes from the URL: `en` has no prefix, `cs` lives under `/cs`. Routes are declared without a prefix;
   `src/router.tsx` (rewrite) and `src/server.ts` (middleware) handle localization. Every new message key must exist in both files (a unit test checks it).
+  Paraglide runs with `trailingSlash: 'never'`: the Czech home page is `/cs` in every link, as in its canonical tag (`/cs/` only redirects there; `src/lib/localizedLinks.test.ts`).
 - The app is built for the Workers runtime with `@cloudflare/vite-plugin` (`wrangler.jsonc`; the entry is `src/server.ts`). `pnpm dev` and `pnpm start` run it in the same runtime locally (workerd),
   so server code must not rely on Node-only APIs beyond what `nodejs_compat` gives.
 - The home page (`/` and `/cs`) and the legal texts (`/privacy`, `/terms`, each also under `/cs`) are prerendered at build time (`prerender` and `pages` in `vite.config.ts`) and served as a file, without running the Worker.
