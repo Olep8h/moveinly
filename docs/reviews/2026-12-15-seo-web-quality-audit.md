@@ -16,10 +16,10 @@ The plugins' 0-100 scores are left out: they are the plugins' own heuristics.
 |---|---|---|---|---|
 | 1 | Cloudflare: Always Use HTTPS | `http://moveinly.app/*` answers 200, not a redirect: a second copy of every page for crawlers | owner | to do |
 | 2 | Links to the Czech home page: `/cs`, not `/cs/` | the language switch and the logo met a 307 | Claude | `fix/locale-link-no-slash`, not merged |
-| 3 | `WebSite` in the home page's JSON-LD | Google takes the site's name in results from it; moveinly.com has it, we do not | Claude, after a "yes" | proposed |
-| 4 | An About page, en and cs | says in plain words what moveinly is and who runs it; the page `sameAs` and profiles point to | Claude, after the owner's facts | proposed |
-| 5 | Profiles under the same name, then `sameAs` | ties the name to this site | owner | proposed |
-| 6 | Czech pages (variant A) | one page of about 160 words per language answers every query today | both | topics in part 4 |
+| 3 | `WebSite` in the home page's JSON-LD | Google takes the site's name in results from it; moveinly.com has it, we do not | Claude | `feat/website-structured-data`, not merged |
+| 4 | An About page, en and cs | says in plain words what moveinly is and who runs it; the page `sameAs` and profiles point to | owner | later |
+| 5 | Profiles under the same name, then `sameAs` | ties the name to this site | owner | later: `sameAs` once Instagram and TikTok exist |
+| 6 | Czech pages (variant A) | one page of about 160 words per language answers every query today | both | topics in part 4; their addresses on `feat/localized-page-addresses` |
 | 7 | Security headers | not SEO; already in `2026-12-02-security-review.md` | Claude | still open |
 
 ## Part 1. web-quality-skills
@@ -191,7 +191,7 @@ Search Console's own queries.
   else has that, and it is the best reason for another site to link to us.
 - Open: whether the partner shops' terms allow price statistics made from their feeds.
 
-**4. Plán bytu z obrázku nebo PDF (From the developer's plan)**
+**4. Plán bytu z obrázku nebo PDF (From the developer's plan)** Last (owner): access to the feature is still by approval.
 - Queries: půdorys od developera · půdorys z PDF · převést půdorys do 3D · jak číst půdorys bytu · měřítko
   půdorysu · jak zařídit novostavbu podle půdorysu
 - What answers today: GenRoom, a Slovak guide to [reading a floor plan](https://www.nehnutelnosti.sk/magazin-o-byvani/3279-ako-citat-podorys-nehnutelnosti-prakticky-sprievodca-pre-vsetkych-kupujucich/), and developers' PDFs. No Czech guide found.
@@ -207,16 +207,15 @@ One question, answered in the first paragraph; one thing to try without an accou
 their source; a link to the home page and one other topic. The first two pages, then four to six weeks of
 Search Console before the rest.
 
-### Questions to the owner before the texts
+### The owner's answers (2026-12-15)
 
-1. The order: 1, 2, 3, 4?
-2. The address of a page in two languages. Today both languages share one path after `/cs`.
-   - (a) One English path for both (`/cs/will-it-fit`): no code, reads badly in Czech.
-   - (b) **Recommended:** a Czech path (`/cs/vejde-se-nabytek`) through Paraglide's `urlPatterns`: a small change, also for About.
-   - (c) Pages in Czech only: the language switch, hreflang and the list of public pages would all need a case for "no other language".
-3. English versions: at once, or after the Czech ones have shown something? With (b) the pages can go out in both languages together.
-4. About page: what may it say about you (name, photo, why moveinly exists)?
-5. Which profiles exist already?
+1. The order 1, 2, 3, 4 stands for now, with "Plán z obrázku nebo PDF" last. The final order comes with the search volumes from Sklik and Keyword Planner, which the owner brings.
+2. Czech addresses: `/cs/vejde-se-nabytek`. An English version may later have an address of its own.
+3. English versions after the first results of the Czech ones.
+4. About and the profiles: decided later. `sameAs` when Instagram and TikTok exist.
+5. `WebSite`: yes, on a branch of its own.
+
+The release: `docs/plans/2026-12-15-seo-release.md`.
 
 ## When to look again
 
