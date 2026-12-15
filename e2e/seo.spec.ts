@@ -47,6 +47,7 @@ for (const { path, title, image } of HOMES) {
     ) as { '@graph': Array<{ '@type': string }> }
     expect(data['@graph'].map((node) => node['@type'])).toEqual([
       'Organization',
+      'WebSite',
       'SoftwareApplication',
     ])
   })
