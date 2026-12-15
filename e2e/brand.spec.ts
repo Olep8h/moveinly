@@ -73,7 +73,8 @@ test.describe("the editor's bar", () => {
       await page.goto(`${prefix}/editor`)
       await expect(page).toHaveURL(/\/projects\/[^/]+$/)
       await expect(page.getByTestId('project-name')).toBeVisible()
-      await expectLogo(page, `${prefix}/`)
+      // The Czech home page is "/cs", without a slash at the end.
+      await expectLogo(page, prefix || '/')
 
       const box = await logo(page).locator('svg:visible').boundingBox()
       expect(box && [box.width, box.height]).toEqual(
