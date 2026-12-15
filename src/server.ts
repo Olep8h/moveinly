@@ -1,5 +1,5 @@
 import handler from '@tanstack/react-start/server-entry'
-import { env } from 'cloudflare:workers'
+import { env, waitUntil } from 'cloudflare:workers'
 
 import { paraglideMiddleware } from './paraglide/server.js'
 import { gateAdminRequest, noStoreWhenNotFound } from './server/admin/gate'
@@ -7,6 +7,7 @@ import { ownerIdsOf } from './server/admin/owner'
 import { userIdFromCookies } from './server/auth'
 import { getDb } from './server/db'
 import { notCountedIds } from './server/events/notCounted'
+import { createAnswerHold } from './server/holdAnswer'
 import { imageStorage } from './server/images/storage'
 import { runRetentionJob } from './server/retention'
 import { siteSettings } from './server/site'
@@ -33,6 +34,9 @@ async function prerenderedFile(request: Request): Promise<Response | null> {
   return file.status === 404 ? null : file
 }
 
+// One per isolate: a visitor who leaves early must not break it for the next (holdAnswer.ts).
+const holdAnswer = createAnswerHold(waitUntil)
+
 async function answer(
   request: Request,
   settings: SiteSettings,
@@ -45,7 +49,10 @@ async function answer(
     ownerIds: ownerIdsOf(env.OWNER_USER_IDS),
   })
   return noStoreWhenNotFound(
-    await paraglideMiddleware(req, () => handler.fetch(req)),
+    await holdAnswer(
+      new URL(req.url).pathname,
+      paraglideMiddleware(req, () => handler.fetch(req)),
+    ),
   )
 }
 

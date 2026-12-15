@@ -1,7 +1,7 @@
 # The SEO release (proposed 2026-12-15)
 
 Status: the owner said "yes" to `dev` and the preview on 2026-12-15; `main` and production wait for another "yes". `dev` and `main` hold the same
-code today, so the release is these four branches and nothing else.
+code today, so the release is these four branches and one fix.
 
 | Order | Branch | What a visitor or a crawler gets |
 |---|---|---|
@@ -9,6 +9,7 @@ code today, so the release is these four branches and nothing else.
 | 2 | `feat/localized-page-addresses` | Nothing yet: a page can have its own address per language. Built on branch 1 |
 | 3 | `feat/website-structured-data` | `WebSite` in the home page's JSON-LD |
 | 4 | `docs/seo-audit` | Documents only |
+| 5 | `fix/account-500-cut-request` | A page no longer answers 500 after a visitor left while it was loading (an old fault, found on the preview; owner, 2026-12-15) |
 
 No migration, no new setting or secret, no change to the plan schema.
 
@@ -25,7 +26,7 @@ No migration, no new setting or secret, no change to the plan schema.
 3. `pnpm run deploy:preview`. The owner opens `/`, `/cs`, switches the language, opens a project.
 4. `dev` into `main`; push; CI in three browsers.
 5. Owner: "yes" to the deploy. `pnpm run deploy`.
-6. After it, with curl: the links to `/cs` on `/` and `/cs`; `WebSite` with `alternateName` `moveinly.app`; the six
+6. After it, with curl: `/account`, `/style` and `/projects` 200, 100 times each; the links to `/cs` on `/` and `/cs`; `WebSite` with `alternateName` `moveinly.app`; the six
    public pages 200; the sitemap unchanged; `/cs/projects` and `/cs/editor` 200; `http://` still answers 301.
 7. Owner: the JSON-LD in https://validator.schema.org (the Rich Results Test does not show `WebSite`), then
    "Request indexing" for `/` in Search Console.
