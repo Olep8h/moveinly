@@ -70,6 +70,17 @@ describe('generateDraft', () => {
     expect(String(message.content[10].text)).toContain('(1000 × 800)')
   })
 
+  it('sends the instructions to be cached only when asked to', async () => {
+    const stand = standInFetch({ stream: fullStream() })
+    const deps = { apiKey: 'k', fetch: stand.fetch }
+    await generateDraft(input, deps)
+    await generateDraft(input, { ...deps, cacheInstructions: true })
+    expect(stand.calls[0].body.system).toBeUndefined()
+    expect(stand.calls[1].body.system).toEqual([
+      expect.objectContaining({ cache_control: { type: 'ephemeral' } }),
+    ])
+  })
+
   it('gives the draft of a whole answer, counted, with its cost', async () => {
     const stand = standInFetch({ stream: fullStream() })
     expect(
