@@ -188,3 +188,25 @@ export const topPalettes = (profile: TasteProfile, count: number) =>
 
 export const topMaterials = (profile: TasteProfile, count: number) =>
   topPicked(MATERIAL_IDS, profile.materials, count)
+
+/**
+ * The colours and materials the result names. Version 2 asks for them, so only what the person
+ * picked is named: what the photos suggest counts in the sort, and read as a choice it is wrong
+ * (owner, 2026-12-16). Version 1 asked only for photos: there they are all there is.
+ */
+export const resultPalettes = (
+  answers: TasteAnswers,
+  profile: TasteProfile,
+): PaletteId[] =>
+  answers.quizVersion === 1
+    ? topPalettes(profile, 2)
+    : PALETTE_IDS.filter((id) => answers.palettes.includes(id))
+
+export const resultMaterials = (
+  answers: TasteAnswers,
+  profile: TasteProfile,
+): MaterialId[] => {
+  if (answers.quizVersion === 1) return topMaterials(profile, 3)
+  const picked: readonly MaterialId[] = answers.materials
+  return MATERIAL_IDS.filter((id) => picked.includes(id))
+}

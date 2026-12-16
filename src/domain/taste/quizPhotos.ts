@@ -10,7 +10,7 @@ import type { RoundId } from './quiz'
 
 // prettier-ignore
 const ROWS: QuizPhotoRow<RoundId>[] = [
-  ['L1', 'minimal', 'fkUD91EeCok', 'light', ['fabric', 'metal'], 'Almost empty white room with one white sofa, a mirror leaning on the wall and a shiny white floor', 'Téměř prázdná bílá místnost s jednou bílou pohovkou, zrcadlem opřeným o stěnu a lesklou bílou podlahou'],
+  ['L1', 'minimal', 'wfEnV4sXY1M', 'neutral', ['fabric'], 'Grey corner sofa, a plain black table and grey curtains in a pale grey room', 'Šedá rohová pohovka, hladký černý stolek a šedé závěsy ve světle šedé místnosti'],
   ['L1', 'mid-century', '11sxlNCbdl0', 'warm', ['wood', 'fabric'], 'Olive green sofa with orange cushions, a teak coffee table, two wooden armchairs and a brass arc lamp', 'Olivově zelená pohovka s oranžovými polštáři, teakový stolek, dvě dřevěná křesla a mosazná oblouková lampa'],
   ['L1', 'industrial', 'dAAk8Aqd_-I', 'dark', ['brick', 'fabric', 'dark-wood'], 'Grey sofa and a yellow armchair before a bare brick wall, dark plank floor', 'Šedá pohovka a žluté křeslo před holou cihlovou stěnou, tmavá prkenná podlaha'],
   ['L1', 'scandinavian', '4Q30ii7xtls', 'neutral', ['light-wood', 'fabric'], 'Grey corner sofa, a wooden coffee table, a white rug with black lines and a pale plank floor by two windows', 'Šedá rohová pohovka, dřevěný konferenční stolek, bílý koberec s černými čarami a světlá prkenná podlaha u dvou oken'],
@@ -51,10 +51,10 @@ const ROWS: QuizPhotoRow<RoundId>[] = [
 // prettier-ignore
 const DUEL_ROWS: QuizPhotoRow<'AB'>[] = [
   ['AB', 'scandinavian', '10wiineWd_s', 'neutral', ['wood', 'fabric'], 'Two light grey sofas, a round white table on wooden legs, a mustard cushion and a blue throw', 'Dvě světle šedé pohovky, kulatý bílý stolek na dřevěných nohách, hořčicový polštář a modrý přehoz'],
-  ['AB', 'scandinavian', 'GZ5cKOgeIB0', 'neutral', ['light-wood', 'fabric'], 'Dark grey corner sofa, two white tables on light wooden legs and a zigzag rug', 'Tmavě šedá rohová pohovka, dva bílé stolky na světlých dřevěných nohách a koberec s cikcak vzorem'],
+  ['AB', 'scandinavian', 'nAdpdC_6zdE', 'neutral', ['light-wood', 'fabric'], 'Light grey sofa with coral cushions, two oak tables on thin legs, a pale rug and a plant by a white window', 'Světle šedá pohovka s korálovými polštáři, dva dubové stolky na tenkých nohách, světlý koberec a rostlina u bílého okna'],
   ['AB', 'modern', 'epBX0Rfhz-s', 'neutral', ['fabric', 'wood'], 'Large curved sofa, a wide black television over a fireplace, a glass chandelier and tall windows', 'Velká zaoblená pohovka, široká černá televize nad krbem, skleněný lustr a vysoká okna'],
   ['AB', 'modern', 'gBqNmxSxnAM', 'neutral', ['stone', 'fabric'], 'Black marble wall with a television and a fireplace, a heavy dark table and spotlights in the ceiling', 'Stěna z černého mramoru s televizí a krbem, masivní tmavý stolek a bodová světla ve stropě'],
-  ['AB', 'minimal', 'wfEnV4sXY1M', 'neutral', ['fabric'], 'Grey corner sofa, a plain black table and grey curtains in a pale grey room', 'Šedá rohová pohovka, hladký černý stolek a šedé závěsy ve světle šedé místnosti'],
+  ['AB', 'minimal', 'DOw33D6nPe0', 'light', ['leather', 'light-wood'], 'White sofa and a plain white table in a small white flat with bare walls', 'Bílá pohovka a hladký bílý stůl v malém bílém bytě s holými stěnami'],
   ['AB', 'minimal', 'eygR_ULXxb8', 'light', ['fabric'], 'Almost empty white room with a grey sofa, a pale rug and a narrow fireplace', 'Téměř prázdná bílá místnost se šedou pohovkou, světlým kobercem a úzkým krbem'],
   ['AB', 'mid-century', 'nL2CbhdingE', 'light', ['wood', 'fabric'], 'Petrol blue sofa with a channelled back on tapered wooden legs before a window', 'Petrolejová pohovka s prošívaným opěradlem na zkosených dřevěných nožkách před oknem'],
   ['AB', 'mid-century', 'paydk0JcIOQ', 'warm', ['light-wood', 'leather'], 'Armchair with a wooden frame, a low cabinet, a white table and plants in a sunny corner', 'Křeslo s dřevěným rámem, nízká skříňka, bílý stolek a rostliny ve slunném rohu'],

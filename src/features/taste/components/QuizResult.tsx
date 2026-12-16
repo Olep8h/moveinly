@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
-import { isCorrectable, topMaterials, topPalettes } from '#/domain'
+import { isCorrectable, resultMaterials, resultPalettes } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { materialName, paletteName } from '../names'
 import { quizNext } from '../quizNext'
@@ -22,8 +22,10 @@ export function QuizResult(props: {
   onCorrect: (style: TasteStyleId, by: 1 | -1) => void
 }) {
   const { profile, answers, save } = props.result
-  const palettes = topPalettes(profile, 2).map(paletteName).join(', ')
-  const materials = topMaterials(profile, 3).map(materialName).join(', ')
+  const palettes = resultPalettes(answers, profile).map(paletteName).join(', ')
+  const materials = resultMaterials(answers, profile)
+    .map(materialName)
+    .join(', ')
   return (
     <section className="flex flex-col gap-6">
       <StyleBars profile={profile} answers={answers} />
