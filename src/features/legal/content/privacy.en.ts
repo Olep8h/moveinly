@@ -8,8 +8,8 @@ export const privacyEn: LegalDocument = {
   title: 'Privacy policy',
   updated: {
     label: 'Last updated:',
-    date: '14 December 2026',
-    iso: '2026-12-14',
+    date: '17 December 2026',
+    iso: '2026-12-17',
   },
   intro: [
     'This policy explains what personal data moveinly keeps, why, where and for how long, and what you can do about it. moveinly is a web app for planning how a new home will be furnished.',
@@ -99,7 +99,7 @@ export const privacyEn: LegalDocument = {
       blocks: [
         'Visits: we count visits to our pages with Cloudflare Web Analytics. It uses no cookies and no other storage in your browser, does not tell people apart by their IP address or browser, and builds no profile of a person. We see only totals: how many visits a page had, from which countries and websites, and how fast the pages load.',
         'Steps of a visit without an account: when nobody is signed in, the page notes which steps of the way in were taken: the home page and its demo seen, the style quiz begun, each of its screens and its end, a page that needs an account, a button that leads to a project, the sign-in and sign-up forms seen, a sign-up sent. As you leave, it sends those names to our server, with the language of the page, in one request. The server adds them to totals for the day, divided only by language and by “a phone or not”, which it works out from what every browser says of itself with a request. We keep only those totals: no cookie, no identifier, no IP address and no name of your browser, so we cannot tell one visitor from another or know that you came back. Your IP address is used for a moment to stop abuse, and the browser’s name to leave out robots. The only thing the page looks up in your browser for this is whether an account is remembered there (“moveinly:account”), so as not to count people who have one.',
-        'Steps of use: when you are signed in, we note the first time you take a step on the way through moveinly: signing up, confirming your e-mail address, finishing the style quiz, creating a project, drawing a room, adding a piece of furniture, adding a product, choosing one from the catalogue, setting a budget, applying a set of products within it, opening the shopping list or the 3D view, exporting a project, sending feedback, following a “Shop” link (a partner link), and coming back on another day. For each step we keep the id of your account, the step and the time. Nothing from your plans: no names, sizes, products or images.',
+        'Steps of use: when you are signed in, we note the first time you take a step on the way through moveinly: signing up, confirming your e-mail address, finishing the style quiz, choosing how to start a project (from a template, from a picture or from scratch), asking for “Plan from a picture”, making a flat from a template, creating a project, drawing a room, adding a piece of furniture, adding a product, choosing one from the catalogue, setting a budget, applying a set of products within it, opening the shopping list or the 3D view, exporting a project, sending feedback, following a “Shop” link (a partner link), and coming back on another day. For each step we keep the id of your account, the step and the time. Nothing from your plans: no names, sizes, products or images.',
         'We use both to see where people get stuck, so that we can fix it. Basis: our legitimate interest in improving the service (Art. 6(1)(f) GDPR). You can object at any time (see “Your rights”).',
         'Signing up is noted when the account is made, before its address is confirmed; if the address is never confirmed, that step is deleted after 30 days. The steps are kept for 13 months. Weekly totals made from them, without account ids, are kept longer: they are no longer about any person.',
       ],
