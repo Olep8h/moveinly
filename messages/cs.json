@@ -1168,6 +1168,8 @@
   "home_step_counter": "Krok {current} z {total}",
   "home_next_step": "Další krok",
   "home_first_step": "Zpět na krok 1",
+  "home_pause_label": "Pozastavit kroky",
+  "home_play_label": "Přehrát kroky",
   "stale_version_text": "moveinly se právě aktualizoval. Načtěte stránku znovu a pokračujte.",
   "stale_version_reload": "Načíst znovu",
   "editor_first_product_note": "Přidáno do nákupního seznamu",

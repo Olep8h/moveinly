@@ -97,18 +97,15 @@ async function pickStep(page: Page, index: number) {
   }).toPass()
 }
 
-test('the steps never move on by themselves, with motion or without', async ({
+test('under reduced motion the steps never move on by themselves', async ({
   page,
 }) => {
   await page.clock.install()
-  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-    await page.emulateMedia({ reducedMotion })
-    await page.goto('/')
-    await expect(stage(page)).toContainText('Six steps, at a glance')
-    await page.clock.runFor(60_000)
-    await expect(stage(page)).toContainText('Six steps, at a glance')
-    await expect(current(page)).toHaveCount(0)
-  }
+  await page.goto('/')
+  await expect(stage(page)).toContainText('Six steps, at a glance')
+  await page.clock.runFor(60_000)
+  await expect(stage(page)).toContainText('Six steps, at a glance')
+  await expect(current(page)).toHaveCount(0)
 })
 
 test('"Start with step 1" leaves the overview, "Next step" goes on one step, and from the last back to the first', async ({
@@ -186,7 +183,7 @@ test('a step plays its picture once, in under 5 s, and never under reduced motio
   expect(await animations()).toEqual([])
 })
 
-test('the stage has no Pause or Play, and nothing on it waits for the pointer', async ({
+test('under reduced motion the stage has no Pause or Play', async ({
   page,
 }) => {
   await page.goto('/')
@@ -358,7 +355,10 @@ test('on a phone the hand-over lines of steps 5 and 6 take one line, in Czech to
     [/Katalog/, /vejde/],
   ] as const) {
     await page.getByRole('button', { name: step }).first().click()
-    const line = page.locator('p', { hasText: text })
+    // Not the step's caption over the picture, which says nearly the same.
+    const line = page
+      .locator('p:not([data-stage-caption] p)')
+      .filter({ hasText: text })
     await expect(line).toBeVisible()
     const box = await line.boundingBox()
     expect(box?.height ?? 0).toBeLessThanOrEqual(24)

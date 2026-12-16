@@ -31,6 +31,44 @@ test('a step tapped in the list brings the stage into sight', async ({
   ).toBeInViewport()
 })
 
+test('the steps play once the stage is scrolled to, a scrolling finger does not stop them, a tap does, and the page never moves', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/cs')
+  const stage = page.locator('#home-stage')
+  const pause = stage.getByRole('button', { name: 'Pozastavit kroky' })
+  const pageHeight = () =>
+    page.evaluate(() => document.documentElement.scrollHeight)
+  await expect(pause).toBeAttached()
+  // Out of sight under the list: nothing plays yet.
+  await page.clock.runFor(30_000)
+  await expect(stage).toContainText('Šest kroků v kostce')
+  const height = await pageHeight()
+
+  await stage.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await expect(async () => {
+    await page.clock.runFor(1000)
+    await expect(stage).toContainText('Krok 1 z 6', { timeout: 100 })
+  }).toPass()
+  // What the step is stands over its picture: the list is off the screen.
+  await expect(stage.locator('[data-stage-caption]')).toContainText('Váš styl')
+  expect(await pageHeight()).toBe(height)
+
+  // A finger that goes down to scroll the page.
+  await stage.dispatchEvent('pointerdown', { pointerType: 'touch' })
+  await page.clock.runFor(4000)
+  await expect(stage).toContainText('Krok 2 z 6')
+  expect(await pageHeight()).toBe(height)
+
+  await stage.getByText('Krok 2 z 6').tap()
+  await expect(pause).toHaveCount(0)
+  await page.clock.runFor(60_000)
+  await expect(stage).toContainText('Krok 2 z 6')
+  expect(await pageHeight()).toBe(height)
+})
+
 test('the plan on the stage has labels a phone can read', async ({ page }) => {
   await page.goto('/')
   const living = page

@@ -1168,6 +1168,8 @@
   "home_step_counter": "Step {current} of {total}",
   "home_next_step": "Next step",
   "home_first_step": "Back to step 1",
+  "home_pause_label": "Pause the steps",
+  "home_play_label": "Play the steps",
   "stale_version_text": "moveinly has just been updated. Reload the page to go on.",
   "stale_version_reload": "Reload",
   "editor_first_product_note": "Added to your shopping list",

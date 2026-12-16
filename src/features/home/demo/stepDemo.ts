@@ -1,8 +1,8 @@
 /**
  * The home page's step demos (owner, 2026-12-05): when a step that has something to show is opened,
  * its picture shows it once by itself (at most 5 s), then hands it over ("Your turn", "Replay").
- * Steps change only by a click; a click or a key ends a demo at once; under reduced motion there is
- * none. Once per page: the memory is this module, nothing is stored.
+ * While the steps play by themselves the next one waits for the demo (`autoplay/dwell.ts`) and Pause
+ * holds it; a click or a key ends a demo at once; under reduced motion there is none. Once per page: the memory is this module, nothing is stored.
  */
 
 /** Every demo ends by then. */
