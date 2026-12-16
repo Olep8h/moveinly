@@ -1,12 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
-import { topMaterials, topPalettes } from '#/domain'
+import { isCorrectable, topMaterials, topPalettes } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { materialName, paletteName } from '../names'
 import { quizNext } from '../quizNext'
 import { QuizKeepResult } from './QuizKeepResult'
+import { NewQuizNote } from './NewQuizNote'
+import { ResultCorrections } from './ResultCorrections'
 import { StyleBars } from './StyleBars'
-import type { ShownResult } from '../useStyleScreen'
+import type { TasteStyleId } from '#/domain'
+import type { ShownResult } from '../useTasteSaving'
 
 /** The profile: leading styles, colours and materials, whether it is saved (or how to keep it), and what next. */
 export function QuizResult(props: {
@@ -16,6 +19,7 @@ export function QuizResult(props: {
   onRetry: () => void
   onRetake: () => void
   onReload: () => void
+  onCorrect: (style: TasteStyleId, by: 1 | -1) => void
 }) {
   const { profile, answers, save } = props.result
   const palettes = topPalettes(profile, 2).map(paletteName).join(', ')
@@ -25,17 +29,24 @@ export function QuizResult(props: {
       <StyleBars profile={profile} answers={answers} />
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <dt className="text-muted-foreground">{m.style_palettes()}</dt>
-        <dd>{palettes}</dd>
+        <dd>{palettes || m.style_no_preference()}</dd>
         <dt className="text-muted-foreground">{m.style_materials()}</dt>
-        <dd>{materials}</dd>
+        <dd>{materials || m.style_no_preference()}</dd>
       </dl>
-      <p className="text-muted-foreground text-sm">{m.style_result_note()}</p>
-
-      {save === 'saving' && (
-        <p role="status" className="text-muted-foreground text-sm">
-          {m.style_saving()}
-        </p>
+      {isCorrectable(answers) ? (
+        <ResultCorrections
+          answers={answers}
+          profile={profile}
+          onCorrect={props.onCorrect}
+        />
+      ) : (
+        <NewQuizNote onRetake={props.onRetake} />
       )}
+      {/* One line for both, so that a correction being saved moves nothing. */}
+      <p role="status" className="text-muted-foreground text-sm">
+        {save === 'saving' ? m.style_saving() : m.style_result_note()}
+      </p>
+
       {save === 'failed' && (
         <div role="alert" className="flex items-center gap-3 text-sm">
           <span className="text-destructive">{m.style_not_saved()}</span>

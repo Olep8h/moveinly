@@ -10,7 +10,21 @@ export const GUEST_STEPS = {
   home_demo_completed: ['played', 'by-hand'],
   cta_clicked: ['home-style', 'home-account'],
   quiz_started: [],
-  quiz_round_done: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
+  /** A screen of the quiz answered: a round by its number, a round of two, the colours, the materials. */
+  quiz_round_done: [
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    'duel',
+    'palettes',
+    'materials',
+  ],
   quiz_done: [],
   /** A page that needs an account, shown to nobody: the invitation in its place. */
   welcome_viewed: ['projects', 'editor', 'catalog'],

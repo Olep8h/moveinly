@@ -7,11 +7,11 @@ test('a round is two by two, and a photo can be seen larger and picked there', a
 }) => {
   await page.goto('/style')
   await page.getByRole('button', { name: 'Start' }).click()
-  await expect(page.getByRole('status')).toContainText('Round 1 of 8')
+  await expect(page.getByRole('status')).toContainText('Round 1 of 9')
   // Round 2, as asked: the first one picked, then on.
   await page.getByRole('checkbox').first().check()
   await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.getByRole('status')).toContainText('Round 2 of 8')
+  await expect(page.getByRole('status')).toContainText('Round 2 of 9')
 
   const photos = page.getByRole('checkbox')
   await expect(photos).toHaveCount(4)

@@ -1,7 +1,17 @@
 import { expect, test } from './fixtures'
+import { pickThrough, startQuiz } from './support/quiz'
 import type { Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
+
+/** What the page sends. */
+interface Answers {
+  quizVersion: number
+  picks: Record<string, string[]>
+  palettes: string[]
+  materials: string[]
+  adjustments: Record<string, number>
+}
 
 /** What the stand-in server works out from any answers. */
 const PROFILE = {
@@ -39,7 +49,7 @@ async function signedIn(
       ? route.fulfill({ json: { user: USER, session: {} } })
       : route.fulfill({ status: 404, json: {} }),
   )
-  const sent: { answers: { picks: Record<string, string[]> } }[] = []
+  const sent: { answers: Answers }[] = []
   let stored = options.stored ?? null
   await page.route('**/api/taste', async (route) => {
     const request = route.request()
@@ -69,31 +79,10 @@ async function signedIn(
   return { sent }
 }
 
-async function start(page: Page) {
-  await page.goto('/style')
-  await expect(async () => {
-    await page.getByRole('button', { name: 'Start' }).click()
-    await expect(page.getByRole('status')).toContainText('Round 1 of 8', {
-      timeout: 2000,
-    })
-  }).toPass()
-}
-
-/** Picks the first photo of every round from `from` on and goes on; the last round is finished too. */
-async function pickThrough(page: Page, from = 1) {
-  for (let round = from; round <= 8; round++) {
-    await expect(page.getByRole('status')).toContainText(`Round ${round} of 8`)
-    await page.getByRole('checkbox').first().check()
-    await page
-      .getByRole('button', { name: round === 8 ? 'See my style' : 'Next' })
-      .click()
-  }
-}
-
 test('signed out takes the quiz, and the result is saved by the sign-in it leads to', async ({
   page,
 }) => {
-  await start(page)
+  await startQuiz(page)
   await pickThrough(page)
   await expect(
     page.getByRole('list', { name: 'Leading styles' }),
@@ -114,13 +103,13 @@ test('signed out takes the quiz, and the result is saved by the sign-in it leads
   await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
   await expect(page.getByText('Create an account to keep')).toBeHidden()
   expect(sent).toHaveLength(1)
-  expect(Object.keys(sent[0].answers.picks)).toHaveLength(8)
+  expect(Object.keys(sent[0].answers.picks)).toHaveLength(9)
 })
 
 test('a result taken signed out is not saved by a sign-in it did not lead to', async ({
   page,
 }) => {
-  await start(page)
+  await startQuiz(page)
   await pickThrough(page)
   await expect(
     page.getByText('Create an account to keep your style.'),
@@ -138,7 +127,7 @@ test('a result taken signed out is not saved by a sign-in it did not lead to', a
 test('a result claimed and left is not saved by a later sign-in from the header', async ({
   page,
 }) => {
-  await start(page)
+  await startQuiz(page)
   await pickThrough(page)
   await expect(
     page.getByText('Create an account to keep your style.'),
@@ -165,7 +154,7 @@ test('a result claimed and left is not saved by a later sign-in from the header'
 test('a kept result whose save fails is kept, said so, and saved by a later check', async ({
   page,
 }) => {
-  await start(page)
+  await startQuiz(page)
   await pickThrough(page)
   await expect(
     page.getByText('Create an account to keep your style.'),
@@ -223,7 +212,7 @@ test('a kept result whose save fails is kept, said so, and saved by a later chec
 
 test('takes the quiz and sees the result', async ({ page }) => {
   const { sent } = await signedIn(page)
-  await start(page)
+  await startQuiz(page)
   await expect(page.getByRole('group')).toContainText('Living room')
   await pickThrough(page)
 
@@ -234,14 +223,14 @@ test('takes the quiz and sees the result', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
   await expect(page.getByText('Not saved.')).toBeHidden()
   expect(sent).toHaveLength(1)
-  expect(Object.keys(sent[0].answers.picks)).toHaveLength(8)
+  expect(Object.keys(sent[0].answers.picks)).toHaveLength(9)
 })
 
 test('refuses a third pick and keeps picks when going back', async ({
   page,
 }) => {
   await signedIn(page)
-  await start(page)
+  await startQuiz(page)
   const photos = page.getByRole('checkbox')
   await photos.nth(0).check()
   await photos.nth(1).check()
@@ -251,11 +240,11 @@ test('refuses a third pick and keeps picks when going back', async ({
   await expect(photos.nth(0)).toBeChecked()
 
   await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.getByRole('status')).toContainText('Round 2 of 8')
+  await expect(page.getByRole('status')).toContainText('Round 2 of 9')
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
   await page.getByRole('checkbox').nth(3).check()
   await page.getByRole('button', { name: 'Back' }).click()
-  await expect(page.getByRole('status')).toContainText('Round 1 of 8')
+  await expect(page.getByRole('status')).toContainText('Round 1 of 9')
   await expect(photos.nth(0)).toBeChecked()
   await expect(photos.nth(1)).toBeChecked()
   await page.getByRole('button', { name: 'Next' }).click()
@@ -309,7 +298,12 @@ test('shows the stored profile on return', async ({ page }) => {
   await expect(leading).toContainText('58%')
   await expect(page.getByText('Light, Neutral')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible()
-  await page.getByRole('button', { name: 'Retake' }).click()
+  // A result of the first quiz is as it was: nothing to correct, and the new quiz is offered.
+  await expect(page.getByRole('button', { name: /^More: / })).toHaveCount(0)
+  await expect(
+    page.getByText('The quiz is new and more precise. Take it again?'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Take the new quiz' }).click()
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible()
 })
 
@@ -327,7 +321,7 @@ test('shows the result when saving fails and saves on retry', async ({
             },
           },
   })
-  await start(page)
+  await startQuiz(page)
   await pickThrough(page)
   await expect(page.getByText('Not saved.')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Leading styles' })).toBeVisible()
@@ -337,6 +331,79 @@ test('shows the result when saving fails and saves on retry', async ({
   expect(sent[1]).toEqual(sent[0])
 })
 
+test('goes past every screen with nothing picked, and lets the style be said by hand', async ({
+  page,
+}) => {
+  const { sent } = await signedIn(page)
+  await startQuiz(page)
+  // A pick is taken back by "None of these".
+  await page.getByRole('checkbox').first().check()
+  for (let round = 1; round <= 9; round++) {
+    await expect(page.getByRole('status')).toContainText(`Round ${round} of 9`)
+    await page.getByRole('button', { name: 'None of these' }).click()
+  }
+  await expect(page.getByRole('status')).toHaveText('Colours')
+  await page.getByRole('button', { name: 'No preference' }).click()
+  await expect(page.getByRole('status')).toHaveText('Materials')
+  await page.getByRole('button', { name: 'No preference' }).click()
+
+  await expect(page.getByText('You picked too few photos')).toBeVisible()
+  expect(Object.values(sent[0].answers.picks).flat()).toEqual([])
+  expect(sent[0].answers).toMatchObject({ palettes: [], materials: [] })
+
+  await page.getByRole('button', { name: 'More: Modern' }).click()
+  const leading = page.getByRole('list', { name: 'Leading styles' })
+  await expect(leading).toContainText('Modern')
+  await expect(leading).toContainText('25%')
+})
+
+test('the result is corrected with the keyboard, saved once for a row of presses, and stays', async ({
+  page,
+}) => {
+  const { sent } = await signedIn(page)
+  await startQuiz(page)
+  for (let round = 1; round <= 9; round++) {
+    await expect(page.getByRole('status')).toContainText(`Round ${round} of 9`)
+    await page.getByRole('button', { name: 'None of these' }).click()
+  }
+  await page.getByRole('checkbox', { name: 'Warm' }).check()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'No preference' }).click()
+  const more = page.getByRole('button', { name: 'More: Boho' })
+  await more.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  // Two steps are the most: a third press does nothing, and the focus stays.
+  await expect(more).toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Enter')
+  await expect(more).toBeFocused()
+  await expect(
+    page.getByRole('list', { name: 'Leading styles' }),
+  ).toContainText('50%')
+  await expect.poll(() => sent.length).toBe(2)
+  expect(sent[1].answers).toMatchObject({
+    palettes: ['warm'],
+    adjustments: { boho: 2 },
+  })
+  await expect(page.getByText('Saving…')).toBeHidden()
+  await page.getByRole('button', { name: 'Less: Boho' }).click()
+  await expect.poll(() => sent.length).toBe(3)
+  expect(sent[2].answers.adjustments).toEqual({ boho: 1 })
+})
+
+test('a correction made signed out goes along to the account', async ({
+  page,
+}) => {
+  await startQuiz(page)
+  await pickThrough(page)
+  await page.getByRole('button', { name: 'More: Modern' }).click()
+  const { sent } = await signedIn(page)
+  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/style$/)
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0].answers.adjustments).toEqual({ modern: 1 })
+})
+
 test('a round can be done with the keyboard only', async ({
   page,
   browserName,
@@ -344,25 +411,26 @@ test('a round can be done with the keyboard only', async ({
   // Safari moves to buttons with Option+Tab: Tab alone skips them (a setting of macOS).
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await signedIn(page)
-  await start(page)
+  await startQuiz(page)
   await page.getByRole('checkbox').first().focus()
   await page.keyboard.press('Space')
   await expect(page.getByRole('checkbox').first()).toBeChecked()
   const next = page.getByRole('button', { name: 'Next' })
-  for (let i = 0; i < 8; i++) {
+  // Four photos with their magnifiers, then "None of these".
+  for (let i = 0; i < 10; i++) {
     if (await next.evaluate((el) => el === document.activeElement)) break
     await page.keyboard.press(tab)
   }
   await expect(next).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('status')).toContainText('Round 2 of 8')
+  await expect(page.getByRole('status')).toContainText('Round 2 of 9')
 })
 
 test('says when another account is signed in', async ({ page }) => {
   await signedIn(page, {
     put: () => ({ status: 409, json: { status: 'other-user' } }),
   })
-  await start(page)
+  await startQuiz(page)
   await pickThrough(page)
   await expect(page.getByText('Another account is signed in')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible()
@@ -443,7 +511,7 @@ test('stops the quiz when another account signs in meanwhile, and never saves un
     if (route.request().method() === 'PUT') owners.push(owner)
     return route.fulfill({ json: { status: 'ok', taste: null } })
   })
-  await start(page)
+  await startQuiz(page)
   await page.getByRole('checkbox').first().check()
 
   // In another tab Bob signs in; this tab learns it when it is looked at again.
@@ -460,14 +528,14 @@ test('tells a screen reader which round it is, and where the result is', async (
   page,
 }) => {
   await signedIn(page)
-  await start(page)
+  await startQuiz(page)
   // One live region for the whole quiz: a region that is new each round is not read out.
   const status = page.getByRole('status')
-  await expect(status).toHaveText('Round 1 of 8 · Living room')
+  await expect(status).toHaveText('Round 1 of 9 · Living room')
   await status.evaluate((element) => element.setAttribute('data-kept', 'yes'))
   await page.getByRole('checkbox').first().check()
   await page.getByRole('button', { name: 'Next' }).click()
-  await expect(status).toHaveText('Round 2 of 8 · Living room')
+  await expect(status).toHaveText('Round 2 of 9 · Living room')
   await expect(status).toHaveAttribute('data-kept', 'yes')
 
   await pickThrough(page, 2)

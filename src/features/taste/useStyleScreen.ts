@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { scoreQuiz } from '#/domain'
+import { correctStyle, isCorrectable } from '#/domain'
 import {
   SESSION_QUERY_KEY,
   fetchSession,
@@ -8,26 +8,14 @@ import {
 } from '#/features/account/session'
 import { noteStep } from '#/features/events/track'
 import { GUEST_STEPS } from '#/server/events/guestSteps'
-import { dropPendingTaste, keepPendingTaste } from './pendingTaste'
-import { answersOf } from './quizRun'
-import { TasteUnavailableError } from './remote'
+import { answersOf, currentStep, isLastStep } from './quizRun'
 import { usePendingTasteRetry } from './usePendingTasteRetry'
 import { useQuizRun } from './useQuizRun'
 import { useTasteProfile } from './useTasteProfile'
-import type { TasteAnswers, TasteProfile } from '#/domain'
-
-/**
- * Whether the profile on the result screen is in the account. `signed-out`: nobody is signed in,
- * so it is kept in this tab (`pendingTaste`) until an account is made or signed in to.
- */
-export type SaveState =
-  'saved' | 'saving' | 'failed' | 'other-user' | 'signed-out'
-
-export interface ShownResult {
-  answers: TasteAnswers
-  profile: TasteProfile
-  save: SaveState
-}
+import { useTasteSaving } from './useTasteSaving'
+import type { TasteStyleId } from '#/domain'
+import type { QuizRunState } from './quizRun'
+import type { ShownResult } from './useTasteSaving'
 
 export type StyleView =
   | { kind: 'loading' }
@@ -38,21 +26,6 @@ export type StyleView =
 
 /** Where the visitor chose to be; `auto` follows the stored profile. */
 type Step = 'auto' | 'intro' | 'round' | 'result'
-
-const failureOf = (error: unknown): SaveState =>
-  error instanceof TasteUnavailableError &&
-  (error.reason === 'other-user' || error.reason === 'signed-out')
-    ? error.reason
-    : 'failed'
-
-/** `sessionStorage`, or null where it is blocked. */
-function sessionStorageOrNull(): Storage | null {
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
-}
 
 /** What the style page shows, and the actions behind its buttons. */
 export function useStyleScreen() {
@@ -71,46 +44,24 @@ export function useStyleScreen() {
   )
   const quiz = useQuizRun()
   const [step, setStep] = useState<Step>('auto')
-  const [finished, setFinished] = useState<ShownResult | null>(null)
+  const { finished, send, correct, clear } = useTasteSaving(taste.save)
   /** The account an attempt (and its result) belongs to: set when it starts; null signed out. */
   const [owner, setOwner] = useState<string | null>(null)
 
-  /** Signed out: the result waits in this tab for an account (see `pendingTaste`). */
-  const keep = (answers: TasteAnswers, profile: TasteProfile) => {
-    const storage = sessionStorageOrNull()
-    if (storage) keepPendingTaste(storage, answers)
-    setFinished({ answers, profile, save: 'signed-out' })
-  }
-
-  const send = async (answers: TasteAnswers, profile: TasteProfile) => {
-    if (owner === null) return keep(answers, profile)
-    setFinished({ answers, profile, save: 'saving' })
-    try {
-      await taste.save(answers, owner)
-      // A result kept earlier and not saved yet is older than this one: it must not replace it.
-      const storage = sessionStorageOrNull()
-      if (storage) dropPendingTaste(storage)
-      setFinished({ answers, profile, save: 'saved' })
-    } catch (error) {
-      const failure = failureOf(error)
-      // The session ended meanwhile: kept here, as for anyone signed out.
-      if (failure === 'signed-out') keep(answers, profile)
-      else setFinished({ answers, profile, save: failure })
-    }
-  }
-
-  /** The round shown has its answer (its number counts from one). */
-  const noteRound = () => {
-    const detail = GUEST_STEPS.quiz_round_done.at(quiz.run.round)
+  /** The step shown has its answer: a round by its number, the others by name. */
+  const noteStepDone = () => {
+    const shown = currentStep(quiz.run)
+    const detail =
+      shown.kind === 'round'
+        ? GUEST_STEPS.quiz_round_done.at(shown.number - 1)
+        : shown.kind
     if (detail) noteStep('quiz_round_done', detail)
   }
 
-  const finish = async () => {
-    noteRound()
+  const finish = async (run: QuizRunState) => {
+    noteStepDone()
     noteStep('quiz_done')
-    // The profile is worked out here too, so that it can be shown even when it is not saved.
-    const answers = answersOf(quiz.run)
-    await send(answers, scoreQuiz(answers))
+    await send(answersOf(run), owner)
     setStep('result')
   }
 
@@ -157,8 +108,15 @@ export function useStyleScreen() {
     quiz: {
       ...quiz,
       next: () => {
-        noteRound()
+        if (isLastStep(quiz.run)) return void finish(quiz.run)
+        noteStepDone()
         quiz.next()
+      },
+      none: () => {
+        const isLast = isLastStep(quiz.run)
+        if (!isLast) noteStepDone()
+        const cleared = quiz.none()
+        if (isLast) void finish(cleared)
       },
     },
     headingRef,
@@ -168,15 +126,25 @@ export function useStyleScreen() {
       noteStep('quiz_started')
       setOwner(user?.id ?? null)
       quiz.restart()
-      setFinished(null)
+      clear()
       setStep('round')
     },
-    finish: () => void finish(),
     retrySave: () => {
-      if (finished) void send(finished.answers, finished.profile)
+      if (finished) void send(finished.answers, owner)
+    },
+    /** "More" or "Less" of a style in the result shown. */
+    correct: (style: TasteStyleId, by: 1 | -1) => {
+      if (view.kind !== 'result') return
+      const { answers } = view.result
+      if (!isCorrectable(answers)) return
+      // A stored result becomes this page's own from the first correction on.
+      const account = finished ? owner : (user?.id ?? null)
+      setOwner(account)
+      correct(correctStyle(answers, style, by), account)
+      setStep('result')
     },
     retake: () => {
-      setFinished(null)
+      clear()
       setStep('intro')
     },
     reload: () => window.location.reload(),

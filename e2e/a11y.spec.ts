@@ -7,6 +7,7 @@ import { openAdminPage } from './support/admin'
 import { answerProducts, productDetail } from './support/catalogueProduct'
 import { approvedAccess } from './support/planDrafts'
 import { makePlanPng } from './support/png'
+import { ROUNDS, startQuiz } from './support/quiz'
 import type { Page, TestInfo } from '@playwright/test'
 
 /**
@@ -247,12 +248,7 @@ test.describe('signed out', () => {
     await expect(page.getByRole('button', { name: 'Start' })).toBeVisible()
     await audit(page, testInfo, '/style (start)')
 
-    await expect(async () => {
-      await page.getByRole('button', { name: 'Start' }).click()
-      await expect(page.getByRole('status')).toContainText('Round 1 of 8', {
-        timeout: 2000,
-      })
-    }).toPass()
+    await startQuiz(page)
     await page.getByRole('checkbox').first().check()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
     await audit(page, testInfo, '/style (round 1, one photo picked)')
@@ -264,6 +260,30 @@ test.describe('signed out', () => {
       .click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await audit(page, testInfo, '/style (a photo shown larger)')
+  })
+
+  test('the style quiz: colours, materials and the result', async ({
+    page,
+  }, testInfo) => {
+    await startQuiz(page)
+    const none = page.getByRole('button', { name: 'None of these' })
+    for (let round = 1; round <= ROUNDS; round++) {
+      await expect(page.getByRole('status')).toContainText(`Round ${round} of`)
+      await none.click()
+    }
+    await page.getByRole('checkbox', { name: 'Dark' }).check()
+    await audit(page, testInfo, '/style (colours, one picked)')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('checkbox', { name: 'stone' }).check()
+    await audit(page, testInfo, '/style (materials, one picked)')
+    await page.getByRole('button', { name: 'See my style' }).click()
+    await expect(page.getByText('You picked too few photos')).toBeVisible()
+    await audit(page, testInfo, '/style (the result, no style told)')
+    await page.getByRole('button', { name: 'More: Modern' }).click()
+    await expect(
+      page.getByRole('list', { name: 'Leading styles' }),
+    ).toBeVisible()
+    await audit(page, testInfo, '/style (the result, corrected)')
   })
 })
 

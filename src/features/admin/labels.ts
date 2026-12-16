@@ -86,6 +86,9 @@ const DETAIL_LABELS: Partial<Record<string, () => string>> = {
   quiz: m.admin_detail_quiz,
   email: m.admin_detail_email,
   google: m.admin_detail_google,
+  duel: m.admin_detail_duel,
+  palettes: m.admin_detail_palettes,
+  materials: m.admin_detail_materials,
 }
 
 /** A step's detail in words; a round of the quiz by its number. */
