@@ -33,17 +33,19 @@ export function HomeStepper() {
     : (HOME_STEPS[step] ?? HOME_STEPS[0]).Picture
 
   return (
-    <main className="flex flex-1 flex-wrap content-start items-stretch gap-10 pt-8 pb-16">
-      <section
-        ref={reveal.stepsRef}
-        className="flex min-w-0 flex-[1_1_340px] flex-col gap-6"
-      >
+    // One column (under 1024 px): the heading, the buttons, the stage, the list (owner,
+    // 2026-12-16), so the steps play on a phone's first screen and the main button stays there. Two
+    // columns: the list and the buttons beside the stage. The order in the page (heading, list,
+    // buttons, stage) reads well in both; a browser that knows `reading-flow` goes by the eye's.
+    <main className="flex flex-1 flex-col gap-5 pt-4 pb-16 [reading-flow:flex-visual] sm:gap-8 sm:pt-8 lg:flex-row lg:items-stretch lg:gap-10">
+      <section className="contents lg:flex lg:min-w-0 lg:flex-[1_1_340px] lg:flex-col lg:gap-6">
         <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl sm:leading-[1.05]">
           {m.home_title()}
         </h1>
         <ol
+          ref={reveal.stepsRef}
           aria-label={m.home_steps_title()}
-          className="flex flex-col gap-1"
+          className="flex flex-col gap-1 max-lg:order-3"
           {...stepper.takeOverProps}
           onKeyDown={stepper.onListKeyDown}
         >
@@ -58,7 +60,7 @@ export function HomeStepper() {
                   onClick={(event) => {
                     stepper.pick(index)
                     // A tap or a click (not Enter or Space, whose focus stays here): the stage
-                    // comes into sight where it stands under the steps.
+                    // comes into sight where it stands over the steps.
                     if (event.detail > 0) reveal.askReveal()
                   }}
                   className={cn(
@@ -103,14 +105,16 @@ export function HomeStepper() {
             <li aria-hidden="true" className="h-[calc(2lh-4px)] text-sm" />
           )}
         </ol>
-        <HomeActions />
+        <div className="max-lg:order-1">
+          <HomeActions />
+        </div>
       </section>
 
       <section
         ref={reveal.stageRef}
         id={STAGE_ID}
         aria-label={m.home_stage_label()}
-        className="bg-card flex min-w-0 flex-[1.3_1_460px] scroll-my-4 flex-col gap-5 rounded-xl border p-4 sm:p-7"
+        className="bg-card flex min-w-0 scroll-my-4 flex-col gap-5 rounded-xl border p-4 max-lg:order-2 sm:p-7 lg:flex-[1.3_1_460px]"
         {...stepper.takeOverProps}
       >
         <StageHeader

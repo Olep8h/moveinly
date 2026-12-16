@@ -13,6 +13,37 @@ const shownShare = (page: Page, selector: string) =>
     return Math.max(0, bottom - top) / box.height
   })
 
+test('the first screen has the main button, and the steps play on it without scrolling', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const shifts = await watchLayoutShifts(page)
+  await page.goto('/cs')
+  const stage = page.locator('#home-stage')
+  const start = page.getByRole('link', { name: 'Začněte svým stylem' })
+  await expect(start).toBeInViewport({ ratio: 1 })
+  // The heading, the buttons, the stage, the list.
+  const tops = await Promise.all(
+    [
+      page.getByRole('heading', { level: 1 }),
+      start,
+      stage,
+      page.getByRole('list', { name: 'Šest kroků' }),
+    ].map(async (part) => (await part.boundingBox())?.y ?? NaN),
+  )
+  expect(tops).toEqual([...tops].sort((a, b) => a - b))
+
+  await expect(async () => {
+    await page.clock.runFor(1000)
+    await expect(stage).toContainText('Krok 2 z 6', { timeout: 100 })
+  }).toPass({ intervals: [1] })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  const { total, entries } = await shifts.read(0)
+  if (total !== null)
+    expect(total, JSON.stringify(entries, null, 2)).toBeLessThan(0.01)
+})
+
 test('a step tapped in the list brings the stage into sight', async ({
   page,
 }) => {
@@ -21,7 +52,8 @@ test('a step tapped in the list brings the stage into sight', async ({
     .getByRole('list', { name: 'Six steps' })
     .getByRole('button')
   await expect(page.locator('[data-stage-overview]')).toBeVisible()
-  // On a phone the stage stands under the steps, out of sight at first.
+  // On a phone the stage stands over the steps: out of sight once the list is scrolled to.
+  await steps.nth(3).evaluate((step) => step.scrollIntoView({ block: 'start' }))
   expect(await shownShare(page, '#home-stage')).toBeLessThan(1)
   await steps.nth(3).tap()
   await expect(steps.nth(3)).toHaveAttribute('aria-current', 'step')
@@ -31,20 +63,29 @@ test('a step tapped in the list brings the stage into sight', async ({
   ).toBeInViewport()
 })
 
-test('the steps play once the stage is scrolled to, a scrolling finger does not stop them, a tap does, and the page never moves', async ({
+test('the steps stand still while the stage is off the screen, a scrolling finger does not stop them, a tap does, and the page never moves', async ({
   page,
 }) => {
   await page.clock.install()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // Low enough that the list alone fills the screen.
+  const { width } = page.viewportSize() ?? { width: 390 }
+  await page.setViewportSize({ width, height: 480 })
   await page.goto('/cs')
   const stage = page.locator('#home-stage')
   const pause = stage.getByRole('button', { name: 'Pozastavit kroky' })
   const pageHeight = () =>
     page.evaluate(() => document.documentElement.scrollHeight)
   await expect(pause).toBeAttached()
-  // Out of sight under the list: nothing plays yet.
+  // Scrolled down to the list, the stage off the screen: nothing plays.
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  )
+  await expect.poll(() => shownShare(page, '#home-stage')).toBeLessThan(0.5)
+  const counter = stage.locator('p[aria-live]')
+  const held = (await counter.textContent()) ?? ''
   await page.clock.runFor(30_000)
-  await expect(stage).toContainText('Šest kroků v kostce')
+  await expect(counter).toHaveText(held)
   const height = await pageHeight()
 
   await stage.evaluate((element) => element.scrollIntoView({ block: 'center' }))

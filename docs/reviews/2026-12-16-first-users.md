@@ -32,8 +32,10 @@ Stage 2 goes before 3 and 4: without it nobody can tell whether the new start an
   small Japandi tables, the green sofa, the rattan lamp), three of the four industrial ones are the same loft, and the rustic
   ones are American houses. A person may be choosing light and a whole room against a dark detail.
 
-## Open question from stage 1
+## The order on a phone
 
-On one column, should the stage stand right under the heading, above the list of steps? Recommended: yes. It is the only way
-the demo is seen without scrolling, and the list then reads as its contents. It changes the first screen on phones, so it
-waits for the owner.
+Owner, 2026-12-16: on one column the stage stands above the list of steps, and the main button stays on the first screen.
+Built: heading, buttons, stage, list. The main button is whole on the first screen from 320 × 568 up; on a Pixel 7 the whole
+stage is too, on an iPhone 13 two thirds of it. Layout shift on a phone (Pixel 7, CPU 4x slower, slow 4G, 12 s with the steps playing):
+0.0001, against 0 before, when the stage was off the screen; "good" ends at 0.1. The largest paint is the heading, as before
+(2.07 s before, 2.08 s now in Czech, 1.66 s both in English).
