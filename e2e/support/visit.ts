@@ -11,3 +11,14 @@ export const leavePage = (page: Page) =>
   page.evaluate(() => {
     window.dispatchEvent(new PageTransitionEvent('pagehide'))
   })
+
+/**
+ * Waits until a page that came as a file is alive: a click before that is the browser's own, or
+ * does nothing. React leaves its mark on the elements it has taken over.
+ */
+export const comesAlive = (page: Page) =>
+  page.waitForFunction(() =>
+    Object.keys(document.querySelector('main') ?? {}).some((key) =>
+      key.startsWith('__reactProps'),
+    ),
+  )

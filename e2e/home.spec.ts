@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { comesAlive } from './support/visit'
 import type { Page } from '@playwright/test'
 
 test('home page renders in English by default', async ({ page }) => {
@@ -351,6 +352,7 @@ test('on a phone the hand-over lines of steps 5 and 6 take one line, in Czech to
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/cs')
+  await comesAlive(page)
   for (const [step, text] of [
     [/Skutečný produkt/, /obchodu/],
     [/Katalog/, /vejde/],

@@ -104,7 +104,7 @@ test('signed out takes the quiz, and the result is saved by the sign-in it leads
   const create = page.getByRole('link', { name: 'Create account' })
   // The claim travels in the address of the account page, not in the tab.
   expect(await create.getAttribute('href')).toMatch(
-    /\/account\?next=(%2F|\/)style&keep=taste$/,
+    /\/account\?(?=.*mode=sign-up)(?=.*next=(%2F|\/)style)(?=.*keep=taste)/,
   )
 
   // Ann signs in on the account page the button leads to.

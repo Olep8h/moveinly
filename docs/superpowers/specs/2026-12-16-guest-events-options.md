@@ -12,8 +12,8 @@ Must be in production before paid ads and before the link goes to the realtor (o
 - `POST /api/events/guest` takes `{ locale, steps }`. Limit: 20 a minute per address.
 - The object keeps one entry per day, so a visit is one request to it and one written row, whatever the number of steps.
 - The sums are divided by language and by "a phone or not". Steps: `GUEST_STEPS` in `src/server/events/guestSteps.ts`.
-- Some visits are not counted: a content blocker may stop the request, and so may a browser that is killed. The shares between
-  steps are still right, since a visit is lost as a whole.
+- Some visits are not counted: a content blocker may stop the request, and so may a browser that is killed or a page left before its
+  scripts ran (a slow phone). So `home_viewed` is a little low; compare the steps after it with each other first.
 
 ### What a visit costs of the 100 000 requests a day
 

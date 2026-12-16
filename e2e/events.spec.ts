@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { leavePage } from './support/visit'
+import { comesAlive, leavePage } from './support/visit'
 import type { Page } from '@playwright/test'
 
 // The funnel's events (milestone "first users", Task 8; visits without an account, 2026-12-16): each
@@ -172,6 +172,7 @@ test('a guest is a visit: its steps, with nothing about who it is, in one reques
   guestVisits,
 }) => {
   await page.goto('/cs')
+  await comesAlive(page)
   await page.getByRole('link', { name: 'Začněte svým stylem' }).click()
   await page.getByRole('button', { name: 'Začít' }).click()
   for (let round = 0; round < 2; round++) {
@@ -259,6 +260,7 @@ test('the demo: touched, and brought to its end by hand', async ({
   guestVisits,
 }) => {
   await page.goto('/')
+  await comesAlive(page)
   const steps = page
     .getByRole('list', { name: 'Six steps' })
     .getByRole('button')
