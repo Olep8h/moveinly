@@ -1,7 +1,7 @@
 # The SEO release (proposed 2026-12-15)
 
-Status: the owner said "yes" to `dev` and the preview on 2026-12-15; `main` and production wait for another "yes". `dev` and `main` hold the same
-code today, so the release is these four branches and one fix.
+Status: on production since 2026-12-16 (owner's "yes"): version `c030fbfb-6e1d-4786-acc0-e9356d27ac30` from `main` `8d75ebd`, CI green in three browsers at
+the first attempt. Step 6 is checked; step 7 is the owner's. To roll back: `wrangler rollback 806fc91f-d307-4188-bf82-4a112709d30b`.
 
 | Order | Branch | What a visitor or a crawler gets |
 |---|---|---|
