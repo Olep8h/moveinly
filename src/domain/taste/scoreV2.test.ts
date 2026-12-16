@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { BOHO, picking } from './answersV2.fixture'
 import { checkAnswers } from './answers'
 import { correctStyle, styleLevel } from './correct'
-import { leadingStyles, scoreQuiz, topMaterials, topPalettes } from './score'
+import {
+  leadingStyles,
+  resultMaterials,
+  resultPalettes,
+  scoreQuiz,
+  topMaterials,
+  topPalettes,
+} from './score'
 import { STYLE_IDS, TASTE_STYLE_IDS } from './styles'
 import type { TasteAnswersV2 } from './answers'
 
@@ -153,5 +160,26 @@ describe('checkAnswers, version 2', () => {
       { ...BOHO, profile: {} },
     ]
     for (const input of refused) expect(checkAnswers(input)).toBeNull()
+  })
+})
+
+describe('the colours and materials of the result, version 2', () => {
+  it('are only the ones picked, never what the photos suggest', () => {
+    const picked = answers({
+      picks: picking({ scandinavian: 4, minimal: 4 }),
+      palettes: ['light'],
+      materials: ['fabric', 'light-wood'],
+    })
+    const profile = scoreQuiz(picked)
+    // The photos do suggest more: it counts in the sort, and is not shown as a choice.
+    expect(topMaterials(profile, 3)).toHaveLength(3)
+    expect(resultPalettes(picked, profile)).toEqual(['light'])
+    expect(resultMaterials(picked, profile)).toEqual(['light-wood', 'fabric'])
+  })
+
+  it('are none when none was picked', () => {
+    const none = answers({ palettes: [], materials: [] })
+    expect(resultPalettes(none, scoreQuiz(none))).toEqual([])
+    expect(resultMaterials(none, scoreQuiz(none))).toEqual([])
   })
 })

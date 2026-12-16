@@ -541,3 +541,13 @@ test('tells a screen reader which round it is, and where the result is', async (
   await pickThrough(page, 2)
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
+
+test('the result names only the colours and materials picked, not what the photos suggest', async ({
+  page,
+}) => {
+  await signedIn(page)
+  await startQuiz(page)
+  await pickThrough(page)
+  const named = page.getByRole('definition')
+  await expect(named).toHaveText(['Light', 'stone'])
+})
