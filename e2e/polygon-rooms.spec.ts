@@ -97,7 +97,7 @@ test('refuses a shape whose walls cross and steps back with the keyboard', async
 
   // Backspace removes the last corner; the remaining triangle is a valid room.
   await page.keyboard.press('Backspace')
-  await expect(page.getByText('Click to place corners.')).toBeVisible()
+  await expect(page.getByText('Click the next corner')).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('region', { name: 'Rooms' })).toContainText(
     '8.00 m²',
