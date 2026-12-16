@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import { devtools } from '@tanstack/devtools-vite'
@@ -42,6 +43,19 @@ function appOriginOfBuild(): string {
   return origin
 }
 
+/**
+ * jsPDF asks for these only to turn HTML or SVG into a PDF. The plan is drawn line by line, so
+ * they are not installed (`ignoredOptionalDependencies`) and an empty module stands for them.
+ */
+const unusedPdfParts = Object.fromEntries(
+  ['canvg', 'dompurify', 'html2canvas'].map((name) => [
+    name,
+    fileURLToPath(
+      new URL('./src/features/planPdf/unusedPart.ts', import.meta.url),
+    ),
+  ]),
+)
+
 const config = defineConfig({
   // Shown in the interface (the shortcuts dialog), so that a review says which version it was made on.
   define: {
@@ -54,7 +68,7 @@ const config = defineConfig({
     // The site's address, for the public pages' canonical address and previews (src/lib/seo.ts).
     __APP_ORIGIN__: JSON.stringify(appOriginOfBuild()),
   },
-  resolve: { tsconfigPaths: true },
+  resolve: { tsconfigPaths: true, alias: unusedPdfParts },
   plugins: [
     // Before the Workers runtime, so the dev server answers the decoders itself.
     pdfjsWasm(),

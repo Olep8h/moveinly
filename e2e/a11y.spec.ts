@@ -534,6 +534,12 @@ test.describe('signed in', () => {
 
     await showLeftTab(page, 'Project')
     await audit(page, testInfo, '/editor (project tab)')
+
+    await page.getByRole('button', { name: 'Export', exact: true }).click()
+    await expect(
+      page.getByRole('menuitem', { name: 'Plan as PDF' }),
+    ).toBeVisible()
+    await audit(page, testInfo, '/editor (the export menu)')
   })
 
   test.describe('the project on a phone', () => {

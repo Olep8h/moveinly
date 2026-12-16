@@ -8,11 +8,9 @@ import type { PlanDocument } from '#/domain'
 import type { UnderlayImageStore } from '#/features/editor/underlay/imageStore'
 import type { ProjectFileImage } from './projectFile'
 
-/** Hands a text to the browser as a file to download. Browser only. */
-export function downloadText(fileName: string, text: string): void {
-  const url = URL.createObjectURL(
-    new Blob([text], { type: 'application/json' }),
-  )
+/** Hands a file to the browser to download. Browser only. */
+export function downloadBlob(fileName: string, file: Blob): void {
+  const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url
   link.download = fileName
@@ -21,6 +19,11 @@ export function downloadText(fileName: string, text: string): void {
   link.remove()
   // The download has its own reference by now.
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Hands a text to the browser as a file to download. Browser only. */
+export function downloadText(fileName: string, text: string): void {
+  downloadBlob(fileName, new Blob([text], { type: 'application/json' }))
 }
 
 /** The bytes of a blob in base64. Browser only. */

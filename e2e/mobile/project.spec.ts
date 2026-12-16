@@ -6,6 +6,7 @@ import {
   screenPointOf,
   tapPlanAt,
 } from '../support/phoneFlat'
+import { expectWords, readPdf } from '../support/planPdf'
 import { storedItem } from '../support/storedPlan'
 
 // The project on a phone (variant B, docs/plans/2026-12-12-mobile.md): a viewer that furnishes.
@@ -50,6 +51,18 @@ test('the bar fits, and nothing on the plan draws', async ({ page }) => {
     page.getByRole('menuitem', { name: /Language: Čeština/ }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
+})
+
+test('the plan as a PDF from "⋯"', async ({ page }) => {
+  await openPhoneFlat(page)
+  await page.getByTestId('phone-menu').tap()
+  const item = page.getByRole('menuitem', { name: 'Plan as PDF' })
+  await expect(item).toBeVisible()
+  const download = page.waitForEvent('download')
+  await item.tap()
+  const [overview, living] = await readPdf(await download)
+  expectWords(overview.text, ['Karlín flat', 'Scale 1 : 50'])
+  expectWords(living.text, ['Living room', 'Sofa'])
 })
 
 test('a tapped piece opens its sheet; it turns, moves and goes, and comes back with Undo', async ({
