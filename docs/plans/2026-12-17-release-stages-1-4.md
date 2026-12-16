@@ -173,7 +173,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://moveinly.app/api/events
 ```
 
 Then, signed in as the owner, https://moveinly.app/admin/feedback: the week's row under "Visits without an account" shows 1 or more at the home page. A private window on a phone must
-add one under "Phone" after the page is closed.
+add one under "Phones" after the page is closed.
 
 ### 3. By hand (10 minutes, the owner, on a phone and a computer)
 
