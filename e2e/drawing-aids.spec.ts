@@ -6,8 +6,10 @@ import type { Page } from '@playwright/test'
 
 test.use({ account: 'signed-in' })
 
-/** Points of the canvas from its middle; 100 px is 1 m. Asked again once a room has taken the line over an empty plan away. */
-async function pointsOf(page: Page) {
+/** The editor with an empty plan, and points of it from the middle; 100 px is 1 m. */
+async function open(page: Page) {
+  await page.goto('/editor')
+  await expect(page.locator('canvas').first()).toBeVisible()
   const canvas = page.getByRole('application', { name: 'Floor plan canvas' })
   const box = await canvas.boundingBox()
   if (!box) throw new Error('canvas has no size')
@@ -15,18 +17,13 @@ async function pointsOf(page: Page) {
   const y = box.y + box.height / 2
   return {
     at: (dx: number, dy: number) => ({ x: x + dx, y: y + dy }),
-    top: box.y,
     canvas,
   }
 }
-async function open(page: Page) {
-  await page.goto('/editor')
-  await expect(page.locator('canvas').first()).toBeVisible()
-  return pointsOf(page)
-}
-/** A room of 4 × 3 m around the middle, and the canvas as it is with it. */
+/** With a room of 4 × 3 m around the middle. */
 async function openWithRoom(page: Page) {
-  const { at, top, canvas } = await open(page)
+  const { at, canvas } = await open(page)
+  const before = await canvas.boundingBox()
   await page.getByRole('button', { name: 'Room', exact: true }).click()
   const [from, to] = [at(-200, -150), at(200, 150)]
   await page.mouse.move(from.x, from.y)
@@ -36,9 +33,9 @@ async function openWithRoom(page: Page) {
   await expect(
     page.getByRole('link', { name: /Start from the size/ }),
   ).toHaveCount(0)
-  // The plan moved up with the canvas.
-  const moved = (await pointsOf(page)).top - top
-  return { at: (dx: number, dy: number) => at(dx, dy + moved), canvas }
+  // The ways to start go, and the plan does not move under the pointer.
+  expect(await canvas.boundingBox()).toEqual(before)
+  return { at, canvas }
 }
 const hint = (page: Page, text: string) =>
   expect(page.getByRole('status').filter({ hasText: text })).toBeVisible()
@@ -70,7 +67,7 @@ test('a room with two clicks and its sides typed, then a wall of an exact length
   ).toBeVisible()
 
   await page.keyboard.press('w')
-  const start = (await pointsOf(page)).at(300, 0)
+  const start = at(300, 0)
   await page.mouse.click(start.x, start.y)
   await page.mouse.move(start.x, start.y + 120, { steps: 3 })
   await page.keyboard.press('2')
