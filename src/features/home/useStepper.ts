@@ -1,5 +1,6 @@
 import { stepForKey } from './stepper'
 import { HOME_DWELL, useStepPlayer } from './autoplay/useStepPlayer'
+import { useHomeVisit } from './useHomeVisit'
 import { useTakeOver } from './autoplay/useTakeOver'
 import type { KeyboardEvent, RefObject } from 'react'
 
@@ -12,6 +13,7 @@ import type { KeyboardEvent, RefObject } from 'react'
 export function useStepper(stageRef: RefObject<HTMLElement | null>) {
   const { player, ...state } = useStepPlayer(stageRef)
   const { pick } = player
+  useHomeVisit(player.state())
 
   return {
     ...state,

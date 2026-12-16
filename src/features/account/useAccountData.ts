@@ -8,6 +8,7 @@ import { catalogueMarketOf } from '#/features/catalogue/marketRemote'
 import { gettingStartedOf } from '#/features/projects/gettingStartedRemote'
 import { tasteOf } from '#/features/taste/remote'
 import { collectAccountData } from './accountDownload'
+import { dropLastEvents } from '#/features/events/track'
 import { accountRecordsOf } from './accountRecords'
 import { accountExportOf } from './accountExport'
 import { aiAccessOf } from '#/features/aiAccess/remote'
@@ -80,7 +81,10 @@ export function useAccountData(user: SessionUser) {
         // A project only this browser has (never sent, in conflict, refused) stops it all.
         unsent: () => sync.unsentProjects(),
         removeTaste: () => tasteOf(user.id).remove(),
-        removeEvents: records.removeEvents,
+        removeEvents: () => {
+          dropLastEvents()
+          return records.removeEvents()
+        },
         removeFeedback: records.removeFeedback,
         removeAiAccess: records.removeAiAccess,
         removeSettings: () => catalogueMarketOf(user.id).remove(),

@@ -1,8 +1,10 @@
 // The owner's pages over the app's own server (`/api/admin/*`). Answers are checked with Zod. A
 // "not found" from the list or the funnel means whoever is signed in is not the owner (any more).
 import { z } from 'zod'
+import { GUEST_LOCALES } from '#/server/events/guestSteps'
 import { EVENT_NAMES } from '#/server/events/names'
 import { FEEDBACK_TOPICS } from '#/server/feedback/schema'
+import type { GuestWeekCount } from '#/server/events/guestStore'
 import type { EventName } from '#/server/events/names'
 import type { AdminFilter } from './adminSearch'
 
@@ -46,11 +48,26 @@ const funnelSchema = z.object({
   weeks: z.array(
     z.object({ week: z.string(), counts: z.record(z.string(), z.number()) }),
   ),
+  guests: z.array(
+    z.object({
+      week: z.string(),
+      step: z.string(),
+      locale: z.enum(GUEST_LOCALES),
+      phone: z.boolean(),
+      visits: z.number(),
+    }),
+  ),
 })
 
 export interface FunnelWeek {
   week: string
   counts: Record<EventName, number>
+}
+
+/** Accounts by week, and visits without an account by week, step, language and device. */
+export interface Funnel {
+  weeks: FunnelWeek[]
+  guests: GuestWeekCount[]
 }
 
 async function ask(url: string, init: RequestInit = {}): Promise<unknown> {
@@ -93,16 +110,19 @@ export async function markFeedbackDone(id: string): Promise<void> {
   if (!response.ok) throw new Error(`The server answered ${response.status}`)
 }
 
-export async function fetchFunnel(signal?: AbortSignal): Promise<FunnelWeek[]> {
-  const { weeks } = funnelSchema.parse(
+export async function fetchFunnel(signal?: AbortSignal): Promise<Funnel> {
+  const { weeks, guests } = funnelSchema.parse(
     await ask('/api/admin/funnel', { signal }),
   )
-  return weeks.map(({ week, counts }) => ({
-    week,
-    counts: Object.fromEntries(
-      EVENT_NAMES.map((name) => [name, counts[name] ?? 0]),
-    ) as Record<EventName, number>,
-  }))
+  return {
+    weeks: weeks.map(({ week, counts }) => ({
+      week,
+      counts: Object.fromEntries(
+        EVENT_NAMES.map((name) => [name, counts[name] ?? 0]),
+      ) as Record<EventName, number>,
+    })),
+    guests,
+  }
 }
 
 /** Opens in a tab of its own: the server sends the image with its type, never cached. */

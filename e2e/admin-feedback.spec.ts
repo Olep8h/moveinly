@@ -121,23 +121,46 @@ test.describe('as the owner', () => {
   test('the owner sees the weekly funnel', async ({ page }) => {
     await openAdminPage(page)
     const funnel = page.getByRole('table', {
-      name: 'Accounts that did each step in a week, newest week first',
+      name: 'Visits and accounts that did each step in a week, newest week first',
     })
     await expect(funnel).toBeVisible()
     const headers = funnel.getByRole('columnheader')
-    await expect(headers).toHaveCount(17)
+    // The week, the two halves' names, 11 steps of visits and 16 of accounts.
+    await expect(headers).toHaveCount(30)
     await expect(headers.first()).toHaveText('Week')
-    await expect(headers.nth(1)).toHaveText('Signed up')
-    await expect(headers.nth(14)).toHaveText('Shop opened')
+    await expect(headers.nth(1)).toHaveText('Visits without an account')
+    await expect(headers.nth(2)).toHaveText('Accounts')
+    await expect(headers.nth(3)).toHaveText('Home page')
+    await expect(headers.nth(14)).toHaveText('Signed up')
     await expect(headers.last()).toHaveText('Returned')
     // Twelve weeks, newest first, a week's start under its name.
     await expect(funnel.getByRole('rowheader')).toHaveCount(12)
     await expect(funnel.getByRole('rowheader').first()).toHaveText(
       '2026-W49 from Nov 30',
     )
+    const newest = funnel.getByRole('row').nth(2).getByRole('cell')
+    await expect(newest.first()).toHaveText('100')
+    await expect(newest.nth(11)).toHaveText('9')
+    // What the sign-up loses, beside the threshold.
+    await expect(page.getByText(/^Sign-up, this week and the last/)).toHaveText(
+      /\d+ visits saw it, 15 accounts were made, \d+ % lost/,
+    )
+    // The filters are for the visits alone.
+    await page.getByLabel('Device').selectOption('Phones')
+    await expect(newest.first()).toHaveText('60')
+    await page
+      .getByRole('combobox', { name: 'Language' })
+      .selectOption('English')
+    await expect(newest.first()).toHaveText('0')
+    await expect(newest.nth(11)).toHaveText('9')
+    await page.getByLabel('Device').selectOption('All devices')
+    await expect(newest.first()).toHaveText('40')
+    // The quiz, round by round.
     await expect(
-      funnel.getByRole('row').nth(1).getByRole('cell').first(),
-    ).toHaveText('9')
+      page
+        .getByRole('table', { name: /by step and detail/ })
+        .getByRole('rowheader', { name: 'Quiz round: 3' }),
+    ).toBeVisible()
     // It scrolls in its own box, which the keyboard reaches.
     await expect(
       page.getByRole('region', { name: 'Funnel by week' }),

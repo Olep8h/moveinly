@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { productEvents } from '#/db/schema'
 import { MAX_EVENT_BODY_BYTES, answerEventRequest } from './api'
+import { EVENT_NAMES } from './names'
 import { recordEvent } from './store'
 import type { EventsContext } from './api'
 import type { RateLimiter } from '#/server/products/guard'
@@ -60,6 +61,8 @@ function post(
   })
 }
 
+const ROOM = { ownerId: 'ann', names: ['room_drawn'] }
+
 const remove = (headers: Record<string, string> = {}) =>
   post(undefined, headers, 'DELETE')
 
@@ -67,24 +70,51 @@ const rows = () => db.select().from(productEvents)
 
 describe('POST /api/events', () => {
   it('records an event of the signed-in account, once', async () => {
-    const first = await answerEventRequest(
-      post({ name: 'room_drawn' }),
-      context(),
-    )
+    const first = await answerEventRequest(post(ROOM), context())
     expect(first.status).toBe(200)
     expect(first.headers.get('cache-control')).toBe('no-store')
     expect(await first.json()).toEqual({ status: 'ok' })
-    await answerEventRequest(post({ name: 'room_drawn' }), context())
+    await answerEventRequest(post(ROOM), context())
     expect(await rows()).toMatchObject([
       { ownerId: 'ann', name: 'room_drawn', day: '2026-12-02' },
     ])
     expect(limiterKeys).toEqual(['ann', 'ann'])
   })
 
+  it('records the steps of a whole visit from one request', async () => {
+    await recordEvent(db, 'ann', 'room_drawn', new Date('2026-11-02T10:00:00Z'))
+    const response = await answerEventRequest(
+      post({
+        ownerId: 'ann',
+        names: ['returned', 'room_drawn', 'item_added', 'item_added'],
+      }),
+      context(),
+    )
+    expect(response.status).toBe(200)
+    const kept = (await rows()).map(({ name, day }) => `${name} ${day}`)
+    expect(kept.sort()).toEqual([
+      'item_added 2026-12-02',
+      'returned 2026-12-02',
+      'room_drawn 2026-11-02',
+    ])
+    expect(limiterKeys).toEqual(['ann'])
+  })
+
+  it('has room for every step there is', async () => {
+    const response = await answerEventRequest(
+      post({ ownerId: 'a'.repeat(100), names: [...EVENT_NAMES] }),
+      context({ userId: 'a'.repeat(100) }),
+    )
+    expect(response.status).toBe(200)
+    expect(await rows()).toHaveLength(EVENT_NAMES.length)
+  })
+
   it('refuses a name it does not know, or a body that is not one', async () => {
     for (const body of [
-      { name: 'plan_saved' },
-      { name: 'room_drawn', plan: { rooms: [] } },
+      { ...ROOM, names: ['plan_saved'] },
+      { ...ROOM, names: [] },
+      { ...ROOM, plan: { rooms: [] } },
+      { names: ['room_drawn'] },
       {},
       'not json',
       [],
@@ -107,10 +137,7 @@ describe('POST /api/events', () => {
 
   it('answers 401 to a guest and records nothing', async () => {
     for (const userId of [null, '']) {
-      const response = await answerEventRequest(
-        post({ name: 'room_drawn' }),
-        context({ userId }),
-      )
+      const response = await answerEventRequest(post(ROOM), context({ userId }))
       expect(response.status).toBe(401)
       expect(await response.json()).toEqual({ status: 'signed-out' })
     }
@@ -119,7 +146,7 @@ describe('POST /api/events', () => {
 
   it('answers 409 when another account is signed in', async () => {
     const response = await answerEventRequest(
-      post({ name: 'room_drawn' }, { 'x-owner-id': 'bob' }),
+      post({ ...ROOM, ownerId: 'bob' }),
       context(),
     )
     expect(response.status).toBe(409)
@@ -129,10 +156,7 @@ describe('POST /api/events', () => {
 
   it('takes events only from the app itself', async () => {
     for (const headers of [{ origin: 'https://evil.test' }, { origin: '' }]) {
-      const response = await answerEventRequest(
-        post({ name: 'room_drawn' }, headers),
-        context(),
-      )
+      const response = await answerEventRequest(post(ROOM, headers), context())
       expect(response.status).toBe(403)
     }
     expect(await rows()).toEqual([])
@@ -140,7 +164,7 @@ describe('POST /api/events', () => {
 
   it('answers 429 when the account sends too many, and lets them through when the limiter fails', async () => {
     const refused = await answerEventRequest(
-      post({ name: 'room_drawn' }),
+      post(ROOM),
       context({
         limiter: { limit: () => Promise.resolve({ success: false }) },
       }),
@@ -149,23 +173,20 @@ describe('POST /api/events', () => {
     expect(await refused.json()).toEqual({ status: 'slow-down' })
     expect(await rows()).toEqual([])
     const broken = await answerEventRequest(
-      post({ name: 'room_drawn' }),
+      post(ROOM),
       context({ limiter: { limit: () => Promise.reject(new Error('down')) } }),
     )
     expect(broken.status).toBe(200)
   })
 
   it('answers 503 without a database, or when it fails', async () => {
-    const none = await answerEventRequest(
-      post({ name: 'room_drawn' }),
-      context({ db: null }),
-    )
+    const none = await answerEventRequest(post(ROOM), context({ db: null }))
     expect(none.status).toBe(503)
     const failing = {
       execute: () => Promise.reject(new Error('connection to db.host failed')),
     } as unknown as ProjectsDb
     const broken = await answerEventRequest(
-      post({ name: 'room_drawn' }),
+      post(ROOM),
       context({ db: failing }),
     )
     expect(broken.status).toBe(503)

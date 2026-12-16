@@ -1,3 +1,4 @@
+import { GUEST_STEP_KEYS } from '../../src/server/events/guestSteps'
 import { makePlanPng } from './png'
 import { expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
@@ -158,6 +159,21 @@ export function sampleFunnel(): Array<{
       ]),
     ),
   }))
+}
+
+/** Visits without an account of the same weeks: most on phones in Czech, fewer step by step. */
+export function sampleGuestVisits() {
+  return ['2026-W49', '2026-W48'].flatMap((week, index) =>
+    [...GUEST_STEP_KEYS].flatMap((step, place) =>
+      [true, false].map((phone) => ({
+        week,
+        step,
+        locale: phone ? 'cs' : 'en',
+        phone,
+        visits: Math.max(1, (phone ? 60 : 40) - place - index * 10),
+      })),
+    ),
+  )
 }
 
 /** An account as `/api/admin/ai-requests` lists it (`AdminAiRequest` on the server). */
@@ -461,7 +477,13 @@ export async function answerAsOwner(route: Route, state: AdminState) {
   if (url.pathname.startsWith('/api/admin/ai-generations'))
     return answerAiAttempts(route, state, url)
   if (url.pathname === '/api/admin/funnel')
-    return route.fulfill({ json: { status: 'ok', weeks: sampleFunnel() } })
+    return route.fulfill({
+      json: {
+        status: 'ok',
+        weeks: sampleFunnel(),
+        guests: sampleGuestVisits(),
+      },
+    })
   return answerAsNobody(route)
 }
 

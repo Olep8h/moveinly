@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
+import { noteStep } from '#/features/events/track'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { HOME_ACTION, HOME_ACTION_ROW } from './homeActionLabels'
@@ -21,7 +22,9 @@ export function GuestActions({ isShown }: { isShown: boolean }) {
         <style>{'[data-home-guest]{visibility:visible}'}</style>
       </noscript>
       <Button asChild className={HOME_ACTION}>
-        <Link to="/style">{m.home_start_style()}</Link>
+        <Link to="/style" onClick={() => noteStep('cta_clicked', 'home-style')}>
+          {m.home_start_style()}
+        </Link>
       </Button>
       <Button
         asChild
@@ -29,7 +32,11 @@ export function GuestActions({ isShown }: { isShown: boolean }) {
         {...{ [SECOND_BUTTON_ATTRIBUTE]: '' }}
         className={cn('text-foreground', HOME_ACTION)}
       >
-        <Link to="/account" search={{ next: '/projects' }}>
+        <Link
+          to="/account"
+          search={{ next: '/projects' }}
+          onClick={() => noteStep('cta_clicked', 'home-account')}
+        >
           {m.home_have_account()}
         </Link>
       </Button>

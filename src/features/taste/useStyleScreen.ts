@@ -6,6 +6,8 @@ import {
   fetchSession,
   retrySession,
 } from '#/features/account/session'
+import { noteStep } from '#/features/events/track'
+import { GUEST_STEPS } from '#/server/events/guestSteps'
 import { dropPendingTaste, keepPendingTaste } from './pendingTaste'
 import { answersOf } from './quizRun'
 import { TasteUnavailableError } from './remote'
@@ -97,7 +99,15 @@ export function useStyleScreen() {
     }
   }
 
+  /** The round shown has its answer (its number counts from one). */
+  const noteRound = () => {
+    const detail = GUEST_STEPS.quiz_round_done.at(quiz.run.round)
+    if (detail) noteStep('quiz_round_done', detail)
+  }
+
   const finish = async () => {
+    noteRound()
+    noteStep('quiz_done')
     // The profile is worked out here too, so that it can be shown even when it is not saved.
     const answers = answersOf(quiz.run)
     await send(answers, scoreQuiz(answers))
@@ -144,11 +154,18 @@ export function useStyleScreen() {
 
   return {
     view,
-    quiz,
+    quiz: {
+      ...quiz,
+      next: () => {
+        noteRound()
+        quiz.next()
+      },
+    },
     headingRef,
     isKeptTasteWaiting,
     isSaving: finished?.save === 'saving' && step === 'round',
     start: () => {
+      noteStep('quiz_started')
       setOwner(user?.id ?? null)
       quiz.restart()
       setFinished(null)

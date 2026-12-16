@@ -20,27 +20,43 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const utcDay = (time: Date) => time.toISOString().slice(0, 10)
 
 /**
- * Notes that an account did `name` at `now`. A repeat is no error and adds nothing: the unique
- * (account, name, day) catches one on the same day, and for once-only events an earlier row on
- * any day does.
+ * Notes that an account did each of `names` at `now`, in one statement. A repeat is no error and
+ * adds nothing: the unique (account, name, day) catches one on the same day, and for once-only
+ * events an earlier row on any day does.
  */
-export async function recordEvent(
+export async function recordEvents(
   db: ProjectsDb,
   ownerId: string,
-  name: EventName,
+  names: readonly EventName[],
   now: Date,
 ): Promise<void> {
-  const day = utcDay(now)
-  const onceOnly = !DAILY_EVENTS.has(name)
+  const steps = [...new Set(names)]
+  if (steps.length === 0) return
+  const rows = sql.join(
+    steps.map(
+      (name) => sql`(${name}::text, ${!DAILY_EVENTS.has(name)}::boolean)`,
+    ),
+    sql`, `,
+  )
   await db.execute(sql`
     insert into ${productEvents} (owner_id, name, day, created_at)
-    select ${ownerId}, ${name}, ${day}::date, ${now.toISOString()}::timestamptz
-    where not ${onceOnly} or not exists (
-      select 1 from ${productEvents} where owner_id = ${ownerId} and name = ${name}
+    select ${ownerId}, step.name, ${utcDay(now)}::date, ${now.toISOString()}::timestamptz
+    from (values ${rows}) as step (name, once_only)
+    where not step.once_only or not exists (
+      select 1 from ${productEvents} as earlier
+      where earlier.owner_id = ${ownerId} and earlier.name = step.name
     )
     on conflict (owner_id, name, day) do nothing
   `)
 }
+
+/** Notes one step (see `recordEvents`). */
+export const recordEvent = (
+  db: ProjectsDb,
+  ownerId: string,
+  name: EventName,
+  now: Date,
+): Promise<void> => recordEvents(db, ownerId, [name], now)
 
 /**
  * Removes every event of an account (closing it, or the owner acting on a written objection).

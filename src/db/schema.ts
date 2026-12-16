@@ -354,6 +354,28 @@ export const funnelWeeks = pgTable(
 )
 
 /**
+ * Visits without an account, counted (owner, 2026-12-16): how many of a day (UTC) did a step, by the
+ * page's language and whether on a phone. Copied at night from the Durable Object that counts
+ * (`src/server/events/guestCounts.ts`). Sums only: no one can be found in it, so it is kept with no end.
+ */
+export const guestCounts = pgTable(
+  'guest_counts',
+  {
+    day: date('day', { mode: 'string' }).notNull(),
+    /** A key of `GUEST_STEP_KEYS` (`src/server/events/guestSteps.ts`): `quiz_round_done:3`. */
+    step: text('step').notNull(),
+    locale: text('locale').notNull(),
+    phone: boolean('phone').notNull(),
+    visits: integer('visits').notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.day, table.step, table.locale, table.phone],
+    }),
+  ],
+)
+
+/**
  * Access to "Plan from a picture (beta)" (S1, `docs/plans/2026-12-06-plan-from-photo-s1-access.md`):
  * one row per account carries the whole story. A confirmed account asks (`requested`, its address
  * read from the session on the server, an optional note); the owner approves with a number of

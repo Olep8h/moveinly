@@ -1,6 +1,7 @@
 // The owner's page's names for topics, states and funnel steps: one place, both languages.
 import { m } from '#/paraglide/messages'
 import type { AiAccessStatus } from '#/server/aiAccess/limits'
+import type { GuestStepName } from '#/server/events/guestSteps'
 import type { GenerationStatus } from '#/server/planDrafts/limits'
 import type { Charged } from './aiAttemptsView'
 import type { EventName } from '#/server/events/names'
@@ -50,6 +51,41 @@ export const STEP_NAMES: Record<EventName, () => string> = {
   feedback_sent: m.admin_step_feedback_sent,
   returned: m.admin_step_returned,
 }
+
+/** The steps of visits without an account, as the funnel's columns and rows name them. */
+export const GUEST_STEP_LABELS: Record<GuestStepName, () => string> = {
+  home_viewed: m.admin_guest_home_viewed,
+  home_demo_interacted: m.admin_guest_home_demo_interacted,
+  home_demo_completed: m.admin_guest_home_demo_completed,
+  cta_clicked: m.admin_guest_cta_clicked,
+  quiz_started: m.admin_guest_quiz_started,
+  quiz_round_done: m.admin_guest_quiz_round_done,
+  quiz_done: m.admin_guest_quiz_done,
+  welcome_viewed: m.admin_guest_welcome_viewed,
+  project_start_clicked: m.admin_guest_project_start_clicked,
+  signin_viewed: m.admin_guest_signin_viewed,
+  signup_viewed: m.admin_guest_signup_viewed,
+  signup_started: m.admin_guest_signup_started,
+}
+
+const DETAIL_LABELS: Partial<Record<string, () => string>> = {
+  played: m.admin_detail_played,
+  'by-hand': m.admin_detail_by_hand,
+  'home-style': m.admin_detail_home_style,
+  'home-account': m.admin_detail_home_account,
+  projects: m.admin_detail_projects,
+  editor: m.admin_detail_editor,
+  catalog: m.admin_detail_catalog,
+  header: m.admin_detail_header,
+  welcome: m.admin_detail_welcome,
+  quiz: m.admin_detail_quiz,
+  email: m.admin_detail_email,
+  google: m.admin_detail_google,
+}
+
+/** A step's detail in words; a round of the quiz by its number. */
+export const detailLabel = (detail: string): string =>
+  DETAIL_LABELS[detail]?.() ?? detail
 
 /** The access states of "Plan from a picture", as the owner's list tags them. */
 export const AI_STATUS_NAMES: Record<AiAccessStatus, () => string> = {

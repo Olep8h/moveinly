@@ -1,7 +1,58 @@
 # Events without cookies, for guests too: options
 
-Stage 2 of `docs/plans/2026-12-16-first-users-feedback.md`. Status: waits for the owner. Nothing is built.
+Stage 2 of `docs/plans/2026-12-16-first-users-feedback.md`. Status: the owner chose A2 on 2026-12-16, with one request per visit; built on
+`feat/guest-events`, see "As built". The sections after it are the options as they were put to the owner.
 Must be in production before paid ads and before the link goes to the realtor (owner, 2026-12-16).
+
+## As built (2026-12-16)
+
+- The page notes each step once, in memory, and sends all of them in **one** request when it is hidden or left
+  (`navigator.sendBeacon` on `visibilitychange` and `pagehide`). Accounts' events go the same way since then; before, each was a
+  request of its own. A second request in one visit happens only when the person switched away, came back and did something new.
+- `POST /api/events/guest` takes `{ locale, steps }`. Limit: 20 a minute per address.
+- The object keeps one entry per day, so a visit is one request to it and one written row, whatever the number of steps.
+- The sums are divided by language and by "a phone or not". Steps: `GUEST_STEPS` in `src/server/events/guestSteps.ts`.
+- Some visits are not counted: a content blocker may stop the request, and so may a browser that is killed. The shares between
+  steps are still right, since a visit is lost as a whole.
+
+### What a visit costs of the 100 000 requests a day
+
+The free plan's limit is 100 000 requests to the Worker a day for the whole account (moveinly.app and the preview together), from
+00:00 UTC. Files (`/assets/*`, pictures, the quiz's photos) are free and do not count. The prerendered pages do count: they go
+through the Worker (`run_worker_first`).
+
+Counted in a browser against the production build, 2026-12-16:
+
+| Visit | Requests | Of them events | Which |
+|---|---|---|---|
+| Guest: the home page, left at once or after the whole demo | 3 | 1 | page, session, events |
+| Guest: home page and the whole quiz | 3 | 1 | the same; the 99 other requests are files |
+| Signed in: the editor opened | 7 | | page, session, 2 projects, style, getting started, plan drafts |
+| Signed in: the same and 10 separate edits | 19 | 1 | about one save to the account per edit |
+
+So events add **1 request to a guest's 2**, and 1 to a signed-in visit, where each event used to be one.
+
+| Traffic | Requests per visit | The limit is reached at |
+|---|---|---|
+| Guests only, before | 2 | 50 000 visits a day |
+| **Guests only, now** | **3** | **33 000 visits a day** |
+| 95 guests and 5 people who plan for half an hour (assumed: 200 edits, about 210 requests each) | about 13 | about 7 500 visits a day |
+| 90 guests and 10 such people | about 24 | about 4 200 visits a day |
+
+- The events do not decide it: the editor's saves do, and after them the catalogue, where every product picture not yet in the
+  browser's cache is a request too (`/api/product-image`). The 200 edits are my guess; the real number comes from Cloudflare's request chart.
+- Over the limit the prerendered pages do **not** fall back to their files: Cloudflare answers paths of `run_worker_first` with 429
+  ([billing of static assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)), so the home page is down until
+  00:00 UTC. Workers Paid (5 USD a month) is worth taking well before that: at 50 000 requests a day, that is about 2 000 visits a day with 10 % planning.
+- The object has its own 100 000 requests and 100 000 written rows a day, one of each per counted visit: the Worker's limit comes first.
+- Cheapest saving when it is needed: fewer saves from the editor (a longer pause before sending), not fewer events.
+
+### Release
+
+Cloudflare refuses a rollback to a version from before a Durable Object class was added
+([rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)). So two deploys to production, each with the
+owner's "yes": (1) today's `main` plus only the class, its binding and migration `v2`, which nothing calls: it becomes the version to roll
+back to; (2) after a Neon snapshot and migration 0011, the release itself.
 
 ## What we want to read
 
