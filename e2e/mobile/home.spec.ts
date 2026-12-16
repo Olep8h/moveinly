@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { watchLayoutShifts } from '../support/layoutShifts'
+import { comesAlive } from '../support/visit'
 
 // The home page on a phone (mobile audit, findings 4, 14, 15).
 
@@ -48,6 +49,7 @@ test('a step tapped in the list brings the stage into sight', async ({
   page,
 }) => {
   await page.goto('/')
+  await comesAlive(page)
   const steps = page
     .getByRole('list', { name: 'Six steps' })
     .getByRole('button')
