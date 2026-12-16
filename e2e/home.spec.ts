@@ -187,9 +187,10 @@ test('under reduced motion the stage has no Pause or Play', async ({
   page,
 }) => {
   await page.goto('/')
-  await expect(stage(page).getByRole('button')).toHaveText([
-    'Start with step 1',
-  ])
+  await expect(stage(page).getByRole('button')).toHaveCount(1)
+  await expect(
+    stage(page).getByRole('button', { name: 'Start with step 1', exact: true }),
+  ).toBeVisible()
   await expect(page.getByRole('button', { name: /Pause|Play/ })).toHaveCount(0)
 })
 
