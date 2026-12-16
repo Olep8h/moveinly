@@ -7,6 +7,8 @@ export type Tool =
   | 'door'
   | 'window'
   | 'calibrate'
+  /** The tape measure: changes nothing. */
+  | 'tape'
 
 /**
  * Why the last edit was refused, when the reason is not obvious from the plan.

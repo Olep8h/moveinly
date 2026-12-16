@@ -34,10 +34,19 @@ describe('handing a draft to the editor', () => {
     handOffDraft(plan, 'p1', { storage, now: T0 })
     expect(takeHandedOffDraft('p2', { storage, now: T0 })).toBeNull()
     expect(
-      takeHandedOffDraft('p1', { storage, now: T0 + 1000 })?.rooms,
+      takeHandedOffDraft('p1', { storage, now: T0 + 1000 })?.plan.rooms,
     ).toHaveLength(1)
     expect(takeHandedOffDraft('p1', { storage, now: T0 + 1000 })).toBeNull()
     expect(storage.getItem(DRAFT_HAND_OFF_KEY)).toBeNull()
+  })
+  it("carries the layout of a box made from the flat's size", () => {
+    const storage = memoryStorage()
+    handOffDraft(plan, 'p1', { storage, now: T0, layout: '2+kk' })
+    expect(takeHandedOffDraft('p1', { storage, now: T0 })?.layout).toBe('2+kk')
+    handOffDraft(plan, 'p1', { storage, now: T0 })
+    expect(
+      takeHandedOffDraft('p1', { storage, now: T0 })?.layout,
+    ).toBeUndefined()
   })
   it('is not taken after ten minutes', () => {
     const storage = memoryStorage()

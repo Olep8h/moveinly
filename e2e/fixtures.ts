@@ -142,6 +142,8 @@ export const test = base.extend<{
                 status: 'ok',
                 dismissed: false,
                 choseFromCatalogue: false,
+                // Nor is the editor's first-run tour in the way.
+                tourSeen: true,
               },
             })
           : route.fulfill({ status: 401, json: { status: 'signed-out' } }),

@@ -1,4 +1,4 @@
-// The two flags of the "Getting started" list that cannot be read from an account's plans
+// The editor's tour was seen, and the two flags of the "Getting started" list that cannot be read from an account's plans
 // (`account_settings`): the person hid the list, and chose something from the catalogue (a product
 // does not say where it came from). Each is only ever turned on. Over HTTP:
 // `/api/account/getting-started` reads them and turns one on, like `/api/catalogue/market`.
@@ -9,12 +9,14 @@ import { accountSettings } from '#/db/schema'
 import { readUpTo } from '#/server/images/api'
 import type { ProjectsDb } from '#/server/projects/store'
 
-/** `{ "dismissed": true, "choseFromCatalogue": true }` is under 50 bytes. */
+/** All three flags at once are under 70 bytes. */
 export const MAX_GETTING_STARTED_BODY_BYTES = 100
 
 export interface GettingStartedFlags {
   dismissed: boolean
   choseFromCatalogue: boolean
+  /** The editor's first-run tour was seen, or skipped. */
+  tourSeen: boolean
 }
 
 /** The flags a request turns on: at least one. */
@@ -22,8 +24,12 @@ const bodySchema = z
   .strictObject({
     dismissed: z.literal(true).optional(),
     choseFromCatalogue: z.literal(true).optional(),
+    tourSeen: z.literal(true).optional(),
   })
-  .refine((body) => body.dismissed ?? body.choseFromCatalogue ?? false)
+  .refine(
+    (body) =>
+      body.dismissed ?? body.choseFromCatalogue ?? body.tourSeen ?? false,
+  )
 
 export async function getGettingStarted(
   db: ProjectsDb,
@@ -33,6 +39,7 @@ export async function getGettingStarted(
     .select({
       dismissed: accountSettings.gettingStartedDismissed,
       choseFromCatalogue: accountSettings.choseFromCatalogue,
+      tourSeen: accountSettings.editorTourSeen,
     })
     .from(accountSettings)
     .where(eq(accountSettings.ownerId, ownerId))
@@ -40,6 +47,7 @@ export async function getGettingStarted(
   return {
     dismissed: row?.dismissed ?? false,
     choseFromCatalogue: row?.choseFromCatalogue ?? false,
+    tourSeen: row?.tourSeen ?? false,
   }
 }
 
@@ -47,12 +55,13 @@ export async function getGettingStarted(
 export async function setGettingStarted(
   db: ProjectsDb,
   ownerId: string,
-  flags: { dismissed?: true; choseFromCatalogue?: true },
+  flags: { dismissed?: true; choseFromCatalogue?: true; tourSeen?: true },
   now: Date,
 ): Promise<void> {
   const set = {
     ...(flags.dismissed ? { gettingStartedDismissed: true } : {}),
     ...(flags.choseFromCatalogue ? { choseFromCatalogue: true } : {}),
+    ...(flags.tourSeen ? { editorTourSeen: true } : {}),
     updatedAt: now,
   }
   await db

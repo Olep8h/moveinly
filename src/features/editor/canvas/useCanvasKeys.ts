@@ -1,3 +1,5 @@
+import { openDraft } from '../draw/openDraft'
+import { digitOf } from '../draw/typedLength'
 import { useEditorStore } from '../state/EditorStoreProvider'
 import { runCanvasKey } from './canvasKeys'
 import type { KeyboardEvent } from 'react'
@@ -9,6 +11,14 @@ export function useCanvasKeys() {
     // Keys pressed in a child control are not canvas commands.
     if (event.target !== event.currentTarget) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
+    // A digit while a wall or a room is being drawn begins its exact length. Before the keys 2
+    // and 3, which switch the views, and by position, for a Czech keyboard.
+    const digit = digitOf(event.nativeEvent)
+    if (digit !== null && openDraft(store.getState())) {
+      store.getState().setLengthEntry(digit)
+      event.preventDefault()
+      return
+    }
     const result = runCanvasKey(event, store.getState())
     if (result.kind === 'ignored') return
     if (result.kind === 'menu') {

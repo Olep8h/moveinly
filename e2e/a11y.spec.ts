@@ -383,6 +383,41 @@ test.describe('signed in', () => {
       )
     })
 
+    test('the size of the flat, with an error and with the outline', async ({
+      page,
+      browserName,
+    }, testInfo) => {
+      await page.goto('/projects/new?start=size')
+      await page.getByRole('button', { name: 'Continue to the plan' }).click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await audit(page, testInfo, '/projects/new (size)', skip(browserName))
+      await page.getByRole('textbox', { name: 'Area' }).fill('54')
+      await page.getByRole('button', { name: 'Continue to the plan' }).click()
+      await expect(page.getByTestId('divide-guide')).toBeVisible()
+      await audit(
+        page,
+        testInfo,
+        'the editor (divide it with walls)',
+        skip(browserName),
+      )
+    })
+
+    test('the tour of the editor', async ({ page, browserName }, testInfo) => {
+      await page.route('**/api/account/getting-started', (route) =>
+        route.fulfill({
+          json: {
+            status: 'ok',
+            dismissed: false,
+            choseFromCatalogue: false,
+            tourSeen: false,
+          },
+        }),
+      )
+      await page.goto('/editor')
+      await expect(page.getByTestId('editor-tour')).toBeVisible()
+      await audit(page, testInfo, 'the editor (the tour)', skip(browserName))
+    })
+
     test('reading, and the draft to check', async ({
       page,
       planDrafts,

@@ -1,6 +1,7 @@
 import { EditorScreen } from '#/features/editor/EditorScreen'
-import { EditorPictureEntry } from '#/features/planFromPicture/components/EditorPictureEntry'
+import { EditorStartEntry } from '#/features/projectStart/components/EditorStartEntry'
 import { useOpenProject } from '../useOpenProject'
+import { FirstTour } from './FirstTour'
 import { ProjectHeader } from './ProjectHeader'
 import { PhoneLine } from './PhoneLine'
 import { ProjectNotices } from './ProjectNotices'
@@ -19,6 +20,7 @@ export function OpenProject(props: {
       store={open.store}
       banner={
         <>
+          <FirstTour ownerId={props.user.id} />
           <ProjectNotices
             isNotInAccount={open.isNotInAccount}
             hasConflict={open.hasConflict}
@@ -31,7 +33,7 @@ export function OpenProject(props: {
             ownerId={props.user.id}
             name={open.name}
           />
-          <EditorPictureEntry
+          <EditorStartEntry
             ownerId={props.user.id}
             projectId={props.project.id}
           />

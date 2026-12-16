@@ -1,6 +1,7 @@
 # The start of a project: three ways, a template, hints
 
-Stage 3 of `docs/plans/2026-12-16-first-users-feedback.md`. Status: design, waits for the owner. Nothing is built.
+Stage 3 of `docs/plans/2026-12-16-first-users-feedback.md`. Status: accepted by the owner 2026-12-16 (the box with "divide it with
+walls", ceiling 2.6 m, the order template, picture, scratch, no guest editor for now). Slices 3.1 and 3.2 are built, see "As built".
 
 ## 1. Three ways, the same weight
 
@@ -99,7 +100,35 @@ to go on at a computer.
 
 3.1 and 3.2 are the point of the stage and go out together; the rest one by one.
 
-## Questions for the owner
+## As built (3.1 and 3.2)
+
+- `/projects/new?start=size` is the form; the choice is the page without it. "New project" always goes to the choice, also while the picture
+  is off (then two cards). `/editor` still opens the latest project.
+- The shape is changed by a slider under the outline, not by a handle on it: the same control works with a mouse, a finger, the arrow keys and a
+  screen reader. A width that is typed moves it, and the other way round.
+- The box goes to the editor the way a draft from a picture does (`handOffDraft`, with the flat's `layout`), so it is one undo step, and only
+  a blank plan takes it.
+- The panel stands at the bottom of the plan in place of the hint line and says the notices itself. A wall that stops short gets the
+  button "Extend and divide" there. The names are buttons: one names the selected room. "Other" offers the usual names and is never finished by
+  itself. It lives through a reload of the tab (`moveinly:divide` in `sessionStorage`), and closes by "Done" or with the first piece of furniture.
+- On a phone there is no panel: the message says that walls are drawn on a computer or a tablet.
+- Events (accounts): `start_template`, `start_picture`, `start_scratch` (which way was taken), `plan_picture_requested`, `template_created`.
+
+## As built (3.3 to 3.6)
+
+- **Tape (M).** Two clicks; the ends catch corners, walls, furniture. The tape goes square to the wall it started from when it is nearly so. With a piece
+  selected, M measures from it to the nearest thing; N and Shift+N go on to the next, Escape gives the piece back. The line at the bottom says what was
+  measured and how long it is, so a screen reader hears it. It changes nothing on the plan and is not in the history. Not on a phone.
+- **What is caught** is written beside the point while a wall or a room is drawn: corner, middle of the wall, on the wall, in line with the corner, square
+  to the wall, straight. The middle of a wall is a new thing to catch, for walls only. Not built: names while furniture is dragged (it has its
+  guides), and speaking the names (they follow the pointer, which a screen reader's user does not use here).
+- **Typing a length.** A click starts a shape, the pointer shows it, a digit opens a small field beside it: "317,5" for a wall, "400 × 300" for a room;
+  Enter finishes it. Dragging works as before. The letters of the Czech digit row count as digits. While a shape is open, 2 and 3 do not switch the view.
+- **The tour.** Four cards (drawing, exact length, furniture, help), on a computer or a tablet, the first time an account opens a project. Any way of closing it ends
+  it for good (`account_settings.editor_tour_seen`, migration 0012); "Show the tour again" is in the list of keys. If the account cannot be asked,
+  it stays away. While it is open, the hint line and "Divide it with walls" wait. The tour also opens once for accounts that existed before it.
+
+## Questions for the owner (answered 2026-12-16)
 
 1. A with C left open (recommended)?
 2. The template first, the picture second (recommended while it is a beta by approval), or the picture first?

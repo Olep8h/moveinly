@@ -53,6 +53,8 @@ export function fittedViewport(
   image: ImageSize | null = null,
   /** Whether the right panel is open (something is selected): the plan keeps clear of it. */
   rightPanel = false,
+  /** More room below, px: for "Divide it with walls", taller than the hint line. */
+  below = 0,
 ): Viewport {
   const drawn = planBounds(plan)
   const picture =
@@ -73,6 +75,7 @@ export function fittedViewport(
   ]
   const box = boundingBox(corners)
   if (!box || !size) return defaultViewport(size)
+  const insets = panelInsets(size, rightPanel)
   const pad = Math.max(box.maxX - box.minX, box.maxY - box.minY) * FIT_MARGIN
   return fitViewport(
     {
@@ -82,7 +85,7 @@ export function fittedViewport(
       maxY: box.maxY + pad,
     },
     size,
-    panelInsets(size, rightPanel),
+    { ...insets, bottom: insets.bottom + below },
     { maxScale: MAX_FIT_SCALE },
   )
 }

@@ -17,7 +17,11 @@ function NewProjectPage() {
   // Projects and kept pictures live in the browser: nothing to render on the server.
   return (
     <ClientOnly fallback={<PageLoading />}>
-      <PictureScreen into={search.into} draft={search.draft} />
+      <PictureScreen
+        into={search.into}
+        draft={search.draft}
+        isSizeOpen={search.start === 'size'}
+      />
     </ClientOnly>
   )
 }

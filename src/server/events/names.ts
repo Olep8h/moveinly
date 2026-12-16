@@ -5,6 +5,12 @@ export const EVENT_NAMES = [
   'signed_up',
   'email_confirmed',
   'quiz_done',
+  /** How a project was started (owner, 2026-12-16), then what came of the first two ways. */
+  'start_template',
+  'start_picture',
+  'start_scratch',
+  'plan_picture_requested',
+  'template_created',
   'project_created',
   'room_drawn',
   'item_added',

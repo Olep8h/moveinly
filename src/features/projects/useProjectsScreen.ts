@@ -116,15 +116,6 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
     syncStatusOf: (id: string): SyncStatus | null =>
       account.view?.statuses[id] ?? null,
 
-    create: () =>
-      run(async () => {
-        const project = await repository.create({
-          name: m.projects_default_name(),
-        })
-        requestPersistentStorage()
-        await open(project.id)
-      }),
-
     importFile: (file: File) =>
       run(async () => {
         const result = await importProjectFile(

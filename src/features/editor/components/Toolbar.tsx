@@ -6,6 +6,7 @@ import {
   MousePointer2,
   Pentagon,
   Redo2,
+  RulerDimensionLine,
   Square,
   Trash2,
   Undo2,
@@ -42,6 +43,7 @@ const TOOLS: ReadonlyArray<{
 export function Toolbar() {
   const tool = useEditor((state) => state.tool)
   const setTool = useEditor((state) => state.setTool)
+  const toggleTape = useEditor((state) => state.toggleTape)
   const selectionKind = useEditor(deletableKind)
   const deleteSelection = useEditor((state) => state.deleteSelection)
   const canUndo = useEditor((state) => state.canUndo)
@@ -53,11 +55,13 @@ export function Toolbar() {
     <div
       role="group"
       aria-label={m.editor_tools_label()}
+      data-tour="tools"
       className="bg-card pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-xl border p-1 shadow-sm"
     >
       {TOOLS.map(({ tool: candidate, icon: Icon, label, key }) => (
         <Button
           key={candidate}
+          data-tour={candidate === 'wall' ? 'wall' : undefined}
           variant={tool === candidate ? 'secondary' : 'ghost'}
           size="sm"
           aria-pressed={tool === candidate}
@@ -74,6 +78,21 @@ export function Toolbar() {
         </Button>
       ))}
       <span className="bg-border mx-1 h-5 w-px" aria-hidden="true" />
+      {/* It changes nothing, so it stands apart from the tools that draw. */}
+      <Button
+        variant={tool === 'tape' ? 'secondary' : 'ghost'}
+        size="icon-sm"
+        aria-label={m.editor_tool_tape()}
+        aria-pressed={tool === 'tape'}
+        aria-keyshortcuts="M"
+        title={`${m.editor_tool_tape()} (M)`}
+        onClick={() => {
+          toggleTape()
+          focusEditorCanvas()
+        }}
+      >
+        <RulerDimensionLine />
+      </Button>
       <div role="group" aria-label={m.editor_history_label()} className="flex">
         <Button
           variant="ghost"

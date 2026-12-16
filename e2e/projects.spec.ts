@@ -113,6 +113,7 @@ test('creates, renames, duplicates and deletes projects from the list', async ({
   ).toBeVisible()
 
   await page.getByRole('button', { name: 'New project' }).first().click()
+  await page.getByRole('button', { name: 'Open the empty plan' }).click()
   await expect(page.locator('canvas').first()).toBeVisible()
   await page.getByRole('link', { name: 'All projects' }).click()
 

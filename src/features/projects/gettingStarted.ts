@@ -110,6 +110,7 @@ export function mergeFlags(
     dismissed: (local?.dismissed ?? false) || answer.dismissed,
     choseFromCatalogue:
       (local?.choseFromCatalogue ?? false) || answer.choseFromCatalogue,
+    tourSeen: local?.tourSeen === true ? true : answer.tourSeen,
   }
 }
 

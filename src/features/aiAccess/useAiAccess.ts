@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { track } from '#/features/events/track'
 import { accessViewOf, isNoteTooLong } from './accessView'
 import { AI_ACCESS_QUERY_KEY, aiAccessOf } from './remote'
 
@@ -18,7 +19,10 @@ export function useAiAccess(ownerId: string) {
   const [note, setNote] = useState('')
   const request = useMutation({
     mutationFn: (text: string) => aiAccessOf(ownerId).request(text),
-    onSuccess: (answer) => queryClient.setQueryData(key, answer),
+    onSuccess: (answer) => {
+      track('plan_picture_requested')
+      queryClient.setQueryData(key, answer)
+    },
   })
   const tooLong = isNoteTooLong(note)
 

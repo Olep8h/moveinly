@@ -47,6 +47,15 @@ function addWithEnter(state: EditorState): boolean {
     state.finishDraftPolygon(nextRoomName(state))
     return true
   }
+  // A shape that is open ends where the pointer has it.
+  if (state.draftWall) {
+    const { a, b } = state.draftWall
+    return state.addWall(a, b, nextRoomName(state)) !== null
+  }
+  if (state.draftRect) {
+    const { a, b } = state.draftRect
+    return state.addRectRoom(a, b, nextRoomName(state)) !== null
+  }
   if (!state.canvasSize) return false
   const centre = pxToMm(
     { x: state.canvasSize.width / 2, y: state.canvasSize.height / 2 },

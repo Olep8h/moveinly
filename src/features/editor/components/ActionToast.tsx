@@ -2,6 +2,9 @@ import { X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
+import { isDividingFlat } from '../divide/isDividingFlat'
+import { useIsPhoneLayout } from '../phone/EditorLayoutContext'
+import { useEditor } from '../state/EditorStoreProvider'
 import { useEditorToast } from '../hooks/useEditorToast'
 
 /**
@@ -11,11 +14,17 @@ import { useEditorToast } from '../hooks/useEditorToast'
 export function ActionToast() {
   const toast = useEditorToast()
   const isShown = toast.text !== null
+  const isDividing = useEditor(isDividingFlat)
+  const isPhone = useIsPhoneLayout()
   return (
     <div
       data-testid="action-toast"
       // As wide as its words, up to the plan's width: centred by `left`, it would else get half of it.
-      className="pointer-events-none absolute bottom-16 left-1/2 z-40 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2"
+      className={cn(
+        'pointer-events-none absolute left-1/2 z-40 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2',
+        // Over the dividing panel, which is taller than the hint line.
+        isDividing && !isPhone ? 'bottom-48' : 'bottom-16',
+      )}
     >
       <div
         className={cn(

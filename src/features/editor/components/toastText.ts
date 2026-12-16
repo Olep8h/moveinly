@@ -22,6 +22,8 @@ export function toastText(toast: EditorToast, isPhone = false): string {
       ? m.picture_draft_added_phone({ rooms, doors, windows })
       : m.picture_draft_added({ rooms, doors, windows })
   }
+  if (toast.kind === 'box-added')
+    return isPhone ? m.template_toast_phone() : m.template_toast()
   if (toast.kind === 'room-set')
     return toast.room === ''
       ? m.editor_toast_room_set_unnamed({ count: toast.count })

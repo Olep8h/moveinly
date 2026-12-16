@@ -3,6 +3,7 @@
 // history). Only a blank plan takes one: nothing on it can be lost. The "Undo" of the message
 // that follows it takes the whole draft back, the picture's cut around it included.
 import { isBlankPlan } from '#/domain'
+import { DIVIDE_GUIDE_PX, WIDE_CANVAS_PX } from './constants'
 import { fittedViewport } from './viewSlice'
 import type { GetState, PlanDraftSlice, SetState } from './types'
 
@@ -11,7 +12,10 @@ export function createPlanDraftSlice(
   get: GetState,
 ): PlanDraftSlice {
   return {
-    applyPlanDraft: (draft) => {
+    divideGuide: null,
+    setDivideGuide: (divideGuide) => set({ divideGuide }),
+
+    applyPlanDraft: (draft, layout) => {
       if (draft.rooms.length === 0 && draft.walls.length === 0) return false
       const { plan } = get()
       // Only over a blank plan (its own picture aside): never over work, a product included.
@@ -27,11 +31,27 @@ export function createPlanDraftSlice(
         plan: next,
         selection: null,
         viewport: state.canvasSize
-          ? fittedViewport(next, state.canvasSize, state.underlayImage, false)
+          ? fittedViewport(
+              next,
+              state.canvasSize,
+              state.underlayImage,
+              // A wall just drawn opens its panel on the right, over the flat otherwise.
+              layout !== undefined,
+              layout !== undefined && state.canvasSize.width >= WIDE_CANVAS_PX
+                ? DIVIDE_GUIDE_PX
+                : 0,
+            )
           : state.viewport,
       }))
       const historyStep = get().lastHistoryStep()
       if (historyStep === null || get().plan === plan) return false
+      if (layout !== undefined) {
+        set({
+          divideGuide: { layout },
+          toast: { kind: 'box-added', historyStep },
+        })
+        return true
+      }
       const count = (type: string) =>
         draft.openings.filter((opening) => opening.type === type).length
       set({
