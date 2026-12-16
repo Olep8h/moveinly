@@ -49,4 +49,8 @@ Sign-in never breaks: until deploy 2 both addresses work, and the old one stays 
 
 ## SEO and the one code mail (2026-12-11)
 
-Released: `main` `6f0188b` (CI run 48801945587, green at the first attempt), version `3cad0093`. Checked with curl: the titles of `/` and `/cs`, their `og:image` (`/og/moveinly-en.png` and `-cs.png`, 200, `image/png`) and `seznam-wmt`; `x-robots-tag: noindex, nofollow` on `/editor` and `/cs/editor`, none on `/` and `/privacy`; the home page's JSON-LD holds Organization and SoftwareApplication. Left to the owner: Google's Rich Results Test and Seznam Webmaster's verification.
+Released: `main` `6f0188b` (CI run 48801945587, green at the first attempt), version `3cad0093`. Checked with curl: the titles of `/` and `/cs`, their `og:image` (`/og/moveinly-en.png` and `-cs.png`, 200, `image/png`) and `seznam-wmt`; `x-robots-tag: noindex, nofollow` on `/editor` and `/cs/editor`, none on `/` and `/privacy`; the home page's JSON-LD holds Organization and SoftwareApplication. Left to the owner then: Google's Rich Results Test and Seznam Webmaster's verification.
+
+Done by the owner (reported 2026-12-15): the Rich Results Test finds 2 valid items; Seznam Webmaster is confirmed by the meta tag; Bing Webmaster is confirmed and has the sitemap; the site is in Google's index and is the first result for "moveinly" in Czechia.
+
+Open after the audit of 2026-12-15 (`docs/reviews/2026-12-15-seo-web-quality-audit.md`): `http://moveinly.app` answered 200 without a redirect until the owner turned on Always Use HTTPS in Cloudflare the same day (301 now); links to `/cs/` (a 307 to `/cs`) are fixed on `fix/locale-link-no-slash`.

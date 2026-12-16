@@ -107,6 +107,15 @@ describe('sitemapXml', () => {
       '<xhtml:link rel="alternate" hreflang="cs" href="https://moveinly.app/cs/terms"/>',
     )
   })
+
+  it('lists a page in one language once, with no alternates', () => {
+    const xml = sitemapXml(SETTINGS, [
+      { route: '/will-it-fit', cs: '/cs/vejde-se-nabytek' },
+    ])
+    expect(xml.match(/<url>.*<\/url>/g)).toEqual([
+      '<url><loc>https://moveinly.app/cs/vejde-se-nabytek</loc></url>',
+    ])
+  })
 })
 
 describe('siteFile', () => {

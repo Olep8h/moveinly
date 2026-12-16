@@ -23,6 +23,24 @@ describe('homeStructuredData', () => {
     })
   })
 
+  it("names the site for search results, the same on both languages' pages", () => {
+    const site = {
+      '@type': 'WebSite',
+      '@id': 'https://moveinly.app/#website',
+      name: 'moveinly',
+      alternateName: 'moveinly.app',
+      url: 'https://moveinly.app/',
+      publisher: { '@id': 'https://moveinly.app/#organization' },
+    }
+    expect(ofType('WebSite')).toEqual(site)
+    const english = homeStructuredData({
+      ...FACTS,
+      locale: 'en',
+      url: 'https://moveinly.app/',
+    })['@graph']
+    expect(english.find((node) => node['@type'] === 'WebSite')).toEqual(site)
+  })
+
   it('describes the app as free, on the web, in the page language, published by the organization', () => {
     expect(ofType('SoftwareApplication')).toMatchObject({
       name: 'moveinly',
