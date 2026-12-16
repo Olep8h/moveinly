@@ -65,8 +65,8 @@ nábytkem, kolik místa kolem jídelního stolu, rozměry rohové sedačky do ma
 }
 ```
 
-No `FAQPage`: the questions stay on the page for people, but Google stopped showing FAQ results in 2026 (by the notes of the claude-seo plugin;
-not checked again at Google), so the markup would bring nothing there. No `Article` either: there is no author to name.
+No `FAQPage`: the questions stay on the page for people, but Google has not shown FAQ results since 7 May 2026
+([its documentation's notice](https://developers.google.com/search/docs/appearance/structured-data/faqpage), read 2026-12-17). No `Article` either: there is no author to name.
 
 ## Questions for the owner
 
