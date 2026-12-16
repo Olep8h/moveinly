@@ -11,6 +11,8 @@ declare module 'cloudflare:workers' {
   export interface DurableObjectStorage {
     get: <T>(key: string) => Promise<T | undefined>
     put: (key: string, value: unknown) => Promise<void>
+    delete: (keys: string[]) => Promise<number>
+    list: <T>(options: { prefix: string }) => Promise<Map<string, T>>
     deleteAll: () => Promise<void>
     setAlarm: (scheduledTime: number | Date) => Promise<void>
     deleteAlarm: () => Promise<void>

@@ -58,6 +58,8 @@ async function answer(
 
 // The Durable Object of a generation of "Plan from a picture" (binding `PLAN_DRAFT_RUNS`).
 export { PlanDraftRun } from './server/planDrafts/PlanDraftRun'
+// The one Durable Object that counts visits without an account (binding `GUEST_COUNTS`).
+export { GuestCounts } from './server/events/GuestCountsObject'
 
 export default {
   async fetch(request: Request): Promise<Response> {

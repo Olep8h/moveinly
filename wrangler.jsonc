@@ -65,10 +65,16 @@
   // One Durable Object per generation of "Plan from a picture" (src/server/planDrafts/PlanDraftRun.ts):
   // it makes the call to the model, keeps the answer 30 days and then removes it. SQLite-backed (free plan).
   "durable_objects": {
-    "bindings": [{ "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" }],
+    "bindings": [
+      { "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" },
+      { "name": "GUEST_COUNTS", "class_name": "GuestCounts" },
+    ],
   },
   // A Cloudflare class migration (not a database one): the first deploy with it creates the class.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] },
+    { "tag": "v2", "new_sqlite_classes": ["GuestCounts"] },
+  ],
   // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
   "vars": {
     // The site's one address (`src/server/site.ts`; the build reads it too: `vite.config.ts`).
