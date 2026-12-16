@@ -8,6 +8,10 @@ import type { SiteSettings } from './site'
 /** The app's own requests: on a legacy host they still work until `legacyApiUntil`. */
 const APP_REQUEST_PREFIXES = ['/api/', '/_serverFn/']
 
+/** Whether the app itself asks (its API, a server function), not a person for a page. */
+export const isAppRequest = (pathname: string): boolean =>
+  APP_REQUEST_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+
 /** A browser keeps a 301 as long as it likes; a day is enough to save the round trips. */
 const REDIRECT_CACHE = 'public, max-age=86400'
 
@@ -22,11 +26,8 @@ export function legacyRedirect(
   now: number,
 ): Response | null {
   if (!settings.legacyHosts.has(url.host.toLowerCase())) return null
-  const isAppRequest = APP_REQUEST_PREFIXES.some((prefix) =>
-    url.pathname.startsWith(prefix),
-  )
   if (
-    isAppRequest &&
+    isAppRequest(url.pathname) &&
     settings.legacyApiUntil !== null &&
     now < settings.legacyApiUntil
   )
