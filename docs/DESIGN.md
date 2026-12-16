@@ -79,9 +79,12 @@ the app; on the home page it may show the product once. (Owner's answers of 2026
   `settle` for a number or a bar reaching its value.
 - **Reduced motion:** every token is 0; the final state shows at once. No information is only in motion.
 - **Never by itself for more than 5 s.** A reveal plays once per visit; a click or a key ends it.
-  The one exception: a loading indicator (the skeleton's shimmer, a spinner) may move longer than 5 s while
+  One exception: a loading indicator (the skeleton's shimmer, a spinner) may move longer than 5 s while
   nothing can be done in its place, because the movement is what tells that the wait goes on (WCAG 2.2.2 counts
   such motion as essential). It stops when the data comes. Under reduced motion the skeleton does not shimmer.
+  The other: the home page's steps, which play by themselves once, about 35 s, with Pause / Play beside them
+  (owner, 2026-12-16; WCAG 2.2.2 asks for the pause). Anything the visitor does in them stops them for good;
+  they stand still off the screen, and nothing plays under reduced motion.
 - **Never in the way:** an animation never blocks input or focus, and the action is done when the person acts,
   not when the animation ends (INP < 200 ms). Animations can be interrupted; focus is never moved by one.
 - **Decorative motion** is `aria-hidden`.

@@ -1,5 +1,6 @@
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
+import { HANDLE_MARK } from '../autoplay/demoTargets'
 import { SOFA, toPx } from './sofaPlay'
 import type { Point } from '#/domain'
 import type { KeyboardEvent, PointerEvent } from 'react'
@@ -24,6 +25,7 @@ export function PlaySofa(props: {
     <g
       role="button"
       tabIndex={0}
+      {...HANDLE_MARK}
       aria-label={m.home_play_sofa()}
       aria-describedby={props.describedBy}
       data-flagged={props.isFlagged ? '' : undefined}

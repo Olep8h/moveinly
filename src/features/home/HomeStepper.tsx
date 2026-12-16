@@ -1,9 +1,10 @@
-import { ArrowRight, RotateCcw } from 'lucide-react'
-import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
+import { DemoHold } from './demo/demoHold'
 import { HomeActions } from './HomeActions'
 import { PlanReveal } from './reveal/PlanReveal'
+import { StageCaption } from './StageCaption'
+import { StageHeader } from './StageHeader'
 import { OVERVIEW } from './stepper'
 import { HOME_STEPS } from './steps'
 import { useStageReveal } from './useStageReveal'
@@ -14,22 +15,22 @@ const STAGE_ID = 'home-stage'
 /**
  * The home page: the way through the product as one stage with six steps. It opens on the overview,
  * the plan that draws itself (H1, `PlanReveal`; owner 2026-12-05, variant A), with no step marked.
- * Nothing moves on by itself (owner, 2026-12-04; so WCAG 2.2.2 asks for no pause): a step is picked
- * with a click or a tap, the arrow keys on the list, or "Start with step 1" / "Next step" on the
- * stage, and its picture comes in once (`animate-stage-in`, 350 ms; none under reduced motion). The
- * reveal plays once per visit, for 4.1 s (`revealMark.ts`). The same for everyone: it is prerendered;
- * only the buttons under the steps change in the browser, once it knows who is there (`HomeActions`).
+ * While the stage is on the screen the steps then play by themselves, once, to the last (owner,
+ * 2026-12-16; Pause / Play beside "Next step"), until the visitor does anything in the demo: from
+ * then on a step is picked with a click or a tap, the arrow keys on the list, or "Start with step
+ * 1" / "Next step" on the stage. A step's picture comes in once (`animate-stage-in`, 350 ms); under
+ * reduced motion nothing moves by itself. The reveal plays once per visit, for 4.1 s
+ * (`revealMark.ts`). The same for everyone: it is prerendered; only the buttons under the steps
+ * change in the browser, once it knows who is there (`HomeActions`).
  */
 export function HomeStepper() {
-  const stepper = useStepper(HOME_STEPS.length)
-  const { step } = stepper
   const reveal = useStageReveal()
+  const stepper = useStepper(reveal.stageRef)
+  const { step } = stepper
   const isOverview = step === OVERVIEW
   const Picture = isOverview
     ? PlanReveal
     : (HOME_STEPS[step] ?? HOME_STEPS[0]).Picture
-  const isLast = step === HOME_STEPS.length - 1
-  const done = isOverview ? 0 : step + 1
 
   return (
     <main className="flex flex-1 flex-wrap content-start items-stretch gap-10 pt-8 pb-16">
@@ -43,6 +44,7 @@ export function HomeStepper() {
         <ol
           aria-label={m.home_steps_title()}
           className="flex flex-col gap-1"
+          {...stepper.takeOverProps}
           onKeyDown={stepper.onListKeyDown}
         >
           {HOME_STEPS.map(({ title, line }, index) => {
@@ -109,46 +111,21 @@ export function HomeStepper() {
         id={STAGE_ID}
         aria-label={m.home_stage_label()}
         className="bg-card flex min-w-0 flex-[1.3_1_460px] scroll-my-4 flex-col gap-5 rounded-xl border p-4 sm:p-7"
+        {...stepper.takeOverProps}
       >
-        {/* Where the steps stand, and the way on: the hint that there is more than one. */}
-        <div className="flex min-h-8 items-center gap-3">
-          <div
-            aria-hidden="true"
-            className="bg-foreground/6 h-1 flex-1 overflow-hidden rounded-full"
-          >
-            <div
-              className="bg-primary h-1 origin-left motion-safe:transition-transform motion-safe:duration-(--duration-base)"
-              style={{
-                transform: `scaleX(${done / HOME_STEPS.length})`,
-              }}
-            />
-          </div>
-          <p
-            aria-live="polite"
-            className="text-muted-foreground text-sm tabular-nums"
-          >
-            {isOverview
-              ? m.home_overview_counter()
-              : m.home_step_counter({
-                  current: step + 1,
-                  total: HOME_STEPS.length,
-                })}
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-controls={STAGE_ID}
-            onClick={stepper.next}
-          >
-            {isOverview
-              ? m.home_start_steps()
-              : isLast
-                ? m.home_first_step()
-                : m.home_next_step()}
-            {isLast ? <RotateCcw /> : <ArrowRight />}
-          </Button>
-        </div>
-        <div className="home-art flex flex-1 items-center justify-center sm:min-h-[420px]">
+        <StageHeader
+          stageId={STAGE_ID}
+          step={step}
+          dwell={stepper.dwell}
+          canToggle={stepper.canToggle}
+          isPaused={stepper.isPaused}
+          isHeld={stepper.isHeld}
+          onToggle={stepper.toggle}
+          onNext={stepper.next}
+        />
+        <StageCaption step={step} />
+        {/* On a phone as tall as the overview for every step, so the page under it never moves. */}
+        <div className="home-art flex flex-1 items-center justify-center max-sm:aspect-[568/470] sm:min-h-[420px]">
           <div
             // A new element for every step, so its picture comes in once when it is picked. The
             // overview plays its own reveal, and is as tall as the stage's room (420 px).
@@ -164,7 +141,9 @@ export function HomeStepper() {
                   'motion-safe:animate-stage-in aspect-[3/2] max-w-[560px] max-sm:aspect-auto',
             )}
           >
-            <Picture />
+            <DemoHold value={stepper.isHeld}>
+              <Picture />
+            </DemoHold>
           </div>
         </div>
       </section>

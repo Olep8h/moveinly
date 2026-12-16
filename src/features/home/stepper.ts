@@ -1,7 +1,7 @@
-// The home page's stepper: which of the six steps is shown. It never moves on by itself (owner,
-// 2026-12-04: people did not see why it stopped under the focus, and Pause confused them): a step
-// is picked with a click or a tap, the arrow keys on the list, or "Next step" on the stage. Pure,
-// so the first render (prerendered) and the client's agree.
+// The home page's stepper: which of the six steps is shown. A step is picked with a click or a tap,
+// the arrow keys on the list, or "Next step" on the stage; until then the steps may play by
+// themselves (`autoplay/stepPlayer.ts`). Pure, so the first render (prerendered) and the client's
+// agree.
 
 /**
  * Before any step is picked the stage shows the overview (H1, owner 2026-12-05: the plan that draws

@@ -295,6 +295,14 @@ html[data-reveal] [data-reveal-step] {
   }
 }
 
+/* The home page's steps playing by themselves: the shown step's bar fills over its time
+   (`StepProgress`). */
+@keyframes step-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* A8: a first success (`FirstRoomArea`, `FirstProductNote`) rises, stays a moment and goes, in 3 s.
    Under reduced motion it is shown still, and taken away after the same time by its hook. */
 @keyframes first-success {
@@ -541,6 +549,7 @@ html[data-reveal] [data-reveal-step] {
     'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
   --animate-screen-in: screen-in var(--duration-fast) var(--ease-enter) both;
   --animate-stage-in: stage-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-step-fill: step-fill var(--step-fill, 4s) linear both;
   --animate-snap-pulse: snap-pulse 550ms linear both;
   --animate-reading-sweep: reading-sweep 2800ms var(--ease-move) infinite
     alternate;
