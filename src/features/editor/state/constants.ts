@@ -1,5 +1,5 @@
 import { MAX_ITEM_SIZE, MIN_ITEM_SIZE } from '#/domain'
-import type { Calibration } from './types'
+import type { Calibration, TapeState } from './types'
 
 /** Initial zoom: 1 m of the plan takes 100 px. */
 /** Side of a new column: a typical reinforced concrete column in a block of flats. */
@@ -40,4 +40,14 @@ export const MIN_OPENING_WIDTH_MM = 300
 export const MAX_OPENING_WIDTH_MM = 5000
 export const MIN_OPENING_HEIGHT_MM = 300
 
+export const EMPTY_TAPE: TapeState = {
+  a: null,
+  b: null,
+  cursor: null,
+  from: null,
+}
+
 export const EMPTY_CALIBRATION: Calibration = { a: null, b: null, cursor: null }
+
+/** How much taller than the hint line "Divide it with walls" is, px, with two lines of names. */
+export const DIVIDE_GUIDE_PX = 110

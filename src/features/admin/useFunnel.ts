@@ -10,7 +10,7 @@ export function useFunnel() {
       !(error instanceof AdminNotFoundError) && count < 1,
   })
   return {
-    weeks: query.data,
+    funnel: query.data,
     error: query.error,
     isNotOwner: query.error instanceof AdminNotFoundError,
     refetch: () => void query.refetch(),

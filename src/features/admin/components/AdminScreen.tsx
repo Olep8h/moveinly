@@ -7,7 +7,7 @@ import { AdminHeader } from './AdminHeader'
 import { AdminNotFound } from './AdminNotFound'
 import { FeedbackFilters } from './FeedbackFilters'
 import { FeedbackList } from './FeedbackList'
-import { FunnelTable } from './FunnelTable'
+import { FunnelSection } from './FunnelSection'
 import type { AdminSearch } from '../adminSearch'
 
 /**
@@ -51,8 +51,8 @@ export function AdminScreen(props: { search: AdminSearch }) {
             doneJustNow={list.lastDoneId !== null}
           />
         </section>
-        <FunnelTable
-          weeks={funnel.weeks}
+        <FunnelSection
+          funnel={funnel.funnel}
           error={funnel.error}
           onRetry={funnel.refetch}
         />

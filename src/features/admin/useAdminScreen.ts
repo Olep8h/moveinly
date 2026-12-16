@@ -19,7 +19,7 @@ export function useAdminScreen(search: AdminSearch) {
       ? 'not-found'
       : list.rows !== undefined ||
           list.error !== null ||
-          funnel.weeks !== undefined ||
+          funnel.funnel !== undefined ||
           funnel.error !== null
         ? 'ready'
         : 'waiting'

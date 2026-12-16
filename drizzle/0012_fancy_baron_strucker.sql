@@ -1,0 +1,1 @@
+ALTER TABLE "account_settings" ADD COLUMN "editor_tour_seen" boolean DEFAULT false NOT NULL;

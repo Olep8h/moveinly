@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { MAX_PROJECT_NAME_LENGTH } from '#/features/projects/repository'
 import { DrawCard } from './DrawCard'
@@ -8,8 +9,8 @@ import { StepHeading } from './StepHeading'
 import type { ReactNode } from 'react'
 
 /**
- * Step 1, "How do you want to start?": the project's name, then two equal ways, from a plan
- * (when the feature is on) or drawing by hand. Nothing is added to a project until the person
+ * "How do you want to start?": the project's name, then equal ways by how little one must know: the
+ * flat's size, a picture of the plan (when the feature is on), drawing by hand. Nothing is added to a project until the person
  * says so.
  */
 export function StartChoice(props: {
@@ -18,6 +19,7 @@ export function StartChoice(props: {
   onProjectName: (name: string) => void
   /** The empty project the page was opened for: its name is its own. */
   hasTarget: boolean
+  sizeCard: ReactNode
   /** Null while it is not known whether the feature is on, or when it is off. */
   planCard: ReactNode
   draw: { isBusy: boolean; failed: boolean; open: () => void }
@@ -42,7 +44,13 @@ export function StartChoice(props: {
           />
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div
+        className={cn(
+          'grid gap-4 md:grid-cols-2',
+          props.planCard !== null && 'lg:grid-cols-3',
+        )}
+      >
+        {props.sizeCard}
         {props.planCard}
         <DrawCard {...props.draw} />
       </div>

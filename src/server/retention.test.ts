@@ -2,8 +2,9 @@ import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { feedback, funnelWeeks, productEvents } from '#/db/schema'
+import { feedback, funnelWeeks, guestCounts, productEvents } from '#/db/schema'
 import { runRetention, runRetentionJob } from './retention'
+import { memoryCounter } from '#/server/events/fixtures/memoryCounter'
 import { recordEvent, weeklyFunnel } from '#/server/events/store'
 import { accessOf, decideAccess, requestAccess } from '#/server/aiAccess/store'
 import { reserveGeneration } from '#/server/planDrafts/generations'
@@ -163,7 +164,14 @@ describe('runRetention', () => {
 describe('runRetentionJob', () => {
   it('runs with the database and storage it is given and logs its counts', async () => {
     const log = vi.fn()
-    await runRetentionJob({ db, storage: null, now: NOW, ownerIds: [], log })
+    await runRetentionJob({
+      db,
+      storage: null,
+      guestCounter: null,
+      now: NOW,
+      ownerIds: [],
+      log,
+    })
     expect(log).toHaveBeenCalledWith('retention', {
       frozenWeeks: 0,
       feedback: 0,
@@ -191,7 +199,14 @@ describe('runRetentionJob', () => {
       new Date(NOW.getTime() - 11 * 60_000),
     )
     const log = vi.fn()
-    await runRetentionJob({ db, storage: null, now: NOW, ownerIds: [], log })
+    await runRetentionJob({
+      db,
+      storage: null,
+      guestCounter: null,
+      now: NOW,
+      ownerIds: [],
+      log,
+    })
     expect(log).toHaveBeenCalledWith(
       'retention',
       expect.objectContaining({ lostGenerations: 1 }),
@@ -205,6 +220,7 @@ describe('runRetentionJob', () => {
     await runRetentionJob({
       db,
       storage: null,
+      guestCounter: null,
       now: NOW,
       ownerIds: ['owner'],
       log: vi.fn(),
@@ -215,11 +231,31 @@ describe('runRetentionJob', () => {
     ])
   })
 
+  it("copies the visits' finished days, and goes on when the counter fails", async () => {
+    const { counter } = memoryCounter()
+    const step = { steps: ['home_viewed'], locale: 'cs', phone: false } as const
+    await counter.add({ ...step, steps: [...step.steps], day: '2026-12-02' })
+    const log = vi.fn()
+    const deps = { db, storage: null, now: NOW, ownerIds: [], log }
+    await runRetentionJob({ ...deps, guestCounter: counter })
+    expect(log).toHaveBeenCalledWith('guest counts', { days: 1 })
+    expect(await db.select().from(guestCounts)).toHaveLength(1)
+    const down = {
+      ...counter,
+      counts: () => Promise.reject(new Error('down')),
+    }
+    log.mockClear()
+    await runRetentionJob({ ...deps, guestCounter: down })
+    expect(log).toHaveBeenCalledWith('guest counts', { failed: 'Error: down' })
+    expect(log).toHaveBeenCalledWith('retention', expect.anything())
+  })
+
   it('logs and does nothing without a database', async () => {
     const log = vi.fn()
     await runRetentionJob({
       db: null,
       storage: null,
+      guestCounter: null,
       now: NOW,
       ownerIds: [],
       log,

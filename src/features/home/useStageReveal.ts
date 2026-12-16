@@ -5,13 +5,14 @@ const reducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * After a step is picked from the list with a click or a tap (not a key: the focus stays on it), brings the stage into sight when it
- * stands under the steps (a narrow screen) and is not all on the screen (mobile audit, finding 4;
- * owner's answer 7): smoothly, at once under reduced motion.
+ * After a step is picked from the list with a click or a tap (not a key: the focus stays on it),
+ * brings the stage into sight when it stands over the steps (a narrow screen) and is not all on the
+ * screen (mobile audit, finding 4; owner's answer 7): smoothly, at once under reduced motion.
  */
 export function useStageReveal() {
   const stageRef = useRef<HTMLElement>(null)
-  const stepsRef = useRef<HTMLElement>(null)
+  /** The list of steps itself: on one column the section around it has no box of its own. */
+  const stepsRef = useRef<HTMLOListElement>(null)
   // Grows with every tap on a step, also on the one already shown. The tap sets the step in the
   // same render, so the effect runs once the picked step is drawn (its picture may change the
   // stage's height); nothing else (the keys, "Next step") scrolls.

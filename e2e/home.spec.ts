@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { comesAlive } from './support/visit'
 import type { Page } from '@playwright/test'
 
 test('home page renders in English by default', async ({ page }) => {
@@ -187,9 +188,10 @@ test('under reduced motion the stage has no Pause or Play', async ({
   page,
 }) => {
   await page.goto('/')
-  await expect(stage(page).getByRole('button')).toHaveText([
-    'Start with step 1',
-  ])
+  await expect(stage(page).getByRole('button')).toHaveCount(1)
+  await expect(
+    stage(page).getByRole('button', { name: 'Start with step 1', exact: true }),
+  ).toBeVisible()
   await expect(page.getByRole('button', { name: /Pause|Play/ })).toHaveCount(0)
 })
 
@@ -350,6 +352,7 @@ test('on a phone the hand-over lines of steps 5 and 6 take one line, in Czech to
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/cs')
+  await comesAlive(page)
   for (const [step, text] of [
     [/Skutečný produkt/, /obchodu/],
     [/Katalog/, /vejde/],

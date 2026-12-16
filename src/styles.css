@@ -669,3 +669,9 @@ html[data-reveal] [data-reveal-step] {
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* What the open step of the editor's tour is about (`src/features/editor/tour`). */
+[data-tour-current] {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}

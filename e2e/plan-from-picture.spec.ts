@@ -636,11 +636,15 @@ test.describe('with access', () => {
   })
 })
 
-test('feature off: "New project" opens the editor at once, no entry', async ({
+test('feature off: "New project" offers the other two ways, not the picture', async ({
   page,
 }) => {
   await page.goto('/projects')
   await page.getByRole('button', { name: 'New project' }).first().click()
+  await expect(page).toHaveURL(/\/projects\/new$/)
+  await expect(page.getByRole('link', { name: 'Enter the size' })).toBeVisible()
+  await expect(planCard(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open the empty plan' }).click()
   await expect(page).toHaveURL(/\/projects\/(?!new)[^/]+$/)
 })
 

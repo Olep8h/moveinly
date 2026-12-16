@@ -1,6 +1,7 @@
 import { ANN, expect, test } from './fixtures'
 import { showLeftTab } from './support/editorPanels'
 import { makePlanPng } from './support/png'
+import { leavePage } from './support/visit'
 import type { Page } from '@playwright/test'
 
 /**
@@ -141,6 +142,7 @@ test.describe('signed in', () => {
     })
     expect(sent.token).toBeNull()
     // The funnel's step, once the message is stored.
+    await leavePage(page)
     await expect
       .poll(() => trackedEvents.filter((name) => name === 'feedback_sent'))
       .toEqual(['feedback_sent'])
@@ -175,6 +177,7 @@ test.describe('signed in', () => {
       )
       await expect(message).toHaveValue('The plan does not save.')
       // Nothing stored, so no funnel step.
+      await leavePage(page)
       expect(trackedEvents).not.toContain('feedback_sent')
 
       await page.route('**/api/feedback', (route) =>

@@ -8,7 +8,12 @@ import {
   pickAt,
   roomEdgeAt,
 } from './picking'
-import { polygonTargetAt, snapPoint, wallEndFor } from './placement'
+import {
+  polygonTargetAt,
+  snapPoint,
+  tapePointAt,
+  wallEndFor,
+} from './placement'
 import type { Point } from '#/domain'
 import type { EditorState } from '../state/editorStore'
 import type { Gesture } from './gesture'
@@ -41,14 +46,25 @@ export function startGesture(
     return other({ kind: 'pan', travelledPx: 0, deselectOnClick: false })
   if (press.isPhone) return other(startPhoneGesture(state, planPoint))
   if (state.tool === 'rect') {
-    const start = snapPoint(state, planPoint, press.altKey)
-    state.setDraftRect({ a: start, b: start })
-    return other({ kind: 'draw', start })
+    // The second press of two clicks goes on with what the first began.
+    const start =
+      state.draftRect?.a ?? snapPoint(state, planPoint, press.altKey)
+    state.setDraftRect({
+      a: start,
+      b: state.draftRect ? snapPoint(state, planPoint, press.altKey) : start,
+    })
+    return other({ kind: 'draw', start, pressedAt: press.canvasPoint })
   }
   if (state.tool === 'wall') {
-    const start = wallEndFor(state, null, planPoint, press.altKey)
-    state.setDraftWall({ a: start, b: start })
-    return other({ kind: 'drawWall', start })
+    const start =
+      state.draftWall?.a ?? wallEndFor(state, null, planPoint, press.altKey)
+    state.setDraftWall({
+      a: start,
+      b: state.draftWall
+        ? wallEndFor(state, start, planPoint, press.altKey)
+        : start,
+    })
+    return other({ kind: 'drawWall', start, pressedAt: press.canvasPoint })
   }
   // Points, scale marks, doors and windows are placed with a click.
   if (state.tool !== 'select') return other({ kind: 'place', travelledPx: 0 })
@@ -138,6 +154,30 @@ export function startPhoneGesture(
   return { kind: 'pan', travelledPx: 0, deselectOnClick: false, tap: target }
 }
 
+/** With a tool that draws walls or rooms: the draft follows the pointer, or the first point does. */
+function followDrawing(
+  state: EditorState,
+  canvasPoint: Point,
+  altKey: boolean,
+): boolean {
+  const point = pxToMm(canvasPoint, state.viewport)
+  if (state.tool === 'rect') {
+    const b = snapPoint(state, point, altKey)
+    if (state.draftRect) state.setDraftRect({ ...state.draftRect, b })
+    else state.setHoverPoint(b)
+  } else if (state.tool === 'wall') {
+    const start = state.draftWall?.a ?? null
+    const b = wallEndFor(state, start, point, altKey)
+    if (start) state.setDraftWall({ a: start, b })
+    else state.setHoverPoint(b)
+  } else if (state.tool === 'polygon') {
+    const { point: next } = polygonTargetAt(state, canvasPoint, altKey)
+    if (state.draftPolygon) state.setDraftPolygonCursor(next)
+    else state.setHoverPoint(next)
+  } else return false
+  return true
+}
+
 /**
  * What the pointer does while nothing is pressed: drafts follow it. Returns the wall of a room
  * it is over when that wall can be dragged (with the Select tool), with the cursor to show; else null.
@@ -147,15 +187,14 @@ export function hoverAt(
   canvasPoint: Point,
   altKey: boolean,
 ): { roomId: string; pointId: string; cursor: WallCursor } | null {
+  if (followDrawing(state, canvasPoint, altKey)) return null
   if (state.tool === 'door' || state.tool === 'window') {
     state.hoverOpening(
       pxToMm(canvasPoint, state.viewport),
       HOST_REACH_PX / state.viewport.scale,
     )
-  } else if (state.tool === 'polygon' && state.draftPolygon) {
-    state.setDraftPolygonCursor(
-      polygonTargetAt(state, canvasPoint, altKey).point,
-    )
+  } else if (state.tape?.a && !state.tape.b) {
+    state.setTapeCursor(tapePointAt(state, canvasPoint, altKey))
   } else if (state.calibration?.a && !state.calibration.b) {
     state.setCalibrationCursor(pxToMm(canvasPoint, state.viewport))
   } else if (state.tool === 'select' && !state.isPanKeyHeld) {

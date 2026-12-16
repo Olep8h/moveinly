@@ -4,6 +4,7 @@
 // gets here, exactly as it answers a path that does not exist (`gate.ts`); the check here is the
 // second lock, for a path the entry's matching might not have recognised.
 import { z } from 'zod'
+import { guestFunnel } from '#/server/events/guestStore'
 import { removeEventsOf, weeklyFunnel } from '#/server/events/store'
 import { readUpTo } from '#/server/images/api'
 import { FEEDBACK_TOPICS } from '#/server/feedback/schema'
@@ -19,6 +20,8 @@ import { isOwner } from './owner'
 import type { ImageStorage } from '#/server/images/storage'
 import type { ProjectsDb } from '#/server/projects/store'
 import type { FeedbackRow } from '#/server/feedback/store'
+import type { GuestCounter } from '#/server/events/guestCounts'
+import type { GuestWeekCount } from '#/server/events/guestStore'
 import type { FunnelWeek } from '#/server/events/store'
 
 /** The funnel shows this many ISO weeks, the current one included. */
@@ -33,6 +36,8 @@ export interface AdminContext {
   funnelExcludedIds?: string
   db: ProjectsDb | null
   storage: ImageStorage | null
+  /** The counter of visits without an account; null where there is none. */
+  guestCounter?: GuestCounter | null
   now?: () => Date
 }
 
@@ -196,16 +201,25 @@ const SCREENSHOT_TYPES: ReadonlySet<string> = new Set([
   'image/webp',
 ])
 
-/** `GET /api/admin/funnel`: the last `FUNNEL_WEEKS` ISO weeks, newest first, zeros included. */
+/**
+ * `GET /api/admin/funnel`: the last `FUNNEL_WEEKS` ISO weeks: accounts per step (newest first, zeros
+ * included), and visits without an account per step, language and device (only what there is).
+ */
 export function answerFunnel(context: AdminContext): Promise<Response> {
   return forOwner(context, async (db) => {
-    const weeks: FunnelWeek[] = await weeklyFunnel(
-      db,
-      FUNNEL_WEEKS,
-      (context.now ?? (() => new Date()))(),
-      notCountedIds(context.ownerIds, context.funnelExcludedIds),
+    const now = (context.now ?? (() => new Date()))()
+    const [weeks, guests]: [FunnelWeek[], GuestWeekCount[]] = await Promise.all(
+      [
+        weeklyFunnel(
+          db,
+          FUNNEL_WEEKS,
+          now,
+          notCountedIds(context.ownerIds, context.funnelExcludedIds),
+        ),
+        guestFunnel(db, context.guestCounter ?? null, FUNNEL_WEEKS, now),
+      ],
     )
-    return answer(200, { status: 'ok', weeks })
+    return answer(200, { status: 'ok', weeks, guests })
   })
 }
 

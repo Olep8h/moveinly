@@ -8,6 +8,7 @@ import { FirstRoomArea } from '../firstSuccess/FirstRoomArea'
 import { CalibrationPrompt } from './CalibrationPrompt'
 import { CanvasStandIn } from './CanvasStandIn'
 import { CatalogueFinderSlot } from './CatalogueFinderSlot'
+import { DivideGuide } from '../divide/DivideGuide'
 import { DimensionOverlay } from './DimensionOverlay'
 import { GhostLabel } from './GhostLabel'
 import { Hint } from './Hint'
@@ -28,6 +29,12 @@ import { Workspace } from './Workspace'
 import { useLeftPanel } from './useLeftPanel'
 import { useRightPanel } from './useRightPanel'
 import { useTabletPanels } from './useTabletPanels'
+import { CatchLabel } from '../draw/CatchLabel'
+import { LengthEntry } from '../draw/LengthEntry'
+import { TapeOverlay } from '../tape/TapeOverlay'
+import { EditorTour } from '../tour/EditorTour'
+import { isDividingFlat } from '../divide/isDividingFlat'
+import { useEditor } from '../state/EditorStoreProvider'
 import { useSelectedThing } from './selection/useSelectedThing'
 import { useKeepSelectionClear } from '../phone/useKeepSelectionClear'
 
@@ -40,6 +47,9 @@ export function PlanWorkspace() {
   const leftPanel = useLeftPanel()
   const rightPanel = useRightPanel()
   const isSelected = useSelectedThing() !== null
+  const isDividing = useEditor(isDividingFlat)
+  const isTouring = useEditor((state) => state.tourStep !== null)
+  const isTypingLength = useEditor((state) => state.lengthEntry !== null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   // A tablet: one panel at a time, and the selected piece kept clear of them (answer 11).
   const free = useTabletPanels({
@@ -65,6 +75,9 @@ export function PlanWorkspace() {
       <OpeningOverlay />
       <ItemDistances />
       <AlignmentGuides />
+      <TapeOverlay />
+      {/* One of the two beside the pointer: the field covers the label's place. */}
+      {isTypingLength ? <LengthEntry /> : <CatchLabel />}
       <FirstRoomArea />
       <ItemOverlay />
       <LockBadge />
@@ -85,7 +98,14 @@ export function PlanWorkspace() {
         <SelectionPanel />
       </RightPanel>
       <ViewControls />
-      <Hint leftPanel={leftPanel} />
+      {/* One voice at a time: during the tour, or while the flat is being divided, only that speaks. */}
+      {isTouring ? (
+        <EditorTour />
+      ) : isDividing ? (
+        <DivideGuide />
+      ) : (
+        <Hint leftPanel={leftPanel} />
+      )}
       <ActionToast />
       <CatalogueFinderSlot />
       <RoomBudgetSlot />

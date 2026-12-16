@@ -75,6 +75,7 @@ async function makeKarlin(page: Page) {
     page.getByRole('button', { name: 'Create your first project' }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'New project' }).first().click()
+  await page.getByRole('button', { name: 'Open the empty plan' }).click()
   await expect(page.locator('canvas').first()).toBeVisible()
   const name = page.getByRole('textbox', { name: 'Project name' })
   await name.fill('Karlín')

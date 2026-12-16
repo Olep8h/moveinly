@@ -13,6 +13,8 @@ export function QuizPhotoDialog(props: {
   /** The photo shown; null when the view is closed. */
   photoId: string | null
   isPicked: boolean
+  /** One of two photos: the picked one cannot be taken back, only the other picked instead. */
+  isOneOf: boolean
   onToggle: () => void
   /** The magnifier that opened it: it has the focus again once the view closes (Safari does
    * not focus a button on a tap, so the dialog's own return would go nowhere). */
@@ -50,16 +52,18 @@ export function QuizPhotoDialog(props: {
           <DialogTitle className="text-base font-normal text-pretty">
             {alt}
           </DialogTitle>
-          <Button
-            variant={props.isPicked ? 'secondary' : 'default'}
-            className="justify-self-end"
-            onClick={() => {
-              props.onToggle()
-              props.onClose()
-            }}
-          >
-            {props.isPicked ? m.style_photo_unpick() : m.style_photo_pick()}
-          </Button>
+          {!(props.isOneOf && props.isPicked) && (
+            <Button
+              variant={props.isPicked ? 'secondary' : 'default'}
+              className="justify-self-end"
+              onClick={() => {
+                props.onToggle()
+                props.onClose()
+              }}
+            >
+              {props.isPicked ? m.style_photo_unpick() : m.style_photo_pick()}
+            </Button>
+          )}
         </DialogContent>
       )}
     </Dialog>

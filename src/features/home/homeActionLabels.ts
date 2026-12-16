@@ -10,7 +10,7 @@ export const HOME_ACTION =
   'h-auto min-h-9 max-w-full text-center whitespace-normal'
 
 /**
- * Below 1024 px, where the stage comes under the steps, the guest's two buttons stand one above
+ * Below 1024 px, where the stage comes under the buttons, the guest's two buttons stand one above
  * the other as the signed-in person's do, so the shared cell has no empty row under them (mobile
  * audit, finding 15); under 640 px both sets are as wide as the column.
  *

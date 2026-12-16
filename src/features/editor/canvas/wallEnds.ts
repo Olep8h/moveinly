@@ -7,6 +7,7 @@ import {
   vec,
   wallFaces,
 } from '#/domain'
+import { middleWithin } from '../draw/faceMiddles'
 import { SNAP_TOLERANCE_PX } from './snapping'
 import type { PlanDocument, Point, Viewport } from '#/domain'
 
@@ -15,7 +16,7 @@ export const WALL_JOIN_REACH_PX = 8
 
 /**
  * The end of a wall for a pointer position. `point` is that position snapped to the grid, `raw`
- * the position itself. The wall is straightened when it is nearly horizontal, vertical, diagonal,
+ * the position itself. The middle of a wall is caught first. The wall is straightened when it is nearly horizontal, vertical, diagonal,
  * or square to the wall it starts from. When the pointer itself comes within reach of the face
  * of another wall, the wall ends exactly on that face, so that the two join without a gap or an
  * overlap; a pointer further away leaves the end on the grid, so a wall can still stop a grid
@@ -32,13 +33,17 @@ export function wallEndAt(
 ): Point {
   const faces = wallFaces(plan, excludeWallId)
   const reach = WALL_JOIN_REACH_PX / viewport.scale
-  if (!start) return roundPoint(joinWallEnd(faces, null, raw, reach) ?? point)
+  const middle = middleWithin(faces, raw, reach)
+  if (!start)
+    return middle ?? roundPoint(joinWallEnd(faces, null, raw, reach) ?? point)
   const straight = snapWallAngle(
     start,
     point,
     SNAP_TOLERANCE_PX / viewport.scale,
     faceDirectionsAt(faces, start),
   )
+  // A wall that is not being held straight goes to the middle of the wall it is pulled to.
+  if (middle && vec.pointsEqual(straight, point)) return middle
   // How far the pointer itself has gone along the straightened wall.
   const direction = vec.normalize(vec.sub(straight, start))
   const pointer = vec.add(

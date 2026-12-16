@@ -73,7 +73,8 @@ export const tasteProfiles = pgTable('taste_profiles', {
 /**
  * Settings of one account: the catalogue's market the person chose (`cz` or `sk`; null: none),
  * and the two flags of the "Getting started" list that cannot be read from the plans: the list
- * was hidden, and something was chosen from the catalogue.
+ * was hidden, and something was chosen from the catalogue. And whether the editor's first-run tour
+ * was seen, so that it does not come back on another device.
  */
 export const accountSettings = pgTable('account_settings', {
   ownerId: text('owner_id').primaryKey(),
@@ -82,6 +83,7 @@ export const accountSettings = pgTable('account_settings', {
     .notNull()
     .default(false),
   choseFromCatalogue: boolean('chose_from_catalogue').notNull().default(false),
+  editorTourSeen: boolean('editor_tour_seen').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
     .notNull()
     .default(sql`now()`),
@@ -351,6 +353,28 @@ export const funnelWeeks = pgTable(
       .default(sql`now()`),
   },
   (table) => [primaryKey({ columns: [table.week, table.name] })],
+)
+
+/**
+ * Visits without an account, counted (owner, 2026-12-16): how many of a day (UTC) did a step, by the
+ * page's language and whether on a phone. Copied at night from the Durable Object that counts
+ * (`src/server/events/guestCounts.ts`). Sums only: no one can be found in it, so it is kept with no end.
+ */
+export const guestCounts = pgTable(
+  'guest_counts',
+  {
+    day: date('day', { mode: 'string' }).notNull(),
+    /** A key of `GUEST_STEP_KEYS` (`src/server/events/guestSteps.ts`): `quiz_round_done:3`. */
+    step: text('step').notNull(),
+    locale: text('locale').notNull(),
+    phone: boolean('phone').notNull(),
+    visits: integer('visits').notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.day, table.step, table.locale, table.phone],
+    }),
+  ],
 )
 
 /**

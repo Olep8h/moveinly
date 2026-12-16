@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { feedback, productEvents } from '#/db/schema'
+import { memoryCounter } from '#/server/events/fixtures/memoryCounter'
 import { recordEvent } from '#/server/events/store'
 import { saveFeedback } from '#/server/feedback/store'
 import {
@@ -357,6 +358,28 @@ describe('admin api', () => {
     expect(body.weeks[0].counts.signed_up).toBe(1)
     expect(body.weeks[1].counts.signed_up).toBe(1)
     expect(body.weeks[11].week).toBe('2026-W38')
+  })
+
+  it('answers visits without an account beside the accounts', async () => {
+    const { counter } = memoryCounter()
+    await counter.add({
+      day: '2026-12-01',
+      steps: ['signup_viewed'],
+      locale: 'cs',
+      phone: true,
+    })
+    const response = await answerFunnel(context({ guestCounter: counter }))
+    expect(await response.json()).toMatchObject({
+      guests: [
+        {
+          week: '2026-W49',
+          step: 'signup_viewed',
+          locale: 'cs',
+          phone: true,
+          visits: 1,
+        },
+      ],
+    })
   })
 
   it("leaves the owner's own accounts out of the funnel", async () => {

@@ -1,16 +1,17 @@
-// The funnel's events over HTTP (`/api/events`): POST notes that the signed-in account did a
-// step (`{ name }`, one of `EVENT_NAMES`, nothing else); DELETE removes all of the account's
-// events (closing it). The browser names the account it works for in `x-owner-id`; when someone
-// else is signed in, nothing is done. Only the app's own pages may ask.
+// The funnel's events over HTTP (`/api/events`): POST notes the steps the signed-in account did on
+// a visit (`{ ownerId, names }`, names of `EVENT_NAMES`, nothing else), in one request as it leaves:
+// a beacon carries no header of ours, so the account it is for is in the body. DELETE removes all of
+// the account's events (closing it; `x-owner-id`). When someone else is signed in, nothing is done.
+// Only the app's own pages may ask.
 import { z } from 'zod'
 import { readUpTo } from '#/server/images/api'
 import { EVENT_NAMES } from './names'
-import { recordEvent, removeEventsOf } from './store'
+import { recordEvents, removeEventsOf } from './store'
 import type { RateLimiter } from '#/server/products/guard'
 import type { ProjectsDb } from '#/server/projects/store'
 
-/** `{"name":"product_chosen_from_catalogue"}` is 41 bytes: anything much larger is not an event. */
-export const MAX_EVENT_BODY_BYTES = 256
+/** Every name there is, and the account's id, are under 600 bytes. */
+export const MAX_EVENT_BODY_BYTES = 1024
 
 export interface EventsContext {
   /** Who the session says is asking; null: nobody. */
@@ -21,8 +22,11 @@ export interface EventsContext {
   now?: () => Date
 }
 
-/** The name and nothing else: no plan content ever rides along. */
-const bodySchema = z.strictObject({ name: z.enum(EVENT_NAMES) })
+/** The names and nothing else: no plan content ever rides along. */
+const bodySchema = z.strictObject({
+  ownerId: z.string().min(1).max(200),
+  names: z.array(z.enum(EVENT_NAMES)).min(1).max(EVENT_NAMES.length),
+})
 
 const answer = (status: number, body: Record<string, unknown>) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
@@ -40,7 +44,10 @@ export async function answerEventRequest(
     return refuse(403, 'forbidden')
   const { userId, db } = context
   if (userId === null || userId === '') return refuse(401, 'signed-out')
-  if (request.headers.get('x-owner-id') !== userId)
+  if (
+    request.method === 'DELETE' &&
+    request.headers.get('x-owner-id') !== userId
+  )
     return refuse(409, 'other-user')
   // Closing an account is never held back; only the events are counted.
   if (request.method === 'POST' && !(await mayGoOn(context.limiter, userId)))
@@ -77,7 +84,8 @@ async function record(
   }
   const body = bodySchema.safeParse(json)
   if (!body.success) return refuse(400, 'invalid')
-  await recordEvent(db, userId, body.data.name, now())
+  if (body.data.ownerId !== userId) return refuse(409, 'other-user')
+  await recordEvents(db, userId, body.data.names, now())
   return answer(200, { status: 'ok' })
 }
 

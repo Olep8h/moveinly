@@ -1,9 +1,16 @@
 // The words the quiz screens use for its tags, in the current language.
 import { m } from '#/paraglide/messages'
-import type { MaterialId, PaletteId, RoomType, StyleId } from '#/domain'
+import type {
+  AskedMaterialId,
+  MaterialId,
+  PaletteId,
+  RoomType,
+  TasteStyleId,
+} from '#/domain'
 
-const STYLE_NAMES: Record<StyleId, () => string> = {
+const STYLE_NAMES: Record<TasteStyleId, () => string> = {
   scandinavian: m.style_name_scandinavian,
+  modern: m.style_name_modern,
   japandi: m.style_name_japandi,
   minimal: m.style_name_minimal,
   'mid-century': m.style_name_mid_century,
@@ -40,7 +47,10 @@ const ROOM_NAMES: Record<RoomType, () => string> = {
   kitchen: m.style_room_kitchen,
 }
 
-export const styleName = (id: StyleId) => STYLE_NAMES[id]()
+export const styleName = (id: TasteStyleId) => STYLE_NAMES[id]()
 export const paletteName = (id: PaletteId) => PALETTE_NAMES[id]()
 export const materialName = (id: MaterialId) => MATERIAL_NAMES[id]()
+/** On the quiz's own tiles, where light and dark wood stand beside it. */
+export const askedMaterialName = (id: AskedMaterialId) =>
+  id === 'wood' ? m.style_material_natural_wood() : materialName(id)
 export const roomName = (room: RoomType) => ROOM_NAMES[room]()

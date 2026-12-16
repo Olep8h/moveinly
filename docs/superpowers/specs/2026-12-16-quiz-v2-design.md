@@ -90,3 +90,25 @@ anything is wired in, with every photo's tags.
 1. Nine styles with Modern, none removed (recommended)?
 2. Nine rounds (recommended) or seven?
 3. Modern as half Minimal, half Scandinavian in the catalogue for now (recommended)?
+
+## As built (2026-12-16, `feat/quiz-v2`)
+
+The owner took the recommendations: nine styles with Modern, nine rounds, Modern as half and half.
+
+- **Domain** (`src/domain/taste`): `quizPhotos.ts` (36 + 18), `quizV1.ts` (the 32 old photos), `quiz.ts` (rounds, limits, palette boards, materials asked),
+  `duels.ts` (`rankStyles`, `nextDuel`, `duelPhotos`), `answers.ts` (both shapes, `checkAnswers`), `correct.ts` (`correctStyle`, five levels of 0.25), `score.ts`.
+  `STYLE_IDS` stays the model's eight in its vector's order; `TASTE_STYLE_IDS` is the nine a person is asked about.
+- **What the server refuses**: version 2 answers with a round of two that was not due, one that was due and is missing, or another pair than the rules give
+  (it plays the rounds again); a photo of another round or version; more than 2 palettes or 3 materials.
+- **The sort** (`profileStyleUnit`): Modern's distance from the profile's mean goes half to Minimal and half to Scandinavian. A version 1 profile has no Modern,
+  adds nothing and gets exactly the numbers it had (tests in TypeScript and SQL).
+- **The profile keeps `ranking`**: for equal scores the winner of the round of two stays first; `jsonb` does not keep the order of keys.
+- **Corrections** are saved half a second after the last press, one save at a time, and at once when the page is left. Signed out they go into the tab with the answers.
+- **Screens**: `QuizStepScreen` (a round, a round of two, colours, materials), `QuizResult` with `ResultCorrections`; `quizRun.ts` is the attempt, pure. A pick changed on the
+  way back drops the rounds of two that no longer follow from it.
+- **Events**: `quiz_round_done` has the details 1 to 9, `duel`, `palettes`, `materials`.
+- **Weight at 640 per person**: 624 KB of rounds and 77 KB of materials, so 701 KB without a round of two and about 775 KB with two (before: 675 KB). The 4 to 15 % more are the new screens.
+- **Photos**: all from Unsplash (Pexels answered with a bot check, which was not worked around). After the owner's look at the sheet (2026-12-16) 26 of the 54 and the picture of metal were replaced, and one moved from L1 to L3:
+  every photo shows the room, not a piece of wall; Rustic and Japandi stand in flats; Minimal is nearly empty and cold, Modern has gloss, dark accents and large shapes,
+  Japandi pale wood, linen and low furniture. A round is all photographs or all visualisations: L3 is the one of visualisations (`SOURCES.md`).
+- **Not done**: a real run with a stopwatch (the 65 seconds are an estimate); the model does not score products for Modern.

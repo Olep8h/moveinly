@@ -22,8 +22,9 @@ export type Gesture =
        */
       tap?: Selection | null
     }
-  | { kind: 'draw'; start: Point }
-  | { kind: 'drawWall'; start: Point }
+  /** `pressedAt` (canvas pixels): let go there again it was a click, and a second one ends the shape. */
+  | { kind: 'draw'; start: Point; pressedAt: Point }
+  | { kind: 'drawWall'; start: Point; pressedAt: Point }
   /** Dragging a wall of a room across itself; the walls facing it in other rooms follow. */
   | {
       kind: 'moveEdge'

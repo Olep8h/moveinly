@@ -9,6 +9,7 @@
 // file, the key stays and the next night tries again; a message with a key left is not removed.
 import { and, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 import { feedback, productEvents } from '#/db/schema'
+import { copyGuestCounts } from '#/server/events/guestStore'
 import {
   EVENTS_KEPT_MONTHS,
   freezeFunnelWeeks,
@@ -19,6 +20,7 @@ import {
   SCREENSHOT_KEPT_DAYS,
 } from '#/server/feedback/store'
 import { sweepStaleGenerations } from '#/server/planDrafts/generations'
+import type { GuestCounter } from '#/server/events/guestCounts'
 import type { ImageStorage } from '#/server/images/storage'
 import type { ProjectsDb } from '#/server/projects/store'
 
@@ -131,6 +133,8 @@ const utcDay = (time: Date) => time.toISOString().slice(0, 10)
 export interface RetentionJobDeps {
   db: ProjectsDb | null
   storage: Pick<ImageStorage, 'remove'> | null
+  /** The counter of visits without an account: its finished days are copied to the database. */
+  guestCounter: GuestCounter | null
   now: Date
   /** The accounts not counted (`notCountedIds`: `OWNER_USER_IDS` and `FUNNEL_EXCLUDED_IDS`): left out of the kept weekly sums. */
   ownerIds: readonly string[]
@@ -138,11 +142,22 @@ export interface RetentionJobDeps {
   log: (message: string, details: object) => void
 }
 
-/** The cron's run: nothing without a database, else `runRetention`, with its counts logged. */
+/**
+ * The cron's run: nothing without a database, else the visits' finished days copied (when that
+ * fails, the next night copies them, and the rest still runs), then `runRetention`; counts logged.
+ */
 export async function runRetentionJob(deps: RetentionJobDeps): Promise<void> {
   if (!deps.db) {
     deps.log('retention', { skipped: 'no-database' })
     return
+  }
+  if (deps.guestCounter) {
+    try {
+      const days = await copyGuestCounts(deps.db, deps.guestCounter, deps.now)
+      deps.log('guest counts', { days })
+    } catch (error) {
+      deps.log('guest counts', { failed: String(error) })
+    }
   }
   deps.log(
     'retention',

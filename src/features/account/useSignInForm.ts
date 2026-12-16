@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { noteStep } from '#/features/events/track'
 import { accountPath } from './nextPath'
 import { useAuthAction } from './useAuthAction'
 import {
@@ -44,11 +45,16 @@ export function useSignInForm(
   const turnstileRef = useRef<TurnstileHandle>(null)
   const { isBusy, failure, setFailure, run } = useAuthAction()
   const isSignUp = mode === 'sign-up'
+  useEffect(
+    () => noteStep(isSignUp ? 'signup_viewed' : 'signin_viewed'),
+    [isSignUp],
+  )
   /** The proof that a person is at the form: one per request. */
   const proof = async () => (await turnstileRef.current?.take()) ?? null
 
   const submit = async () => {
     const address = email.trim()
+    if (isSignUp) noteStep('signup_started', 'email')
     const result = await run(async () =>
       isSignUp
         ? signUp(
@@ -83,6 +89,7 @@ export function useSignInForm(
   }
 
   const continueWithGoogle = async () => {
+    noteStep('signup_started', 'google')
     // On success the browser leaves for Google; coming back here means it did not work.
     const result = await run(() =>
       signInWithGoogle(accountPath(next, keepTaste, isForCountry)),

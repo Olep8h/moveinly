@@ -17,7 +17,9 @@ export function FirstRoomArea() {
     roomId ? state.plan.rooms.find((entry) => entry.id === roomId) : undefined,
   )
   const viewport = useEditor((state) => state.viewport)
-  if (!room) return null
+  // A box made from the flat's size: its area is what the person has just typed.
+  const isFromSize = useEditor((state) => state.divideGuide !== null)
+  if (!room || isFromSize) return null
   const at = mmToPx(polygonCentroid(room.points), viewport)
   return (
     <div

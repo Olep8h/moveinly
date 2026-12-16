@@ -35,32 +35,36 @@ export function useGettingStartedFlags(userId: string) {
     known,
   )
 
+  /** Turned on here at once, and for the account when the server can be told. */
+  const turnOn = (flag: { dismissed: true } | { tourSeen: true }) => {
+    void (async () => {
+      // A read still on its way must not land over the flag.
+      await queryClient.cancelQueries({ queryKey: key })
+      queryClient.setQueryData<GettingStartedFlags>(key, (before) =>
+        mergeFlags(before ?? shown, {
+          dismissed: false,
+          choseFromCatalogue: false,
+          ...flag,
+        }),
+      )
+      try {
+        const answer = await gettingStartedOf(userId).turnOn(flag)
+        lastKnown.write(userId, answer)
+        queryClient.setQueryData<GettingStartedFlags>(key, (before) =>
+          mergeFlags(before, answer),
+        )
+      } catch {
+        // Offline: so for this page; it comes back on the next visit, which may tell it.
+      }
+    })()
+  }
+
   return {
     flags: shown,
     /** Still asking the account (`flags` are the stand-in until then). */
     isPending: flags.isPending,
-    dismiss: () => {
-      void (async () => {
-        // A read still on its way must not land over the hide.
-        await queryClient.cancelQueries({ queryKey: key })
-        queryClient.setQueryData<GettingStartedFlags>(key, (before) =>
-          mergeFlags(before ?? shown, {
-            dismissed: true,
-            choseFromCatalogue: false,
-          }),
-        )
-        try {
-          const answer = await gettingStartedOf(userId).turnOn({
-            dismissed: true,
-          })
-          lastKnown.write(userId, answer)
-          queryClient.setQueryData<GettingStartedFlags>(key, (before) =>
-            mergeFlags(before, answer),
-          )
-        } catch {
-          // Offline: hidden for this page; it comes back on the next visit, which may tell it.
-        }
-      })()
-    },
+    dismiss: () => turnOn({ dismissed: true }),
+    /** The editor's first-run tour was seen, or skipped: not again, on any device. */
+    markTourSeen: () => turnOn({ tourSeen: true }),
   }
 }

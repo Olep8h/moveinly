@@ -21,6 +21,8 @@ export interface StepPlayerState {
   isPaused: boolean
   /** Pause / Play is there: false once it ended or the visitor took over. */
   canToggle: boolean
+  /** The visitor has done something in the demo: the steps change only by hand. */
+  isByHand: boolean
 }
 
 /** What must be so for it to move; nothing is, until the browser says. */
@@ -66,6 +68,7 @@ export function createStepPlayer(options: {
       isMoving: running !== null,
       isPaused: mode === 'paused',
       canToggle: mode === 'playing' || mode === 'paused',
+      isByHand: mode === 'by-hand',
     }
   }
 
@@ -105,7 +108,8 @@ export function createStepPlayer(options: {
       now.step === shown.step &&
       now.isMoving === shown.isMoving &&
       now.isPaused === shown.isPaused &&
-      now.canToggle === shown.canToggle
+      now.canToggle === shown.canToggle &&
+      now.isByHand === shown.isByHand
     if (isSame) return
     shown = now
     for (const listener of listeners) listener()

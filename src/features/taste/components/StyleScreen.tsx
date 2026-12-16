@@ -9,11 +9,11 @@ import { useStyleScreen } from '../useStyleScreen'
 import { ErrorState } from '#/components/states/ErrorState'
 import { QuizIntro } from './QuizIntro'
 import { QuizResult } from './QuizResult'
-import { QuizRound } from './QuizRound'
+import { QuizStepScreen } from './QuizStepScreen'
 import { StyleSkeleton } from './StyleSkeleton'
 
 /**
- * The style quiz, open to everyone: the intro, a round, or the profile. Browser only (it reads the session).
+ * The style quiz, open to everyone: the intro, a step, or the profile. Browser only (it reads the session).
  * `next` is where the person goes on to afterwards (already checked by `safeNextPath`).
  */
 export function StyleScreen(props: { next: string | null }) {
@@ -60,14 +60,14 @@ export function StyleScreen(props: { next: string | null }) {
           ))}
         {view.kind === 'intro' && <QuizIntro onStart={screen.start} />}
         {view.kind === 'round' && (
-          <QuizRound
+          <QuizStepScreen
             run={quiz.run}
             refusedPick={quiz.refusedPick}
             isSaving={screen.isSaving}
             onToggle={quiz.toggle}
             onBack={quiz.back}
             onNext={quiz.next}
-            onFinish={screen.finish}
+            onNone={quiz.none}
           />
         )}
         {view.kind === 'result' && (
@@ -77,6 +77,7 @@ export function StyleScreen(props: { next: string | null }) {
             onRetry={screen.retrySave}
             onRetake={screen.retake}
             onReload={screen.reload}
+            onCorrect={screen.correct}
           />
         )}
       </main>

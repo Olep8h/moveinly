@@ -10,10 +10,15 @@ import { PictureMain } from './PictureMain'
 
 /**
  * "How do you want to start?" and the guided page of "Plan from a picture": a new project, or the
- * empty one named by `into`; `draft` is a reading to come back to. Signed out, the welcome.
+ * empty one named by `into`, from the flat's size, a picture or nothing; `draft` is a reading to come back to. Signed out, the welcome.
  * Browser only (projects and kept pictures live in IndexedDB).
  */
-export function PictureScreen(props: { into?: string; draft?: string }) {
+export function PictureScreen(props: {
+  into?: string
+  draft?: string
+  /** "From the size of your flat" is open (`?start=size`). */
+  isSizeOpen: boolean
+}) {
   const storage = useOwnedStorage()
   if (storage.state === 'signed-out') return <SignedOutWelcome />
   return (
@@ -36,6 +41,7 @@ export function PictureScreen(props: { into?: string; draft?: string }) {
           storage={storage}
           into={props.into}
           draft={props.draft}
+          isSizeOpen={props.isSizeOpen}
         />
       ) : (
         <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">

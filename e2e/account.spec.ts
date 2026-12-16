@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { leavePage } from './support/visit'
 import type { Page } from '@playwright/test'
 
 /**
@@ -191,12 +192,14 @@ test('creates an account, confirming the address with the code from the e-mail',
   await expect(page.getByText('A new code is on its way.')).toBeVisible()
   expect(state.codesSent).toBe(2)
   // Nothing is counted before the address is confirmed: the account has no session yet.
+  await leavePage(page)
   expect(trackedEvents).toEqual([])
   await code.fill('123456')
   await code.press('Enter')
   await expect(page.getByText('You are signed in as')).toBeVisible()
   // The sign-up itself was counted by the server when the account was made (the auth gate); the
   // browser counts only the confirmation, later.
+  await leavePage(page)
   await expect.poll(() => stepsIn(trackedEvents)).toEqual(['email_confirmed'])
 })
 
@@ -232,6 +235,7 @@ test('signs in with Google and comes back signed in', async ({
   }).toPass()
   // The one-time token does not stay in the address.
   await expect(page).toHaveURL(/\/account$/)
+  await leavePage(page)
   // The funnel's first steps, once (the server keeps only the first time for an older account).
   await expect
     .poll(() => stepsIn(trackedEvents))

@@ -1,11 +1,14 @@
 import { ArrowRight, RotateCcw } from 'lucide-react'
 import { useRef } from 'react'
 import { Button } from '#/components/ui/button'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { StepProgress } from './autoplay/StepProgress'
 import { StepperToggle } from './autoplay/StepperToggle'
 import { OVERVIEW } from './stepper'
 import type { Shown } from './stepper'
+
+const NEXT_LABELS = [m.home_start_steps, m.home_next_step, m.home_first_step]
 
 /**
  * Over the stage's picture: where the steps stand, Pause / Play while they play by themselves, and
@@ -26,6 +29,11 @@ export function StageHeader(props: {
   const nextRef = useRef<HTMLButtonElement>(null)
   const isOverview = step === OVERVIEW
   const isLast = step === dwell.length - 1
+  const label = isOverview
+    ? m.home_start_steps
+    : isLast
+      ? m.home_first_step
+      : m.home_next_step
   return (
     <div className="flex min-h-8 items-center gap-3 max-sm:flex-wrap max-sm:gap-y-2">
       <StepProgress
@@ -57,11 +65,21 @@ export function StageHeader(props: {
         aria-controls={props.stageId}
         onClick={props.onNext}
       >
-        {isOverview
-          ? m.home_start_steps()
-          : isLast
-            ? m.home_first_step()
-            : m.home_next_step()}
+        {/* Every label there can be, one over the other: the button keeps one width, so neither it
+            nor Pause moves as the steps go by. Only the shown one is read out. */}
+        <span className="grid">
+          {NEXT_LABELS.map((text) => (
+            <span
+              key={text()}
+              className={cn(
+                'col-start-1 row-start-1',
+                text !== label && 'invisible',
+              )}
+            >
+              {text()}
+            </span>
+          ))}
+        </span>
         {isLast ? <RotateCcw /> : <ArrowRight />}
       </Button>
     </div>

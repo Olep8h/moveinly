@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import { openFurnitureRoom } from './support/editorPanels'
 import { answerProducts, productDetail } from './support/catalogueProduct'
+import { leavePage } from './support/visit'
 import type { Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -354,6 +355,7 @@ test('shows the ghost of a product, chooses it, and the message undoes it', asyn
   ).toBeFocused()
   // "Choose one from the catalogue" is ticked for the account, and the funnel's step is sent once.
   await expect.poll(() => sent).toEqual([{ choseFromCatalogue: true }])
+  await leavePage(page)
   await expect
     .poll(() =>
       trackedEvents.filter((name) => name === 'product_chosen_from_catalogue'),

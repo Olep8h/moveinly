@@ -37,6 +37,7 @@ export function LeftPanel({ panel }: { panel: LeftPanelState }) {
         className={`bg-card pointer-events-auto shadow-sm ${showButtonClass}`}
         aria-expanded={false}
         aria-controls="editor-left-panel"
+        data-tour="furniture"
         onClick={panel.show}
       >
         {isProject ? <Layers /> : <Sofa />}
@@ -44,6 +45,7 @@ export function LeftPanel({ panel }: { panel: LeftPanelState }) {
       </Button>
       <Tabs
         id="editor-left-panel"
+        data-tour="furniture"
         value={panel.tab}
         onValueChange={(value) => panel.setTab(value as LeftTab)}
         className={`bg-card pointer-events-auto min-h-0 w-60 flex-1 rounded-xl border p-2 shadow-sm ${panelClass}`}

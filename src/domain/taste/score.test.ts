@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { RoundId } from './quiz'
-import type { TasteAnswers, TasteProfile } from './score'
+import type { V1RoundId } from './quizV1'
+import type { TasteAnswersV1 } from './answers'
+import { checkAnswers } from './answers'
+import type { TasteProfile } from './score'
 import {
-  checkAnswers,
   leadingStyles,
   scoreQuiz,
   topMaterials,
@@ -11,7 +12,7 @@ import {
 } from './score'
 
 // The scandinavian photo in L1, L3, L5, B, K and the rustic one in L2, L4, L6.
-const PICKS_A: TasteAnswers = {
+const PICKS_A: TasteAnswersV1 = {
   quizVersion: 1,
   picks: {
     L1: ['scandinavian-pexels-9565782'],
@@ -25,7 +26,9 @@ const PICKS_A: TasteAnswers = {
   },
 }
 
-function withPicks(changes: Partial<Record<RoundId, string[]>>): TasteAnswers {
+function withPicks(
+  changes: Partial<Record<V1RoundId, string[]>>,
+): TasteAnswersV1 {
   return { ...PICKS_A, picks: { ...PICKS_A.picks, ...changes } }
 }
 
@@ -37,7 +40,7 @@ function profileWithStyles(scores: Record<string, number>): TasteProfile {
   return { ...profile, styles }
 }
 
-describe('scoreQuiz', () => {
+describe('scoreQuiz, version 1', () => {
   it('scores a style by how often it was picked out of how often it was shown', () => {
     const { styles } = scoreQuiz(PICKS_A)
     expect(styles.scandinavian).toBe(1)
@@ -98,7 +101,7 @@ describe('topOf', () => {
   })
 })
 
-describe('checkAnswers', () => {
+describe('checkAnswers, version 1', () => {
   it('accepts a whole quiz', () => {
     expect(checkAnswers(PICKS_A)).toEqual(PICKS_A)
     const two = withPicks({
@@ -116,6 +119,7 @@ describe('checkAnswers', () => {
         picks: { ...PICKS_A.picks, X: ['scandinavian-pexels-9565782'] },
       },
       { ...PICKS_A, quizVersion: 2 },
+      { ...PICKS_A, quizVersion: 3 },
       { ...PICKS_A, profile: {} },
       withPicks({
         L1: [

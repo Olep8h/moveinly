@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { answerTasteRequest } from './api'
+import { BOHO } from '#/domain/taste/answersV2.fixture'
 import { PICKS_A } from './answers.fixture'
 import { getTaste, saveTaste } from './store'
 import type { ProjectsDb } from '#/server/projects/store'
@@ -84,9 +85,29 @@ describe('answerTasteRequest', () => {
     expect(await getTaste(db, 'ann')).toBeNull()
   })
 
+  it('takes the quiz as it is now, works the profile out itself, and replaces one of the first quiz', async () => {
+    await saveTaste(db, 'ann', PICKS_A)
+    const { response, json } = await send(
+      request('PUT', { body: { answers: BOHO } }),
+    )
+    expect(response.status).toBe(200)
+    expect(json.taste).toMatchObject({
+      answers: BOHO,
+      profile: { quizVersion: 2, styles: { boho: 1, modern: 0 } },
+    })
+    expect((await getTaste(db, 'ann'))?.answers).toEqual(BOHO)
+  })
+
   it('refuses answers that are not a whole quiz, and stores nothing', async () => {
     const bodies: unknown[] = [
       { answers: { ...PICKS_A, quizVersion: 2 } },
+      // A round of two that was not due.
+      {
+        answers: {
+          ...BOHO,
+          duels: [{ pair: ['boho', 'rustic'], winner: 'boho' }],
+        },
+      },
       { answers: { ...PICKS_A, picks: { ...PICKS_A.picks, L1: [] } } },
       {
         answers: {
