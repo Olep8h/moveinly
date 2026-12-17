@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { PRICES } from '../../../scripts/measure/plans/ledger'
-import { OPUS_PRICE, WORST_CASE_MICRO_USD, costMicroUsdOf } from './cost'
+import {
+  OPUS_PRICE,
+  WORST_CASE_MICRO_USD,
+  costMicroUsdOf,
+  inputTokensOf,
+} from './cost'
 
 describe('costMicroUsdOf', () => {
   it('prices input and output tokens as Opus 5.5', () => {
@@ -10,7 +15,7 @@ describe('costMicroUsdOf', () => {
     )
   })
 
-  it('counts cache writes at 1.25 and reads at a tenth of an input token', () => {
+  it('counts cache writes at 1.25 and reads at a twentieth of an input token', () => {
     expect(
       costMicroUsdOf({
         input_tokens: 0,
@@ -18,7 +23,7 @@ describe('costMicroUsdOf', () => {
         cache_creation_input_tokens: 1000,
         cache_read_input_tokens: 1000,
       }),
-    ).toBe(5000 + 400)
+    ).toBe(5000 + 200)
   })
 
   it('rounds up to a whole millionth', () => {
@@ -37,5 +42,19 @@ describe('costMicroUsdOf', () => {
 
   it('takes the worst case of one call as 27 000 tokens in and 16 000 out', () => {
     expect(WORST_CASE_MICRO_USD).toBe(27_000 * 4 + 16_000 * 20)
+  })
+})
+
+describe('inputTokensOf', () => {
+  it('counts the cached tokens too, so a log with the cache reads as one without', () => {
+    expect(inputTokensOf({ input_tokens: 10, output_tokens: 5 })).toBe(10)
+    expect(
+      inputTokensOf({
+        input_tokens: 10,
+        output_tokens: 5,
+        cache_creation_input_tokens: 200,
+        cache_read_input_tokens: 3000,
+      }),
+    ).toBe(3210)
   })
 })
