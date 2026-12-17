@@ -108,6 +108,11 @@ describe('seoHead', () => {
         rel: 'canonical',
         href: 'https://moveinly.app/cs/vejde-se-nabytek',
       },
+      {
+        rel: 'alternate',
+        hrefLang: 'cs',
+        href: 'https://moveinly.app/cs/vejde-se-nabytek',
+      },
     ])
     expect(contentOf(head, 'og:locale:alternate')).toEqual([])
     expect(() =>

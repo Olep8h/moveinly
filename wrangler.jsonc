@@ -26,6 +26,7 @@
       "/cs/privacy",
       "/terms",
       "/cs/terms",
+      "/cs/pudorys-bytu-online",
     ],
   },
   // The nightly retention job (src/server/retention.ts), 02:17 UTC.

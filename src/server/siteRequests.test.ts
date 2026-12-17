@@ -102,18 +102,20 @@ describe('sitemapXml', () => {
       'https://moveinly.app/cs/privacy',
       'https://moveinly.app/terms',
       'https://moveinly.app/cs/terms',
+      // Czech only, at its own address.
+      'https://moveinly.app/cs/pudorys-bytu-online',
     ])
     expect(xml).toContain(
       '<xhtml:link rel="alternate" hreflang="cs" href="https://moveinly.app/cs/terms"/>',
     )
   })
 
-  it('lists a page in one language once, with no alternates', () => {
+  it('lists a page in one language once, with that language alone', () => {
     const xml = sitemapXml(SETTINGS, [
       { route: '/will-it-fit', cs: '/cs/vejde-se-nabytek' },
     ])
     expect(xml.match(/<url>.*<\/url>/g)).toEqual([
-      '<url><loc>https://moveinly.app/cs/vejde-se-nabytek</loc></url>',
+      '<url><loc>https://moveinly.app/cs/vejde-se-nabytek</loc><xhtml:link rel="alternate" hreflang="cs" href="https://moveinly.app/cs/vejde-se-nabytek"/></url>',
     ])
   })
 })

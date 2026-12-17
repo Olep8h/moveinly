@@ -1,4 +1,7 @@
-# The first Czech page: `/cs/vejde-se-nabytek` (a draft for the owner's review)
+# The third Czech page: `/cs/vejde-se-nabytek` (a draft, the text accepted)
+
+**Third since 2026-12-17** (the owner, by the search volumes: "vejde se gauč / sedačka" 0 to 2). First `/cs/pudorys-bytu-online`, then `/cs/navrh-interieru-online`.
+The version without feeds goes out; the question to eHUB is sent, the answer is awaited.
 
 2026-12-17. **Not published, not a route, not in the sitemap.** The text as it would look:
 `docs/mockups/2026-12-17-vejde-se-nabytek/` (open in a browser; it fits a phone). The text lives there only.
@@ -75,7 +78,8 @@ No `FAQPage`: the questions stay on the page for people, but Google has not show
 
 The feeds' numbers stood in more places than the table, so these changed too: the description (now 141 characters: "Jak změřit místo, kolik nechat na průchod a jak velký kus se k vám vejde. S tabulkami, příklady a pohovkou, kterou si na plánu sami posunete."; the markup takes the same),
 the first paragraphs, how much wider a bed is than its mattress, the usual depth of sofas. The sizes in the examples are now plainly examples.
-In the table's place stands another one: the largest bed, table and sofa for a room of 240 to 360 cm, the distances of the first table taken from the room's size.
+In the table's place stands another one: the largest bed, table and sofa for a room of 240 to 360 cm, the distances of the first table taken from the room's size. The owner checked it (2026-12-17): where no coffee table fits, the cell gives the sofa's depth without one
+(240 cm: 120, 270 cm: 150), and a bed stops at "200 cm a víc", the widest usual one.
 
 ## The owner's answers (2026-12-17)
 

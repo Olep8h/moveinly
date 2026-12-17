@@ -13,6 +13,7 @@ import { PrepareStep } from './PrepareStep'
 import { ReadingStep } from './ReadingStep'
 import { ResultStep } from './ResultStep'
 import { StartChoice } from './StartChoice'
+import type { TemplateSearch } from '#/features/projectStart/templateSearch'
 import type { ReadyStorage } from '#/features/projects/ownedStorage'
 
 /**
@@ -25,13 +26,14 @@ export function PictureMain(props: {
   into?: string
   draft?: string
   isSizeOpen: boolean
+  size: TemplateSearch
 }) {
   const flow = usePictureFlow({
     ownerId: props.storage.user.id,
     into: props.into,
     resume: props.draft,
   })
-  const screen = usePictureScreen(props.storage, flow)
+  const screen = usePictureScreen(props.storage, flow, props.size)
   const { state } = flow
   const step = stepNumberOf(state)
   const isChoosing = state.step === 'choose' || state.step === 'opening'

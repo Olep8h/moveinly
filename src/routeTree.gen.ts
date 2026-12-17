@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as EditorRouteImport } from './routes/editor'
+import { Route as FloorPlanOnlineRouteImport } from './routes/floor-plan-online'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as StyleRouteImport } from './routes/style'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -65,6 +66,11 @@ const CatalogRoute = CatalogRouteImport.update({
 const EditorRoute = EditorRouteImport.update({
   id: '/editor',
   path: '/editor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FloorPlanOnlineRoute = FloorPlanOnlineRouteImport.update({
+  id: '/floor-plan-online',
+  path: '/floor-plan-online',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
+  '/floor-plan-online': typeof FloorPlanOnlineRoute
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
@@ -281,6 +288,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
+  '/floor-plan-online': typeof FloorPlanOnlineRoute
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
@@ -321,6 +329,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
+  '/floor-plan-online': typeof FloorPlanOnlineRoute
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
@@ -362,6 +371,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/catalog'
     | '/editor'
+    | '/floor-plan-online'
     | '/privacy'
     | '/style'
     | '/terms'
@@ -401,6 +411,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/catalog'
     | '/editor'
+    | '/floor-plan-online'
     | '/privacy'
     | '/style'
     | '/terms'
@@ -440,6 +451,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/catalog'
     | '/editor'
+    | '/floor-plan-online'
     | '/privacy'
     | '/style'
     | '/terms'
@@ -480,6 +492,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   CatalogRoute: typeof CatalogRoute
   EditorRoute: typeof EditorRoute
+  FloorPlanOnlineRoute: typeof FloorPlanOnlineRoute
   PrivacyRoute: typeof PrivacyRoute
   StyleRoute: typeof StyleRoute
   TermsRoute: typeof TermsRoute
@@ -543,6 +556,13 @@ declare module '@tanstack/react-router' {
       path: '/editor'
       fullPath: '/editor'
       preLoaderRoute: typeof EditorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/floor-plan-online': {
+      id: '/floor-plan-online'
+      path: '/floor-plan-online'
+      fullPath: '/floor-plan-online'
+      preLoaderRoute: typeof FloorPlanOnlineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -784,6 +804,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   CatalogRoute: CatalogRoute,
   EditorRoute: EditorRoute,
+  FloorPlanOnlineRoute: FloorPlanOnlineRoute,
   PrivacyRoute: PrivacyRoute,
   StyleRoute: StyleRoute,
   TermsRoute: TermsRoute,

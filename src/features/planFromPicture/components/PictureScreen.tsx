@@ -7,6 +7,7 @@ import { SignedOutWelcome } from '#/features/projects/components/SignedOutWelcom
 import { useOwnedStorage } from '#/features/projects/useOwnedStorage'
 import { m } from '#/paraglide/messages'
 import { PictureMain } from './PictureMain'
+import type { TemplateSearch } from '#/features/projectStart/templateSearch'
 
 /**
  * "How do you want to start?" and the guided page of "Plan from a picture": a new project, or the
@@ -18,6 +19,8 @@ export function PictureScreen(props: {
   draft?: string
   /** "From the size of your flat" is open (`?start=size`). */
   isSizeOpen: boolean
+  /** What the address already says of the flat's size. */
+  size: TemplateSearch
 }) {
   const storage = useOwnedStorage()
   if (storage.state === 'signed-out') return <SignedOutWelcome />
@@ -42,6 +45,7 @@ export function PictureScreen(props: {
           into={props.into}
           draft={props.draft}
           isSizeOpen={props.isSizeOpen}
+          size={props.size}
         />
       ) : (
         <main className="flex flex-1 flex-col gap-6 pt-6 pb-16">
