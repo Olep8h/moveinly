@@ -39,7 +39,7 @@ Made to be looked through (the owner, 2026-12-17): no text was dropped for searc
 7. What to do with it: furniture, warnings, 3D, the catalogue, the PDF.
 8. One invitation to sign up, then six questions, folded.
 
-On a phone "Nakreslit svůj byt" stays at the bottom of the screen and leads back to the trial (`DrawMineBar`); it is away while the trial is in view. To the trial, not to the sign-up:
+On a phone "Nakreslit svůj byt" stays at the bottom of the screen and leads back to the trial (`DrawMineBar`); it is away while the trial is in view, and while the invitation to sign up is (the owner, 2026-12-17: two buttons in a row). To the trial, not to the sign-up:
 the area there is an example (54 m²) until the person types their own.
 
 ## What the page must not promise

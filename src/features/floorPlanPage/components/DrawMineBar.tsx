@@ -4,7 +4,7 @@ import { TRIAL_ID } from '../trySize'
 
 /**
  * The phone's button at the bottom of the screen, back to the trial at the top; away while the trial
- * itself is in view. The last thing on the page and sticky, so it never lies over the page's end.
+ * itself or the invitation to sign up is in view (never two buttons in a row). The last thing on the page and sticky, so it never lies over the page's end.
  */
 export function DrawMineBar(props: { isShown: boolean }) {
   return (

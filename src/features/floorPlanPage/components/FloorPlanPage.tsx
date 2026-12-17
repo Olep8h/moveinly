@@ -9,6 +9,7 @@ import { HowToDraw } from './HowToDraw'
 import { LayoutNames } from './LayoutNames'
 import { PanelExample } from './PanelExample'
 import { Questions } from './Questions'
+import { SignUpInvitation } from './SignUpInvitation'
 import { TrySize } from './TrySize'
 import { TwoRoomExample } from './TwoRoomExample'
 import { WaysToStart } from './WaysToStart'
@@ -22,6 +23,8 @@ import { WhatNext } from './WhatNext'
  */
 export function FloorPlanPage() {
   const { ref: trial, isInView: isTrialInView } = useInView<HTMLElement>()
+  const { ref: invitation, isInView: isInvitationInView } =
+    useInView<HTMLDivElement>()
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <SiteHeader nav={<ProjectsLink />} tools={<LocaleSwitcher />} />
@@ -42,10 +45,11 @@ export function FloorPlanPage() {
         <PanelExample />
         <HowToDraw />
         <WhatNext />
+        <SignUpInvitation ref={invitation} />
         <Questions />
       </main>
       <LegalLinks />
-      <DrawMineBar isShown={!isTrialInView} />
+      <DrawMineBar isShown={!isTrialInView && !isInvitationInView} />
     </div>
   )
 }

@@ -13,7 +13,7 @@ test('the button at the bottom leads back to the trial and is away while one see
   await expect(button).toBeHidden()
 
   await page
-    .getByRole('heading', { name: 'Časté otázky' })
+    .getByRole('heading', { name: 'Jak nakreslit půdorys' })
     .scrollIntoViewIfNeeded()
   await expect(button).toBeInViewport({ ratio: 1 })
 
@@ -21,7 +21,18 @@ test('the button at the bottom leads back to the trial and is away while one see
   await expect(area).toBeInViewport()
   await expect(button).toBeHidden()
 
-  // At the page's end it stands under the last links, not over them.
+  // The invitation to sign up is a button of its own: never two in a row.
+  const signUp = page.getByRole('link', { name: 'Založit účet zdarma' })
+  await signUp.scrollIntoViewIfNeeded()
+  await expect(signUp).toBeInViewport({ ratio: 1 })
+  await expect(button).toBeHidden()
+
+  // At the page's end it stands under the last links, not over them. The answers are opened, so the
+  // invitation is out of a tall phone's view there.
+  await page.evaluate(() => {
+    for (const fold of document.querySelectorAll('details')) fold.open = true
+  })
+  await expect(page.getByText('Vše běží v')).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await expect(button).toBeInViewport({ ratio: 1 })
   const last = await page
