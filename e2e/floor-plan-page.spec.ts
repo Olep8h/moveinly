@@ -71,6 +71,8 @@ test('has its own title, address and data, and no other language', async ({
 
 test('the tables add up', async ({ page }) => {
   await page.goto(ADDRESS)
+  for (const flat of ['bytu 2+kk', 'bytu 3+1'])
+    await page.locator('summary').filter({ hasText: flat }).click()
   const total = (caption: string) =>
     page.getByRole('table', { name: caption }).locator('tfoot')
   await expect(total('Místnosti ukázkového bytu 2+kk')).toContainText(
@@ -78,6 +80,53 @@ test('the tables add up', async ({ page }) => {
   )
   await expect(total('Místnosti ukázkového bytu 3+1')).toContainText('70,59 m²')
   await expect(page.getByRole('main')).toContainText(/stálo 50,0\sm²/)
+})
+
+test.describe('without scripts', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('everything is folded, in the HTML, and opens', async ({ page }) => {
+    await page.goto(ADDRESS)
+    const folds = page.getByRole('main').locator('details')
+    await expect(folds.first()).toBeAttached()
+    expect(await page.locator('details[open]').count()).toBe(0)
+    // The drawings are there at once, their sizes one click away.
+    await expect(page.getByRole('img', { name: /^Půdorys bytu/ })).toHaveCount(
+      2,
+    )
+    for (const text of [
+      'Koupelna a předsíň se do čísla nepočítají',
+      'nařízení vlády č. 366/2013',
+      'Než začnete bourat, zavolejte statika.',
+      'Další přidávejte k ní.',
+      'Výkresy pro úřad nebo stavbu musí připravit projektant.',
+    ])
+      expect(
+        (await page.locator('main').textContent())?.replace(/\u00a0/g, ' '),
+      ).toContain(text)
+
+    const answer = page.getByText('Potřebujete jen účet')
+    await expect(answer).toBeHidden()
+    await page.getByText('Je kreslení půdorysu opravdu zdarma?').click()
+    await expect(answer).toBeVisible()
+  })
+})
+
+test('a question opens and closes with the keyboard, the others stay as they are', async ({
+  page,
+}) => {
+  await page.goto(ADDRESS)
+  await comesAlive(page)
+  const question = page
+    .locator('summary')
+    .filter({ hasText: 'Musím něco instalovat?' })
+  const answer = page.getByText('Vše běží v prohlížeči.')
+  await question.focus()
+  await page.keyboard.press('Enter')
+  await expect(answer).toBeVisible()
+  await expect(page.locator('details[open]')).toHaveCount(1)
+  await page.keyboard.press('Space')
+  await expect(answer).toBeHidden()
 })
 
 test('the size typed here is in the form after a new account is made, and is kept nowhere on the device', async ({

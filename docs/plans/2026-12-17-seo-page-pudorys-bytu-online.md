@@ -1,6 +1,6 @@
 # The first Czech page: `/cs/pudorys-bytu-online`
 
-2026-12-17. The text is accepted. The owner's "yes", 2026-12-17: out together with the phone polish (its PDF is named on the page). The text lives in the code only: `src/features/floorPlanPage/` (the mockup is gone).
+2026-12-17. The text is accepted. The owner's "yes", 2026-12-17: out together with the phone polish (its PDF is named on the page). **On production since 2026-12-17, 18:16.** The text lives in the code only: `src/features/floorPlanPage/` (the mockup is gone).
 
 ## Head
 
@@ -27,16 +27,20 @@ The home page's title also has "půdorys" ("Plánovač bytu: půdorys, nábytek 
 
 ## Structure
 
-1. What one gets, in the first paragraph.
-2. **Try it, no account:** the area and the layout give the flat's box and its rooms. By the template step's own code (`templateForm.ts`, `roomsOfLayout`,
-   `FlatPreview`). The button leads to the sign-up and takes both along (below).
-3. Three ways to start: the area from the contract, the developer's plan, from nothing.
-4. What 2+kk and 3+1 mean, as a table of the rooms to draw.
-5. A 2+kk of 50 m²: a drawing, a table, and why the rooms add up to less than the contract says.
-6. A 3+1 in a panel building: a drawing, a table, what to look out for.
-7. How to draw a plan, six steps.
-8. What to do with it: furniture, warnings, 3D, the catalogue.
-9. One invitation to sign up, then six questions.
+Made to be looked through (the owner, 2026-12-17): no text was dropped for search engines, it is folded in the browser's own `<details>` (`Disclosure`), in the HTML from the start.
+
+1. The heading, one sentence, and **the trial, no account:** the area and the layout give the flat's box and its rooms. By the template step's own code (`templateForm.ts`, `roomsOfLayout`,
+   `FlatPreview`). The button leads to the sign-up and takes both along (below). Folded: what one does with the box.
+2. Three ways to start, a card each: an icon, one line, "Jak na to" folded.
+3. What 2+kk and 3+1 mean; the table of the rooms to draw is folded.
+4. A 2+kk of 50 m²: the drawing. Folded under "Zobrazit rozměry": the table, and why the rooms add up to less than the contract says.
+5. A 3+1 in a panel building: the drawing, the sizes folded the same way, "Na co si dát v paneláku pozor" folded.
+6. How to draw a plan: six numbered steps, each with its how folded.
+7. What to do with it: furniture, warnings, 3D, the catalogue, the PDF.
+8. One invitation to sign up, then six questions, folded.
+
+On a phone "Nakreslit svůj byt" stays at the bottom of the screen and leads back to the trial (`DrawMineBar`); it is away while the trial is in view, and while the invitation to sign up is (the owner, 2026-12-17: two buttons in a row). To the trial, not to the sign-up:
+the area there is an example (54 m²) until the person types their own.
 
 ## What the page must not promise
 

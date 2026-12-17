@@ -28,6 +28,9 @@ function roomsSaid(layout: Layout): string {
 
 const metres = (mm: number) => formatLength(mm, { unit: 'm', locale: 'cs' })
 
+/** The trial's place on the page, where the phone's button leads. */
+export const TRIAL_ID = 'plocha-bytu'
+
 export function trySize(typed: { area: string; layout: Layout }) {
   const { areaM2, sides } = readTemplate({ ...EMPTY_TEMPLATE, ...typed })
   const rooms = roomsSaid(typed.layout)
