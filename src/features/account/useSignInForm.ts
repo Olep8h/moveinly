@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { noteStep } from '#/features/events/track'
+import { localizeHref } from '#/paraglide/runtime'
 import { accountPath } from './nextPath'
 import { useAuthAction } from './useAuthAction'
 import {
@@ -92,7 +93,10 @@ export function useSignInForm(
     noteStep('signup_started', 'google')
     // On success the browser leaves for Google; coming back here means it did not work.
     const result = await run(() =>
-      signInWithGoogle(accountPath(next, keepTaste, isForCountry)),
+      // Google sends the browser to the address as it is, so it names the page's language.
+      signInWithGoogle(
+        localizeHref(accountPath(next, keepTaste, isForCountry)),
+      ),
     )
     if (result.ran) setFailure(result.failure)
   }
