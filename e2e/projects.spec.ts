@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './fixtures'
+import { chooseExport } from './support/planPdf'
 import { showLeftTab } from './support/editorPanels'
 import { makePlanPng } from './support/png'
 import type { Page } from '@playwright/test'
@@ -151,7 +152,7 @@ test('creates, renames, duplicates and deletes projects from the list', async ({
 test('exports a project to a file and imports it back', async ({ page }) => {
   await startProjectWithRoom(page)
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export to file' }).click()
+  await chooseExport(page, 'Export to file')
   const file = await download
   expect(file.suggestedFilename()).toBe('my-apartment.moveinly.json')
   const text = await readFile(await file.path(), 'utf8')
@@ -428,7 +429,7 @@ test('exports a project together with its plan image and imports both back', asy
   await expect(page.getByTestId('save-status')).toHaveText('Saved')
 
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export to file' }).click()
+  await chooseExport(page, 'Export to file')
   const text = await readFile(await (await download).path(), 'utf8')
   expect(JSON.parse(text).image).toMatchObject({
     name: 'developer-plan.png',

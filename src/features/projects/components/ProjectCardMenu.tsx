@@ -8,6 +8,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
+import { PlanPdfMenuItem } from '#/features/planPdf/components/PlanPdfMenuItem'
+import { hasSomethingToPrint } from '#/features/planPdf/hasSomethingToPrint'
+import { warmUpPlanPdf } from '#/features/planPdf/planPdf'
 import { m } from '#/paraglide/messages'
 import type { StoredProject } from '../repository'
 
@@ -17,6 +20,7 @@ export function ProjectCardMenu(props: {
   onStartRename: () => void
   onDuplicate: () => void
   onExport: () => void
+  onExportPdf: () => void
   onDelete: () => void
   onDownloadRaw: () => void
 }) {
@@ -25,7 +29,7 @@ export function ProjectCardMenu(props: {
   // which would take it from the name field at once: the field appears only when the menu has let go.
   const renameChosen = useRef(false)
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(isOpen) => isOpen && warmUpPlanPdf()}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -59,6 +63,10 @@ export function ProjectCardMenu(props: {
               <Copy />
               {m.projects_duplicate()}
             </DropdownMenuItem>
+            <PlanPdfMenuItem
+              canPrint={hasSomethingToPrint(project.plan)}
+              onSelect={props.onExportPdf}
+            />
             <DropdownMenuItem onSelect={props.onExport}>
               <Download />
               <span className="flex flex-col">{m.projects_export()}</span>

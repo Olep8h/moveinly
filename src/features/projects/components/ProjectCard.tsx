@@ -21,6 +21,7 @@ export function ProjectCard(props: {
   onRename: (name: string) => void
   onDuplicate: () => void
   onExport: () => void
+  onExportPdf: () => void
   onDelete: () => void
   onDownloadRaw: () => void
 }) {
@@ -80,6 +81,7 @@ export function ProjectCard(props: {
             onStartRename={props.onStartRename}
             onDuplicate={props.onDuplicate}
             onExport={props.onExport}
+            onExportPdf={props.onExportPdf}
             onDelete={props.onDelete}
             onDownloadRaw={props.onDownloadRaw}
           />

@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { chooseExport } from './support/planPdf'
 import { comesAlive, leavePage } from './support/visit'
 import type { Page } from '@playwright/test'
 
@@ -57,7 +58,7 @@ test.describe('signed in', () => {
       await expect(list).toBeHidden()
     }
     const download = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Export to file' }).click()
+    await chooseExport(page, 'Export to file')
     await download
 
     // Nothing goes out while the person works; then everything in one request.

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, Download } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { Button } from '#/components/ui/button'
@@ -10,6 +10,7 @@ import { ShoppingButton } from '#/features/products/components/ShoppingButton'
 import { m } from '#/paraglide/messages'
 import { MAX_PROJECT_NAME_LENGTH } from '../repository'
 import { useIsPhoneLayout } from '#/features/editor/phone/EditorLayoutContext'
+import { ExportMenu } from './ExportMenu'
 import { EditorGettingStarted } from './EditorGettingStarted'
 import { PhoneProjectHeader } from './PhoneProjectHeader'
 import { SaveIndicator } from './SaveIndicator'
@@ -31,6 +32,8 @@ export function ProjectHeader(props: {
   saveStatus: SaveStatus
   onRetrySave: () => void
   onExport: () => void
+  onExportPdf: () => void
+  isMakingPdf: boolean
 }) {
   const backRef = useRef<HTMLAnchorElement>(null)
   if (useIsPhoneLayout()) return <PhoneProjectHeader {...props} />
@@ -85,17 +88,11 @@ export function ProjectHeader(props: {
           <ShoppingButton compact={props.saveStatus === 'error'} />
           <FirstProductNote />
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          // Its name first: under 1536 px the button is only an icon.
-          title={`${m.projects_export()}. ${m.projects_export_note()}`}
-          onClick={props.onExport}
-        >
-          <Download />
-          {/* Under 1536 px only the icon (its name stays for a screen reader). */}
-          <span className="sr-only 2xl:not-sr-only">{m.projects_export()}</span>
-        </Button>
+        <ExportMenu
+          isMakingPdf={props.isMakingPdf}
+          onExportPdf={props.onExportPdf}
+          onExportFile={props.onExport}
+        />
         <LocaleSwitcher />
       </div>
     </>

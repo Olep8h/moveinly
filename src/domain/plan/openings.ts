@@ -318,35 +318,52 @@ export function isOpeningSpanFree(
   })
 }
 
+/** An opening as it lies along a wall: from and to, in millimetres from the start of the host. */
+export interface OpeningSpan {
+  opening: Opening
+  from: number
+  to: number
+}
+
 /**
- * The stretches of a host that other openings take, as [from, to] along it, sorted. Openings
- * of other hosts in the same wall band count too (two rooms that share a wall).
+ * The openings in a wall and where along it they are, in the order they come. Openings of other
+ * hosts in the same wall band count too (two rooms that share a wall).
  */
+export function openingsAlong(
+  plan: PlanDocument,
+  host: OpeningHost,
+): OpeningSpan[] {
+  const line = openingHostLine(plan, host)
+  if (!line) return []
+  const band = spanPolygon(line, 0, line.length)
+  const spans: OpeningSpan[] = []
+  for (const opening of plan.openings) {
+    if (sameHost(opening.host, host)) {
+      const from = opening.offset
+      spans.push({ opening, from, to: from + opening.width })
+      continue
+    }
+    const otherLine = openingHostLine(plan, opening.host)
+    if (!otherLine) continue
+    const cut = spanPolygon(otherLine, opening.offset, opening.width)
+    if (!convexPolygonsOverlap(band, cut)) continue
+    const along = cut.map((point) =>
+      dot(sub(point, line.start), line.direction),
+    )
+    spans.push({ opening, from: Math.min(...along), to: Math.max(...along) })
+  }
+  return spans.sort((a, b) => a.from - b.from)
+}
+
+/** The stretches of a host that other openings take, as [from, to] along it, sorted. */
 export function takenSpans(
   plan: PlanDocument,
   host: OpeningHost,
   ignoreOpeningId?: string,
 ): Array<[number, number]> {
-  const line = openingHostLine(plan, host)
-  if (!line) return []
-  const band = spanPolygon(line, 0, line.length)
-  const spans: Array<[number, number]> = []
-  for (const other of plan.openings) {
-    if (other.id === ignoreOpeningId) continue
-    if (sameHost(other.host, host)) {
-      spans.push([other.offset, other.offset + other.width])
-      continue
-    }
-    const otherLine = openingHostLine(plan, other.host)
-    if (!otherLine) continue
-    const cut = spanPolygon(otherLine, other.offset, other.width)
-    if (!convexPolygonsOverlap(band, cut)) continue
-    const along = cut.map((point) =>
-      dot(sub(point, line.start), line.direction),
-    )
-    spans.push([Math.min(...along), Math.max(...along)])
-  }
-  return spans.sort((a, b) => a[0] - b[0])
+  return openingsAlong(plan, host)
+    .filter((span) => span.opening.id !== ignoreOpeningId)
+    .map((span): [number, number] => [span.from, span.to])
 }
 
 /** Where a plan point is relative to a host: along it, across it, and how far outside its band. */

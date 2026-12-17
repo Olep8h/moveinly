@@ -8,6 +8,7 @@ import { downloadProject } from './download'
 import { takeImportNotice } from './importNotice'
 import { createPendingSaves } from './pendingSave'
 import { cleanProjectName } from './repository'
+import { usePlanPdf } from '#/features/planPdf/usePlanPdf'
 import { useDivideVisit } from './useDivideVisit'
 import { useHandedOffDraft } from './useHandedOffDraft'
 import { useHandedOffProduct } from './useHandedOffProduct'
@@ -70,6 +71,7 @@ export function useOpenProject(stored: Project, repository: ProjectRepository) {
   )
   useLeaveWarning(saving.status !== 'saved')
   const isOpenElsewhere = useProjectLock(project.id)
+  const pdf = usePlanPdf(() => ({ name, plan: store.getState().plan }))
 
   useEffect(() => {
     document.title = `${name || project.name} · ${m.app_name()}`
@@ -107,5 +109,6 @@ export function useOpenProject(stored: Project, repository: ProjectRepository) {
     },
     exportToFile: () =>
       void downloadProject(name, store.getState().plan, images),
+    pdf,
   }
 }
