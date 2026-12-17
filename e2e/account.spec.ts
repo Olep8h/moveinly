@@ -158,6 +158,16 @@ test('signs in with Google and comes back signed in', async ({
   ).toBeNull()
 })
 
+test('comes back from Google in the language one left in', async ({ page }) => {
+  await fakeAuth(page)
+  await page.goto('/cs/account?next=%2Fstyle')
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Pokračovat přes Google' }).click()
+    await expect(page).toHaveURL(/\/cs\/style$/, { timeout: 3000 })
+  }).toPass()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
+})
+
 // Security review of 2026-12-02, M2 (login CSRF): a link that carries someone else's token.
 test('a token from a link, with no trip to Google from this tab, signs nobody in', async ({
   page,
