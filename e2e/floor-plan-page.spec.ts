@@ -41,7 +41,12 @@ test('has its own title, address and data, and no other language', async ({
   expect(new URL((await canonical.getAttribute('href')) ?? '').pathname).toBe(
     ADDRESS,
   )
-  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0)
+  const alternate = page.locator('link[rel="alternate"][hreflang]')
+  await expect(alternate).toHaveCount(1)
+  await expect(alternate).toHaveAttribute('hreflang', 'cs')
+  expect(await alternate.getAttribute('href')).toBe(
+    await canonical.getAttribute('href'),
+  )
   const data = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent()) ??
       '',

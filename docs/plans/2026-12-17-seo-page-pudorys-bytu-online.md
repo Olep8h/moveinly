@@ -1,7 +1,6 @@
 # The first Czech page: `/cs/pudorys-bytu-online`
 
-2026-12-17. The text is accepted. **Built on `feat/seo-pudorys-page`, not published**: the owner, 2026-12-17: out together with the phone polish (its PDF is named on the page),
-after the owner's "yes". The text lives in the code only: `src/features/floorPlanPage/` (the mockup is gone). A release means merging that branch into `dev`.
+2026-12-17. The text is accepted. The owner's "yes", 2026-12-17: out together with the phone polish (its PDF is named on the page). The text lives in the code only: `src/features/floorPlanPage/` (the mockup is gone).
 
 ## Head
 
@@ -10,7 +9,7 @@ after the owner's "yes". The text lives in the code only: `src/features/floorPla
 | Title (58 characters) | Půdorys bytu online zdarma: 2+kk, 3+1 i panelák · moveinly |
 | Description (150) | Nakreslete si půdorys bytu online a zdarma: podle plochy ze smlouvy, podle plánu od developera, nebo od nuly. S ukázkami 2+kk a 3+1 a postupem měření. |
 | H1 | Půdorys bytu online: nakreslete si svůj byt v měřítku |
-| Address | `/cs/pudorys-bytu-online`, canonical to itself; no hreflang until there is an English version |
+| Address | `/cs/pudorys-bytu-online`, canonical to itself; hreflang `cs` alone until there is an English version |
 
 ## The queries (volumes from the owner: Sklik, Hledanost)
 
@@ -97,5 +96,5 @@ in an address). The account page already carries `next` through the code from th
 
 ## How it is served
 
-The route is `/floor-plan-online`, its address `/cs/pudorys-bytu-online` (`src/lib/prerendered.ts`, `run_worker_first`): a file made by the build, in the sitemap, with no hreflang;
+The route is `/floor-plan-online`, its address `/cs/pudorys-bytu-online` (`src/lib/prerendered.ts`, `run_worker_first`): a file made by the build, in the sitemap, with hreflang `cs` alone;
 `/floor-plan-online` is a 404 and the language switch leads to the English home page. The Czech home page links to it (`GuideLinks`).
