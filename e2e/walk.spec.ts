@@ -159,12 +159,24 @@ test('walking in glides; a tap makes a step, a held key walks on; drags and swip
   await page.keyboard.press('a')
   await expect.poll(async () => (await at(model)).y).toBeLessThanOrEqual(300)
 
-  // Held S walks on, back along the top wall to the hall's left one, and stops before it. CI draws in
-  // software, a few frames a second: the walk goes by time (`walkFrame`), so 1.5 s is enough there too.
-  await page.keyboard.down('s')
-  await page.waitForTimeout(1500)
-  await page.keyboard.up('s')
-  await expect.poll(async () => (await at(model)).x).toBeLessThanOrEqual(300)
+  // Held S walks on, back along the top wall to the hall's left one, and stops before it. Where the
+  // walker is, is told when the key goes up; in software drawing (CI) the first frames after a press
+  // come late and one hold of 1.5 s ended 5-45 mm short, so S is held again until the wall is reached.
+  const holdS = async (ms: number) => {
+    await page.keyboard.down('s')
+    await page.waitForTimeout(ms)
+    await page.keyboard.up('s')
+  }
+  const { x: from } = await at(model)
+  await holdS(1500)
+  // One hold is a walk, not a step of 25 cm.
+  await expect.poll(async () => (await at(model)).x).toBeLessThan(from - 500)
+  await expect(async () => {
+    await holdS(400)
+    expect((await at(model)).x).toBeLessThanOrEqual(300)
+  }).toPass({ timeout: 15_000 })
+  // Held on, it still stands before the wall.
+  await holdS(400)
   expect((await at(model)).x).toBeGreaterThanOrEqual(249)
   await expect(model).toHaveAttribute('data-walk-room', 'Hall')
 
