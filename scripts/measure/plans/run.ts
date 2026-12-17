@@ -33,7 +33,9 @@ import {
 import type { PromptId } from './prompts'
 import { DEFAULT_MAX_FACTOR, TILES_NOTE, cutTiles } from './tiles'
 import {
+  DRAFT_INSTRUCTIONS,
   languageNote,
+  sheetNote,
   tileCaption,
   wholeCaption,
 } from '#/server/planDrafts/prompt'
@@ -64,6 +66,7 @@ const { values } = parseArgs({
     rounds: { type: 'string' },
     budget: { type: 'string' },
     locale: { type: 'string', default: 'en' },
+    cached: { type: 'boolean', default: false },
   },
 })
 const model = values.model as ModelId
@@ -103,6 +106,10 @@ const tilesSuffix = !tiles
     : `.tiles-cap${capArg}`
 if ((zoom || tiles) && input !== 'picture')
   throw new Error('zoom and tiles work on the picture only')
+// The product's request with PLAN_DRAFTS_CACHE on: the instructions first, through the cache.
+const cached = values.cached
+if (cached && (!tiles || prompt !== 'A'))
+  throw new Error("--cached is the product's request: prompt A with --tiles")
 if (zoom && tiles) throw new Error('zoom or tiles, not both')
 const rounds = values.rounds
   ? values.rounds.split(',').map(Number)
@@ -116,7 +123,7 @@ for (const entry of readManifest(dataset)) {
   // The PDF forms are only for plans that came as a PDF.
   if (input !== 'picture' && !isPdf(entry)) continue
   for (const round of rounds) {
-    const variant = `${model.replace('claude-', '')}.${effort}.${prompt}.${input}${zoom ? '.zoom' : ''}${tilesSuffix}${round > 1 ? `.r${round}` : ''}`
+    const variant = `${model.replace('claude-', '')}.${effort}.${prompt}.${input}${zoom ? '.zoom' : ''}${tilesSuffix}${cached ? '.cached' : ''}${round > 1 ? `.r${round}` : ''}`
     const out = at.run(values.stage, entry.id, variant)
     if (existsSync(out)) continue
     const worst = worstCaseOf(model, inputEstimate, MAX_TOKENS)
@@ -180,11 +187,12 @@ for (const entry of readManifest(dataset)) {
         : frameOf({ kind: 'picture', width, height })
     content.push({
       type: 'text',
-      text:
-        promptText(prompt, frame) +
-        (zoom ? ZOOM_NOTE : '') +
-        (tiles ? TILES_NOTE : '') +
-        languageNote(locale),
+      text: cached
+        ? sheetNote(width, height, locale)
+        : promptText(prompt, frame) +
+          (zoom ? ZOOM_NOTE : '') +
+          (tiles ? TILES_NOTE : '') +
+          languageNote(locale),
     })
 
     const started = Date.now()
@@ -213,6 +221,15 @@ for (const entry of readManifest(dataset)) {
           thinking: { type: 'adaptive' },
           output_config: { effort, format: zodOutputFormat(draftSchema) },
           messages,
+          ...(cached && {
+            system: [
+              {
+                type: 'text' as const,
+                text: DRAFT_INSTRUCTIONS,
+                cache_control: { type: 'ephemeral' as const },
+              },
+            ],
+          }),
           ...(zoom
             ? {
                 tools: [ZOOM_TOOL],

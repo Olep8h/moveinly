@@ -125,8 +125,8 @@ test.describe('as the owner', () => {
     })
     await expect(funnel).toBeVisible()
     const headers = funnel.getByRole('columnheader')
-    // The week, the two halves' names, 11 steps of visits and 16 of accounts.
-    await expect(headers).toHaveCount(35)
+    // The week, the two halves' names, 11 steps of visits and 17 of accounts.
+    await expect(headers).toHaveCount(36)
     await expect(headers.first()).toHaveText('Week')
     await expect(headers.nth(1)).toHaveText('Visits without an account')
     await expect(headers.nth(2)).toHaveText('Accounts')

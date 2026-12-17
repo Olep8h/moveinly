@@ -52,6 +52,7 @@ export const STEP_NAMES: Record<EventName, () => string> = {
   shopping_list_opened: m.admin_step_shopping_list_opened,
   view_3d_opened: m.admin_step_view_3d_opened,
   project_exported: m.admin_step_project_exported,
+  plan_pdf_made: m.admin_step_plan_pdf_made,
   shop_opened: m.admin_step_shop_opened,
   feedback_sent: m.admin_step_feedback_sent,
   returned: m.admin_step_returned,

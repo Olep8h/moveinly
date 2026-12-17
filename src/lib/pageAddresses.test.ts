@@ -85,8 +85,10 @@ describe('alternatesOf', () => {
     ])
   })
 
-  it('says nothing of languages for a page in one language', () => {
-    expect(alternatesOf(CZECH_ONLY)).toEqual([])
+  it('names the one language of a page that has no other', () => {
+    expect(alternatesOf(CZECH_ONLY)).toEqual([
+      { hrefLang: 'cs', path: CZECH_ONLY.cs },
+    ])
   })
 })
 

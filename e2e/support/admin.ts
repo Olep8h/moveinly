@@ -145,6 +145,7 @@ const EVENT_NAMES = [
   'shopping_list_opened',
   'view_3d_opened',
   'project_exported',
+  'plan_pdf_made',
   'shop_opened',
   'feedback_sent',
   'returned',

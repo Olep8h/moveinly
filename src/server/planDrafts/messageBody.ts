@@ -7,7 +7,13 @@ import {
   PLAN_DRAFT_MAX_TOKENS,
   PLAN_DRAFT_MODEL,
 } from './limits'
-import { draftPrompt, tileCaption, wholeCaption } from './prompt'
+import {
+  DRAFT_INSTRUCTIONS,
+  draftPrompt,
+  sheetNote,
+  tileCaption,
+  wholeCaption,
+} from './prompt'
 import type { DraftInput, DraftTile } from './request'
 
 const image = (tile: DraftTile) => ({
@@ -15,7 +21,16 @@ const image = (tile: DraftTile) => ({
   source: { type: 'base64', media_type: tile.mediaType, data: tile.data },
 })
 
-export function messageBody(input: DraftInput) {
+/**
+ * With `cacheInstructions` the instructions go first, as the system prompt, marked for the API's
+ * prompt cache (5 minutes from the last use): the cache keeps a prefix, so what is the same for
+ * everyone must stand before the pictures. Only they move; every word stays. Off until the
+ * regression set has been run on it (`docs/plans/2026-12-17-plan-drafts-prompt-cache.md`).
+ */
+export function messageBody(
+  input: DraftInput,
+  { cacheInstructions = false }: { cacheInstructions?: boolean } = {},
+) {
   const [whole, ...quarters] = input.tiles
   const content: Array<Record<string, unknown>> = [
     { type: 'text', text: wholeCaption(input.width, input.height) },
@@ -37,7 +52,11 @@ export function messageBody(input: DraftInput) {
   })
   content.push({
     type: 'text',
-    text: draftPrompt(input.width, input.height, input.locale),
+    text: (cacheInstructions ? sheetNote : draftPrompt)(
+      input.width,
+      input.height,
+      input.locale,
+    ),
   })
   return {
     model: PLAN_DRAFT_MODEL,
@@ -48,6 +67,15 @@ export function messageBody(input: DraftInput) {
       format: { type: 'json_schema', schema: DRAFT_JSON_SCHEMA },
     },
     stream: true,
+    ...(cacheInstructions && {
+      system: [
+        {
+          type: 'text',
+          text: DRAFT_INSTRUCTIONS,
+          cache_control: { type: 'ephemeral' },
+        },
+      ],
+    }),
     messages: [{ role: 'user', content }],
   }
 }

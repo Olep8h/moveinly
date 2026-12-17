@@ -48,6 +48,10 @@ const STEP_WORDS: Record<EventName, { en: string; cs: string }> = {
   },
   view_3d_opened: { en: 'the 3D view', cs: '3D zobrazení' },
   project_exported: { en: 'exporting a project', cs: 'export projektu' },
+  plan_pdf_made: {
+    en: 'making a PDF of the plan',
+    cs: 'vytvoření PDF půdorysu',
+  },
   shop_opened: { en: 'following a “Shop” link', cs: 'odkazu „Obchod“' },
   feedback_sent: { en: 'sending feedback', cs: 'odeslání zpětné vazby' },
   returned: { en: 'coming back on another day', cs: 'návrat v jiný den' },

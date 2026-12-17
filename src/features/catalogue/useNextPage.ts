@@ -1,5 +1,6 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { mayFetchMore } from './morePages'
+import { createOneAtATime } from './oneAtATime'
 import type { useCatalogueSearch } from './useCatalogueSearch'
 import type { MoreAsk } from './morePages'
 
@@ -15,7 +16,9 @@ export function useNextPage(search: ReturnType<typeof useCatalogueSearch>) {
     fetchNextPage,
     refetch,
   } = search
-  const pages = search.data?.pages.length ?? 0
+  const { data } = search
+  const pages = data?.pages.length ?? 0
+  const [oneAtATime] = useState(createOneAtATime)
   const ask = useCallback(
     (asked: MoreAsk) => {
       const may = mayFetchMore({
@@ -25,13 +28,15 @@ export function useNextPage(search: ReturnType<typeof useCatalogueSearch>) {
         pages,
         asked,
       })
-      if (may) void fetchNextPage()
+      if (may) oneAtATime(data, () => fetchNextPage())
     },
     [
       hasNextPage,
       isFetchingNextPage,
       isFetchNextPageError,
       pages,
+      data,
+      oneAtATime,
       fetchNextPage,
     ],
   )

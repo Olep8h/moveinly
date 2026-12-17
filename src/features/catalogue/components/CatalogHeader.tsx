@@ -20,6 +20,7 @@ export function CatalogHeader() {
         logoClassName="ring-offset-card"
         navLabel={m.catalog_nav_label()}
         navAt="start"
+        hasNavRow
         nav={
           <>
             <ProjectsLink />

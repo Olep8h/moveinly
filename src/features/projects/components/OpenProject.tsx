@@ -1,4 +1,5 @@
 import { EditorScreen } from '#/features/editor/EditorScreen'
+import { PlanPdfNotice } from '#/features/planPdf/components/PlanPdfNotice'
 import { EditorStartEntry } from '#/features/projectStart/components/EditorStartEntry'
 import { useOpenProject } from '../useOpenProject'
 import { FirstTour } from './FirstTour'
@@ -20,6 +21,7 @@ export function OpenProject(props: {
       store={open.store}
       banner={
         <>
+          <PlanPdfNotice pdf={open.pdf} />
           <FirstTour ownerId={props.user.id} />
           <ProjectNotices
             isNotInAccount={open.isNotInAccount}
@@ -50,6 +52,8 @@ export function OpenProject(props: {
           saveStatus={open.saveStatus}
           onRetrySave={open.retrySave}
           onExport={open.exportToFile}
+          onExportPdf={open.pdf.make}
+          isMakingPdf={open.pdf.status === 'working'}
         />
       }
     />

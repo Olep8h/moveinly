@@ -21,6 +21,7 @@ function NewProjectPage() {
         into={search.into}
         draft={search.draft}
         isSizeOpen={search.start === 'size'}
+        size={search}
       />
     </ClientOnly>
   )

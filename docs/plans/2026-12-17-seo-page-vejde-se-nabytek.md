@@ -1,0 +1,122 @@
+# The third Czech page: `/cs/vejde-se-nabytek` (a draft, the text accepted)
+
+**Third since 2026-12-17** (the owner, by the search volumes: "vejde se gauč / sedačka" 0 to 2). First `/cs/pudorys-bytu-online`, then `/cs/navrh-interieru-online`.
+The version without feeds goes out; the question to eHUB is sent, the answer is awaited.
+
+2026-12-17. **Not published, not a route, not in the sitemap.** The text as it would look:
+`docs/mockups/2026-12-17-vejde-se-nabytek/` (open in a browser; it fits a phone). The text lives there only.
+
+## Head
+
+| | |
+|---|---|
+| Title (55 characters) | Vejde se nábytek do bytu? Rozměry a průchody · moveinly |
+| Description (148) | Jak změřit místo, kolik nechat na průchod a jak velký nábytek se opravdu prodává. S tabulkou, příklady a pohovkou, kterou si na plánu sami posunete. |
+| H1 | Vejde se nábytek do bytu? Zjistěte to, než ho koupíte |
+| Address | `/cs/vejde-se-nabytek`, canonical to itself; no hreflang until there is an English version |
+
+## Structure
+
+1. The answer in the first paragraph, with three numbers.
+2. The sofa a person can move (step 4 of the home page, `FurniturePicture`), no account needed. The mockup shows a still.
+3. A table: how much room to leave.
+4. A table from our own catalogue: how large furniture on sale really is. Nobody else has this one.
+5. Three rooms worked out: sofa and TV, bed, dining table.
+6. How to measure, five steps.
+7. The way through the door, with the plain sentence that moveinly does not check it.
+8. One invitation to sign up, then five questions.
+
+Queries it answers (from the audit; volumes unknown): vejde se sedačka do obýváku, kolik místa nechat kolem postele, minimální průchod mezi
+nábytkem, kolik místa kolem jídelního stolu, rozměry rohové sedačky do malého obýváku, jak změřit sedačku.
+
+## Where the numbers come from
+
+- Distances: [ON-INTERIER](https://www.on-interier.cz/jak-rozmistit-nabytek-rozmery/) and
+  [Novinky.cz](https://www.novinky.cz/clanek/bydleni-jak-na-to-jak-chytre-zaridit-byt-podle-ergonomickych-pravidel-40241090), both read 2026-12-17.
+  Sources differ by 10 to 20 cm, so the page calls them recommendations. The norm ČSN 73 4301 was not read, so it is not named.
+- Sizes: `catalogue_products` on the preview branch (its copy of 2026-12-02, read only), the three Czech shops, variants on sale: 1 339 sofas, 3 318
+  corner sofas, 2 507 double beds, 496 tables, 1 558 wardrobes, 882 TV stands. Width is the 25th to 75th percentile, depth the median.
+  **To be counted again on fresh data before publishing.**
+- A bed against its mattress: 3 156 beds with a known mattress, the middle half is 6 to 28 cm wider.
+- Doors: sources disagree on how much an "80" door leaves free ([Hörmann](https://www.hormann.cz/tipy/detail/rozmery-zarubni-a-interierovych-dveri-tyto-miry-byste-meli-znat/),
+  [ESTAV](https://www.estav.cz/cz/2844.doporucene-rozmery-dveri-a-smer-jejich-otevirani)), so the page says to measure.
+
+## Markup
+
+```json
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://moveinly.app/cs/vejde-se-nabytek#webpage",
+      "url": "https://moveinly.app/cs/vejde-se-nabytek",
+      "name": "Vejde se nábytek do bytu? Zjistěte to, než ho koupíte",
+      "description": "Jak změřit místo, kolik nechat na průchod a jak velký nábytek se opravdu prodává. S tabulkou, příklady a pohovkou, kterou si na plánu sami posunete.",
+      "inLanguage": "cs",
+      "isPartOf": { "@id": "https://moveinly.app/#website" },
+      "publisher": { "@id": "https://moveinly.app/#organization" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "moveinly", "item": "https://moveinly.app/cs" },
+        { "@type": "ListItem", "position": 2, "name": "Vejde se nábytek do bytu?" }
+      ]
+    }
+  ]
+}
+```
+
+No `FAQPage`: the questions stay on the page for people, but Google has not shown FAQ results since 7 May 2026
+([its documentation's notice](https://developers.google.com/search/docs/appearance/structured-data/faqpage), read 2026-12-17). No `Article` either: there is no author to name.
+
+## Two versions (the owner, 2026-12-17)
+
+- **`without-feeds.html` goes out first**, once the search volumes are here. Nothing in it is counted from the feeds.
+- `index.html` has the table "Jak velký nábytek se opravdu prodává". It comes back after eHUB's written answer, counted again on fresh data.
+
+The feeds' numbers stood in more places than the table, so these changed too: the description (now 141 characters: "Jak změřit místo, kolik nechat na průchod a jak velký kus se k vám vejde. S tabulkami, příklady a pohovkou, kterou si na plánu sami posunete."; the markup takes the same),
+the first paragraphs, how much wider a bed is than its mattress, the usual depth of sofas. The sizes in the examples are now plainly examples.
+In the table's place stands another one: the largest bed, table and sofa for a room of 240 to 360 cm, the distances of the first table taken from the room's size. The owner checked it (2026-12-17): where no coffee table fits, the cell gives the sofa's depth without one
+(240 cm: 120, 270 cm: 150), and a bed stops at "200 cm a víc", the widest usual one.
+
+## The owner's answers (2026-12-17)
+
+1. The text is right; the arithmetic is checked.
+2. The terms of the networks first: the next section. Nothing from the feeds is published before eHUB answers.
+3. The owner brings the search volumes.
+
+## May we publish numbers counted from the feeds
+
+Read 2026-12-17. Our reading, not legal advice.
+
+| Network | What its terms say | So |
+|---|---|---|
+| Awin | [Standard Terms for Publishers 2026](https://www.awin.com/docs.awin.com/Legal/Publisher+Terms/2026/EN+(UK)_Awin+AG+Publisher+terms_2026.pdf), 10.1 and 10.8: its material is licensed for promoting the advertisers only | Statistics of our own need Awin's written consent. **The numbers on this page use no Awin feed**; keep it so |
+| eHUB | [Terms](https://ehub.cz/obchodni-podminky) and [code](https://ehub.cz/kodex): nothing about statistics from feeds. "Rules of the game", items 7 and 11: confidentiality, a penalty of 100 000 Kč | Not allowed in so many words, not forbidden either. **Ask in writing before publishing** |
+
+Not checked: the conditions of each shop's own programme inside eHUB. A shop may forbid more than the network does.
+
+If eHUB says no, the page keeps its distances and examples and loses the table of real sizes (or takes sizes measured by us, with the source named).
+
+### The question to eHUB (a draft, for the owner to send)
+
+> Předmět: Využití produktových feedů pro souhrnné statistiky
+>
+> Dobrý den,
+>
+> jsme váš partner, web moveinly.app. Produktové feedy používáme v katalogu nábytku, odkud vedou partnerské odkazy do obchodů.
+>
+> Rádi bychom na webu zveřejnili článek se souhrnnými čísly, například jak široké bývají prodávané pohovky. Čísla by byla spočítaná
+> z rozměrů ve feedech více obchodů dohromady. Neuváděli bychom názvy obchodů, jednotlivé produkty, ceny ani údaje o provizích.
+>
+> 1. Dovolují podmínky eHUB takové využití feedů?
+> 2. Potřebujeme k tomu souhlas jednotlivých obchodů (Bonami, Nejlevnější nábytek, Kondela)?
+> 3. Platila by stejná odpověď i pro souhrnné ceny, například obvyklou cenu pohovky?
+>
+> Děkujeme
+
+## After the "yes"
+
+The steps are in `docs/plans/2026-12-15-seo-release.md`, "The first page after it". About half a day with the playable sofa and e2e.

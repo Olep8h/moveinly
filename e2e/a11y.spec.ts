@@ -8,6 +8,7 @@ import { answerProducts, productDetail } from './support/catalogueProduct'
 import { approvedAccess } from './support/planDrafts'
 import { makePlanPng } from './support/png'
 import { ROUNDS, startQuiz } from './support/quiz'
+import { comesAlive } from './support/visit'
 import type { Page, TestInfo } from '@playwright/test'
 
 /**
@@ -159,6 +160,8 @@ test.describe('signed out', () => {
     page,
   }, testInfo) => {
     await page.goto('/')
+    // The page comes as a file: a click before React has taken it over picks no step.
+    await comesAlive(page)
     await page.getByRole('button', { name: /Furniture, to size/ }).click()
     const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
     await sofa.focus()
@@ -223,6 +226,18 @@ test.describe('signed out', () => {
     await page.goto('/privacy')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await audit(page, testInfo, '/privacy')
+  })
+
+  test('the guide to a floor plan, its first step with an error', async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    const without = browserName === 'firefox' ? FIREFOX_FORM_CRASH : []
+    await page.goto('/cs/pudorys-bytu-online')
+    await comesAlive(page)
+    await audit(page, testInfo, '/cs/pudorys-bytu-online', without)
+    await page.getByLabel('Plocha v m²').fill('5')
+    await audit(page, testInfo, '/cs/pudorys-bytu-online, an error', without)
   })
 
   // Signed out: the sign-in forms and the feedback section; signed in, below.
@@ -534,6 +549,12 @@ test.describe('signed in', () => {
 
     await showLeftTab(page, 'Project')
     await audit(page, testInfo, '/editor (project tab)')
+
+    await page.getByRole('button', { name: 'Export', exact: true }).click()
+    await expect(
+      page.getByRole('menuitem', { name: 'Plan as PDF' }),
+    ).toBeVisible()
+    await audit(page, testInfo, '/editor (the export menu)')
   })
 
   test.describe('the project on a phone', () => {

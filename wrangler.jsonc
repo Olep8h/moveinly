@@ -26,6 +26,7 @@
       "/cs/privacy",
       "/terms",
       "/cs/terms",
+      "/cs/pudorys-bytu-online",
     ],
   },
   // The nightly retention job (src/server/retention.ts), 02:17 UTC.
@@ -100,6 +101,9 @@
     // "Plan from a picture" (beta) is on in production since the owner's "yes" of 2026-12-07 (the key:
     // the secret `ANTHROPIC_API_KEY`, `moveinly-prod`). Anything but "on" turns it off.
     "PLAN_DRAFTS": "on",
+    // The prompt cache for its instructions: "on" only after the regression set has passed with it
+    // (docs/plans/2026-12-17-plan-drafts-prompt-cache.md).
+    "PLAN_DRAFTS_CACHE": "off",
     "NEON_AUTH_URL": "https://ep-fragrant-dew-b99iks39.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
     // The eHUB partner link of each shop's program (src/server/catalogue/affiliate.ts): the
     // partner id (a_aid) and the program's banner (a_bid), from eHUB's "Defaultní odkazy".
@@ -163,6 +167,7 @@
       "vars": {
         // "Plan from a picture" is on here (the key: `ANTHROPIC_API_KEY`, `scripts/preview/put-secrets.sh`).
         "PLAN_DRAFTS": "on",
+        "PLAN_DRAFTS_CACHE": "off",
         "APP_ORIGIN": "https://moveinly-preview.moveinly.workers.dev",
         "LEGACY_HOSTS": "",
         "LEGACY_API_UNTIL": "",

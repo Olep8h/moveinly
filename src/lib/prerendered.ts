@@ -30,6 +30,8 @@ export const PRERENDERED_PATHS: ReadonlyArray<PrerenderedPage> = [
   prerenderedHome,
   { route: '/privacy', en: '/privacy', cs: '/cs/privacy' },
   { route: '/terms', en: '/terms', cs: '/cs/terms' },
+  // Czech only (owner, 2026-12-17).
+  { route: '/floor-plan-online', cs: '/cs/pudorys-bytu-online' },
 ]
 
 /** Every address of `pages`, a page's English one before its Czech one. */
@@ -42,13 +44,16 @@ export const PRERENDERED_ADDRESSES: ReadonlyArray<string> =
 
 /**
  * The page's versions as `hreflang` names them, the same from each of them (search engines ignore a
- * pair that is not mutual); English for every other language. None for a page in one language.
+ * pair that is not mutual); English for every other language. A page in one language names that one
+ * alone (owner, 2026-12-17).
  */
 export function alternatesOf({
   en,
   cs,
 }: PrerenderedPage): Array<{ hrefLang: string; path: string }> {
-  if (en === undefined || cs === undefined) return []
+  if (en === undefined)
+    return cs === undefined ? [] : [{ hrefLang: 'cs', path: cs }]
+  if (cs === undefined) return [{ hrefLang: 'en', path: en }]
   return [
     { hrefLang: 'en', path: en },
     { hrefLang: 'cs', path: cs },

@@ -12,9 +12,10 @@ const VIEW = { width: 360, height: 260, margin: 34 }
 export function FlatPreview(props: {
   areaM2: number | null
   sides: { width: number; depth: number } | null
-  onWidth: (mm: number) => void
+  /** Without it there is no slider: the box is only shown. */
+  onWidth?: (mm: number) => void
 }) {
-  const { areaM2, sides } = props
+  const { areaM2, sides, onWidth } = props
   const locale = getLocale()
   const metres = (mm: number) =>
     formatLength(mm, { unit: 'm', locale, withUnit: true })
@@ -86,27 +87,29 @@ export function FlatPreview(props: {
           </>
         )}
       </svg>
-      <label className="flex flex-col gap-1 text-sm">
-        {m.template_shape()}
-        <input
-          type="range"
-          min={slider?.min ?? 0}
-          max={slider?.max ?? 1}
-          step={slider?.step ?? 1}
-          value={slider?.value ?? 0}
-          disabled={slider === null}
-          aria-valuetext={
-            sides === null
-              ? undefined
-              : m.template_shape_value({
-                  width: metres(sides.width),
-                  depth: metres(sides.depth),
-                })
-          }
-          onChange={(event) => props.onWidth(Number(event.currentTarget.value))}
-          className="accent-primary w-full"
-        />
-      </label>
+      {onWidth && (
+        <label className="flex flex-col gap-1 text-sm">
+          {m.template_shape()}
+          <input
+            type="range"
+            min={slider?.min ?? 0}
+            max={slider?.max ?? 1}
+            step={slider?.step ?? 1}
+            value={slider?.value ?? 0}
+            disabled={slider === null}
+            aria-valuetext={
+              sides === null
+                ? undefined
+                : m.template_shape_value({
+                    width: metres(sides.width),
+                    depth: metres(sides.depth),
+                  })
+            }
+            onChange={(event) => onWidth(Number(event.currentTarget.value))}
+            className="accent-primary w-full"
+          />
+        </label>
+      )}
     </div>
   )
 }

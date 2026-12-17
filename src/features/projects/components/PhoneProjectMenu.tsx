@@ -16,6 +16,10 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '#/components/ui/popover'
+import { useEditor } from '#/features/editor/state/EditorStoreProvider'
+import { PlanPdfMenuItem } from '#/features/planPdf/components/PlanPdfMenuItem'
+import { hasSomethingToPrint } from '#/features/planPdf/hasSomethingToPrint'
+import { warmUpPlanPdf } from '#/features/planPdf/planPdf'
 import { openFeedback } from '#/features/feedback/feedbackDialog'
 import { m } from '#/paraglide/messages'
 import { getLocale, locales, localizeHref } from '#/paraglide/runtime'
@@ -36,6 +40,7 @@ export function PhoneProjectMenu(props: {
   repository: ProjectRepository
   projectId: string
   onExport: () => void
+  onExportPdf: () => void
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const start = useEditorGettingStarted(
@@ -48,10 +53,11 @@ export function PhoneProjectMenu(props: {
   const [isOpeningList, setIsOpeningList] = useState(false)
   const pathname = useLocation({ select: (location) => location.pathname })
   const other = locales.find((locale) => locale !== getLocale()) ?? 'en'
+  const canPrint = useEditor((state) => hasSomethingToPrint(state.plan))
   const count = GETTING_STARTED_STEPS.length
   return (
     <Popover open={start.isOpen} onOpenChange={start.setOpen}>
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(isOpen) => isOpen && warmUpPlanPdf()}>
         <PopoverAnchor asChild>
           <DropdownMenuTrigger asChild>
             <Button
@@ -86,6 +92,7 @@ export function PhoneProjectMenu(props: {
               {m.getting_started_button({ done: start.ticks.done, count })}
             </DropdownMenuItem>
           )}
+          <PlanPdfMenuItem canPrint={canPrint} onSelect={props.onExportPdf} />
           <DropdownMenuItem onSelect={props.onExport}>
             <Download />
             {m.projects_export()}

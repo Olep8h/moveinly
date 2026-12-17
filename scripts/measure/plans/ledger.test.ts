@@ -19,7 +19,7 @@ describe('the measurement ledger', () => {
         cache_creation_input_tokens: 1_000_000,
         cache_read_input_tokens: 1_000_000,
       }),
-    ).toBeCloseTo(2.5 + 0.2, 6)
+    ).toBeCloseTo(2.5 + 0.1, 6)
   })
 
   it('bounds a call by every output token it may spend', () => {

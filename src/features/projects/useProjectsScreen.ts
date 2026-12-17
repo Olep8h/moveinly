@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { downloadPlanPdf } from '#/features/planPdf/planPdf'
 import { m } from '#/paraglide/messages'
 import { browserStorage, requestPersistentStorage } from './browserStorage'
 import { takeInAccount } from './cloud/accountSync'
@@ -154,6 +155,16 @@ export function useProjectsScreen({ user, repository }: ReadyStorage) {
 
     exportToFile: (project: StoredProject) => {
       if (project.plan) void downloadProject(project.name, project.plan, images)
+    },
+
+    exportToPdf: async (project: StoredProject) => {
+      if (!project.plan) return
+      setError(null)
+      try {
+        await downloadPlanPdf(project.name, project.plan)
+      } catch {
+        setError(m.plan_pdf_failed())
+      }
     },
 
     /** What is stored for a project that cannot be opened, as it is. */

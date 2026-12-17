@@ -77,7 +77,7 @@ const LOCALES = [
     back: 'All projects',
     view: 'View',
     gettingStarted: /^Getting started/,
-    exportFile: 'Export to file',
+    exportFile: /^Export$/,
     language: 'Language',
     tools: 'Tools',
     showFurniture: 'Show furniture',
@@ -90,7 +90,7 @@ const LOCALES = [
     back: 'Všechny projekty',
     view: 'Zobrazení',
     gettingStarted: /^Začínáme/,
-    exportFile: 'Exportovat do souboru',
+    exportFile: /^Exportovat$/,
     language: 'Jazyk',
     tools: 'Nástroje',
     showFurniture: 'Zobrazit nábytek',
@@ -187,7 +187,7 @@ for (const width of [768, 900, 1024, 1280]) {
       gettingStarted: header.getByRole('button', { name: /^Začínáme/ }),
       saveStatus,
       shopping,
-      export: header.getByRole('button', { name: 'Exportovat do souboru' }),
+      export: header.getByRole('button', { name: 'Exportovat', exact: true }),
       language: header.getByRole('navigation', { name: 'Jazyk' }),
     })
     await shopping.click()
@@ -267,9 +267,6 @@ test('under 1024 px, what is shown as a mark alone keeps its words in its name a
     'Saved',
   )
   await expect(
-    header.getByRole('button', { name: 'Export to file' }),
-  ).toHaveAttribute(
-    'title',
-    'Export to file. The plan image is included in the file, unless it is larger than 5 MB.',
-  )
+    header.getByRole('button', { name: 'Export', exact: true }),
+  ).toHaveAttribute('title', 'Export')
 })

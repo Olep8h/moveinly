@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { chooseExport } from './support/planPdf'
 import { comesAlive, leavePage } from './support/visit'
 import type { Page } from '@playwright/test'
 
@@ -57,7 +58,7 @@ test.describe('signed in', () => {
       await expect(list).toBeHidden()
     }
     const download = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Export to file' }).click()
+    await chooseExport(page, 'Export to file')
     await download
 
     // Nothing goes out while the person works; then everything in one request.
@@ -174,7 +175,8 @@ test('a guest is a visit: its steps, with nothing about who it is, in one reques
   await page.goto('/cs')
   await comesAlive(page)
   await page.getByRole('link', { name: 'Začněte svým stylem' }).click()
-  await page.getByRole('button', { name: 'Začít' }).click()
+  // Exact: until the quiz has loaded, the home page's "Začít krokem 1" is still there.
+  await page.getByRole('button', { name: 'Začít', exact: true }).click()
   for (let round = 0; round < 2; round++) {
     await page.locator('main').getByRole('checkbox').first().check()
     await page.getByRole('button', { name: 'Další' }).click()
@@ -283,9 +285,10 @@ test.describe('somebody signed in', () => {
   test('is no visit without an account', async ({ page, guestVisits }) => {
     // The first page learns who is there; from then on the browser remembers the account.
     await page.goto('/projects')
-    await expect(
-      page.getByRole('heading', { name: 'Projects', level: 1 }),
-    ).toBeVisible()
+    // Not the heading: it stands there while it is still asked who is signed in.
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('moveinly:account')))
+      .not.toBeNull()
     await page.goto('/')
     await expect(
       page.getByRole('link', { name: 'Open my projects' }),
