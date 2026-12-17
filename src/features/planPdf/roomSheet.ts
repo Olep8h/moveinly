@@ -16,13 +16,24 @@ import {
   wallsInRoom,
 } from '#/domain'
 import { m } from '#/paraglide/messages'
-import { backedText } from './backedText'
-import { drawBuilding, drawItems, drawOpenings } from './drawPlan'
+import {
+  drawBuilding,
+  drawItems,
+  drawOpenings,
+  solidOutlines,
+} from './drawPlan'
 import { AROUND_ROOM, drawSide, hasRoomOutside } from './drawSide'
 import { itemMarkPoints } from './itemMarks'
 import { flowLists } from './lists'
-import { MARK_RADIUS, drawMark, letterOf, spreadMarks } from './marks'
+import {
+  MARK_RADIUS,
+  drawMark,
+  letterOf,
+  markOutline,
+  spreadMarks,
+} from './marks'
 import { listLayout, roomLayout } from './paper'
+import { placeNumbers } from './placeNumbers'
 import { projectionInto } from './projection'
 import {
   cm,
@@ -105,23 +116,29 @@ export function roomSheets(
   )
   const sizes = [
     ...roomDimensions(plan, room.id).flatMap((side) =>
-      drawSide(
-        side,
-        hasRoomOutside(room, outline, side, scale),
-        projection,
-        measure,
-      ),
+      drawSide(side, hasRoomOutside(room, outline, side, scale), projection),
     ),
-    ...partitions.flatMap((side) => drawSide(side, true, projection, measure)),
+    ...partitions.flatMap((side) => drawSide(side, true, projection)),
   ]
+  const building = drawBuilding(alone, projection)
+  const sizeLines = sizes.flatMap(({ lines }) => lines)
   const drawing: SheetShape[] = [
-    ...drawBuilding(alone, projection),
+    ...building,
     ...drawOpenings(plan, openings, projection),
     ...drawItems(alone.items, projection),
-    // The numbers over every line, on a pale ground: in a niche the lines of two sides cross.
-    ...sizes.filter((shape) => shape.kind !== 'text'),
-    ...sizes.flatMap((shape) =>
-      shape.kind === 'text' ? backedText(shape, measure) : [],
+    ...sizeLines,
+    // Over every line: in a niche the lines of two sides cross.
+    ...placeNumbers(
+      sizes.flatMap(({ numbers: written }) => written),
+      {
+        solid: [
+          ...solidOutlines(building),
+          ...[...letters, ...numbers].map(markOutline),
+        ],
+        lines: sizeLines,
+        floor: room.points.map(projection.toPaper),
+      },
+      measure,
     ),
     ...letters.flatMap((at, index) => drawMark(letterOf(index), at, 'opening')),
     ...numbers.flatMap((at, index) => drawMark(String(index + 1), at, 'item')),

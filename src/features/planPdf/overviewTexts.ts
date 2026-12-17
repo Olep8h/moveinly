@@ -14,8 +14,9 @@ import {
   roomCaptionPoint,
 } from '#/features/editor/canvas/roomView'
 import { backedText } from './backedText'
-import { TEXT_GAP, readableAngle } from './drawDimension'
+import { readableAngle } from './drawDimension'
 import { itemMarkPoints } from './itemMarks'
+import { TEXT_GAP } from './placeNumbers'
 import { cm, itemName, roomArea } from './roomTexts'
 import { FONT, INK } from './sheet'
 import type { Item, PlanDocument, Room } from '#/domain'

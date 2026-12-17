@@ -12,6 +12,7 @@ import {
   sideLengths,
 } from './overviewTexts'
 import { overviewLayout } from './paper'
+import { placeNumbers } from './placeNumbers'
 import { projectionInto } from './projection'
 import { cm, roomNames } from './roomTexts'
 import type { PlanDocument } from '#/domain'
@@ -40,28 +41,26 @@ function outerSizes(
   const { x: left, y: top } = toPaper({ x: box.minX, y: box.minY })
   const { x: right, y: bottom } = toPaper({ x: box.maxX, y: box.maxY })
   const line = { cuts: [0, 1], offset: OUTER_OFFSET }
-  return [
-    ...drawDimension(
-      {
-        ...line,
-        start: { x: left, y: bottom },
-        end: { x: right, y: bottom },
-        outward: { x: 0, y: 1 },
-        texts: [cm(box.maxX - box.minX)],
-      },
-      measure,
-    ),
-    ...drawDimension(
-      {
-        ...line,
-        start: { x: left, y: top },
-        end: { x: left, y: bottom },
-        outward: { x: -1, y: 0 },
-        texts: [cm(box.maxY - box.minY)],
-      },
-      measure,
-    ),
+  const sizes = [
+    drawDimension({
+      ...line,
+      start: { x: left, y: bottom },
+      end: { x: right, y: bottom },
+      outward: { x: 0, y: 1 },
+      texts: [cm(box.maxX - box.minX)],
+    }),
+    drawDimension({
+      ...line,
+      start: { x: left, y: top },
+      end: { x: left, y: bottom },
+      outward: { x: -1, y: 0 },
+      texts: [cm(box.maxY - box.minY)],
+    }),
   ]
+  return sizes.flatMap(({ lines, numbers }) => [
+    ...lines,
+    ...placeNumbers(numbers, { solid: [], lines: [] }, measure),
+  ])
 }
 
 /** Null while nothing is drawn on the plan. */

@@ -75,6 +75,12 @@ export function drawItems(
   }))
 }
 
+/** The outlines of what is drawn as solid wall. */
+export const solidOutlines = (shapes: ReadonlyArray<SheetShape>): Point[][] =>
+  shapes.flatMap((shape) =>
+    shape.kind === 'polygon' && shape.fill === INK.wall ? [shape.points] : [],
+  )
+
 /** Walls, railings and columns. */
 export function drawBuilding(
   plan: Pick<PlanDocument, 'rooms' | 'walls' | 'structures' | 'wallThickness'>,

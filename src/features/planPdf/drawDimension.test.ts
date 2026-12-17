@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { drawDimension, readableAngle } from './drawDimension'
-import type { SheetShape } from './sheet'
-
-const measure = (text: string, size: number) => text.length * size * 0.6
-
-const texts = (shapes: SheetShape[]) =>
-  shapes.flatMap((shape) => (shape.kind === 'text' ? [shape] : []))
 
 describe('readableAngle', () => {
   it('never turns a number upside down', () => {
@@ -29,28 +23,23 @@ describe('drawDimension', () => {
     offset: 4,
   }
 
-  it('writes each size over the middle of its stretch, away from the wall', () => {
-    const written = texts(drawDimension(line, measure))
-    expect(written.map((text) => text.text)).toEqual(['100', '120', '180'])
-    expect(written.map((text) => text.x)).toEqual([10, 32, 62])
-    expect(written.every((text) => text.y < 96)).toBe(true)
+  it('gives each size with the middle of its stretch, on the line', () => {
+    const { numbers } = drawDimension(line)
+    expect(numbers.map(({ text, at }) => [text, at])).toEqual([
+      ['100', { x: 10, y: 96 }],
+      ['120', { x: 32, y: 96 }],
+      ['180', { x: 62, y: 96 }],
+    ])
   })
 
-  it('moves a number that is wider than its stretch to the other side of the line', () => {
-    const tight = {
-      ...line,
-      cuts: [0, 0.03, 0.06, 1],
-      texts: ['5', '15', '380'],
-    }
-    const [first, second, third] = texts(
-      drawDimension(tight, (text, size) => text.length * size),
-    )
-    expect(first.y).toBeGreaterThan(96)
-    expect(second.y).toBeLessThan(96)
-    expect(third.y).toBeLessThan(96)
+  it('draws the line, and a tick and a thin line at every cut', () => {
+    expect(drawDimension(line).lines).toHaveLength(1 + 4 * 2)
   })
 
   it('draws nothing for a line without length', () => {
-    expect(drawDimension({ ...line, end: line.start }, measure)).toEqual([])
+    expect(drawDimension({ ...line, end: line.start })).toEqual({
+      lines: [],
+      numbers: [],
+    })
   })
 })

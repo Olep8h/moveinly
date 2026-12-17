@@ -40,7 +40,7 @@ describe('renderPdf', () => {
     expect(pdf.numPages).toBe(6)
     const { view } = await pdf.getPage(1)
     const sides = [view[2] / MM, view[3] / MM].map(Math.round)
-    expect([...sides].sort((a, b) => a - b)).toEqual([297, 420])
+    expect([...sides].sort((a, b) => a - b)).toEqual([210, 297])
   })
 
   it('writes Czech letters as text one can search and copy', async () => {

@@ -4,8 +4,8 @@ import { polygonContainsPoint, vec } from '#/domain'
 import { drawDimension } from './drawDimension'
 import { cm } from './roomTexts'
 import type { DimensionLine, Point, Room } from '#/domain'
+import type { DrawnDimension } from './drawDimension'
 import type { Projection } from './projection'
-import type { MeasureText, SheetShape } from './sheet'
 
 /** From the wall to its first line of sizes, and from that to the whole length, mm of paper. */
 const FIRST_LINE = 5
@@ -18,8 +18,7 @@ export function drawSide(
   side: DimensionLine,
   isOutside: boolean,
   { scale, toPaper }: Projection,
-  measure: MeasureText,
-): SheetShape[] {
+): DrawnDimension[] {
   const outward = isOutside ? side.outward : vec.scale(side.outward, -1)
   // Inside there is no wall to keep clear of.
   const wall = isOutside ? side.thickness / scale : 0
@@ -32,23 +31,17 @@ export function drawSide(
   const whole = { ...ends, cuts: [0, 1], texts: [cm(side.length)] }
   const first = wall + FIRST_LINE
   if (side.stops.length === 2)
-    return drawDimension({ ...whole, offset: first }, measure)
+    return [drawDimension({ ...whole, offset: first })]
   return [
-    ...drawDimension(
-      {
-        ...ends,
-        cuts: side.stops.map((stop) => stop / side.length),
-        texts: side.stops
-          .slice(1)
-          .map((stop, index) => cm(stop - side.stops[index])),
-        offset: first,
-      },
-      measure,
-    ),
-    ...drawDimension(
-      { ...whole, from: first, offset: first + NEXT_LINE },
-      measure,
-    ),
+    drawDimension({
+      ...ends,
+      cuts: side.stops.map((stop) => stop / side.length),
+      texts: side.stops
+        .slice(1)
+        .map((stop, index) => cm(stop - side.stops[index])),
+      offset: first,
+    }),
+    drawDimension({ ...whole, from: first, offset: first + NEXT_LINE }),
   ]
 }
 

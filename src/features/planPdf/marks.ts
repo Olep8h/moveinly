@@ -39,6 +39,17 @@ export function spreadMarks(
   })
 }
 
+/** The square a mark stands in. */
+export function markOutline({ x, y }: Point): Point[] {
+  const r = MARK_RADIUS
+  return [
+    { x: x - r, y: y - r },
+    { x: x + r, y: y - r },
+    { x: x + r, y: y + r },
+    { x: x - r, y: y + r },
+  ]
+}
+
 /** A, B ... Z, then A2, B2 ... */
 export function letterOf(index: number): string {
   const letter = String.fromCharCode(65 + (index % 26))

@@ -21,6 +21,7 @@ export const OVERVIEW_CHOICES: ReadonlyArray<{
   scale: number
 }> = [
   { paper: 'A4', scale: 50 },
+  { paper: 'A4', scale: 75 },
   { paper: 'A3', scale: 50 },
   { paper: 'A4', scale: 100 },
   { paper: 'A3', scale: 100 },

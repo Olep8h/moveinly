@@ -15,12 +15,15 @@ describe('overviewLayout', () => {
     })
   })
 
-  it('takes A3 before it makes the drawing smaller', () => {
+  it('stays on A4, which people print at home, at 1:75, before it takes A3', () => {
     expect(overviewLayout({ width: 14_000, height: 9000 }, 12)).toMatchObject({
-      width: 420,
-      height: 297,
-      scale: 50,
+      width: 297,
+      height: 210,
+      scale: 75,
     })
+    expect(overviewLayout({ width: 17_000, height: 11_000 }, 12)).toMatchObject(
+      { width: 420, height: 297, scale: 50 },
+    )
   })
 
   it('halves the scale for a house, and always gives an answer', () => {
