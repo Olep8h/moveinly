@@ -1,6 +1,6 @@
 # Payments: options and design
 
-2026-12-17. A design for the owner's decision; no code. Fees were read on the official pages on 2026-12-17 (links at the end).
+2026-12-17. A design; no code. The owner (2026-12-17): the direction is right, the final decision comes after the first users' feedback. Fees were read on the official pages on 2026-12-17 (links at the end).
 What exactly is sold is still open (`docs/PLAN.md`, question 2 "Модель оплаты").
 
 ## Recommendation
@@ -116,20 +116,9 @@ the wording of the order button. These are for the lawyer.
 3. The first paid feature and its limit.
 4. Texts, the accountant's and lawyer's answers, a real payment by the owner with a refund, then on.
 
-## Otázky pro účetní
+## Questions for the accountant
 
-Provozovatel: OSVČ (IČO je ve veřejných podmínkách webu). Produkt: digitální služba pro spotřebitele, cena přibližně 100 až 500 Kč, zákazníci hlavně z Česka a Slovenska.
-
-1. Jsem plátce DPH, neplátce, nebo identifikovaná osoba? Co se změní, když začnu platit zahraničním službám (Stripe, Cloudflare, Anthropic, Neon)? Vznikla mi povinnost registrace už teď?
-2. Prodávám vlastním jménem přes Stripe jako neplátce: je pravda, že českým a slovenským spotřebitelům do 10 000 EUR ročně DPH neúčtuji? Co nastane po překročení?
-3. Prodávám přes Paddle nebo Stripe Managed Payments, kde je prodejcem vůči zákazníkovi tato firma: co je potom můj příjem, celá částka, nebo částka po odečtení DPH a poplatku? Komu a co fakturuji? Stačí jejich výpis?
-4. Je v tom případě plnění vůči nim službou do jiného členského státu a musím kvůli tomu podávat souhrnné hlášení?
-5. Poplatky Stripe: mám z nich přiznat DPH (reverse charge) a dá se to udělat jednou měsíčně z jejich faktury?
-6. Uplatňuji paušální výdaje, nebo paušální daň? Jak se do nich počítají poplatky platební brány a vrácené platby?
-7. Jaký doklad musí dostat zákazník a v jaké lhůtě? Stačí faktura ze Stripe v češtině s mým IČO?
-8. Jaké údaje o platbách musím uchovávat, jak dlouho, i když si zákazník smaže účet?
-9. Týká se mě evidence tržeb, pokud se znovu zavádí, i u plateb kartou přes internet?
-10. Platby v EUR ze Slovenska: jaký kurz použít a potřebuji eurový účet?
+In Czech, as a file of their own to hand over: `docs/legal/2026-12-17-otazky-pro-ucetni.md`.
 
 ## Questions for the owner
 

@@ -68,11 +68,41 @@ nábytkem, kolik místa kolem jídelního stolu, rozměry rohové sedačky do ma
 No `FAQPage`: the questions stay on the page for people, but Google has not shown FAQ results since 7 May 2026
 ([its documentation's notice](https://developers.google.com/search/docs/appearance/structured-data/faqpage), read 2026-12-17). No `Article` either: there is no author to name.
 
-## Questions for the owner
+## The owner's answers (2026-12-17)
 
-1. The text itself: tone, and whether "pohovka" in our words beside "sedačka" in people's is right.
-2. May we publish sizes counted from the partner shops' feeds? The page names no shop. The same question is open for prices (topic 3).
-3. The search volumes of the queries above (Sklik, Keyword Planner) before it is built.
+1. The text is right; the arithmetic is checked.
+2. The terms of the networks first: the next section. Nothing from the feeds is published before eHUB answers.
+3. The owner brings the search volumes.
+
+## May we publish numbers counted from the feeds
+
+Read 2026-12-17. Our reading, not legal advice.
+
+| Network | What its terms say | So |
+|---|---|---|
+| Awin | [Standard Terms for Publishers 2026](https://www.awin.com/docs.awin.com/Legal/Publisher+Terms/2026/EN+(UK)_Awin+AG+Publisher+terms_2026.pdf), 10.1 and 10.8: its material is licensed for promoting the advertisers only | Statistics of our own need Awin's written consent. **The numbers on this page use no Awin feed**; keep it so |
+| eHUB | [Terms](https://ehub.cz/obchodni-podminky) and [code](https://ehub.cz/kodex): nothing about statistics from feeds. "Rules of the game", items 7 and 11: confidentiality, a penalty of 100 000 Kč | Not allowed in so many words, not forbidden either. **Ask in writing before publishing** |
+
+Not checked: the conditions of each shop's own programme inside eHUB. A shop may forbid more than the network does.
+
+If eHUB says no, the page keeps its distances and examples and loses the table of real sizes (or takes sizes measured by us, with the source named).
+
+### The question to eHUB (a draft, for the owner to send)
+
+> Předmět: Využití produktových feedů pro souhrnné statistiky
+>
+> Dobrý den,
+>
+> jsme váš partner, web moveinly.app. Produktové feedy používáme v katalogu nábytku, odkud vedou partnerské odkazy do obchodů.
+>
+> Rádi bychom na webu zveřejnili článek se souhrnnými čísly, například jak široké bývají prodávané pohovky. Čísla by byla spočítaná
+> z rozměrů ve feedech více obchodů dohromady. Neuváděli bychom názvy obchodů, jednotlivé produkty, ceny ani údaje o provizích.
+>
+> 1. Dovolují podmínky eHUB takové využití feedů?
+> 2. Potřebujeme k tomu souhlas jednotlivých obchodů (Bonami, Nejlevnější nábytek, Kondela)?
+> 3. Platila by stejná odpověď i pro souhrnné ceny, například obvyklou cenu pohovky?
+>
+> Děkujeme
 
 ## After the "yes"
 
