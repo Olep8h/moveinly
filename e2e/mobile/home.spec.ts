@@ -110,6 +110,44 @@ test('the steps stand still while the stage is off the screen, a scrolling finge
   expect(await pageHeight()).toBe(height)
 })
 
+test('a tap on plain text of the demo takes over where the browser makes no click of it', async ({
+  page,
+}) => {
+  // WebKit makes a click only of a tap on something that answers clicks: here the fingers alone.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  // Alive once React has left its mark on what it took over: a touch before that does nothing.
+  await page.waitForFunction(() =>
+    Object.keys(document.querySelector('#home-stage') ?? {}).some((key) =>
+      key.startsWith('__reactProps'),
+    ),
+  )
+  const stage = page.locator('#home-stage')
+  const pause = stage.getByRole('button', { name: 'Pause the steps' })
+  await expect(pause).toBeVisible()
+  const touch = (lifted: { x: number; y: number }) =>
+    stage
+      .locator('[data-stage-caption] p')
+      .first()
+      .evaluate((line, to) => {
+        const at = (x: number, y: number) => ({
+          item: () => ({ clientX: x, clientY: y }),
+        })
+        const send = (type: string, name: string, x: number, y: number) => {
+          const event = new Event(type, { bubbles: true, cancelable: true })
+          Object.defineProperty(event, name, { value: at(x, y) })
+          line.dispatchEvent(event)
+        }
+        send('touchstart', 'touches', 100, 100)
+        send('touchend', 'changedTouches', to.x, to.y)
+      }, lifted)
+  // A finger that went up the page took nothing over.
+  await touch({ x: 100, y: 40 })
+  await expect(pause).toBeVisible()
+  await touch({ x: 101, y: 102 })
+  await expect(pause).toHaveCount(0)
+})
+
 test('the plan on the stage has labels a phone can read', async ({ page }) => {
   await page.goto('/')
   const living = page
