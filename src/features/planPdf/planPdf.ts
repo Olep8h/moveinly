@@ -1,3 +1,4 @@
+import { track } from '#/features/events/track'
 import { downloadBlob } from '#/features/projects/download'
 import { fileSlug } from '#/features/projects/projectFile'
 import { m } from '#/paraglide/messages'
@@ -27,4 +28,5 @@ export async function downloadPlanPdf(
     [fileSlug(name), `${m.plan_pdf_file()}.pdf`].filter(Boolean).join('-'),
     await makePlanPdf(name, plan),
   )
+  track('plan_pdf_made')
 }

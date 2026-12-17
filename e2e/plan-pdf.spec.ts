@@ -9,6 +9,7 @@ const FONT = /\/Inter-Regular[^/]*\.ttf/
 
 test('makes the plan to scale: the flat, then each room with its sizes and furniture', async ({
   page,
+  trackedEvents,
 }) => {
   await page.goto(`/projects/${PHONE_FLAT.id}`)
   // Nothing of it is loaded before someone opens the menu.
@@ -33,6 +34,11 @@ test('makes the plan to scale: the flat, then each room with its sizes and furni
     'The PDF has been downloaded.',
   )
   await expect(trigger).toBeFocused()
+  // Noted once, as a step of its own: the project's file is another.
+  expect(trackedEvents.filter((name) => name === 'plan_pdf_made')).toHaveLength(
+    1,
+  )
+  expect(trackedEvents).not.toContain('project_exported')
 
   const [overview, living, bedroom, ...more] = await readPdf(file)
   expect(more).toEqual([])

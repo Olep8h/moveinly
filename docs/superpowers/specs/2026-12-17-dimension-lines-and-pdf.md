@@ -2,7 +2,7 @@
 
 Owner, 2026-12-16: "11. Да, после этапа 4" (both ideas of `2026-12-16-ideas-from-sweet-home-and-sketchup.md`).
 Built in the night of 2026-12-16/17 on `feat/plan-pdf` with the recommended variants **1А + 2А + 3Б**.
-**Waits for the owner's confirmation**; not merged, not on the preview.
+**Confirmed by the owner on 2026-12-17**, with the two answers below; goes into the next release.
 
 A sample: `docs/superpowers/specs/2026-12-17-plan-pdf-sample.pdf` (a made-up flat).
 
@@ -11,8 +11,8 @@ A sample: `docs/superpowers/specs/2026-12-17-plan-pdf-sample.pdf` (a made-up fla
 "Export" in the project's bar (on a phone "⋯", on the projects page the card's "⋯") has "Plan as PDF"
 beside "Export to file". One file comes down:
 
-1. **The overview**: the whole flat at 1 : 50 with furniture, the name and area of each room, the length of
-   its sides and the flat over its outer walls. A4 when it fits, else A3; a house goes to 1 : 100.
+1. **The overview**: the whole flat with furniture, the name and area of each room, the length of
+   its sides and the flat over its outer walls. A4 at 1 : 50, else A4 at 1 : 75, then A3 at 1 : 50; a house goes to 1 : 100.
 2. **A sheet for each room** (always A4, 1 : 20 to 1 : 100, as large as it fits): every side cut at its
    doors, windows and partitions, and its whole length; numbered furniture and lettered openings; beside
    it the list with sizes, the linked product and its shop, the size of doors and windows, sills, the ceiling.
@@ -67,18 +67,21 @@ jsPDF's parts for HTML and SVG (html2canvas, canvg, dompurify) are not installed
 Cost of changing: `planSheets.ts` lists the sheets: 3А drops one line, 3В adds one sheet of rows with the
 list that is there (`lists.ts`) and a checkbox.
 
-## Questions for the owner
+## Where a size is written
 
-1. **A3 or smaller?** A flat of about 50 m² does not fit A4 at 1 : 50, so its overview is A3, which few
-   people can print at home. The other way is A4 at 1 : 75 or 1 : 100. It is the order of lines in
-   `OVERVIEW_CHOICES` (`paper.ts`). Recommendation: A4 at 1 : 75 before A3 at 1 : 50, since the exact sizes
-   are on the rooms' A4 sheets anyway. Built as it was agreed (A3).
-2. **An event for the funnel?** The PDF sends none now. `plan_pdf_made` would be a new step: the name list, a
-   line in the privacy policy in both languages.
+Over the middle of its stretch, away from the wall. Where that place is taken (two sides meet in a niche, a
+stretch is narrower than its number) it goes to the cheapest free place by its line, with a thin line back to
+the stretch: never over another number, a wall, a column or a mark while there is another place, and not over the
+room's floor from outside (`placeNumbers.ts`; the prices are the list at its top). A test holds the sample flat,
+which has such a niche, to "no number over a number or a wall".
+
+## The owner's answers (2026-12-17)
+
+1. **A4 at 1 : 75 before A3**: a flat of about 50 m² prints at home. The exact sizes are on the rooms' sheets.
+2. **The event `plan_pdf_made`**: yes, the first time for an account, with its words in the privacy policy.
 
 ## Not in it
 
 - Distances of furniture from the walls, sockets, the plan image under the plan.
 - Columns are drawn but not measured.
-- In a niche narrower than about 60 cm, with a door in it, the numbers of two sides stand close together.
 - Two sides in one line (a corner point in the middle of a straight wall) are measured one by one.
