@@ -3,9 +3,10 @@ import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { SiteHeader } from '#/components/layout/SiteHeader'
 import { PAGE_HEADING } from '../pageHead'
+import { useInView } from '../useInView'
+import { DrawMineBar } from './DrawMineBar'
 import { HowToDraw } from './HowToDraw'
 import { LayoutNames } from './LayoutNames'
-import { PageSection } from './PageSection'
 import { PanelExample } from './PanelExample'
 import { Questions } from './Questions'
 import { TrySize } from './TrySize'
@@ -20,6 +21,7 @@ import { WhatNext } from './WhatNext'
  * browser.
  */
 export function FloorPlanPage() {
+  const { ref: trial, isInView: isTrialInView } = useInView<HTMLElement>()
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <SiteHeader nav={<ProjectsLink />} tools={<LocaleSwitcher />} />
@@ -30,27 +32,10 @@ export function FloorPlanPage() {
           </h1>
           <p className="text-lg">
             Půdorys nakreslíte přímo v&nbsp;prohlížeči, v&nbsp;centimetrech
-            a&nbsp;zdarma. Začít můžete plochou ze smlouvy, plánem od
-            developera, nebo prázdným listem. Do hotového plánu pak postavíte
-            nábytek ve skutečné velikosti.
+            a&nbsp;zdarma.
           </p>
-          <p>
-            Níže si vyzkoušíte první krok a&nbsp;najdete ukázkové půdorysy 2+kk
-            a&nbsp;3+1 s&nbsp;rozměry.
-          </p>
+          <TrySize ref={trial} />
         </div>
-        <PageSection heading="Začněte plochou bytu">
-          <p>
-            Zadejte plochu a&nbsp;dispozici. Uvidíte obrys bytu
-            a&nbsp;místnosti, na které ho rozdělíte.
-          </p>
-          <TrySize />
-          <p>
-            Obrys je začátek, ne hotový byt. Poměr stran upravíte podle
-            skutečnosti a&nbsp;místnosti oddělíte stěnami: nakreslíte čáru od
-            jedné strany ke druhé a&nbsp;z&nbsp;jedné místnosti jsou dvě.
-          </p>
-        </PageSection>
         <WaysToStart />
         <LayoutNames />
         <TwoRoomExample />
@@ -60,6 +45,7 @@ export function FloorPlanPage() {
         <Questions />
       </main>
       <LegalLinks />
+      <DrawMineBar isShown={!isTrialInView} />
     </div>
   )
 }

@@ -161,6 +161,26 @@
   }
 }
 
+/* A folded text (`Disclosure`): it opens by growing where the browser can animate to a height it has
+   to measure (Chrome, Edge), elsewhere it fades in. The durations are 0 under reduced motion. */
+.disclosure {
+  interpolate-size: allow-keywords;
+
+  &::details-content {
+    overflow: clip;
+    contain: layout;
+    transition:
+      block-size var(--duration-slow) var(--ease-move),
+      opacity var(--duration-slow) var(--ease-move),
+      content-visibility var(--duration-slow) allow-discrete;
+  }
+
+  &:not([open])::details-content {
+    block-size: 0;
+    opacity: 0;
+  }
+}
+
 /* A1 (owner, 2026-12-05): the editor comes in with a short fade, no view transition. */
 @keyframes screen-in {
   from {

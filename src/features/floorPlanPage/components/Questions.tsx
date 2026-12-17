@@ -1,3 +1,4 @@
+import { Disclosure } from '#/components/disclosure/Disclosure'
 import { PageSection } from './PageSection'
 
 const QUESTIONS = [
@@ -27,16 +28,15 @@ const QUESTIONS = [
   ],
 ] as const
 
-/** "Časté otázky", open: the answers are there for people, not hidden behind a click. */
+/** "Časté otázky": the questions to look through, each with its answer folded under it. */
 export function Questions() {
   return (
     <PageSection heading="Časté otázky">
-      <div className="flex flex-col gap-5">
+      <div className="divide-y border-y">
         {QUESTIONS.map(([question, answer]) => (
-          <div key={question} className="flex flex-col gap-1">
-            <h3 className="font-semibold">{question}</h3>
+          <Disclosure key={question} label={question}>
             <p>{answer}</p>
-          </div>
+          </Disclosure>
         ))}
       </div>
     </PageSection>

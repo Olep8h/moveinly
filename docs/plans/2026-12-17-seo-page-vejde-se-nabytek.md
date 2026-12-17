@@ -17,6 +17,8 @@ The version without feeds goes out; the question to eHUB is sent, the answer is 
 
 ## Structure
 
+The form follows `/cs/pudorys-bytu-online` (the owner, 2026-12-17): something to try right under the heading, drawings open, tables and explanations folded (`Disclosure`), questions folded, the phone's button at the bottom.
+
 1. The answer in the first paragraph, with three numbers.
 2. The sofa a person can move (step 4 of the home page, `FurniturePicture`), no account needed. The mockup shows a still.
 3. A table: how much room to leave.
