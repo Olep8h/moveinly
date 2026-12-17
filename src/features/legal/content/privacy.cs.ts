@@ -6,8 +6,8 @@ export const privacyCs: LegalDocument = {
   title: 'Zásady ochrany osobních údajů',
   updated: {
     label: 'Poslední změna:',
-    date: '14. prosince 2026',
-    iso: '2026-12-14',
+    date: '17. prosince 2026',
+    iso: '2026-12-17',
   },
   intro: [
     'Tyto zásady vysvětlují, jaké osobní údaje moveinly uchovává, proč, kde a jak dlouho a co s tím můžete dělat. moveinly je webová aplikace pro plánování zařízení nového bytu.',
@@ -97,7 +97,7 @@ export const privacyCs: LegalDocument = {
       blocks: [
         'Návštěvy: návštěvy našich stránek počítáme službou Cloudflare Web Analytics. Nepoužívá cookies ani jiné úložiště ve vašem prohlížeči, nerozlišuje lidi podle IP adresy ani prohlížeče a nevytváří profil žádné osoby. Vidíme jen souhrny: kolik návštěv stránka měla, z jakých zemí a webů a jak rychle se stránky načítají.',
         'Kroky návštěvy bez účtu: když není nikdo přihlášený, stránka si poznamená, které kroky na cestě do aplikace proběhly: zobrazení úvodní stránky a její ukázky, začátek kvízu stylu, jeho jednotlivé obrazovky a konec, stránka, která potřebuje účet, tlačítko vedoucí k projektu, zobrazení přihlašovacího a registračního formuláře, odeslání registrace. Když odcházíte, pošle tyto názvy spolu s jazykem stránky jedním požadavkem na náš server. Server je přičte k souhrnům za daný den, rozděleným jen podle jazyka a podle toho, zda šlo o telefon, což pozná z toho, co o sobě prohlížeč uvádí při každém požadavku. Uchováváme jen tyto souhrny: žádné cookies, žádný identifikátor, žádnou IP adresu ani označení vašeho prohlížeče, takže nerozlišíme jednoho návštěvníka od druhého a nepoznáme, že jste se vrátili. Vaši IP adresu použijeme jen na okamžik proti zneužití a označení prohlížeče k vynechání robotů. Jediné, co si stránka kvůli tomu ve vašem prohlížeči zjistí, je, zda je v něm zapamatovaný účet („moveinly:account“), abychom nepočítali lidi, kteří účet mají.',
-        'Kroky používání: když jste přihlášení, zaznamenáme, kdy poprvé uděláte některý krok na cestě moveinly: registraci, ověření e-mailové adresy, dokončení kvízu stylu, vytvoření projektu, nakreslení místnosti, přidání kusu nábytku, přidání zboží, výběr zboží z katalogu, nastavení rozpočtu, použití sady zboží v jeho rámci, otevření nákupního seznamu nebo 3D zobrazení, export projektu, odeslání zpětné vazby, otevření odkazu „Obchod“ (partnerského odkazu) a návrat v jiný den. U každého kroku uchováváme id vašeho účtu, krok a čas. Nic z vašich plánů: žádné názvy, rozměry, zboží ani obrázky.',
+        'Kroky používání: když jste přihlášení, zaznamenáme, kdy poprvé uděláte některý krok na cestě moveinly: registraci, ověření e-mailové adresy, dokončení kvízu stylu, volbu, jak projekt začít (ze šablony, z obrázku, nebo od nuly), žádost o „Plán z obrázku“, vytvoření bytu ze šablony, vytvoření projektu, nakreslení místnosti, přidání kusu nábytku, přidání zboží, výběr zboží z katalogu, nastavení rozpočtu, použití sady zboží v jeho rámci, otevření nákupního seznamu nebo 3D zobrazení, export projektu, odeslání zpětné vazby, otevření odkazu „Obchod“ (partnerského odkazu) a návrat v jiný den. U každého kroku uchováváme id vašeho účtu, krok a čas. Nic z vašich plánů: žádné názvy, rozměry, zboží ani obrázky.',
         'Obojí používáme k tomu, abychom viděli, kde se lidé zaseknou, a mohli to opravit. Základ: náš oprávněný zájem na zlepšování služby (čl. 6 odst. 1 písm. f) GDPR). Kdykoli můžete vznést námitku (viz „Vaše práva“).',
         'Registraci zaznamenáme, když účet vznikne, ještě před ověřením jeho adresy; pokud adresa nikdy ověřena nebude, tento krok po 30 dnech smažeme. Kroky uchováváme 13 měsíců. Týdenní souhrny z nich, bez id účtů, uchováváme déle: už se netýkají žádné osoby.',
       ],
@@ -322,6 +322,11 @@ export const privacyCs: LegalDocument = {
       heading: 'Změny těchto zásad',
       blocks: [
         'Zásady aktualizujeme, když aplikace změní, jak s údaji zachází; datum nahoře říká, kdy se naposledy změnily. O důležité změně vám dáme vědět v aplikaci nebo e-mailem nejméně 14 dní předem.',
+        {
+          list: [
+            '17. prosince 2026: popsali jsme denní součty návštěv bez účtu, nový kvíz stylu a jeho opravy, prohlídku editoru a všechny kroky, které u účtu zaznamenáváme.',
+          ],
+        },
       ],
     },
   ],
