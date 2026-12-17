@@ -1,4 +1,4 @@
-# The first Czech page: `/cs/pudorys-bytu-online` (a draft for the owner's review)
+# The first Czech page: `/cs/pudorys-bytu-online`
 
 2026-12-17. The text is accepted. **Built on `feat/seo-pudorys-page`, not published**: the owner, 2026-12-17: out together with the phone polish (its PDF is named on the page),
 after the owner's "yes". The text lives in the code only: `src/features/floorPlanPage/` (the mockup is gone). A release means merging that branch into `dev`.

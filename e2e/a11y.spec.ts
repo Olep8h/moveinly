@@ -230,12 +230,14 @@ test.describe('signed out', () => {
 
   test('the guide to a floor plan, its first step with an error', async ({
     page,
+    browserName,
   }, testInfo) => {
+    const without = browserName === 'firefox' ? FIREFOX_FORM_CRASH : []
     await page.goto('/cs/pudorys-bytu-online')
     await comesAlive(page)
-    await audit(page, testInfo, '/cs/pudorys-bytu-online')
+    await audit(page, testInfo, '/cs/pudorys-bytu-online', without)
     await page.getByLabel('Plocha v m²').fill('5')
-    await audit(page, testInfo, '/cs/pudorys-bytu-online, an error')
+    await audit(page, testInfo, '/cs/pudorys-bytu-online, an error', without)
   })
 
   // Signed out: the sign-in forms and the feedback section; signed in, below.
