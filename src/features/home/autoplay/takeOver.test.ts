@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSwipe, pressTakesOver } from './takeOver'
+import { isTap, isSwipe, pressTakesOver } from './takeOver'
 
 describe('pressTakesOver', () => {
   it('takes over as a mouse button or a pen goes down', () => {
@@ -27,5 +27,17 @@ describe('isSwipe', () => {
   it('is not a scroll up or down, nor a finger that hardly moved', () => {
     expect(isSwipe({ x: 200, y: 300 }, { x: 160, y: 100 })).toBe(false)
     expect(isSwipe({ x: 200, y: 300 }, { x: 180, y: 300 })).toBe(false)
+  })
+})
+
+describe('isTap', () => {
+  it('is a finger lifted where it went down, give or take its own width', () => {
+    expect(isTap({ x: 100, y: 100 }, { x: 100, y: 100 })).toBe(true)
+    expect(isTap({ x: 100, y: 100 }, { x: 106, y: 95 })).toBe(true)
+  })
+
+  it('is not a finger that went along the page', () => {
+    expect(isTap({ x: 100, y: 100 }, { x: 100, y: 112 })).toBe(false)
+    expect(isTap({ x: 100, y: 100 }, { x: 88, y: 100 })).toBe(false)
   })
 })

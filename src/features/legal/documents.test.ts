@@ -2,6 +2,56 @@ import { describe, expect, it } from 'vitest'
 import { LEGAL_DOCUMENTS } from './documents'
 import { linkTargetsOf, plainTextOf } from './legalDocument'
 import { PLACEHOLDERS } from './placeholders'
+import type { EventName } from '#/server/events/names'
+
+/** How the policy names each step it says we note for an account: a new event needs its words here and there. */
+const STEP_WORDS: Record<EventName, { en: string; cs: string }> = {
+  signed_up: { en: 'signing up', cs: 'registraci' },
+  email_confirmed: {
+    en: 'confirming your e-mail address',
+    cs: 'ověření e-mailové adresy',
+  },
+  quiz_done: { en: 'finishing the style quiz', cs: 'dokončení kvízu stylu' },
+  start_template: {
+    en: 'choosing how to start a project (from a template, from a picture or from scratch)',
+    cs: 'volbu, jak projekt začít (ze šablony, z obrázku, nebo od nuly)',
+  },
+  start_picture: { en: 'from a picture', cs: 'z obrázku' },
+  start_scratch: { en: 'from scratch', cs: 'od nuly' },
+  plan_picture_requested: {
+    en: 'asking for “Plan from a picture”',
+    cs: 'žádost o „Plán z obrázku“',
+  },
+  template_created: {
+    en: 'making a flat from a template',
+    cs: 'vytvoření bytu ze šablony',
+  },
+  project_created: { en: 'creating a project', cs: 'vytvoření projektu' },
+  room_drawn: { en: 'drawing a room', cs: 'nakreslení místnosti' },
+  item_added: {
+    en: 'adding a piece of furniture',
+    cs: 'přidání kusu nábytku',
+  },
+  product_added_by_link: { en: 'adding a product', cs: 'přidání zboží' },
+  product_chosen_from_catalogue: {
+    en: 'choosing one from the catalogue',
+    cs: 'výběr zboží z katalogu',
+  },
+  budget_set: { en: 'setting a budget', cs: 'nastavení rozpočtu' },
+  budget_applied: {
+    en: 'applying a set of products within it',
+    cs: 'použití sady zboží v jeho rámci',
+  },
+  shopping_list_opened: {
+    en: 'opening the shopping list',
+    cs: 'otevření nákupního seznamu',
+  },
+  view_3d_opened: { en: 'the 3D view', cs: '3D zobrazení' },
+  project_exported: { en: 'exporting a project', cs: 'export projektu' },
+  shop_opened: { en: 'following a “Shop” link', cs: 'odkazu „Obchod“' },
+  feedback_sent: { en: 'sending feedback', cs: 'odeslání zpětné vazby' },
+  returned: { en: 'coming back on another day', cs: 'návrat v jiný den' },
+}
 
 const kinds = Object.keys(LEGAL_DOCUMENTS) as Array<
   keyof typeof LEGAL_DOCUMENTS
@@ -126,6 +176,22 @@ describe('legal documents', () => {
     for (const document of Object.values(LEGAL_DOCUMENTS.privacy)) {
       const text = plainTextOf(document)
       for (const key of keys) expect(text).toContain(key)
+    }
+  })
+
+  it('the privacy policy says what its last change was', () => {
+    for (const locale of ['en', 'cs'] as const) {
+      const { updated, sections } = LEGAL_DOCUMENTS.privacy[locale]
+      const changes = sections.find(({ id }) => id === 'changes')
+      expect(JSON.stringify(changes)).toContain(`${updated.date}:`)
+    }
+  })
+
+  it('the privacy policy names every step noted for an account', () => {
+    for (const locale of ['en', 'cs'] as const) {
+      const text = plainTextOf(LEGAL_DOCUMENTS.privacy[locale])
+      for (const [name, words] of Object.entries(STEP_WORDS))
+        expect(text, name).toContain(words[locale])
     }
   })
 })
