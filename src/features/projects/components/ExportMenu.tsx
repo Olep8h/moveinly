@@ -20,7 +20,12 @@ export function ExportMenu(props: {
 }) {
   const canPrint = useEditor((state) => hasSomethingToPrint(state.plan))
   return (
-    <DropdownMenu onOpenChange={(isOpen) => isOpen && warmUpPlanPdf()}>
+    // Not modal, like the canvas's menu: a modal one hides the whole editor from a screen reader
+    // while everything in it can still take the focus.
+    <DropdownMenu
+      modal={false}
+      onOpenChange={(isOpen) => isOpen && warmUpPlanPdf()}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
