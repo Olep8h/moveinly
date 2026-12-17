@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { isOnHandle, isOnToggle } from './demoTargets'
-import { isSwipe, pressTakesOver } from './takeOver'
+import { isSwipe, isTap, pressTakesOver } from './takeOver'
 import type { Point } from '#/domain'
 import type { PointerEvent, SyntheticEvent, TouchEvent } from 'react'
 
@@ -31,7 +31,10 @@ export function useTakeOver(takeOver: () => void) {
       const at = event.changedTouches.item(0)
       const from = touch.current
       touch.current = null
-      if (from && isSwipe(from, { x: at.clientX, y: at.clientY })) takeOver()
+      if (!from) return
+      const to = { x: at.clientX, y: at.clientY }
+      if (isSwipe(from, to)) takeOver()
+      else if (isTap(from, to)) unlessToggle(event)
     },
   }
 }
