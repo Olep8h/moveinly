@@ -1,7 +1,7 @@
 # The first Czech page: `/cs/vejde-se-nabytek` (a draft for the owner's review)
 
 2026-12-17. **Not published, not a route, not in the sitemap.** The text as it would look:
-`docs/mockups/2026-12-17-vejde-se-nabytek/index.html` (open it in a browser; it fits a phone). The text lives there only.
+`docs/mockups/2026-12-17-vejde-se-nabytek/` (open in a browser; it fits a phone). The text lives there only.
 
 ## Head
 
@@ -67,6 +67,15 @@ nábytkem, kolik místa kolem jídelního stolu, rozměry rohové sedačky do ma
 
 No `FAQPage`: the questions stay on the page for people, but Google has not shown FAQ results since 7 May 2026
 ([its documentation's notice](https://developers.google.com/search/docs/appearance/structured-data/faqpage), read 2026-12-17). No `Article` either: there is no author to name.
+
+## Two versions (the owner, 2026-12-17)
+
+- **`without-feeds.html` goes out first**, once the search volumes are here. Nothing in it is counted from the feeds.
+- `index.html` has the table "Jak velký nábytek se opravdu prodává". It comes back after eHUB's written answer, counted again on fresh data.
+
+The feeds' numbers stood in more places than the table, so these changed too: the description (now 141 characters: "Jak změřit místo, kolik nechat na průchod a jak velký kus se k vám vejde. S tabulkami, příklady a pohovkou, kterou si na plánu sami posunete."; the markup takes the same),
+the first paragraphs, how much wider a bed is than its mattress, the usual depth of sofas. The sizes in the examples are now plainly examples.
+In the table's place stands another one: the largest bed, table and sofa for a room of 240 to 360 cm, the distances of the first table taken from the room's size.
 
 ## The owner's answers (2026-12-17)
 
