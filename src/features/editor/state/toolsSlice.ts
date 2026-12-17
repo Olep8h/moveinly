@@ -1,4 +1,4 @@
-import { EMPTY_CALIBRATION } from './constants'
+import { EMPTY_CALIBRATION, EMPTY_TAPE } from './constants'
 import { selected, selectionExists } from './planEdits'
 import type { GetState, Selection, SetState, ToolsSlice } from './types'
 
@@ -23,6 +23,9 @@ export function createToolsSlice(set: SetState, get: GetState): ToolsSlice {
           draftOpening: null,
           notice: null,
           calibration: tool === 'calibrate' ? EMPTY_CALIBRATION : null,
+          tape: tool === 'tape' ? EMPTY_TAPE : null,
+          hoverPoint: null,
+          lengthEntry: null,
           // A drawing tool starts from a clean canvas: no handles of a selection in the way.
           ...selected(tool === 'select' ? state.selection : null),
         }
@@ -35,6 +38,8 @@ export function createToolsSlice(set: SetState, get: GetState): ToolsSlice {
         draftWall: null,
         draftOpening: null,
         calibration: state.calibration ? EMPTY_CALIBRATION : null,
+        tape: state.tape ? EMPTY_TAPE : null,
+        lengthEntry: null,
       })),
 
     select: (selection) => {
@@ -54,6 +59,9 @@ export function createToolsSlice(set: SetState, get: GetState): ToolsSlice {
               draftWall: null,
               draftOpening: null,
               calibration: null,
+              tape: null,
+              hoverPoint: null,
+              lengthEntry: null,
             }
           : {}),
       })

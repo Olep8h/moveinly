@@ -1,13 +1,19 @@
 import { useState } from 'react'
-import { nextRound, previousRound, startRun, togglePick } from './quizRun'
+import {
+  clearStep,
+  nextStep,
+  previousStep,
+  startRun,
+  togglePick,
+} from './quizRun'
 
-/** One attempt at the quiz, held in the page only. `refusedPick` is set by a third pick until the next one. */
+/** One attempt at the quiz, held in the page only. `refusedPick` is set by one pick too many until the next one. */
 export function useQuizRun() {
   const [run, setRun] = useState(() => startRun(Math.random))
   const [refusedPick, setRefusedPick] = useState(false)
 
-  const toggle = (photoId: string) => {
-    const next = togglePick(run, photoId)
+  const toggle = (id: string) => {
+    const next = togglePick(run, id)
     if (next === 'too-many') {
       setRefusedPick(true)
       return
@@ -22,11 +28,18 @@ export function useQuizRun() {
     toggle,
     next: () => {
       setRefusedPick(false)
-      setRun(nextRound)
+      setRun(nextStep)
+    },
+    /** "None of these": the step is left without a pick; gives the attempt as it is then. */
+    none: () => {
+      const cleared = clearStep(run)
+      setRefusedPick(false)
+      setRun(nextStep(cleared, true))
+      return cleared
     },
     back: () => {
       setRefusedPick(false)
-      setRun(previousRound)
+      setRun(previousStep)
     },
     restart: () => {
       setRefusedPick(false)

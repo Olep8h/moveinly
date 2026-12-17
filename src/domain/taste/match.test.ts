@@ -136,6 +136,37 @@ describe('the style part (B6, step 3)', () => {
     expect(unit?.[STYLE_IDS.indexOf('japandi')]).toBeGreaterThan(0)
   })
 
+  it('a profile of the first quiz, which never asked about modern, keeps its unit (owner, 2026-12-16)', () => {
+    const values = STYLE_IDS.map((style) => profile.styles[style])
+    const average = values.reduce((a, b) => a + b, 0) / values.length
+    const length = Math.hypot(...values.map((value) => value - average))
+    const unit = profileStyleUnit(profile) ?? []
+    values.forEach((value, index) =>
+      expect(unit[index]).toBeCloseTo((value - average) / length, 12),
+    )
+  })
+
+  it('modern counts half as minimal and half as scandinavian, by how far it is from the mean', () => {
+    const modern = profileStyleUnit({
+      ...profile,
+      styles: { ...flat, modern: 1 },
+    })
+    const at = (style: (typeof STYLE_IDS)[number]) =>
+      modern?.[STYLE_IDS.indexOf(style)] ?? NaN
+    expect(at('minimal')).toBeGreaterThan(0)
+    expect(at('minimal')).toBeCloseTo(at('scandinavian'), 12)
+    for (const other of ['japandi', 'boho', 'classic'] as const)
+      expect(at(other)).toBeLessThan(0)
+    expect(modern).toHaveLength(STYLE_IDS.length)
+
+    // Not liking it pushes both down.
+    const not = profileStyleUnit({
+      ...profile,
+      styles: { ...flat, modern: 0 },
+    })
+    expect(not?.[STYLE_IDS.indexOf('minimal')]).toBeLessThan(0)
+  })
+
   it('a profile with no leaning (all 8 styles equal) has no unit and gives the neutral part, not NaN (Review Focus 3)', () => {
     const level = { ...profile, styles: flat }
     expect(profileStyleUnit(level)).toBeNull()

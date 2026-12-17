@@ -48,6 +48,7 @@ describe('the getting-started flags', () => {
     expect(await getGettingStarted(db, 'ann')).toEqual({
       dismissed: false,
       choseFromCatalogue: false,
+      tourSeen: false,
     })
   })
 
@@ -57,11 +58,13 @@ describe('the getting-started flags', () => {
     expect(await getGettingStarted(db, 'ann')).toEqual({
       dismissed: false,
       choseFromCatalogue: true,
+      tourSeen: false,
     })
     await setGettingStarted(db, 'ann', { dismissed: true }, T0)
     expect(await getGettingStarted(db, 'ann')).toEqual({
       dismissed: true,
       choseFromCatalogue: true,
+      tourSeen: false,
     })
     expect(await getCatalogueMarket(db, 'ann')).toBe('sk')
   })
@@ -74,7 +77,24 @@ describe('the getting-started flags', () => {
     expect(await getGettingStarted(db, 'ann')).toEqual({
       dismissed: true,
       choseFromCatalogue: false,
+      tourSeen: false,
     })
+  })
+
+  it('remember the tour of the editor beside the others', async () => {
+    await setGettingStarted(db, 'ann', { dismissed: true }, T0)
+    await setGettingStarted(db, 'ann', { tourSeen: true }, T0)
+    expect(await getGettingStarted(db, 'ann')).toEqual({
+      dismissed: true,
+      choseFromCatalogue: false,
+      tourSeen: true,
+    })
+    const all = JSON.stringify({
+      dismissed: true,
+      choseFromCatalogue: true,
+      tourSeen: true,
+    })
+    expect((await send(request('PUT', { body: all }))).status).toBe(200)
   })
 
   it('belong to one account, and go with its settings', async () => {
@@ -89,7 +109,12 @@ describe('answerGettingStartedRequest', () => {
   it('reads the flags, and sets each', async () => {
     expect(await send(request('GET'))).toEqual({
       status: 200,
-      json: { status: 'ok', dismissed: false, choseFromCatalogue: false },
+      json: {
+        status: 'ok',
+        dismissed: false,
+        choseFromCatalogue: false,
+        tourSeen: false,
+      },
     })
     expect(
       await send(
@@ -97,18 +122,29 @@ describe('answerGettingStartedRequest', () => {
       ),
     ).toEqual({
       status: 200,
-      json: { status: 'ok', dismissed: false, choseFromCatalogue: true },
+      json: {
+        status: 'ok',
+        dismissed: false,
+        choseFromCatalogue: true,
+        tourSeen: false,
+      },
     })
     expect(
       await send(request('PUT', { body: JSON.stringify({ dismissed: true }) })),
     ).toEqual({
       status: 200,
-      json: { status: 'ok', dismissed: true, choseFromCatalogue: true },
+      json: {
+        status: 'ok',
+        dismissed: true,
+        choseFromCatalogue: true,
+        tourSeen: false,
+      },
     })
     expect((await send(request('GET'))).json).toEqual({
       status: 'ok',
       dismissed: true,
       choseFromCatalogue: true,
+      tourSeen: false,
     })
   })
 
@@ -144,6 +180,7 @@ describe('answerGettingStartedRequest', () => {
     expect(await getGettingStarted(db, 'ann')).toEqual({
       dismissed: false,
       choseFromCatalogue: false,
+      tourSeen: false,
     })
   })
 

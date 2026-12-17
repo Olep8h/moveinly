@@ -29,6 +29,15 @@ test('a photo can be taken, and a picture is read to the Check step', async ({
   await expect(card.getByText('Choose a photo or file')).toBeVisible()
   await expect(card.getByText('Drop a picture or PDF here')).toBeHidden()
 
+  // A photo goes through the same way as a chosen file.
+  await page.getByTestId('picture-camera-input').setInputFiles({
+    name: 'photo.png',
+    mimeType: 'image/png',
+    buffer: makePlanPng(600, 400),
+  })
+  await expect(
+    page.getByRole('heading', { name: 'Prepare the picture' }),
+  ).toBeVisible()
   // The four steps stand in one row.
   const steps = page
     .getByRole('navigation', { name: 'Steps of reading a plan' })
@@ -39,15 +48,6 @@ test('a photo can be taken, and a picture is read to the Check step', async ({
   )
   expect(new Set(tops).size).toBe(1)
 
-  // A photo goes through the same way as a chosen file.
-  await page.getByTestId('picture-camera-input').setInputFiles({
-    name: 'photo.png',
-    mimeType: 'image/png',
-    buffer: makePlanPng(600, 400),
-  })
-  await expect(
-    page.getByRole('heading', { name: 'Prepare the picture' }),
-  ).toBeVisible()
   await page.getByRole('button', { name: 'Crop' }).click()
   await expect(
     page.getByText('Drag the handles with a finger', { exact: false }),

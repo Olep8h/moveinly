@@ -67,6 +67,23 @@ describe('applyPlanDraft', () => {
   })
 })
 
+describe('the box made from the size of a flat', () => {
+  it('opens "Divide it with walls" for its layout, and is one step back', () => {
+    const store = storeWithPicture()
+    expect(store.getState().applyPlanDraft(draft, '2+kk')).toBe(true)
+    expect(store.getState().divideGuide).toEqual({ layout: '2+kk' })
+    const toast = store.getState().toast
+    expect(toast?.kind).toBe('box-added')
+    expect(store.getState().undoPlanDraft(toast?.historyStep ?? -1)).toBe(true)
+    expect(store.getState().plan.rooms).toEqual([])
+  })
+  it('a draft from a picture opens nothing', () => {
+    const store = storeWithPicture()
+    store.getState().applyPlanDraft(draft)
+    expect(store.getState().divideGuide).toBeNull()
+  })
+})
+
 describe('applyPlanDraft over work', () => {
   it('refuses a plan that holds anything, a product alone included', () => {
     const store = createEditorStore({

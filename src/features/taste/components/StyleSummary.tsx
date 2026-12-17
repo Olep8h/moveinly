@@ -48,7 +48,11 @@ export function StyleSummary(props: { userId: string }) {
   const styles = leadingStyles(taste.profile).map(styleName).join(', ')
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-      <span>{m.style_summary({ styles })}</span>
+      <span>
+        {styles === ''
+          ? m.style_summary_not_told()
+          : m.style_summary({ styles })}
+      </span>
       <Link to="/style" className={LINK_CLASS}>
         {m.style_summary_retake()}
       </Link>

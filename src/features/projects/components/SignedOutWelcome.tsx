@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { SiteHeader } from '#/components/layout/SiteHeader'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
+import { noteStep } from '#/features/events/track'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
 import { Button } from '#/components/ui/button'
 import { m } from '#/paraglide/messages'
@@ -13,6 +15,8 @@ import { WelcomeSteps } from './WelcomeSteps'
  */
 export function SignedOutWelcome() {
   const here = useRouterState({ select: (state) => state.location.href })
+  const page = here.includes('/editor') ? 'editor' : 'projects'
+  useEffect(() => noteStep('welcome_viewed', page), [page])
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <SiteHeader
@@ -43,7 +47,11 @@ export function SignedOutWelcome() {
         <WelcomeSteps />
         <div className="flex w-full max-w-[360px] flex-col gap-3">
           <Button asChild>
-            <Link to="/account" search={{ next: here, mode: 'sign-up' }}>
+            <Link
+              to="/account"
+              search={{ next: here, mode: 'sign-up' }}
+              onClick={() => noteStep('project_start_clicked', 'welcome')}
+            >
               {m.welcome_create_account()}
             </Link>
           </Button>

@@ -9,6 +9,7 @@ import {
 import { createMemoryImageStore } from '../underlay/imageStore'
 import { createAlignSlice } from './alignSlice'
 import { createCatalogueSlice } from './catalogueSlice'
+import { createDrawSlice } from './drawSlice'
 import { createHistory } from './history'
 import { createHistorySlice } from './historySlice'
 import { createItemsSlice } from './itemsSlice'
@@ -20,7 +21,9 @@ import { createRoomBudgetSlice } from './roomBudgetSlice'
 import { differOnlyInUnderlay, keptSelection, sameIds } from './planEdits'
 import { createRoomsSlice } from './roomsSlice'
 import { createStructuresSlice } from './structuresSlice'
+import { createTapeSlice } from './tapeSlice'
 import { createToolsSlice } from './toolsSlice'
+import { createTourSlice } from './tourSlice'
 import { createUnderlaySlice } from './underlaySlice'
 import { createViewSlice } from './viewSlice'
 import { createWallsSlice } from './wallsSlice'
@@ -188,6 +191,9 @@ export function createEditorStore(
       ...createCatalogueSlice(set, get),
       ...createRoomBudgetSlice(set, get),
       ...createPlanDraftSlice(set, get),
+      ...createTapeSlice(set, get),
+      ...createDrawSlice(set, get),
+      ...createTourSlice(set),
       ...createUnderlaySlice(set, get, images),
     }
   })

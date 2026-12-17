@@ -3,6 +3,8 @@ import { m } from '#/paraglide/messages'
 import { useSelectionLock } from '../hooks/useSelectionLock'
 import { useEditor } from '../state/EditorStoreProvider'
 import { isSelectionLocked } from '../state/locksSlice'
+import { openDraft } from '../draw/openDraft'
+import { TapeHint } from '../tape/TapeHint'
 import { EmptyPlanHint } from './EmptyPlanHint'
 import { noticeText } from './noticeText'
 import { useCoarsePointer } from '../phone/useCoarsePointer'
@@ -65,6 +67,7 @@ export function Hint({
   )
 
   const calibration = useEditor((state) => state.calibration)
+  const hasOpenShape = useEditor((state) => openDraft(state) !== null)
   const hasUncalibratedImage = useEditor(
     (state) => state.plan.underlay !== undefined && !state.plan.underlay.locked,
   )
@@ -85,6 +88,12 @@ export function Hint({
       return calibration.b
         ? m.editor_hint_calibrate_length()
         : say(m.editor_hint_calibrate, m.editor_hint_calibrate_touch)
+    }
+    if (tool === 'tape') return <TapeHint />
+    // The shape is open: it waits for its other end, or for a length.
+    if (hasOpenShape && !isTouch) {
+      if (tool === 'polygon') return m.draw_hint_polygon()
+      return tool === 'rect' ? m.draw_hint_rect() : m.draw_hint_line()
     }
     if (tool === 'rect')
       return say(m.editor_hint_rect, m.editor_hint_rect_touch)

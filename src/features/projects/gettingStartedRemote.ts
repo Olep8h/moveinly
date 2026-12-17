@@ -5,19 +5,28 @@ import { z } from 'zod'
 export interface GettingStartedFlags {
   dismissed: boolean
   choseFromCatalogue: boolean
+  /** The editor's first-run tour was seen; undefined while the account has not said. */
+  tourSeen?: boolean
+}
+
+export interface FlagsToTurnOn {
+  dismissed?: true
+  choseFromCatalogue?: true
+  tourSeen?: true
 }
 
 const answerSchema = z.object({
   status: z.literal('ok'),
   dismissed: z.boolean(),
   choseFromCatalogue: z.boolean(),
+  tourSeen: z.boolean().optional(),
 })
 
 /** The flags of `ownerId`'s account. The calls reject when the server says no, or does not answer. */
 export function gettingStartedOf(ownerId: string) {
   const ask = async (
     method: 'GET' | 'PUT',
-    body?: { dismissed?: true; choseFromCatalogue?: true },
+    body?: FlagsToTurnOn,
   ): Promise<GettingStartedFlags> => {
     const response = await fetch('/api/account/getting-started', {
       method,
@@ -29,16 +38,15 @@ export function gettingStartedOf(ownerId: string) {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (!response.ok) throw new Error(`getting started: ${response.status}`)
-    const { dismissed, choseFromCatalogue } = answerSchema.parse(
+    const { dismissed, choseFromCatalogue, tourSeen } = answerSchema.parse(
       await response.json(),
     )
-    return { dismissed, choseFromCatalogue }
+    return { dismissed, choseFromCatalogue, tourSeen }
   }
   return {
     get: () => ask('GET'),
     /** Turns the flags given on (a flag is never turned off). */
-    turnOn: (flags: { dismissed?: true; choseFromCatalogue?: true }) =>
-      ask('PUT', flags),
+    turnOn: (flags: FlagsToTurnOn) => ask('PUT', flags),
   }
 }
 

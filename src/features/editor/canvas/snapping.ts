@@ -53,7 +53,19 @@ export function snapTargets(
   plan: PlanDocument,
   exclude: SnapExclusions = {},
 ): SnapTargets {
-  const corners = [
+  const corners = snapCorners(plan, exclude)
+  return {
+    xs: sortedUnique(corners.map((corner) => corner.x)),
+    ys: sortedUnique(corners.map((corner) => corner.y)),
+  }
+}
+
+/** The corners themselves, as whole millimetres. */
+export function snapCorners(
+  plan: PlanDocument,
+  exclude: SnapExclusions = {},
+): Point[] {
+  return [
     ...plan.rooms
       .filter((room) => room.id !== exclude.excludeRoomId)
       .flatMap((room) => [
@@ -87,10 +99,6 @@ export function snapTargets(
       .filter((structure) => structure.id !== exclude.excludeStructureId)
       .flatMap(itemPolygon),
   ].map(roundPoint)
-  return {
-    xs: sortedUnique(corners.map((corner) => corner.x)),
-    ys: sortedUnique(corners.map((corner) => corner.y)),
-  }
 }
 
 /** The smallest move that puts one of `values` onto one of `targets`, if within tolerance. */

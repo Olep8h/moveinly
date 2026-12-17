@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { track } from '#/features/events/track'
 import { requestPersistentStorage } from '#/features/projects/browserStorage'
 import { m } from '#/paraglide/messages'
 import type { ProjectRepository } from '#/features/projects/repository'
@@ -31,6 +32,7 @@ export function useDrawYourself(props: {
               name: props.projectName.trim() || m.projects_default_name(),
             })
           ).id
+        track('start_scratch')
         requestPersistentStorage()
         await navigate({ to: '/projects/$projectId', params: { projectId } })
       } catch {

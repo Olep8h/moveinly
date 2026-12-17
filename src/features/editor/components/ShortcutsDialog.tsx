@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Keyboard } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import {
@@ -8,6 +8,7 @@ import {
   DialogTrigger,
 } from '#/components/ui/dialog'
 import { m } from '#/paraglide/messages'
+import { useEditor } from '../state/EditorStoreProvider'
 import { BuildLabel } from './BuildLabel'
 
 /** Keys of one shortcut; alternatives are separate entries ("Q" and "E"), a chord is one entry ("Ctrl+Z"). */
@@ -27,6 +28,8 @@ const GROUPS: ReadonlyArray<{
       { keys: ['C'], label: m.editor_tool_column },
       { keys: ['D'], label: m.editor_tool_door },
       { keys: ['O'], label: m.editor_tool_window },
+      { keys: ['0–9'], label: m.shortcuts_length },
+      { keys: ['M'], label: m.shortcuts_tape },
       { keys: ['Enter'], label: m.shortcuts_confirm },
       { keys: ['Esc'], label: m.shortcuts_cancel },
     ],
@@ -83,6 +86,9 @@ function isElsewhere(target: EventTarget | null): boolean {
  */
 export function ShortcutsDialog() {
   const [isOpen, setIsOpen] = useState(false)
+  /** The dialog closes for the tour, which opens once it is gone. */
+  const isTourNext = useRef(false)
+  const setTourStep = useEditor((state) => state.setTourStep)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -103,6 +109,7 @@ export function ShortcutsDialog() {
           variant="ghost"
           size="icon-sm"
           aria-label={m.shortcuts_open()}
+          data-tour="help"
           aria-keyshortcuts="?"
           title={`${m.shortcuts_open()} (?)`}
         >
@@ -111,6 +118,13 @@ export function ShortcutsDialog() {
       </DialogTrigger>
       <DialogContent
         closeLabel={m.shortcuts_close()}
+        onCloseAutoFocus={(event) => {
+          if (!isTourNext.current) return
+          // The tour takes the focus: given back to the button, it would close the tour again.
+          isTourNext.current = false
+          event.preventDefault()
+          setTourStep(0)
+        }}
         aria-describedby={undefined}
       >
         <DialogTitle>{m.shortcuts_title()}</DialogTitle>
@@ -143,6 +157,17 @@ export function ShortcutsDialog() {
             </section>
           ))}
         </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="w-fit"
+          onClick={() => {
+            isTourNext.current = true
+            setIsOpen(false)
+          }}
+        >
+          {m.tour_again()}
+        </Button>
         <BuildLabel />
       </DialogContent>
     </Dialog>

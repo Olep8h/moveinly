@@ -6,6 +6,7 @@ import { gateAdminRequest, noStoreWhenNotFound } from './server/admin/gate'
 import { ownerIdsOf } from './server/admin/owner'
 import { userIdFromCookies } from './server/auth'
 import { getDb } from './server/db'
+import { guestCounterOf } from './server/events/guestCounts'
 import { notCountedIds } from './server/events/notCounted'
 import { createAnswerHold } from './server/holdAnswer'
 import { imageStorage } from './server/images/storage'
@@ -58,6 +59,8 @@ async function answer(
 
 // The Durable Object of a generation of "Plan from a picture" (binding `PLAN_DRAFT_RUNS`).
 export { PlanDraftRun } from './server/planDrafts/PlanDraftRun'
+// The one Durable Object that counts visits without an account (binding `GUEST_COUNTS`).
+export { GuestCounts } from './server/events/GuestCountsObject'
 
 export default {
   async fetch(request: Request): Promise<Response> {
@@ -78,6 +81,7 @@ export default {
       runRetentionJob({
         db: getDb(),
         storage: imageStorage(),
+        guestCounter: guestCounterOf(env.GUEST_COUNTS),
         now: new Date(),
         ownerIds: notCountedIds(
           ownerIdsOf(env.OWNER_USER_IDS),

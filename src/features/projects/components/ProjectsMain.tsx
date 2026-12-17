@@ -34,11 +34,8 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
   const start = useGettingStarted(props.storage.user, projects.data)
   const drafts = usePlanDrafts(props.storage.user.id)
   const navigate = useNavigate()
-  /** With "Plan from a picture" on, a new project starts with the choice of how; else at once. */
-  const create = () =>
-    drafts.isOn === true
-      ? void navigate({ to: '/projects/new' })
-      : void screen.create()
+  /** A new project starts with the choice of how: the flat's size, a picture, or nothing. */
+  const create = () => void navigate({ to: '/projects/new' })
 
   return (
     <>

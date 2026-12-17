@@ -1,9 +1,10 @@
 // The address of the guided page, `/projects/new`: `into` names an empty project to fill,
-// `draft` a reading to come back to. Anything else, or a value that is not an id, is dropped. Pure.
+// `draft` a reading to come back to, `start=size` the form "From the size of your flat". Anything else, or a value that is not an id, is dropped. Pure.
 
 export interface PictureSearch {
   into?: string
   draft?: string
+  start?: 'size'
 }
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -19,5 +20,9 @@ export function pictureSearchOf(
   return {
     ...(into === undefined ? {} : { into }),
     ...(draft === undefined ? {} : { draft }),
+    // A reading to come back to is what the page was opened for.
+    ...(search.start === 'size' && draft === undefined
+      ? { start: 'size' as const }
+      : {}),
   }
 }

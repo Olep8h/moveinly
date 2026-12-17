@@ -152,7 +152,9 @@ export function useCanvasPointer() {
   }
 
   const onPointerCancel = (event: PointerEvent<HTMLDivElement>) => {
-    pointersRef.current.delete(event.pointerId)
+    // The capture is also released after every ordinary pointerup, which ended the gesture already:
+    // a shape begun with a click stays open then.
+    if (!pointersRef.current.delete(event.pointerId)) return
     if (pointersRef.current.size === 0) {
       gestureRef.current = null
       store.getState().setGuides([])
@@ -174,6 +176,7 @@ export function useCanvasPointer() {
       onPointerLeave: () => {
         store.getState().hoverOpening(null, 0)
         store.getState().hoverWall(null)
+        store.getState().setHoverPoint(null)
         setWallCursor(null)
       },
       onDoubleClick: () => {

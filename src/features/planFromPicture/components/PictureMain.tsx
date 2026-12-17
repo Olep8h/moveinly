@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { stepNumberOf } from '../flow'
+import { TemplateCard } from '#/features/projectStart/components/TemplateCard'
+import { TemplateStep } from '#/features/projectStart/components/TemplateStep'
 import { usePictureFlow } from '../usePictureFlow'
 import { usePictureScreen } from '../usePictureScreen'
 import { usePictureTitle } from '../usePictureTitle'
@@ -14,13 +16,15 @@ import { StartChoice } from './StartChoice'
 import type { ReadyStorage } from '#/features/projects/ownedStorage'
 
 /**
- * The guided page itself: the four named steps on top, one step below. The editor opens only
+ * The guided page itself: the ways to start, or the size form; once a picture is chosen, the four
+ * named steps on top and one step below. The editor opens only
  * after "Use this draft" (or a way to draw by hand).
  */
 export function PictureMain(props: {
   storage: ReadyStorage
   into?: string
   draft?: string
+  isSizeOpen: boolean
 }) {
   const flow = usePictureFlow({
     ownerId: props.storage.user.id,
@@ -30,7 +34,9 @@ export function PictureMain(props: {
   const screen = usePictureScreen(props.storage, flow)
   const { state } = flow
   const step = stepNumberOf(state)
-  usePictureTitle(step)
+  const isChoosing = state.step === 'choose' || state.step === 'opening'
+  const isSizeOpen = isChoosing && props.isSizeOpen
+  usePictureTitle(isSizeOpen ? 'size' : step)
   // The first step is where the page opens: its heading is not focused; every later one is.
   const hasMoved = useRef(false)
   useEffect(() => {
@@ -40,13 +46,21 @@ export function PictureMain(props: {
 
   return (
     <main className="flex flex-1 flex-col gap-6 pt-2 pb-16">
-      <PictureSteps current={step} />
-      {(state.step === 'choose' || state.step === 'opening') && (
+      {!isChoosing && <PictureSteps current={step} />}
+      {isSizeOpen && (
+        <TemplateStep
+          focus={focus}
+          into={flow.into}
+          template={screen.template}
+        />
+      )}
+      {isChoosing && !isSizeOpen && (
         <StartChoice
           focus={focus}
           projectName={flow.projectName}
           onProjectName={flow.setProjectName}
           hasTarget={flow.into !== null}
+          sizeCard={<TemplateCard into={flow.into} />}
           planCard={
             screen.isOn ? (
               <PlanCard

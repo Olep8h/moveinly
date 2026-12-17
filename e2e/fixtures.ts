@@ -13,6 +13,7 @@ import { answerFeedback } from './support/feedback'
 import { makePlanPng } from './support/png'
 import type { AccountProject } from './support/accountProjects'
 import type { AdminState } from './support/admin'
+import type { GuestVisit } from './support/visit'
 import type { AiAccessState } from './support/aiAccess'
 import type { PlanDraftsState } from './support/planDrafts'
 import type { FeedbackAnswer, SentFeedback } from './support/feedback'
@@ -38,6 +39,8 @@ export const ANN = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
  * (off by default, so no entry shows), how a reading ends, and what the page sent (`planDrafts.ts`).
  * Nor to the funnel's events: `trackedEvents` holds the name of every event the pages sent, in
  * order (a spec checks that a step is sent once), and closing an account removes nothing real.
+ * `guestVisits` holds what the pages reported of visits without an account. Both go out as a page is
+ * left: `leavePage` (`support/visit.ts`) says so to a page that stays open.
  */
 export const test = base.extend<{
   account: 'signed-out' | 'signed-in'
@@ -50,6 +53,7 @@ export const test = base.extend<{
   aiAccess: AiAccessState
   planDrafts: PlanDraftsState
   trackedEvents: string[]
+  guestVisits: GuestVisit[]
   stubs: undefined
 }>({
   account: ['signed-out', { option: true }],
@@ -83,6 +87,10 @@ export const test = base.extend<{
   trackedEvents: async ({}, use) => {
     await use([])
   },
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern.
+  guestVisits: async ({}, use) => {
+    await use([])
+  },
   stubs: [
     // On the context, so that every tab of a test has them; a page's own routes come first.
     async (
@@ -98,6 +106,7 @@ export const test = base.extend<{
         aiAccess,
         planDrafts,
         trackedEvents,
+        guestVisits,
       },
       use,
     ) => {
@@ -133,6 +142,8 @@ export const test = base.extend<{
                 status: 'ok',
                 dismissed: false,
                 choseFromCatalogue: false,
+                // Nor is the editor's first-run tour in the way.
+                tourSeen: true,
               },
             })
           : route.fulfill({ status: 401, json: { status: 'signed-out' } }),
@@ -169,10 +180,16 @@ export const test = base.extend<{
       await context.route('**/api/events', (route) => {
         const request = route.request()
         if (request.method() === 'POST') {
-          const body = request.postDataJSON() as { name?: unknown } | null
-          trackedEvents.push(String(body?.name))
+          const body = request.postDataJSON() as { names?: string[] } | null
+          trackedEvents.push(...(body?.names ?? []))
         }
         return route.fulfill({ json: { status: 'ok' } })
+      })
+      // Nor to the counter of visits without an account: each request is noted.
+      await context.route('**/api/events/guest', (route) => {
+        const visit = route.request().postDataJSON() as GuestVisit | null
+        if (visit) guestVisits.push(visit)
+        return route.fulfill({ status: 204 })
       })
       // Nor to the removal of the account's feedback messages.
       await context.route('**/api/feedback/mine', (route) =>

@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { pickThrough } from './support/quiz'
 import type { Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -146,13 +147,7 @@ test('without a taste profile: "By taste" is off, and the note leads to the quiz
   await quiz.click()
   await expect(page).toHaveURL(/\/style\?next=/)
   await page.getByRole('button', { name: 'Start' }).click()
-  for (let round = 1; round <= 8; round++) {
-    await expect(page.getByRole('status')).toContainText(`Round ${round} of 8`)
-    await page.getByRole('checkbox').first().check()
-    await page
-      .getByRole('button', { name: round === 8 ? 'See my style' : 'Next' })
-      .click()
-  }
+  await pickThrough(page)
   await page.getByRole('link', { name: 'Continue' }).click()
   await expect(page).toHaveURL(/\/catalog$/)
   await expect(

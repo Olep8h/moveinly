@@ -51,9 +51,16 @@ function runKey(event: Key, state: EditorState, isPhone: boolean): boolean {
   }
   const { selection } = state
   switch (key) {
+    case 'm':
+      // M takes the tape measure, from the selected piece when there is one; again puts it away.
+      if (isPhone) return false
+      state.toggleTape()
+      return true
     case 'n':
       // Walks the selection through everything on the plan: the way to reach a wall,
       // door or window without the pointer.
+      // Measuring from a piece, it walks through what is around that piece instead.
+      if (state.nextTapeTarget(event.shiftKey ? -1 : 1)) return true
       state.selectNext(event.shiftKey ? -1 : 1)
       return true
     case 'b': {
@@ -113,9 +120,11 @@ function runKey(event: Key, state: EditorState, isPhone: boolean): boolean {
         state.draftRect ||
         state.draftPolygon ||
         state.draftWall ||
-        state.calibration?.a
+        state.calibration?.a ||
+        state.tape?.a
       )
         state.clearDraft()
+      else if (state.tape) state.toggleTape()
       else if (state.tool !== 'select') state.setTool('select')
       else state.select(null)
       return true

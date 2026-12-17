@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ownedBrowserRepository } from '#/features/projects/browserStorage'
 import { accountSync } from '#/features/projects/cloud/accountSync'
 import { forgetKeptPictures } from '#/features/planFromPicture/forgetKeptPictures'
+import { sendLastEvents } from '#/features/events/track'
 import { forgetAccount } from './rememberedAccount'
 import { signOut } from './session'
 import { finishSignOut, startSignOut, unsentListOf } from './signOutFlow'
@@ -45,7 +46,10 @@ export function useSignOut(
       if (storage) forgetAccount(storage)
     },
     removePictures: () => forgetKeptPictures(user.id),
-    signOut: async () => (await signOut()) === null,
+    signOut: async () => {
+      await sendLastEvents()
+      return (await signOut()) === null
+    },
   })
 
   const run = async (step: (work: SignOutWork) => Promise<SignOutResult>) => {

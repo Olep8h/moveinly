@@ -39,6 +39,13 @@ const flat: TasteProfile = {
   styles: styles(Object.fromEntries(STYLE_IDS.map((s) => [s, 0.5]))),
 }
 
+/** Of the second quiz: `modern` is spread over two styles of the model. */
+const modern: TasteProfile = {
+  ...profile,
+  quizVersion: 2,
+  styles: { ...styles({ rustic: 0.5, boho: 0.25 }), modern: 1 },
+}
+
 const product = (
   id: string,
   extra: Partial<CatalogueRow> = {},
@@ -119,6 +126,24 @@ const neutralScore = (palette: number, material: number) =>
   TASTE_WEIGHTS.materials * material
 
 describe('the search with style scores (B6, step 3)', () => {
+  it('a profile of the second quiz scores the same in SQL and TS, and lifts what is minimal or scandinavian', async () => {
+    const ids = ['minimal', 'scandinavian', 'boho'] as const
+    await upsertProducts(
+      db,
+      ids.map((id) => product(id)),
+      T0,
+    )
+    for (const id of ids) await score(id, leaningTo(id))
+    await writeStats()
+    const { results } = await searchProducts(db, query(), modern)
+    expectEqualToTs(results, modern, STATS.k)
+    const found = byId(results)
+    for (const id of ['minimal', 'scandinavian'])
+      expect(found.get(id)?.score).toBeGreaterThan(
+        found.get('boho')?.score ?? 1,
+      )
+  })
+
   it('before the first run (no statistics): every score is step 1’s with a neutral style part, SQL equals TS (Review Focus 1)', async () => {
     await upsertProducts(
       db,

@@ -13,10 +13,14 @@ export function StyleBars(props: {
     .flat()
     .map((id) => photoById(id))
   const isCzech = getLocale() === 'cs'
+  const styles = leadingStyles(props.profile)
+  // Too little was picked to tell: said, and the way to say it by hand is below.
+  if (styles.length === 0)
+    return <p className="text-pretty">{m.style_not_told()}</p>
   return (
     <ul aria-label={m.style_leading()} className="flex flex-col gap-5">
-      {leadingStyles(props.profile).map((style) => {
-        const percent = Math.round(props.profile.styles[style] * 100)
+      {styles.map((style) => {
+        const percent = Math.round((props.profile.styles[style] ?? 0) * 100)
         const photos = picked.filter((photo) => photo?.style === style)
         return (
           <li key={style} className="flex flex-col gap-2">

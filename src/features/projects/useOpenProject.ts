@@ -8,6 +8,7 @@ import { downloadProject } from './download'
 import { takeImportNotice } from './importNotice'
 import { createPendingSaves } from './pendingSave'
 import { cleanProjectName } from './repository'
+import { useDivideVisit } from './useDivideVisit'
 import { useHandedOffDraft } from './useHandedOffDraft'
 import { useHandedOffProduct } from './useHandedOffProduct'
 import { useLeaveWarning } from './useLeaveWarning'
@@ -56,7 +57,9 @@ export function useOpenProject(stored: Project, repository: ProjectRepository) {
   useEffect(() => markProjectOpen(project.id), [project.id])
   // "Put on a plan" from the catalogue page brought a product along.
   useHandedOffProduct(project.id, store)
-  // "Use this draft" from "Plan from a picture" brought a draft along.
+  // Before the hand-off below, so a box that comes now is remembered too.
+  useDivideVisit(project.id, store)
+  // "Use this draft" from "Plan from a picture" brought a draft along, or the size form a box.
   useHandedOffDraft(project.id, store)
   // Recovered or repaired: what is on screen is not what is in storage yet.
   const saving = useProjectSaving(

@@ -37,7 +37,8 @@ export function useEditorToast() {
       if (toast === null) return
       const state = store.getState()
       // A draft's "Undo" also gives the plan image its whole sheet back.
-      if (toast.kind === 'draft-added') state.undoPlanDraft(toast.historyStep)
+      if (toast.kind === 'draft-added' || toast.kind === 'box-added')
+        state.undoPlanDraft(toast.historyStep)
       else state.undoCatalogueChoice(toast.historyStep)
       store.getState().dismissToast()
       // The button goes away with the message: the focus goes to the plan, not to the page.

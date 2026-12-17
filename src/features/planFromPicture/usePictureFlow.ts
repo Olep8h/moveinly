@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { AI_ACCESS_QUERY_KEY } from '#/features/aiAccess/remote'
+import { track } from '#/features/events/track'
 import { browserStorage } from '#/features/projects/browserStorage'
 import { m } from '#/paraglide/messages'
 import { cutTiles, decodePicture, drawPrepared, headOf } from './canvasPicture'
@@ -167,6 +168,7 @@ export function usePictureFlow(target: FlowTarget) {
       if (file.size > MAX_FILE_BYTES)
         return dispatch({ type: 'choose-failed', error: 'too-large' })
       dispatch({ type: 'opening' })
+      track('start_picture')
       try {
         const kind = sniffFileKind(await headOf(file))
         if (kind === null)

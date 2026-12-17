@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers'
 import { userIdFromCookies } from '#/server/auth'
 import { getDb } from '#/server/db'
+import { guestCounterOf } from '#/server/events/guestCounts'
 import { imageStorage } from '#/server/images/storage'
 import { ownerIdsOf } from './owner'
 import type { AdminContext } from './api'
@@ -13,5 +14,6 @@ export async function adminContextOf(request: Request): Promise<AdminContext> {
     funnelExcludedIds: ownerIdsOf(env.FUNNEL_EXCLUDED_IDS),
     db: getDb(),
     storage: imageStorage(),
+    guestCounter: guestCounterOf(env.GUEST_COUNTS),
   }
 }

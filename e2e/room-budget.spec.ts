@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures'
 import { showLeftTab } from './support/editorPanels'
+import { leavePage } from './support/visit'
 import type { Locator, Page } from '@playwright/test'
 
 test.use({ account: 'signed-in' })
@@ -283,6 +284,7 @@ test('proposes a product for every place within the budget, and applies them as 
   await expect(panel).toHaveCount(0)
   await expect(page.getByText('Products added to Living room: 3')).toBeVisible()
   // The funnel's steps: the set applied, its products chosen from the catalogue, each once.
+  await leavePage(page)
   await expect
     .poll(() =>
       trackedEvents.filter(
@@ -482,6 +484,7 @@ test('the slider writes the budget once let go, and a field only passed through 
     /Budget CZK\s30,100/,
   )
   // The funnel's step: the budget changed once (the plan opened with one, which is no step).
+  await leavePage(page)
   await expect
     .poll(() => trackedEvents.filter((name) => name === 'budget_set'))
     .toEqual(['budget_set'])

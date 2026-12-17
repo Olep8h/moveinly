@@ -61,14 +61,28 @@
       "namespace_id": "1005",
       "simple": { "limit": 6, "period": 60 },
     },
+    // How many visits without an account one address may report (src/server/events/guestApi.ts): 20 a minute.
+    {
+      "name": "GUEST_EVENTS_LIMITER",
+      "namespace_id": "1006",
+      "simple": { "limit": 20, "period": 60 },
+    },
   ],
   // One Durable Object per generation of "Plan from a picture" (src/server/planDrafts/PlanDraftRun.ts):
   // it makes the call to the model, keeps the answer 30 days and then removes it. SQLite-backed (free plan).
+  // `GuestCounts` is a single object: it counts the steps of visits without an account
+  // (src/server/events/guestCounts.ts), so that no guest wakes the database.
   "durable_objects": {
-    "bindings": [{ "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" }],
+    "bindings": [
+      { "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" },
+      { "name": "GUEST_COUNTS", "class_name": "GuestCounts" },
+    ],
   },
   // A Cloudflare class migration (not a database one): the first deploy with it creates the class.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] },
+    { "tag": "v2", "new_sqlite_classes": ["GuestCounts"] },
+  ],
   // Public addresses, not secrets. The database connection string is a secret: `wrangler secret put DATABASE_URL`.
   "vars": {
     // The site's one address (`src/server/site.ts`; the build reads it too: `vite.config.ts`).
@@ -129,14 +143,23 @@
           "namespace_id": "2005",
           "simple": { "limit": 6, "period": 60 },
         },
+        {
+          "name": "GUEST_EVENTS_LIMITER",
+          "namespace_id": "2006",
+          "simple": { "limit": 20, "period": 60 },
+        },
       ],
       // Bindings are not inherited by an environment either.
       "durable_objects": {
         "bindings": [
           { "name": "PLAN_DRAFT_RUNS", "class_name": "PlanDraftRun" },
+          { "name": "GUEST_COUNTS", "class_name": "GuestCounts" },
         ],
       },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] }],
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["PlanDraftRun"] },
+        { "tag": "v2", "new_sqlite_classes": ["GuestCounts"] },
+      ],
       "vars": {
         // "Plan from a picture" is on here (the key: `ANTHROPIC_API_KEY`, `scripts/preview/put-secrets.sh`).
         "PLAN_DRAFTS": "on",

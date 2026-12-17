@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { QUIZ_VERSION, ROUND_IDS, photosOfRound } from '#/domain'
+import { QUIZ_VERSION } from '#/domain'
+import { BOHO } from '#/domain/taste/answersV2.fixture'
 import {
   PENDING_TASTE_SAVE_TIMEOUT_MS,
   isPendingTasteWaiting,
@@ -24,12 +25,7 @@ function memoryStorage(): Storage {
   }
 }
 
-const ANSWERS: TasteAnswers = {
-  quizVersion: 1,
-  picks: Object.fromEntries(
-    ROUND_IDS.map((round) => [round, [photosOfRound(round)[0].id]]),
-  ) as TasteAnswers['picks'],
-}
+const ANSWERS: TasteAnswers = BOHO
 
 const stored: StoredTaste = {
   answers: ANSWERS,

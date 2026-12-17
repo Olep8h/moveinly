@@ -32,6 +32,13 @@ describe('taste store', () => {
     expect(await db.select().from(tasteProfiles)).toHaveLength(1)
   })
 
+  it('keeps an answer of the first quiz as it was after the quiz changed', async () => {
+    await saveTaste(db, 'ann', PICKS_A)
+    const stored = await getTaste(db, 'ann')
+    expect(stored?.profile.quizVersion).toBe(1)
+    expect(stored?.profile.styles).not.toHaveProperty('modern')
+  })
+
   it('another owner sees nothing', async () => {
     await saveTaste(db, 'ann', PICKS_A)
     expect(await getTaste(db, 'bob')).toBeNull()

@@ -1,8 +1,8 @@
 // Where a point that is being placed on the plan really goes: snapped to the grid and to what
 // is already there, unless snapping is switched off (Alt).
-import { mmToPx, pxToMm, vec } from '#/domain'
+import { mmToPx, pxToMm, tapeEndAt, vec } from '#/domain'
 import { m } from '#/paraglide/messages'
-import { snapInPlan } from './snapping'
+import { SNAP_TOLERANCE_PX, snapInPlan } from './snapping'
 import { wallEndAt } from './wallEnds'
 import type { Point } from '#/domain'
 import type { EditorState } from '../state/editorStore'
@@ -71,6 +71,23 @@ export function polygonTargetAt(
     ),
     closes: false,
   }
+}
+
+/** An end of the tape measure for a pointer position: on the corner or the edge it is near. */
+export function tapePointAt(
+  state: EditorState,
+  canvasPoint: Point,
+  snapOff: boolean,
+): Point {
+  const point = pxToMm(canvasPoint, state.viewport)
+  if (snapOff) return vec.roundPoint(point)
+  const start = state.tape?.b === null ? state.tape.a : null
+  return tapeEndAt(
+    state.plan,
+    start,
+    point,
+    SNAP_TOLERANCE_PX / state.viewport.scale,
+  )
 }
 
 /** The name the next room gets. */

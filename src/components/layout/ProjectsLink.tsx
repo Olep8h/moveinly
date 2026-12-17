@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { noteStep } from '#/features/events/track'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 
@@ -16,6 +17,7 @@ export function ProjectsLink({
   return (
     <Link
       to="/projects"
+      onClick={() => noteStep('project_start_clicked', 'header')}
       aria-current={isCurrent ? 'page' : undefined}
       className={cn(
         'focus-visible:ring-ring rounded-sm text-sm outline-none focus-visible:ring-2',

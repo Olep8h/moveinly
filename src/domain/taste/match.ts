@@ -45,11 +45,29 @@ export const materialsMean = (profile: TasteProfile) =>
 const NO_LEANING = 1e-9
 
 /**
+ * The profile's liking of each style a picture is scored for. `modern` has no number of its own in
+ * the model: what it is over (or under) the profile's mean goes half to `minimal` and half to
+ * `scandinavian`. A profile of the first quiz has no `modern`: it counts as the mean, so nothing
+ * moves for such a person.
+ */
+function modelStyles(profile: TasteProfile): number[] {
+  const { modern } = profile.styles
+  const values = STYLE_IDS.map((style) => profile.styles[style])
+  if (modern === undefined) return values
+  const extra = (modern - mean([...values, modern])) / 2
+  return STYLE_IDS.map((style, index) =>
+    style === 'minimal' || style === 'scandinavian'
+      ? values[index] + extra
+      : values[index],
+  )
+}
+
+/**
  * The profile's styles in `STYLE_IDS` order, minus their mean, scaled to length 1; null when
  * they are all equal (no leaning), so such a profile gives the neutral style part.
  */
 export function profileStyleUnit(profile: TasteProfile): number[] | null {
-  const values = STYLE_IDS.map((style) => profile.styles[style])
+  const values = modelStyles(profile)
   const average = mean(values)
   const centred = values.map((value) => value - average)
   const length = Math.hypot(...centred)

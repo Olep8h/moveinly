@@ -35,6 +35,8 @@ export function tasteOf(ownerId: string) {
       response = await fetch('/api/taste', {
         method,
         signal,
+        // A correction made just before leaving the page still gets there.
+        keepalive: method === 'PUT',
         credentials: 'same-origin',
         headers: {
           'x-owner-id': ownerId,
