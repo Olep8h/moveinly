@@ -8,7 +8,7 @@ export const ROUNDS = 9
 export async function startQuiz(page: Page) {
   await page.goto('/style')
   await expect(async () => {
-    await page.getByRole('button', { name: 'Start' }).click()
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
     await expect(page.getByRole('status')).toContainText(
       `Round 1 of ${ROUNDS}`,
       { timeout: 2000 },
