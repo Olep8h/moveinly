@@ -285,9 +285,10 @@ test.describe('somebody signed in', () => {
   test('is no visit without an account', async ({ page, guestVisits }) => {
     // The first page learns who is there; from then on the browser remembers the account.
     await page.goto('/projects')
-    await expect(
-      page.getByRole('heading', { name: 'Projects', level: 1 }),
-    ).toBeVisible()
+    // Not the heading: it stands there while it is still asked who is signed in.
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('moveinly:account')))
+      .not.toBeNull()
     await page.goto('/')
     await expect(
       page.getByRole('link', { name: 'Open my projects' }),
