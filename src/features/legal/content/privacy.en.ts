@@ -321,6 +321,11 @@ export const privacyEn: LegalDocument = {
       heading: 'Changes to this policy',
       blocks: [
         'We update this policy when the app changes how it handles data; the date at the top says when it last changed. We tell you about an important change in the app or by e-mail at least 14 days before it takes effect.',
+        {
+          list: [
+            '17 December 2026: we described the daily totals of visits without an account, the new style quiz and its corrections, the editor’s tour, and every step we note for an account.',
+          ],
+        },
       ],
     },
   ],

@@ -179,6 +179,14 @@ describe('legal documents', () => {
     }
   })
 
+  it('the privacy policy says what its last change was', () => {
+    for (const locale of ['en', 'cs'] as const) {
+      const { updated, sections } = LEGAL_DOCUMENTS.privacy[locale]
+      const changes = sections.find(({ id }) => id === 'changes')
+      expect(JSON.stringify(changes)).toContain(`${updated.date}:`)
+    }
+  })
+
   it('the privacy policy names every step noted for an account', () => {
     for (const locale of ['en', 'cs'] as const) {
       const text = plainTextOf(LEGAL_DOCUMENTS.privacy[locale])

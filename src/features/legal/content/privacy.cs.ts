@@ -322,6 +322,11 @@ export const privacyCs: LegalDocument = {
       heading: 'Změny těchto zásad',
       blocks: [
         'Zásady aktualizujeme, když aplikace změní, jak s údaji zachází; datum nahoře říká, kdy se naposledy změnily. O důležité změně vám dáme vědět v aplikaci nebo e-mailem nejméně 14 dní předem.',
+        {
+          list: [
+            '17. prosince 2026: popsali jsme denní součty návštěv bez účtu, nový kvíz stylu a jeho opravy, prohlídku editoru a všechny kroky, které u účtu zaznamenáváme.',
+          ],
+        },
       ],
     },
   ],
