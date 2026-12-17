@@ -228,6 +228,16 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/privacy')
   })
 
+  test('the guide to a floor plan, its first step with an error', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/cs/pudorys-bytu-online')
+    await comesAlive(page)
+    await audit(page, testInfo, '/cs/pudorys-bytu-online')
+    await page.getByLabel('Plocha v m²').fill('5')
+    await audit(page, testInfo, '/cs/pudorys-bytu-online, an error')
+  })
+
   // Signed out: the sign-in forms and the feedback section; signed in, below.
   test('the account page with the feedback form', async ({
     page,

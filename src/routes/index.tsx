@@ -2,6 +2,7 @@ import { SiteHeader } from '#/components/layout/SiteHeader'
 import { ProjectsLink } from '#/components/layout/ProjectsLink'
 import { createFileRoute } from '@tanstack/react-router'
 
+import { GuideLinks } from '#/components/layout/GuideLinks'
 import { LegalLinks } from '#/components/layout/LegalLinks'
 import { LocaleSwitcher } from '#/components/layout/LocaleSwitcher'
 import { FeedbackButton } from '#/features/feedback/components/FeedbackButton'
@@ -82,6 +83,7 @@ function Home() {
         />
         <HomeStepper />
       </div>
+      <GuideLinks />
       <LegalLinks />
     </div>
   )

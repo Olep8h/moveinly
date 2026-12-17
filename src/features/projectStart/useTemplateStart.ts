@@ -12,8 +12,10 @@ import { requestPersistentStorage } from '#/features/projects/browserStorage'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 import { EMPTY_TEMPLATE, readTemplate } from './templateForm'
+import { filledFields } from './templateSearch'
 import type { ProjectRepository } from '#/features/projects/repository'
 import type { TemplateFields } from './templateForm'
+import type { TemplateSearch } from './templateSearch'
 
 /**
  * "From the size of your flat": the form, and the project made from it. The box goes to the editor
@@ -24,6 +26,8 @@ export function useTemplateStart(target: {
   repository: ProjectRepository
   projectName: string
   into: string | null
+  /** The size the address came with. */
+  size: TemplateSearch
 }) {
   const navigate = useNavigate()
   const [fields, setFields] = useState<TemplateFields>(() => ({
@@ -32,6 +36,7 @@ export function useTemplateStart(target: {
       unit: 'm',
       locale: getLocale(),
     }),
+    ...filledFields(target.size, getLocale()),
   }))
   /** Errors are shown once the person tried to go on. */
   const [hasTried, setHasTried] = useState(false)

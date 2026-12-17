@@ -1,7 +1,7 @@
 # The first Czech page: `/cs/pudorys-bytu-online` (a draft for the owner's review)
 
-2026-12-17. **Not published, not a route, not in the sitemap; published only after the owner's "yes".** The text as it would look:
-`docs/mockups/2026-12-17-pudorys-bytu-online/` (open in a browser; it fits a phone). The text lives there only.
+2026-12-17. The text is accepted. **Built on `feat/seo-pudorys-page`, not published**: the owner, 2026-12-17: out together with the phone polish (its PDF is named on the page),
+after the owner's "yes". The text lives in the code only: `src/features/floorPlanPage/` (the mockup is gone). A release means merging that branch into `dev`.
 
 ## Head
 
@@ -29,8 +29,8 @@ The home page's title also has "půdorys" ("Plánovač bytu: půdorys, nábytek 
 ## Structure
 
 1. What one gets, in the first paragraph.
-2. **Try it, no account:** the area and the layout give the flat's box and its rooms. On the real page this is the template step's own code (`templateForm.ts`, `roomsOfLayout`,
-   `FlatPreview`); the mockup has a small stand-in. The button leads to the sign-up.
+2. **Try it, no account:** the area and the layout give the flat's box and its rooms. By the template step's own code (`templateForm.ts`, `roomsOfLayout`,
+   `FlatPreview`). The button leads to the sign-up and takes both along (below).
 3. Three ways to start: the area from the contract, the developer's plan, from nothing.
 4. What 2+kk and 3+1 mean, as a table of the rooms to draw.
 5. A 2+kk of 50 m²: a drawing, a table, and why the rooms add up to less than the contract says.
@@ -43,7 +43,7 @@ The home page's title also has "půdorys" ("Plánovač bytu: půdorys, nábytek 
 
 - **No ready 2+kk or 3+1 to open.** The template gives one room of the flat's area and offers the rooms' names by the layout; the person draws the walls. The page says so in plain words.
 - **Reading a plan from a picture is a beta on request.** It carries that mark. Tracing over a picture is open to everyone with an account.
-- **The plan as a PDF** is not on production yet. The sentence goes in only after that release (a comment marks it in the mockup).
+- **The plan as a PDF** comes with the phone polish. The page names it, so it never goes out before that release.
 - An account is needed to save; walls are drawn on a computer or a tablet.
 
 ## Where the numbers come from
@@ -52,7 +52,9 @@ The home page's title also has "půdorys" ("Plánovač bytu: půdorys, nábytek 
 - What counts into a flat's area: [government regulation 366/2013](https://www.zakonyprolidi.cz/cs/2013-366), § 3 (inner walls count) and § 5 (balconies, loggias and terraces are common parts).
 - Panel buildings: panelaky.info, [T06B](https://panelaky.info/t06b/) and [the history of the systems](https://panelaky.info/vyvoj_panelaku/): load-bearing walls every 3.6 m, 14 cm in several regional variants
   (15 to 20 in others), partitions 6 or 8 cm; T08B has 6 m and 19 cm. 360 - 14 = 346 cm. Checked against the pages' own text.
-- The two flats are ours, drawn for the page, and say so. The rooms' areas are worked out from their sizes by the script that drew them; no room overlaps another.
+- The two flats are ours, drawn for the page, and say so (`examples.ts`, millimetres: the drawings and the tables come from the same numbers; tests hold the sums, that no room overlaps
+  another and that every door stands in a wall). The 3+1 has a hall and a corridor of 130 cm and a WC of its own beside the bathroom, as such flats do (the owner, 2026-12-17).
+- The area a contract states is shown to one decimal place, as 366/2013, § 3 (4) rounds it: 50,0 and 73,4 m².
 - Nothing comes from the shops' feeds.
 
 All read 2026-12-17.
@@ -86,11 +88,14 @@ All read 2026-12-17.
 
 The questions stay on the page without `FAQPage`, for the reason in `2026-12-17-seo-page-vejde-se-nabytek.md`.
 
-## Questions to the owner
+## The size goes along through the sign-up
 
-1. The text.
-2. The first step without an account, on the page itself: yes (recommended; it is the reason to stay on the page), or only a link to the sign-up?
+The owner, 2026-12-17: nobody types the area and the layout twice, and nothing is kept on the device. The button leads to
+`/account?mode=sign-up&next=/projects/new?start=size&area=68.5&layout=3-1` (`templatePath` in `src/features/projectStart/templateSearch.ts`; a layout is written with "-", since "+" means a space
+in an address). The account page already carries `next` through the code from the e-mail and through Google; someone signed in goes straight on. `/projects/new` reads the two back
+(`pictureSearchOf`) and drops what is no area (15 to 300 m²) or no layout. E2E: `e2e/floor-plan-page.spec.ts`.
 
-## After the "yes"
+## How it is served
 
-The steps are in `docs/plans/2026-12-15-seo-release.md`, "The first page after it". About half a day with the template's step and e2e.
+The route is `/floor-plan-online`, its address `/cs/pudorys-bytu-online` (`src/lib/prerendered.ts`, `run_worker_first`): a file made by the build, in the sitemap, with no hreflang;
+`/floor-plan-online` is a 404 and the language switch leads to the English home page. The Czech home page links to it (`GuideLinks`).
