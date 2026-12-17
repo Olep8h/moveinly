@@ -3,6 +3,7 @@ import { ASKED_MATERIALS, PALETTE_IDS } from '#/domain'
 import { m } from '#/paraglide/messages'
 import { currentStep, isLastStep, picksOf } from '../quizRun'
 import { stepHint, stepLabel, tooManyText } from '../stepTexts'
+import { useRoundFromItsStart } from '../useRoundFromItsStart'
 import { MaterialTile } from './MaterialTile'
 import { PaletteBoard } from './PaletteBoard'
 import { QuizActions } from './QuizActions'
@@ -29,6 +30,7 @@ export function QuizStepScreen(props: {
   const [zoom, setZoom] = useState<{ id: string; from: HTMLElement } | null>(
     null,
   )
+  const startRef = useRoundFromItsStart(run.step)
   const step = currentStep(run)
   const picks = picksOf(run)
   const label = stepLabel(step)
@@ -39,7 +41,7 @@ export function QuizStepScreen(props: {
         ? step.photoIds
         : []
   return (
-    <div className="flex flex-col gap-5">
+    <div ref={startRef} className="flex scroll-mt-4 flex-col gap-5">
       {/* One region for the whole quiz, so that each new step is read out. */}
       <p role="status" className="sr-only">
         {label}

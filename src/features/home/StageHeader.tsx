@@ -63,6 +63,7 @@ export function StageHeader(props: {
         variant="outline"
         size="sm"
         aria-controls={props.stageId}
+        data-early-step={isOverview ? 0 : undefined}
         onClick={props.onNext}
       >
         {/* Every label there can be, one over the other: the button keeps one width, so neither it

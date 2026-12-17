@@ -112,6 +112,45 @@ test('the steps stand still while the stage is off the screen, a scrolling finge
   expect(await pageHeight()).toBe(height)
 })
 
+for (const path of ['/', '/cs'])
+  test(`${path}: the plan stands close under its caption`, async ({ page }) => {
+    await page.goto(path)
+    const stage = page.locator('#home-stage')
+    const line = await stage
+      .locator('[data-stage-caption] p')
+      .last()
+      .boundingBox()
+    const plan = await stage.locator('[data-stage-overview] svg').boundingBox()
+    if (!line || !plan) throw new Error('no box')
+    // It was 40 px and more: the room kept for a step's second line stood empty over the plan.
+    expect(plan.y - (line.y + line.height)).toBeGreaterThanOrEqual(0)
+    expect(plan.y - (line.y + line.height)).toBeLessThanOrEqual(16)
+  })
+
+test('a step tapped before the page is alive is shown once it is', async ({
+  page,
+}) => {
+  // The page comes as a file; its script is held back, as on a slow phone.
+  const held: Array<() => void> = []
+  let isHeld = true
+  await page.route(/\/assets\/[^/]+\.js/, async (route) => {
+    if (isHeld) await new Promise<void>((go) => held.push(go))
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  const steps = page
+    .getByRole('list', { name: 'Six steps' })
+    .getByRole('button')
+  await steps.nth(3).tap()
+  await expect.poll(() => held.length).toBeGreaterThan(0)
+  await expect(steps.nth(3)).not.toHaveAttribute('aria-current')
+  isHeld = false
+  held.forEach((go) => go())
+  await expect(steps.nth(3)).toHaveAttribute('aria-current', 'step')
+  // Brought into sight, as after any tap on a step.
+  await expect.poll(() => shownShare(page, '#home-stage')).toBeGreaterThan(0.9)
+})
+
 test('the plan on the stage has labels a phone can read', async ({ page }) => {
   await page.goto('/')
   const living = page

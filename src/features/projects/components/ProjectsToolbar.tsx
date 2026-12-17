@@ -22,7 +22,8 @@ export function ProjectsToolbar(props: {
           {m.projects_subtitle()}
         </p>
       </div>
-      <div className="flex gap-2">
+      {/* On a phone the two share the width; large text puts them one under the other. */}
+      <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:grow max-sm:[&>button]:px-3">
         <input
           ref={fileInputRef}
           type="file"
