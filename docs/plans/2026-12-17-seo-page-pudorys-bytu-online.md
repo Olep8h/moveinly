@@ -1,6 +1,6 @@
 # The first Czech page: `/cs/pudorys-bytu-online`
 
-2026-12-17. The text is accepted. The owner's "yes", 2026-12-17: out together with the phone polish (its PDF is named on the page). The text lives in the code only: `src/features/floorPlanPage/` (the mockup is gone).
+2026-12-17. The text is accepted. The owner's "yes", 2026-12-17: out together with the phone polish (its PDF is named on the page). **On production since 2026-12-17, 18:16.** The text lives in the code only: `src/features/floorPlanPage/` (the mockup is gone).
 
 ## Head
 

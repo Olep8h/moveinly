@@ -354,36 +354,41 @@ test.describe('the editor page', () => {
   })
 })
 
-test('the 3D view that comes late leaves the focus where the person moved it', async ({
-  page,
-}) => {
-  await openEditorWithSofa(page)
-  // The view's chunk is three.js and more: on a slow connection it comes seconds after the click.
-  let letIn = () => {}
-  const held = new Promise<void>((resolve) => (letIn = resolve))
-  await page.route(/PlanView3D/, async (route) => {
-    await held
-    await route.continue()
-  })
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: '3D', exact: true })
-    .click()
-  const button = page.getByTestId('shopping-open')
-  await button.focus()
-  letIn()
-  await expect(page.getByTestId('view3d')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByTestId('view3d').locator('canvas')).toBeVisible()
-  await expect(button).toBeFocused()
-})
+test.describe('the 3D view that comes late', () => {
+  // As in view3d.spec.ts: no WebGL for headless Firefox on the GitHub runner. On a Mac it has one.
+  test.skip(
+    ({ browserName }) =>
+      browserName === 'firefox' && Boolean(process.env.GITHUB_ACTIONS),
+    'no WebGL for headless Firefox on the CI runner',
+  )
 
-test('the 3D view that comes late takes the focus when nothing else has', async ({
-  page,
-}) => {
-  await openEditorWithSofa(page)
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: '3D', exact: true })
-    .click()
-  await expect(page.getByTestId('view3d')).toBeFocused({ timeout: 15_000 })
+  test('leaves the focus where the person moved it', async ({ page }) => {
+    await openEditorWithSofa(page)
+    // The view's chunk is three.js and more: on a slow connection it comes seconds after the click.
+    let letIn = () => {}
+    const held = new Promise<void>((resolve) => (letIn = resolve))
+    await page.route(/PlanView3D/, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: '3D', exact: true })
+      .click()
+    const button = page.getByTestId('shopping-open')
+    await button.focus()
+    letIn()
+    await expect(page.getByTestId('view3d')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('view3d').locator('canvas')).toBeVisible()
+    await expect(button).toBeFocused()
+  })
+
+  test('takes the focus when nothing else has', async ({ page }) => {
+    await openEditorWithSofa(page)
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: '3D', exact: true })
+      .click()
+    await expect(page.getByTestId('view3d')).toBeFocused({ timeout: 15_000 })
+  })
 })
