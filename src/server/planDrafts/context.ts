@@ -21,6 +21,12 @@ export function anthropicKey(): string | null {
 export const planDraftsEnabled = (): boolean =>
   env.PLAN_DRAFTS === 'on' && anthropicKey() !== null
 
+/**
+ * `PLAN_DRAFTS_CACHE` is `on`: the instructions go first and through the API's prompt cache. Off
+ * until the regression set has passed with it (`docs/plans/2026-12-17-plan-drafts-prompt-cache.md`).
+ */
+export const cachesInstructions = (): boolean => env.PLAN_DRAFTS_CACHE === 'on'
+
 export const planDraftRuns = (): PlanDraftRuns | null =>
   planDraftRunsOf(env.PLAN_DRAFT_RUNS)
 

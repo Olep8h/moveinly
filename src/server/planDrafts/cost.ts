@@ -4,9 +4,9 @@
 import { INPUT_ESTIMATE_TOKENS, PLAN_DRAFT_MAX_TOKENS } from './limits'
 
 export const OPUS_PRICE = { input: 4, output: 20 } as const
-/** A cache write costs 1.25 times an input token, a cache read a tenth. */
+/** A cache write costs 1.25 times an input token, a cache read of Opus 5.5 a twentieth (0.20 USD a million). */
 const CACHE_WRITE = 1.25
-const CACHE_READ = 0.1
+const CACHE_READ = 0.05
 
 export interface Usage {
   input_tokens: number
@@ -14,6 +14,12 @@ export interface Usage {
   cache_creation_input_tokens?: number | null
   cache_read_input_tokens?: number | null
 }
+
+/** Every token that went in: the API counts those written to and read from its cache apart. */
+export const inputTokensOf = (usage: Usage): number =>
+  usage.input_tokens +
+  (usage.cache_creation_input_tokens ?? 0) +
+  (usage.cache_read_input_tokens ?? 0)
 
 /** The cost in millionths of a dollar, rounded up. */
 export function costMicroUsdOf(usage: Usage): number {
