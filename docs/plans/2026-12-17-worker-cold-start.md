@@ -32,7 +32,10 @@ Cloudflare's, so only the ratios mean something.
 request to the start, which has a limit of its own (1 second). Cloudflare's page on limits does not say whether the start is also
 counted in the first request. If it is, the sum is the same as before, so nothing is lost.
 
-Checked: the built Worker starts and answers pages, the API and 404; `wrangler check startup` finds 33 ms of work at the start.
+The guard against a visitor who leaves mid-load (`holdAnswer.ts`) is still needed: the first request goes on loading two small files
+of TanStack Start, and each page its own code. `e2e/cut-request.spec.ts` now slows those down; without the guard it fails.
+
+Checked: the whole browser suite; the built Worker starts and answers pages, the API and 404; `wrangler check startup` finds 33 ms of work at the start.
 To check on the preview: the CPU time of first requests in Metrics before and after.
 
 ## 2. The app's screens as files: proposed, the largest win

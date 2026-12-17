@@ -10,13 +10,12 @@ test.skip(!process.env.CI, 'needs the production build (CI=1)')
 test.skip(({ browserName }) => browserName !== 'chromium', 'no browser in it')
 
 /** The code of one page (`lazyRouteComponent` keeps the promise). */
-const PAGE: SlowImport = {
-  file: /^assets\/router-/,
-  chunk: 'account',
-  ms: 1500,
-}
-/** The code of the app, loaded by an isolate's first request (`cachedEntries` of TanStack Start). */
-const APP: SlowImport = { file: /^index\.js$/, chunk: 'router', ms: 1500 }
+const PAGE: SlowImport = { file: /^index\.js$/, chunk: 'account', ms: 1500 }
+/**
+ * What an isolate's first request still loads (`cachedEntries` of TanStack Start): its start entry,
+ * a stand-in here. The app's own code comes with the Worker (src/server.ts).
+ */
+const APP: SlowImport = { file: /^index\.js$/, chunk: 'start', ms: 1500 }
 
 const cases = [
   { name: "a page's code", slow: PAGE, first: '/account' },
