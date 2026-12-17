@@ -8,6 +8,7 @@ import { answerProducts, productDetail } from './support/catalogueProduct'
 import { approvedAccess } from './support/planDrafts'
 import { makePlanPng } from './support/png'
 import { ROUNDS, startQuiz } from './support/quiz'
+import { comesAlive } from './support/visit'
 import type { Page, TestInfo } from '@playwright/test'
 
 /**
@@ -159,6 +160,8 @@ test.describe('signed out', () => {
     page,
   }, testInfo) => {
     await page.goto('/')
+    // The page comes as a file: a click before React has taken it over picks no step.
+    await comesAlive(page)
     await page.getByRole('button', { name: /Furniture, to size/ }).click()
     const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
     await sofa.focus()

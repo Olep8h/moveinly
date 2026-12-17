@@ -18,6 +18,7 @@ import { topView, withinReach } from './cameraPath'
 import { framing } from './geometry'
 import { registerModelExit } from './modelExit'
 import { viewerTheme } from './theme'
+import { takesFocusOnArrival } from './arrivalFocus'
 import { useCameraControls } from './useCameraControls'
 import { hasWebGL } from './webgl'
 import { WalkControls } from './walk/WalkControls'
@@ -52,20 +53,25 @@ const wantsMotion = () =>
 export default function PlanView3D({
   plan,
   planView = null,
+  focusedBefore = null,
 }: {
   plan: PlanDocument
   /** The canvas's view: the camera swings from it when the model opens and back to it when it closes. */
   planView?: PlanViewOnCanvas | null
+  /** What had the keyboard focus when the view was asked for. */
+  focusedBefore?: Element | null
 }) {
   const scene = useMemo(() => planScene(plan), [plan])
   const lights = useMemo(() => roomLights(plan), [plan])
   const daylight = useMemo(() => daylightPatches(plan), [plan])
   const shadows = useMemo(() => itemShadows(plan), [plan])
   const containerRef = useRef<HTMLDivElement>(null)
-  // The view appears because the user asked for it: give it the keyboard, so the arrows turn the model.
+  // The view appears because the user asked for it: give it the keyboard, so the arrows turn the
+  // model, unless the user has gone on to something else while it was loading.
   useEffect(() => {
-    containerRef.current?.focus({ preventScroll: true })
-  }, [])
+    if (takesFocusOnArrival(focusedBefore, document.activeElement))
+      containerRef.current?.focus({ preventScroll: true })
+  }, [focusedBefore])
   const [isSupported] = useState(hasWebGL)
   const [areWallsLow, setAreWallsLow] = useState(false)
   // The view's shape when it opens: the plan's canvas had the same box (else the window's).

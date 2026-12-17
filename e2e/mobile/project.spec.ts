@@ -201,9 +201,11 @@ test('"Change product" opens the catalogue full screen', async ({ page }) => {
   await tapPlanAt(page, SOFA)
   await page.getByTestId('item-sheet-finder').click()
   const finder = page.getByRole('dialog', { name: 'Find in catalogue' })
-  await expect(finder).toBeVisible()
-  const width = (await finder.boundingBox())?.width ?? 0
-  expect(width).toBeGreaterThanOrEqual((page.viewportSize()?.width ?? 0) - 1)
+  // Polled: the panel's frame stands first and the panel takes its place once its chunk is here,
+  // so an element measured in between is gone and has no box.
+  await expect
+    .poll(async () => (await finder.boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual((page.viewportSize()?.width ?? 0) - 1)
 })
 
 test('a tapped room opens its sheet with "Furnish within a budget"', async ({
