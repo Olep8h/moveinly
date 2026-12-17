@@ -34,6 +34,14 @@ async function openEditorWithRoom(page: Page) {
 const furniture = (page: Page) =>
   page.getByRole('tabpanel', { name: 'Furniture', exact: true })
 
+/** The session has answered; the projects' heading stands there before that. */
+const visitIsNoted = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem('moveinly:returned')),
+    )
+    .not.toBeNull()
+
 test.describe('signed in', () => {
   test.use({ account: 'signed-in' })
 
@@ -117,9 +125,7 @@ test.describe('signed in', () => {
     trackedEvents,
   }) => {
     await page.goto('/projects')
-    await expect(
-      page.getByRole('heading', { name: 'Projects', level: 1 }),
-    ).toBeVisible()
+    await visitIsNoted(page)
     await leavePage(page)
     await expect.poll(() => trackedEvents).toEqual(['returned'])
     await page.goto('/catalog')
@@ -134,9 +140,7 @@ test.describe('signed in', () => {
     // Another tab is another visit (the server keeps one a day).
     const other = await context.newPage()
     await other.goto('/projects')
-    await expect(
-      other.getByRole('heading', { name: 'Projects', level: 1 }),
-    ).toBeVisible()
+    await visitIsNoted(other)
     await leavePage(other)
     await expect.poll(() => trackedEvents).toEqual(['returned', 'returned'])
   })

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
+import { Disclosure } from '#/components/disclosure/Disclosure'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -7,17 +8,30 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { FlatPreview } from '#/features/projectStart/components/FlatPreview'
 import { layoutChoices } from '#/features/projectStart/templateForm'
 import { useTrySize } from '../useTrySize'
+import { TRIAL_ID } from '../trySize'
+import type { Ref } from 'react'
 import type { Layout } from '#/domain'
 
 /**
  * "Začněte plochou bytu": the first step, with no account. The button takes the area and the
  * layout through the sign-up in the address, so nobody types them twice.
  */
-export function TrySize() {
+export function TrySize(props: { ref?: Ref<HTMLElement> }) {
   const tried = useTrySize()
   const id = useId()
   return (
-    <div className="bg-card flex flex-col gap-4 rounded-xl border p-5">
+    <section
+      ref={props.ref}
+      id={TRIAL_ID}
+      aria-labelledby={`${id}-heading`}
+      className="bg-card flex scroll-mt-4 flex-col gap-4 rounded-xl border p-5"
+    >
+      <h2
+        id={`${id}-heading`}
+        className="text-xl font-semibold tracking-tight text-balance"
+      >
+        Začněte plochou bytu
+      </h2>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-area`}>Plocha v&nbsp;m²</Label>
@@ -72,6 +86,17 @@ export function TrySize() {
           a&nbsp;dispozici už znovu zadávat nebudete.
         </p>
       </div>
-    </div>
+      <Disclosure look="inline" label="Co s obrysem dál" className="-my-2">
+        <p>
+          Zadejte plochu a&nbsp;dispozici. Uvidíte obrys bytu a&nbsp;místnosti,
+          na které ho rozdělíte.
+        </p>
+        <p>
+          Obrys je začátek, ne hotový byt. Poměr stran upravíte podle
+          skutečnosti a&nbsp;místnosti oddělíte stěnami: nakreslíte čáru od
+          jedné strany ke druhé a&nbsp;z&nbsp;jedné místnosti jsou dvě.
+        </p>
+      </Disclosure>
+    </section>
   )
 }

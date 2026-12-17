@@ -238,6 +238,10 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/cs/pudorys-bytu-online', without)
     await page.getByLabel('Plocha v m²').fill('5')
     await audit(page, testInfo, '/cs/pudorys-bytu-online, an error', without)
+    await page
+      .locator('details')
+      .evaluateAll((all) => all.forEach((one) => one.setAttribute('open', '')))
+    await audit(page, testInfo, '/cs/pudorys-bytu-online, unfolded', without)
   })
 
   // Signed out: the sign-in forms and the feedback section; signed in, below.
