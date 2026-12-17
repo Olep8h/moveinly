@@ -1,6 +1,6 @@
 import { Disclosure } from '#/components/disclosure/Disclosure'
-import { PageSection } from './PageSection'
-import { SourceLink } from './SourceLink'
+import { PageSection } from '#/features/guides/components/PageSection'
+import { SourceLink } from '#/features/guides/components/SourceLink'
 
 const LAYOUTS = [
   ['1+kk', 'Pokoj s kuchyňským koutem, koupelna, předsíň'],

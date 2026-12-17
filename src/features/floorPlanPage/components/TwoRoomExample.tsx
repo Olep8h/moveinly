@@ -5,10 +5,10 @@ import {
   roomsTotal,
 } from '../examples'
 import { ExamplePlan } from './ExamplePlan'
-import { PageSection } from './PageSection'
+import { PageSection } from '#/features/guides/components/PageSection'
 import { RoomsTable } from './RoomsTable'
 import { Sizes } from './Sizes'
-import { SourceLink } from './SourceLink'
+import { SourceLink } from '#/features/guides/components/SourceLink'
 
 /** "Ukázkový půdorys bytu 2+kk": the drawing, the table, and why the rooms add up to less. */
 export function TwoRoomExample() {

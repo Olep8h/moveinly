@@ -1,4 +1,4 @@
-import { PageSection } from './PageSection'
+import { PageSection } from '#/features/guides/components/PageSection'
 
 /** "Co s hotovým půdorysem". */
 export function WhatNext() {

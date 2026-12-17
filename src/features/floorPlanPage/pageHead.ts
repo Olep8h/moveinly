@@ -1,6 +1,5 @@
-// The head of `/cs/pudorys-bytu-online` (owner, 2026-12-17) and its schema.org data. No `FAQPage`:
-// Google has shown no FAQ results since 7 May 2026. Czech only.
-import { siteUrl } from '#/lib/site'
+// The head of `/cs/pudorys-bytu-online` (owner, 2026-12-17) and its schema.org data. Czech only.
+import { guideStructuredData } from '#/features/guides/guideData'
 
 export const FLOOR_PLAN_ROUTE = '/floor-plan-online'
 export const FLOOR_PLAN_ADDRESS = '/cs/pudorys-bytu-online'
@@ -12,34 +11,13 @@ export const PAGE_DESCRIPTION =
 export const PAGE_HEADING =
   'Půdorys bytu online: nakreslete si svůj byt v měřítku'
 
-export function floorPlanStructuredData(origin: string) {
-  const url = siteUrl(FLOOR_PLAN_ADDRESS, origin)
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebPage',
-        '@id': `${url}#webpage`,
-        url,
-        name: PAGE_HEADING.replace(' ', ' '),
-        description: PAGE_DESCRIPTION,
-        inLanguage: 'cs',
-        // Both are described on the home page (`homeStructuredData`).
-        isPartOf: { '@id': siteUrl('/#website', origin) },
-        publisher: { '@id': siteUrl('/#organization', origin) },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'moveinly',
-            item: siteUrl('/cs', origin),
-          },
-          { '@type': 'ListItem', position: 2, name: 'Půdorys bytu online' },
-        ],
-      },
-    ],
-  }
-}
+export const floorPlanStructuredData = (origin: string) =>
+  guideStructuredData(
+    {
+      address: FLOOR_PLAN_ADDRESS,
+      heading: PAGE_HEADING,
+      description: PAGE_DESCRIPTION,
+      crumb: 'Půdorys bytu online',
+    },
+    origin,
+  )

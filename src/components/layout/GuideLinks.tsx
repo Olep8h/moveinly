@@ -3,17 +3,29 @@ import { isMissingIn } from '#/lib/pageAddresses'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
 
-/** The home page's links to the guides its language has (one, in Czech, since 2026-12-17). */
+const GUIDES = [
+  { to: '/floor-plan-online', name: m.guide_floor_plan },
+  { to: '/will-it-fit', name: m.guide_furniture_fit },
+] as const
+
+/** The home page's links to the guides its language has (Czech ones, since 2026-12-17). */
 export function GuideLinks() {
-  if (isMissingIn('/floor-plan-online', getLocale())) return null
+  const guides = GUIDES.filter(({ to }) => !isMissingIn(to, getLocale()))
+  if (guides.length === 0) return null
   return (
-    <nav aria-label={m.guides_label()} className="border-t py-5 text-sm">
-      <Link
-        to="/floor-plan-online"
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm outline-none focus-visible:ring-2"
-      >
-        {m.guide_floor_plan()}
-      </Link>
+    <nav
+      aria-label={m.guides_label()}
+      className="flex flex-wrap gap-x-6 gap-y-3 border-t py-5 text-sm"
+    >
+      {guides.map(({ to, name }) => (
+        <Link
+          key={to}
+          to={to}
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm outline-none focus-visible:ring-2"
+        >
+          {name()}
+        </Link>
+      ))}
     </nav>
   )
 }

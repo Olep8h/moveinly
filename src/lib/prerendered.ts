@@ -32,6 +32,7 @@ export const PRERENDERED_PATHS: ReadonlyArray<PrerenderedPage> = [
   { route: '/terms', en: '/terms', cs: '/cs/terms' },
   // Czech only (owner, 2026-12-17).
   { route: '/floor-plan-online', cs: '/cs/pudorys-bytu-online' },
+  { route: '/will-it-fit', cs: '/cs/vejde-se-nabytek' },
 ]
 
 /** Every address of `pages`, a page's English one before its Czech one. */

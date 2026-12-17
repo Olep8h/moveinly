@@ -1,12 +1,13 @@
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
-import { TRIAL_ID } from '../trySize'
+import type { ReactNode } from 'react'
 
 /**
- * The phone's button at the bottom of the screen, back to the trial at the top; away while the trial
- * itself or the invitation to sign up is in view (never two buttons in a row). The last thing on the page and sticky, so it never lies over the page's end.
+ * The phone's button at the bottom of the screen, its link the page's own; away while what one tries
+ * on the page or the invitation to sign up is in view (never two buttons in a row). The last thing on
+ * the page and sticky, so it never lies over the page's end.
  */
-export function DrawMineBar(props: { isShown: boolean }) {
+export function DrawMineBar(props: { isShown: boolean; children: ReactNode }) {
   return (
     <div
       data-testid="draw-mine-bar"
@@ -16,7 +17,7 @@ export function DrawMineBar(props: { isShown: boolean }) {
       )}
     >
       <Button asChild size="lg" className="w-full">
-        <a href={`#${TRIAL_ID}`}>Nakreslit svůj byt</a>
+        {props.children}
       </Button>
     </div>
   )

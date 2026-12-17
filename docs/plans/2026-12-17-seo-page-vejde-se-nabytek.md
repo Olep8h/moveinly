@@ -1,10 +1,10 @@
-# The third Czech page: `/cs/vejde-se-nabytek` (a draft, the text accepted)
+# The third Czech page: `/cs/vejde-se-nabytek` (built on a branch, not published)
 
 **Third since 2026-12-17** (the owner, by the search volumes: "vejde se gauč / sedačka" 0 to 2). First `/cs/pudorys-bytu-online`, then `/cs/navrh-interieru-online`.
 The version without feeds goes out; the question to eHUB is sent, the answer is awaited.
 
-2026-12-17. **Not published, not a route, not in the sitemap.** The text as it would look:
-`docs/mockups/2026-12-17-vejde-se-nabytek/` (open in a browser; it fits a phone). The text lives there only.
+2026-12-17. **Not published:** the route is on its own branch only. The first drawing of the text:
+`docs/mockups/2026-12-17-vejde-se-nabytek/` (open in a browser; it fits a phone). The text now lives in the page's components.
 
 ## Head
 
@@ -17,16 +17,19 @@ The version without feeds goes out; the question to eHUB is sent, the answer is 
 
 ## Structure
 
-The form follows `/cs/pudorys-bytu-online` (the owner, 2026-12-17): something to try right under the heading, drawings open, tables and explanations folded (`Disclosure`), questions folded, the phone's button at the bottom.
+**Built on `feat/seo-vejde-se`, not merged, not published** (2026-12-17; `src/features/furnitureFitPage/`, the route `/will-it-fit`), from `without-feeds.html`. The form follows
+`/cs/pudorys-bytu-online` (the owner, 2026-12-17); what both pages share is in `src/features/guides/`.
 
-1. The answer in the first paragraph, with three numbers.
-2. The sofa a person can move (step 4 of the home page, `FurniturePicture`), no account needed. The mockup shows a still.
-3. A table: how much room to leave.
-4. A table from our own catalogue: how large furniture on sale really is. Nobody else has this one.
-5. Three rooms worked out: sofa and TV, bed, dining table.
-6. How to measure, five steps.
-7. The way through the door, with the plain sentence that moveinly does not check it.
-8. One invitation to sign up, then five questions.
+1. The heading, one sentence, and the sofa a person can move (step 4 of the home page, `SofaRoom`), without its demo and without an account.
+2. How much room to leave: the table **open**, it is the page's answer; under it, in small print, that these are recommendations, and the sources.
+3. How large a piece fits: one paragraph, the table by the room's size folded with its arithmetic. Worked out in `fitNumbers.ts`, tests hold the owner's checked table.
+4. Three examples, a card each: an icon, how large a room it needs, "Jak to vychází" folded.
+5. How to measure: five numbered steps, each with its how folded.
+6. The way through the door: two folds; that moveinly does not check it is never folded.
+7. One invitation to sign up, then five questions, folded.
+
+On a phone "Nakreslit svůj byt" stays at the bottom and leads to the sign-up and on to a new project (the sofa takes nothing to carry along); away beside the sofa and beside the invitation.
+The navigation sentence "Níže najdete tabulku…" was dropped; a step's text after its fold got its own verb where it had lost it.
 
 Queries it answers (from the audit; volumes unknown): vejde se sedačka do obýváku, kolik místa nechat kolem postele, minimální průchod mezi
 nábytkem, kolik místa kolem jídelního stolu, rozměry rohové sedačky do malého obýváku, jak změřit sedačku.

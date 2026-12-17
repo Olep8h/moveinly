@@ -1,5 +1,4 @@
-import { Disclosure } from '#/components/disclosure/Disclosure'
-import { PageSection } from './PageSection'
+import { QuestionList } from '#/features/guides/components/QuestionList'
 
 const QUESTIONS = [
   [
@@ -28,17 +27,7 @@ const QUESTIONS = [
   ],
 ] as const
 
-/** "Časté otázky": the questions to look through, each with its answer folded under it. */
+/** "Časté otázky" of the guide to a floor plan. */
 export function Questions() {
-  return (
-    <PageSection heading="Časté otázky">
-      <div className="divide-y border-y">
-        {QUESTIONS.map(([question, answer]) => (
-          <Disclosure key={question} label={question}>
-            <p>{answer}</p>
-          </Disclosure>
-        ))}
-      </div>
-    </PageSection>
-  )
+  return <QuestionList questions={QUESTIONS} />
 }
