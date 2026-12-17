@@ -3,3 +3,9 @@ allowBuilds:
   lightningcss: true
 packages:
   - .
+# jsPDF's parts for HTML and SVG, which the app never uses (see `unusedPdfParts` in vite.config.ts).
+ignoredOptionalDependencies:
+  - canvg
+  - core-js
+  - dompurify
+  - html2canvas

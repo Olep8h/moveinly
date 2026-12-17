@@ -1,5 +1,5 @@
 import { ClientOnly } from '@tanstack/react-router'
-import { Suspense, lazy, useMemo } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { LoadingMark } from '#/components/states/LoadingMark'
 import { LoadingState } from '#/components/states/LoadingState'
 import { m } from '#/paraglide/messages'
@@ -20,6 +20,8 @@ export function ModelWorkspace(props: { onBack: () => void }) {
     () => (canvas ? { viewport, canvas } : null),
     [viewport, canvas],
   )
+  // Kept as the view is asked for: it takes the focus as it appears only if that has not moved.
+  const [focusedBefore] = useState(() => document.activeElement)
   useModelShortcuts()
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden">
@@ -34,7 +36,11 @@ export function ModelWorkspace(props: { onBack: () => void }) {
           }
         >
           <ModelErrorBoundary onBack={props.onBack}>
-            <PlanView3D plan={plan} planView={planView} />
+            <PlanView3D
+              plan={plan}
+              planView={planView}
+              focusedBefore={focusedBefore}
+            />
           </ModelErrorBoundary>
         </Suspense>
       </ClientOnly>

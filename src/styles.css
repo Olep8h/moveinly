@@ -248,6 +248,16 @@ html[data-reveal] [data-reveal-step] {
 .home-art {
   container: home-art / inline-size;
 }
+/* On a phone the stage's caption and picture together are as tall for every step: a title and two
+   lines, the gap, and the overview's plan (568 x 470) at the stage's width. */
+@media (width < 40rem) {
+  .stage-frame {
+    container-type: inline-size;
+  }
+  .stage-body {
+    min-height: calc(1lh + 2 * 1.25rem + 0.75rem + 100cqi * 470 / 568);
+  }
+}
 @container home-art (width < 420px) {
   [data-stage-overview] {
     --home-label-scale: 1.3;

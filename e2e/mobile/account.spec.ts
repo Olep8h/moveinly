@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures'
 
 // `/account` on a phone: the sign-in form fits, its fields are 16 px (no zoom on focus in iOS
-// Safari), and the header has the page's two rows (mobile audit, finding 13).
+// Safari), and the header is one row (the owner, 2026-12-17).
 test('the sign-in form fits a phone', async ({ page }) => {
   await page.goto('/account')
   const email = page.getByLabel('E-mail')
@@ -22,7 +22,7 @@ test('the sign-in form fits a phone', async ({ page }) => {
       document.documentElement.clientWidth,
   )
   expect(overflow).toBeLessThanOrEqual(0)
-  // The header: "Projects" under the logo, the language beside it.
+  // The header: "Projects" beside the logo, not under it.
   const header = page.getByRole('banner')
   const logo = await header
     .getByRole('link', { name: 'moveinly' })
@@ -31,5 +31,6 @@ test('the sign-in form fits a phone', async ({ page }) => {
     .getByRole('link', { name: 'Projects' })
     .boundingBox()
   if (!logo || !projects) throw new Error('no header')
-  expect(projects.y).toBeGreaterThan(logo.y + logo.height)
+  expect(projects.y).toBeLessThan(logo.y + logo.height)
+  expect(projects.x).toBeGreaterThanOrEqual(logo.x + logo.width)
 })
