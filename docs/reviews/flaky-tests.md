@@ -71,5 +71,6 @@ Checks that pass whatever the page does. Not unstable, so not in the table above
 ## Notes
 
 - A tap on a step of the home page before React has taken the page over is lost (found 2026-12-17). It lasts until the page's
-  script has run. The links work at once, only the steps and the stage do not. Not changed: the owner decides whether it is worth a small inline script.
+  script has run. The links work at once, only the steps and the stage do not. Fixed 2026-12-17 (`feat/phone-polish`, the owner's "yes"):
+  a small inline script keeps the tap (`src/features/home/earlyStep.ts`).
 - `e2e/walk.spec.ts:137` failed once more on 2026-12-16 (Chromium, `dev` run 49908873849: x 318, expected at most 300), passed on retry.

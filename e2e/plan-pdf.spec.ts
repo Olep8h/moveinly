@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import { PHONE_FLAT } from './support/phoneFlat'
 import { chooseExport, expectWords, readPdf } from './support/planPdf'
+import { leavePage } from './support/visit'
 
 // The plan as a PDF (docs/superpowers/specs/2026-12-17-dimension-lines-and-pdf.md).
 test.use({ account: 'signed-in', accountProjects: [PHONE_FLAT] })
@@ -34,10 +35,11 @@ test('makes the plan to scale: the flat, then each room with its sizes and furni
     'The PDF has been downloaded.',
   )
   await expect(trigger).toBeFocused()
-  // Noted once, as a step of its own: the project's file is another.
-  expect(trackedEvents.filter((name) => name === 'plan_pdf_made')).toHaveLength(
-    1,
-  )
+  // Noted once, as a step of its own (the project's file is another), and sent when the page is left.
+  await leavePage(page)
+  await expect
+    .poll(() => trackedEvents.filter((name) => name === 'plan_pdf_made'))
+    .toHaveLength(1)
   expect(trackedEvents).not.toContain('project_exported')
 
   const [overview, living, bedroom, ...more] = await readPdf(file)
