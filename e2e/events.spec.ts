@@ -174,7 +174,8 @@ test('a guest is a visit: its steps, with nothing about who it is, in one reques
   await page.goto('/cs')
   await comesAlive(page)
   await page.getByRole('link', { name: 'Začněte svým stylem' }).click()
-  await page.getByRole('button', { name: 'Začít' }).click()
+  // Exact: until the quiz has loaded, the home page's "Začít krokem 1" is still there.
+  await page.getByRole('button', { name: 'Začít', exact: true }).click()
   for (let round = 0; round < 2; round++) {
     await page.locator('main').getByRole('checkbox').first().check()
     await page.getByRole('button', { name: 'Další' }).click()

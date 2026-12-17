@@ -37,6 +37,8 @@ export interface GenerateDeps {
   apiKey: string
   fetch: (input: string, init: RequestInit) => Promise<Response>
   listener?: StreamListener
+  /** The instructions go through the API's prompt cache (`messageBody`). */
+  cacheInstructions?: boolean
   /** Gives up the call (a stream cut by it counts as broken). */
   signal?: AbortSignal
 }
@@ -79,7 +81,9 @@ export async function generateDraft(
 function send(job: DraftJob, deps: GenerateDeps): Promise<Response> {
   const { input } = job
   if (input === null) throw new Error('the tiles were already sent')
-  const body = JSON.stringify(messageBody(input))
+  const body = JSON.stringify(
+    messageBody(input, { cacheInstructions: deps.cacheInstructions }),
+  )
   job.input = null
   return deps.fetch(MESSAGES_URL, {
     method: 'POST',

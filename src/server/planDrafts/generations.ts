@@ -6,7 +6,7 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { aiAccess, aiGenerations } from '#/db/schema'
 import { AI_MONTHLY_CAP_MICRO_USD } from '#/server/aiAccess/limits'
 import { monthStartOf, spendOfGeneration } from '#/server/aiAccess/store'
-import { WORST_CASE_MICRO_USD } from './cost'
+import { WORST_CASE_MICRO_USD, inputTokensOf } from './cost'
 import {
   DAY_MS,
   DRAFT_KEPT_DAYS,
@@ -101,7 +101,7 @@ export async function reserveGeneration(
 
 /** The tokens and cost of an outcome, for the row. */
 const spendOf = (outcome: DraftOutcome) => ({
-  inputTokens: outcome.usage?.input_tokens ?? null,
+  inputTokens: outcome.usage && inputTokensOf(outcome.usage),
   outputTokens: outcome.usage?.output_tokens ?? null,
   costMicroUsd: outcome.costMicroUsd,
 })
