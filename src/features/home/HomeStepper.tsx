@@ -7,6 +7,7 @@ import { StageCaption } from './StageCaption'
 import { StageHeader } from './StageHeader'
 import { OVERVIEW } from './stepper'
 import { HOME_STEPS } from './steps'
+import { useEarlyStep } from './useEarlyStep'
 import { useStageReveal } from './useStageReveal'
 import { useStepper } from './useStepper'
 
@@ -26,6 +27,7 @@ const STAGE_ID = 'home-stage'
 export function HomeStepper() {
   const reveal = useStageReveal()
   const stepper = useStepper(reveal.stageRef)
+  useEarlyStep(stepper.pick, reveal.askReveal)
   const { step } = stepper
   const isOverview = step === OVERVIEW
   const Picture = isOverview
@@ -57,6 +59,7 @@ export function HomeStepper() {
                   type="button"
                   aria-current={isOn ? 'step' : undefined}
                   aria-controls={STAGE_ID}
+                  data-early-step={index}
                   onClick={(event) => {
                     stepper.pick(index)
                     // A tap or a click (not Enter or Space, whose focus stays here): the stage
@@ -114,7 +117,7 @@ export function HomeStepper() {
         ref={reveal.stageRef}
         id={STAGE_ID}
         aria-label={m.home_stage_label()}
-        className="bg-card flex min-w-0 scroll-my-4 flex-col gap-5 rounded-xl border p-4 max-lg:order-2 sm:p-7 lg:flex-[1.3_1_460px]"
+        className="bg-card flex min-w-0 scroll-my-4 flex-col gap-3 rounded-xl border p-4 max-lg:order-2 sm:gap-5 sm:p-7 lg:flex-[1.3_1_460px]"
         {...stepper.takeOverProps}
       >
         <StageHeader
@@ -127,27 +130,37 @@ export function HomeStepper() {
           onToggle={stepper.toggle}
           onNext={stepper.next}
         />
-        <StageCaption step={step} />
-        {/* On a phone as tall as the overview for every step, so the page under it never moves. */}
-        <div className="home-art flex flex-1 items-center justify-center max-sm:aspect-[568/470] sm:min-h-[420px]">
-          <div
-            // A new element for every step, so its picture comes in once when it is picked. The
-            // overview plays its own reveal, and is as tall as the stage's room (420 px).
-            key={step ?? 'overview'}
-            data-stage-picture={isOverview ? undefined : ''}
-            data-stage-overview={isOverview ? '' : undefined}
-            className={cn(
-              'w-full',
-              isOverview
-                ? 'aspect-[568/470] max-w-[507px]'
-                : // On a phone a step's picture takes the stage's whole width, its "Your turn" line
-                  // under it rather than inside a 3:2 box (mobile audit, finding 14).
-                  'motion-safe:animate-stage-in aspect-[3/2] max-w-[560px] max-sm:aspect-auto',
-            )}
-          >
-            <DemoHold value={stepper.isHeld}>
-              <Picture />
-            </DemoHold>
+        {/* On a phone the caption and the picture share one height for every step (`stage-body`), so
+            the page under it never moves, and a short caption leaves no empty line over the plan. */}
+        <div className="stage-frame flex flex-1 flex-col">
+          <div className="stage-body flex flex-1 flex-col gap-3 sm:gap-5">
+            <StageCaption step={step} />
+            <div
+              className={cn(
+                'home-art flex flex-1 items-center justify-center sm:min-h-[420px]',
+                isOverview && 'max-sm:items-start',
+              )}
+            >
+              <div
+                // A new element for every step, so its picture comes in once when it is picked. The
+                // overview plays its own reveal, and is as tall as the stage's room (420 px).
+                key={step ?? 'overview'}
+                data-stage-picture={isOverview ? undefined : ''}
+                data-stage-overview={isOverview ? '' : undefined}
+                className={cn(
+                  'w-full',
+                  isOverview
+                    ? 'aspect-[568/470] max-w-[507px]'
+                    : // On a phone a step's picture takes the stage's whole width, its "Your turn" line
+                      // under it rather than inside a 3:2 box (mobile audit, finding 14).
+                      'motion-safe:animate-stage-in aspect-[3/2] max-w-[560px] max-sm:aspect-auto',
+                )}
+              >
+                <DemoHold value={stepper.isHeld}>
+                  <Picture />
+                </DemoHold>
+              </div>
+            </div>
           </div>
         </div>
       </section>

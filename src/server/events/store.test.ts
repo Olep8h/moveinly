@@ -27,7 +27,7 @@ const day = (offset: number) => new Date(WED.getTime() + offset * 86_400_000)
 
 describe('event names', () => {
   it('are the funnel steps, each once', () => {
-    expect(EVENT_NAMES).toHaveLength(21)
+    expect(EVENT_NAMES).toHaveLength(22)
     expect(new Set(EVENT_NAMES).size).toBe(EVENT_NAMES.length)
     expect(isEventName('room_drawn')).toBe(true)
     expect(isEventName('plan_saved')).toBe(false)

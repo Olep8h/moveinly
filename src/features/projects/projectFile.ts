@@ -138,16 +138,20 @@ export function parseProjectFile(
   }
 }
 
-/**
- * A file name for a project: its name in lower case, with letters and digits kept (of any script)
- * and everything else turned into dashes. Accents of Latin letters are dropped.
- */
-export function projectFileName(name: string): string {
-  const slug = name
+/** A name as a part of a file's name: "Byt Žižkov" is "byt-zizkov"; empty when nothing of it can be. */
+export function fileSlug(name: string): string {
+  return name
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
-  return `${slug || 'project'}.moveinly.json`
+}
+
+/**
+ * A file name for a project: its name in lower case, with letters and digits kept (of any script)
+ * and everything else turned into dashes. Accents of Latin letters are dropped.
+ */
+export function projectFileName(name: string): string {
+  return `${fileSlug(name) || 'project'}.moveinly.json`
 }

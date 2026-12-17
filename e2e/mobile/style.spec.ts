@@ -44,3 +44,39 @@ test('a round is two by two, and a photo can be seen larger and picked there', a
   // The focus is back on the magnifier that opened it.
   await expect(zoom).toBeFocused()
 })
+
+test('the next step of the quiz, and the one before, is shown from its start', async ({
+  page,
+}) => {
+  // A low phone (or one lying down): a round does not fit the screen.
+  const { width } = page.viewportSize() ?? { width: 390 }
+  await page.setViewportSize({ width, height: 460 })
+  await page.goto('/style')
+  await page.getByRole('button', { name: 'Start' }).click()
+  const next = page.getByRole('button', { name: 'Next' })
+  const start = page.locator('fieldset legend')
+  const roundTop = () =>
+    start.evaluate((legend) => legend.getBoundingClientRect().top)
+
+  await page.getByRole('checkbox').first().check()
+  await next.scrollIntoViewIfNeeded()
+  expect(await roundTop()).toBeLessThan(0)
+  await next.tap()
+  await expect(page.getByRole('status')).toContainText('Round 2 of 9')
+  await expect.poll(roundTop).toBeGreaterThanOrEqual(0)
+  await expect(start).toBeInViewport({ ratio: 1 })
+
+  const back = page.getByRole('button', { name: 'Back' })
+  await back.scrollIntoViewIfNeeded()
+  expect(await roundTop()).toBeLessThan(0)
+  await back.tap()
+  await expect(page.getByRole('status')).toContainText('Round 1 of 9')
+  await expect.poll(roundTop).toBeGreaterThanOrEqual(0)
+
+  // Seen from its start already: the page stays where it is.
+  await page.setViewportSize({ width, height: 900 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await next.tap()
+  await expect(page.getByRole('status')).toContainText('Round 2 of 9')
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})

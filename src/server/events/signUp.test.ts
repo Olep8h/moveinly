@@ -1,16 +1,22 @@
 import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { productEvents } from '#/db/schema'
 import { noteSignUp } from './signUp'
 import type { ProjectsDb } from '#/server/projects/store'
 
 describe('noteSignUp', () => {
-  it("writes the new account's signed_up at the moment of the sign-up", async () => {
+  let db: ProjectsDb
+
+  // Starting the database is the slow part: a hook has the time for it, a test has 5 s.
+  beforeAll(async () => {
     const database = drizzle(new PGlite())
     await migrate(database, { migrationsFolder: './drizzle' })
-    const db: ProjectsDb = database
+    db = database
+  })
+
+  it("writes the new account's signed_up at the moment of the sign-up", async () => {
     const now = new Date('2026-12-04T09:30:00Z')
     await noteSignUp('user-7', { db, now })
     const rows = await db.select().from(productEvents)

@@ -6,6 +6,7 @@ import {
   screenPointOf,
   tapPlanAt,
 } from '../support/phoneFlat'
+import { expectWords, readPdf } from '../support/planPdf'
 import { storedItem } from '../support/storedPlan'
 
 // The project on a phone (variant B, docs/plans/2026-12-12-mobile.md): a viewer that furnishes.
@@ -50,6 +51,18 @@ test('the bar fits, and nothing on the plan draws', async ({ page }) => {
     page.getByRole('menuitem', { name: /Language: Čeština/ }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
+})
+
+test('the plan as a PDF from "⋯"', async ({ page }) => {
+  await openPhoneFlat(page)
+  await page.getByTestId('phone-menu').tap()
+  const item = page.getByRole('menuitem', { name: 'Plan as PDF' })
+  await expect(item).toBeVisible()
+  const download = page.waitForEvent('download')
+  await item.tap()
+  const [overview, living] = await readPdf(await download)
+  expectWords(overview.text, ['Karlín flat', 'Scale 1 : 50'])
+  expectWords(living.text, ['Living room', 'Sofa'])
 })
 
 test('a tapped piece opens its sheet; it turns, moves and goes, and comes back with Undo', async ({
@@ -201,9 +214,11 @@ test('"Change product" opens the catalogue full screen', async ({ page }) => {
   await tapPlanAt(page, SOFA)
   await page.getByTestId('item-sheet-finder').click()
   const finder = page.getByRole('dialog', { name: 'Find in catalogue' })
-  await expect(finder).toBeVisible()
-  const width = (await finder.boundingBox())?.width ?? 0
-  expect(width).toBeGreaterThanOrEqual((page.viewportSize()?.width ?? 0) - 1)
+  // Polled: the panel's frame stands first and the panel takes its place once its chunk is here,
+  // so an element measured in between is gone and has no box.
+  await expect
+    .poll(async () => (await finder.boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual((page.viewportSize()?.width ?? 0) - 1)
 })
 
 test('a tapped room opens its sheet with "Furnish within a budget"', async ({

@@ -21,6 +21,7 @@ export function ProjectsScreen() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6">
       <SiteHeader
+        hasNavRow
         nav={
           <>
             <Link

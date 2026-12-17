@@ -6,6 +6,7 @@
 // 11 minutes after the start marks a run that never finished as lost (the database's sweep gives
 // the attempt back). The tiles are never stored: they live in memory until the call is sent.
 import { readBodyText } from './bodyText'
+import { inputTokensOf } from './cost'
 import { generateDraft } from './generate'
 import { finishGeneration, reserveGeneration } from './generations'
 import {
@@ -58,6 +59,8 @@ export interface RunDeps {
   db: ProjectsDb | null
   apiKey: string | null
   fetch: GenerateDeps['fetch']
+  /** The instructions go through the API's prompt cache. */
+  cacheInstructions?: boolean
   now: () => number
   /** Keeps the object at work after the answer (`ctx.waitUntil`). */
   keep: (work: Promise<unknown>) => void
@@ -168,6 +171,7 @@ async function runToEnd(
     outcome = await generateDraft(job, {
       apiKey: deps.apiKey,
       fetch: deps.fetch,
+      cacheInstructions: deps.cacheInstructions,
       signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
       listener: {
         onDelta: (phase, chunk) => {
@@ -196,7 +200,9 @@ async function runToEnd(
   deps.log?.('plan draft finished', {
     kind: outcome.kind,
     error: outcome.kind === 'done' ? null : outcome.error,
-    inputTokens: outcome.usage?.input_tokens ?? null,
+    inputTokens: outcome.usage && inputTokensOf(outcome.usage),
+    // How often the instructions were in the cache (`PLAN_DRAFTS_CACHE`).
+    cacheReadTokens: outcome.usage?.cache_read_input_tokens ?? null,
     outputTokens: outcome.usage?.output_tokens ?? null,
     costMicroUsd: outcome.costMicroUsd,
     seconds: Math.round((finishedAt - meta.startedAt) / 1000),

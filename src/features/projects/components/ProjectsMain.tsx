@@ -98,6 +98,7 @@ export function ProjectsMain(props: { storage: ReadyStorage }) {
                     }
                     onDuplicate={() => void screen.duplicate(project)}
                     onExport={() => screen.exportToFile(project)}
+                    onExportPdf={() => void screen.exportToPdf(project)}
                     onDelete={() => screen.askDelete(project)}
                     onDownloadRaw={() => void screen.downloadRaw(project.id)}
                   />

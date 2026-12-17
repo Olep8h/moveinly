@@ -51,6 +51,7 @@ test('the six steps are buttons, and a click shows that step', async ({
   page,
 }) => {
   await page.goto('/')
+  await comesAlive(page)
   await expect(steps(page)).toHaveText([
     /Your style/,
     /An account/,
@@ -113,6 +114,7 @@ test('"Start with step 1" leaves the overview, "Next step" goes on one step, and
   page,
 }) => {
   await page.goto('/')
+  await comesAlive(page)
   await expect(stage(page)).toContainText('Six steps, at a glance')
   const start = stage(page).getByRole('button', { name: 'Start with step 1' })
   await expect(async () => {
@@ -140,6 +142,7 @@ test('the arrow keys on the steps pick the step before or after, Home and End th
   page,
 }) => {
   await page.goto('/')
+  await comesAlive(page)
   await pickStep(page, 0)
   // Reached with Tab: a click does not focus a button in WebKit on macOS.
   await steps(page).first().focus()
@@ -229,6 +232,7 @@ test('the sofa on step 4 can be moved, by keys or by drag, and the page says whe
   page,
 }) => {
   await page.goto('/')
+  await comesAlive(page)
   await page.getByRole('button', { name: /Furniture, to size/ }).click()
   const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
   const pill = stage(page).locator('svg text', {
@@ -272,6 +276,7 @@ test('step 4 first shows what the sofa does, once, then hands it over; Replay pl
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
+  await comesAlive(page)
   const fourth = page.getByRole('button', { name: /Furniture, to size/ })
   await fourth.click()
   const sofa = page.getByRole('button', { name: /^Sofa, 200 cm wide/ })
@@ -308,6 +313,7 @@ test('steps 5 and 6 first show what they do, once; Replay plays it again, a key 
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
+  await comesAlive(page)
   const fifth = page.getByRole('button', { name: /A real product/ })
   await fifth.click()
   const link = stage(page).locator('svg text').first()
@@ -340,6 +346,8 @@ test('steps 5 and 6 first show what they do, once; Replay plays it again, a key 
   // Under reduced motion: the still pictures at once, nothing to replay.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
+  // The page comes as a file: a click before React has taken it over picks no step.
+  await comesAlive(page)
   await page.getByRole('button', { name: /The catalogue/ }).click()
   await expect(pickLine).toHaveCSS('opacity', '1')
   await expect(stage(page).getByRole('button', { name: 'Replay' })).toHaveCount(

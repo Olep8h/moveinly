@@ -48,6 +48,19 @@ export const draftPrompt = (
 ): string =>
   `${PLAN_TASK}${LABELS_NOTE}\n\n${pictureFrame(width, height)}${TILES_NOTE}${languageNote(locale)}`
 
+/**
+ * The same text in two parts, for the cached request: what is the same for everyone (kept by the
+ * API between requests, so not a letter of it may depend on the picture or the person), and what
+ * belongs to this sheet.
+ */
+export const DRAFT_INSTRUCTIONS = `${PLAN_TASK}${LABELS_NOTE}${TILES_NOTE}`
+
+export const sheetNote = (
+  width: number,
+  height: number,
+  locale: DraftLocale = 'en',
+): string => `${pictureFrame(width, height)}${languageNote(locale)}`
+
 /** The line before picture 1. */
 export const wholeCaption = (width: number, height: number): string =>
   `Picture 1: the whole sheet, ${width} × ${height} px.`

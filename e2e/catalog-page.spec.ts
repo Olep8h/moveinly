@@ -674,6 +674,45 @@ test('a next page refused for too many searches is asked for again only by "Try 
   await scrollUntilVisible(page, page.getByText('Last sofa'))
 })
 
+test('scrolls in one go ask for the next page once', async ({ page }) => {
+  await signIn(page)
+  await page.route('**/api/catalogue/market', (route) =>
+    route.fulfill({ json: { status: 'ok', market: null } }),
+  )
+  const firstPage = Array.from({ length: 24 }, (_, at) =>
+    card(`sofa-${at}`, `Sofa ${at}`, 'sofa', [2000, 900, 800]),
+  )
+  let nextPageAsks = 0
+  await page.route('**/api/catalogue', (route) => {
+    const body = route.request().postDataJSON() as { cursor?: string }
+    if (body.cursor !== undefined) nextPageAsks += 1
+    return route.fulfill({
+      json: {
+        status: 'ok',
+        market: 'cz',
+        results:
+          body.cursor === undefined
+            ? firstPage
+            : [card('last', 'Last sofa', 'sofa', [2000, 900, 800])],
+        nextCursor: body.cursor === undefined ? 'c2' : null,
+      },
+    })
+  })
+  await page.goto('/catalog')
+  await expect(cards(page).first()).toBeVisible()
+  // Both inside one task: the list draws twice before the first ask can be seen in its state,
+  // as it does when a slow machine measures its rows while the page scrolls.
+  await page.evaluate(() => {
+    const end = document.documentElement.scrollHeight
+    for (let y = 0; y <= end; y += 100) {
+      window.scrollTo(0, y)
+      window.dispatchEvent(new Event('scroll'))
+    }
+  })
+  await scrollUntilVisible(page, page.getByText('Last sofa'))
+  expect(nextPageAsks).toBe(1)
+})
+
 /** Wheels the window down until `target` is on screen (the virtual list measures rows as it goes). */
 async function scrollUntilVisible(page: Page, target: Locator) {
   await expect(async () => {

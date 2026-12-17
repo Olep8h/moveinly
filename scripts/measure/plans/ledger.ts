@@ -10,6 +10,13 @@ export const PRICES = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
 } as const
 
+/** A cache read's share of the input price: a twentieth on Opus 5.5 and Sonnet 5.5. */
+const CACHE_READ: Record<keyof typeof PRICES, number> = {
+  'claude-opus-5-5': 0.05,
+  'claude-sonnet-5-5': 0.05,
+  'claude-haiku-5-5': 0.1,
+}
+
 export type ModelId = keyof typeof PRICES
 
 export interface Usage {
@@ -24,7 +31,7 @@ export function costOf(model: ModelId, usage: Usage): number {
   const input =
     usage.input_tokens +
     (usage.cache_creation_input_tokens ?? 0) * 1.25 +
-    (usage.cache_read_input_tokens ?? 0) * 0.1
+    (usage.cache_read_input_tokens ?? 0) * CACHE_READ[model]
   return (input * price.input + usage.output_tokens * price.output) / 1e6
 }
 

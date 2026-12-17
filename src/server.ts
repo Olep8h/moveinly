@@ -15,6 +15,11 @@ import { siteSettings } from './server/site'
 import type { SiteSettings } from './server/site'
 import { legacyRedirect, siteFile, withIndexing } from './server/siteRequests'
 import { PRERENDERED_ADDRESSES } from './lib/prerendered'
+import { cn } from './lib/utils'
+// The app's pages and API routes, loaded with the Worker. TanStack Start imports them on the first
+// request, which then paid for it out of its 10 ms of CPU; a Worker's start has a second of its own
+// (docs/plans/2026-12-17-worker-cold-start.md).
+import './router'
 
 interface AssetsBinding {
   fetch: (request: Request) => Promise<Response>
@@ -34,6 +39,9 @@ async function prerenderedFile(request: Request): Promise<Response | null> {
   const file = await assets.fetch(request)
   return file.status === 404 ? null : file
 }
+
+// The class merger builds its table on its first call (3 ms): here, not in the first request.
+cn('')
 
 // One per isolate: a visitor who leaves early must not break it for the next (holdAnswer.ts).
 const holdAnswer = createAnswerHold(waitUntil)

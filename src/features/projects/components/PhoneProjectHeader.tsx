@@ -27,6 +27,7 @@ export function PhoneProjectHeader(props: {
   saveStatus: SaveStatus
   onRetrySave: () => void
   onExport: () => void
+  onExportPdf: () => void
 }) {
   return (
     <>
@@ -72,6 +73,7 @@ export function PhoneProjectHeader(props: {
           repository={props.repository}
           projectId={props.projectId}
           onExport={props.onExport}
+          onExportPdf={props.onExportPdf}
         />
       </div>
     </>
