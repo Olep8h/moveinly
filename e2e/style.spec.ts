@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures'
 import { pickThrough, startQuiz } from './support/quiz'
+import { comesAlive } from './support/visit'
 import type { Page } from '@playwright/test'
 
 const USER = { id: 'user-1', name: 'Ann', email: 'ann@example.com' }
@@ -138,6 +139,8 @@ test('a result claimed and left is not saved by a later sign-in from the header'
   // The account page has settled (nobody is signed in) before the person leaves it.
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await page.goto('/style')
+  // Firefox aborts a reload that meets the page still starting.
+  await comesAlive(page)
 
   // Someone signs in later in this tab, from the header.
   const { sent } = await signedIn(page)
