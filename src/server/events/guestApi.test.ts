@@ -83,6 +83,23 @@ describe('POST /api/events/guest', () => {
     expect(data.size).toBe(0)
   })
 
+  it('does not count our own checks: the header, or the mark in the browser name', async () => {
+    const { counter, data } = memoryCounter()
+    const checks: Record<string, string>[] = [
+      { 'x-moveinly-check': '1', 'user-agent': IPHONE },
+      { 'user-agent': `${IPHONE} moveinly-check` },
+    ]
+    for (const headers of checks) {
+      const response = await answerGuestEvents(post(body, headers), {
+        counter,
+        limiter: null,
+        now,
+      })
+      expect(response.status).toBe(204)
+    }
+    expect(data.size).toBe(0)
+  })
+
   it('holds an address that reports too much, and goes on without a limiter', async () => {
     const { counter } = memoryCounter()
     const keys: string[] = []
