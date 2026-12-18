@@ -1,6 +1,6 @@
 # The second Czech page: `/cs/navrh-interieru-online` (a draft for the owner)
 
-2026-12-18. **Built on `feat/seo-navrh-interieru`, on the preview for the owner's look; not published.** Second in the owner's order (2026-12-17): the tool itself, free, online, the plan read from a picture.
+2026-12-18. **On production since 2026-12-18, 17:17** (version `463c2c7a-8656-4f47-80e8-0f81a358dca2`). The owner read the preview at 390 px and said yes after three changes: centimetres in the "Půdorys" card; furniture can be moved on a phone and the catalogue needs an account, so those two answers stay. Second in the owner's order (2026-12-17): the tool itself, free, online, the plan read from a picture.
 The form is that of `/cs/pudorys-bytu-online` and `/cs/vejde-se-nabytek` (the owner, 2026-12-18): on top the point and a trial, the rest folded, the questions as an accordion.
 What both pages share is in `src/features/guides/`; this one would get `src/features/interiorDesignPage/` and the route `/interior-design-online`.
 
