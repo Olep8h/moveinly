@@ -165,4 +165,14 @@ test('the icons and the manifest are served with their types', async ({
 
   const svg = await request.get('/favicon.svg')
   expect(svg.headers()['content-type']).toMatch(/^image\/svg\+xml\b/)
+
+  // iOS asks for the old name too when a link to the site is shared or saved (2026-12-18: a 404
+  // in the logs): the same picture.
+  const apple = await request.get('/apple-touch-icon.png')
+  const precomposed = await request.get('/apple-touch-icon-precomposed.png')
+  expect(precomposed.ok()).toBe(true)
+  expect(precomposed.headers()['content-type']).toMatch(/^image\/png\b/)
+  expect(Buffer.from(await precomposed.body()).equals(await apple.body())).toBe(
+    true,
+  )
 })
