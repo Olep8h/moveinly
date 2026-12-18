@@ -104,6 +104,7 @@ describe('sitemapXml', () => {
       'https://moveinly.app/cs/terms',
       // Czech only, at its own address.
       'https://moveinly.app/cs/pudorys-bytu-online',
+      'https://moveinly.app/cs/vejde-se-nabytek',
     ])
     expect(xml).toContain(
       '<xhtml:link rel="alternate" hreflang="cs" href="https://moveinly.app/cs/terms"/>',
