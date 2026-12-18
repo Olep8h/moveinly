@@ -42,6 +42,15 @@ const BOT =
 export const isBot = (userAgent: string | null): boolean =>
   userAgent === null || userAgent.trim() === '' || BOT.test(userAgent)
 
+/** Our own checks against a live site say so (`CHECK_HEADER`, or `CHECK_MARK` in the browser name). */
+export const CHECK_HEADER = 'x-moveinly-check'
+export const CHECK_MARK = 'moveinly-check'
+
+/** One of our automatic checks (curl, Playwright), never a visitor. */
+export const isOurCheck = (headers: Headers): boolean =>
+  headers.get(CHECK_HEADER) === '1' ||
+  (headers.get('user-agent') ?? '').includes(CHECK_MARK)
+
 /** A phone, by what the browser sends with every request: its hint, else its name. */
 export function isPhone(headers: Headers): boolean {
   const hint = headers.get('sec-ch-ua-mobile')
@@ -59,7 +68,8 @@ export async function answerGuestEvents(
   const { counter } = context
   if (counter === null) return refuse(503, 'unavailable')
   // Let go without a word, and not counted.
-  if (isBot(request.headers.get('user-agent'))) return done()
+  if (isBot(request.headers.get('user-agent')) || isOurCheck(request.headers))
+    return done()
   if (!(await mayGoOn(context.limiter, request)))
     return refuse(429, 'slow-down')
   const data = await readUpTo(request, MAX_GUEST_BODY_BYTES)

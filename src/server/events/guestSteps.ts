@@ -9,7 +9,8 @@ export const GUEST_STEPS = {
   /** The demo reached its last step: by itself, or by the visitor's hand. */
   home_demo_completed: ['played', 'by-hand'],
   cta_clicked: ['home-style', 'home-account'],
-  quiz_started: [],
+  /** `guide`: the first round was answered on a guide page (`/cs/navrh-interieru-online`). */
+  quiz_started: ['guide'],
   /** A screen of the quiz answered: a round by its number, a round of two, the colours, the materials. */
   quiz_round_done: [
     '1',

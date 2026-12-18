@@ -4,12 +4,17 @@ import {
   nextStep,
   previousStep,
   startRun,
+  startRunAfterFirstRound,
   togglePick,
 } from './quizRun'
 
 /** One attempt at the quiz, held in the page only. `refusedPick` is set by one pick too many until the next one. */
-export function useQuizRun() {
-  const [run, setRun] = useState(() => startRun(Math.random))
+export function useQuizRun(firstRound: readonly string[] | null = null) {
+  const [run, setRun] = useState(() =>
+    firstRound === null
+      ? startRun(Math.random)
+      : startRunAfterFirstRound(Math.random, firstRound),
+  )
   const [refusedPick, setRefusedPick] = useState(false)
 
   const toggle = (id: string) => {

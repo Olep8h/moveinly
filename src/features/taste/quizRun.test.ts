@@ -16,6 +16,7 @@ import {
   picksOf,
   previousStep,
   startRun,
+  startRunAfterFirstRound,
   togglePick,
 } from './quizRun'
 import type { TasteStyleId } from '#/domain'
@@ -174,5 +175,18 @@ describe('after the rounds', () => {
   it('too few picks to tell a style: no round of two', () => {
     const run = throughRounds({ boho: 1, rustic: 1 })
     expect(currentStep(run)).toEqual({ kind: 'palettes' })
+  })
+})
+
+describe('a run whose first round was taken on a guide page', () => {
+  it('opens on the second round, the first one kept in the order it was shown', () => {
+    const first = idsOf('L1')
+    const run = startRunAfterFirstRound(seeded(7), [first[3], first[1]])
+    expect(currentStep(run)).toMatchObject({ kind: 'round', number: 2 })
+    expect(run.order.L1).toEqual(first)
+    const back = previousStep(run)
+    expect(currentStep(back)).toMatchObject({ kind: 'round', round: 'L1' })
+    expect(picksOf(back)).toEqual([first[3], first[1]])
+    expect(answersOf(run).picks.L1).toEqual([first[3], first[1]])
   })
 })

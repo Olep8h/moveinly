@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as FloorPlanOnlineRouteImport } from './routes/floor-plan-online'
+import { Route as InteriorDesignOnlineRouteImport } from './routes/interior-design-online'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as StyleRouteImport } from './routes/style'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -72,6 +73,11 @@ const EditorRoute = EditorRouteImport.update({
 const FloorPlanOnlineRoute = FloorPlanOnlineRouteImport.update({
   id: '/floor-plan-online',
   path: '/floor-plan-online',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InteriorDesignOnlineRoute = InteriorDesignOnlineRouteImport.update({
+  id: '/interior-design-online',
+  path: '/interior-design-online',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
   '/floor-plan-online': typeof FloorPlanOnlineRoute
+  '/interior-design-online': typeof InteriorDesignOnlineRoute
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
@@ -296,6 +303,7 @@ export interface FileRoutesByTo {
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
   '/floor-plan-online': typeof FloorPlanOnlineRoute
+  '/interior-design-online': typeof InteriorDesignOnlineRoute
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
@@ -338,6 +346,7 @@ export interface FileRoutesById {
   '/catalog': typeof CatalogRoute
   '/editor': typeof EditorRoute
   '/floor-plan-online': typeof FloorPlanOnlineRoute
+  '/interior-design-online': typeof InteriorDesignOnlineRoute
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/editor'
     | '/floor-plan-online'
+    | '/interior-design-online'
     | '/privacy'
     | '/style'
     | '/terms'
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/editor'
     | '/floor-plan-online'
+    | '/interior-design-online'
     | '/privacy'
     | '/style'
     | '/terms'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/editor'
     | '/floor-plan-online'
+    | '/interior-design-online'
     | '/privacy'
     | '/style'
     | '/terms'
@@ -505,6 +517,7 @@ export interface RootRouteChildren {
   CatalogRoute: typeof CatalogRoute
   EditorRoute: typeof EditorRoute
   FloorPlanOnlineRoute: typeof FloorPlanOnlineRoute
+  InteriorDesignOnlineRoute: typeof InteriorDesignOnlineRoute
   PrivacyRoute: typeof PrivacyRoute
   StyleRoute: typeof StyleRoute
   TermsRoute: typeof TermsRoute
@@ -576,6 +589,13 @@ declare module '@tanstack/react-router' {
       path: '/floor-plan-online'
       fullPath: '/floor-plan-online'
       preLoaderRoute: typeof FloorPlanOnlineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/interior-design-online': {
+      id: '/interior-design-online'
+      path: '/interior-design-online'
+      fullPath: '/interior-design-online'
+      preLoaderRoute: typeof InteriorDesignOnlineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -825,6 +845,7 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogRoute: CatalogRoute,
   EditorRoute: EditorRoute,
   FloorPlanOnlineRoute: FloorPlanOnlineRoute,
+  InteriorDesignOnlineRoute: InteriorDesignOnlineRoute,
   PrivacyRoute: PrivacyRoute,
   StyleRoute: StyleRoute,
   TermsRoute: TermsRoute,

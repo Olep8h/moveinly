@@ -256,6 +256,18 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/cs/vejde-se-nabytek, unfolded')
   })
 
+  test('the interior design guide, folded and unfolded', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/cs/navrh-interieru-online')
+    await comesAlive(page)
+    await audit(page, testInfo, '/cs/navrh-interieru-online')
+    await page
+      .locator('details')
+      .evaluateAll((all) => all.forEach((one) => one.setAttribute('open', '')))
+    await audit(page, testInfo, '/cs/navrh-interieru-online, unfolded')
+  })
+
   // Signed out: the sign-in forms and the feedback section; signed in, below.
   test('the account page with the feedback form', async ({
     page,
