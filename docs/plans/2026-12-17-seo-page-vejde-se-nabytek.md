@@ -1,7 +1,9 @@
-# The third Czech page: `/cs/vejde-se-nabytek` (built on a branch, not published)
+# The third Czech page: `/cs/vejde-se-nabytek` (accepted 2026-12-18, goes out with the next release)
 
 **Third since 2026-12-17** (the owner, by the search volumes: "vejde se gauč / sedačka" 0 to 2). First `/cs/pudorys-bytu-online`, then `/cs/navrh-interieru-online`.
 The version without feeds goes out; the question to eHUB is sent, the answer is awaited.
+
+2026-12-18: the owner looked at the preview at 390 px and said yes; the distances table stays open. Merged into `dev`, released with the next release.
 
 2026-12-17. **Not published:** the route is on its own branch only. The first drawing of the text:
 `docs/mockups/2026-12-17-vejde-se-nabytek/` (open in a browser; it fits a phone). The text now lives in the page's components.
