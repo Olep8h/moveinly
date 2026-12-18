@@ -1,21 +1,20 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
-import type { Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 
-/** The page's one invitation to sign up. */
-export function SignUpInvitation(props: { ref?: Ref<HTMLDivElement> }) {
+/** A guide's one invitation to sign up, what it says the page's own. */
+export function SignUpInvitation(props: {
+  ref?: Ref<HTMLDivElement>
+  heading: string
+  children: ReactNode
+}) {
   return (
     <div
       ref={props.ref}
       className="bg-accent flex flex-col items-start gap-3 rounded-xl p-6"
     >
-      <h2 className="text-2xl font-semibold tracking-tight">
-        Nakreslete si svůj byt
-      </h2>
-      <p>
-        Stačí plocha ze smlouvy. Zbytek doplníte, až budete mít klíče
-        a&nbsp;metr.
-      </p>
+      <h2 className="text-2xl font-semibold tracking-tight">{props.heading}</h2>
+      <p>{props.children}</p>
       <Button asChild>
         <Link to="/account" search={{ mode: 'sign-up', next: '/projects/new' }}>
           Založit účet zdarma

@@ -244,6 +244,18 @@ test.describe('signed out', () => {
     await audit(page, testInfo, '/cs/pudorys-bytu-online, unfolded', without)
   })
 
+  test('the guide to what fits, folded and unfolded', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/cs/vejde-se-nabytek')
+    await comesAlive(page)
+    await audit(page, testInfo, '/cs/vejde-se-nabytek')
+    await page
+      .locator('details')
+      .evaluateAll((all) => all.forEach((one) => one.setAttribute('open', '')))
+    await audit(page, testInfo, '/cs/vejde-se-nabytek, unfolded')
+  })
+
   // Signed out: the sign-in forms and the feedback section; signed in, below.
   test('the account page with the feedback form', async ({
     page,

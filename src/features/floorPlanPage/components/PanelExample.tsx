@@ -1,10 +1,10 @@
 import { Disclosure } from '#/components/disclosure/Disclosure'
 import { PANEL_FLAT, contractArea, czechNumber } from '../examples'
 import { ExamplePlan } from './ExamplePlan'
-import { PageSection } from './PageSection'
+import { PageSection } from '#/features/guides/components/PageSection'
 import { RoomsTable } from './RoomsTable'
 import { Sizes } from './Sizes'
-import { SourceLink } from './SourceLink'
+import { SourceLink } from '#/features/guides/components/SourceLink'
 
 /** "Ukázkový půdorys bytu 3+1 v paneláku", and what to look out for in such a house. */
 export function PanelExample() {

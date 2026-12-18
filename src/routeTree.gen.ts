@@ -17,6 +17,7 @@ import { Route as FloorPlanOnlineRouteImport } from './routes/floor-plan-online'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as StyleRouteImport } from './routes/style'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as WillItFitRouteImport } from './routes/will-it-fit'
 import { Route as AdminAiRequestsRouteImport } from './routes/admin.ai-requests'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as ApiAiAccessRouteImport } from './routes/api/ai-access'
@@ -86,6 +87,11 @@ const StyleRoute = StyleRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WillItFitRoute = WillItFitRouteImport.update({
+  id: '/will-it-fit',
+  path: '/will-it-fit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminAiRequestsRoute = AdminAiRequestsRouteImport.update({
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
+  '/will-it-fit': typeof WillItFitRoute
   '/admin/ai-requests': typeof AdminAiRequestsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/ai-access': typeof ApiAiAccessRoute
@@ -292,6 +299,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
+  '/will-it-fit': typeof WillItFitRoute
   '/admin/ai-requests': typeof AdminAiRequestsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/ai-access': typeof ApiAiAccessRoute
@@ -333,6 +341,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/style': typeof StyleRoute
   '/terms': typeof TermsRoute
+  '/will-it-fit': typeof WillItFitRoute
   '/admin/ai-requests': typeof AdminAiRequestsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/api/ai-access': typeof ApiAiAccessRoute
@@ -375,6 +384,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/style'
     | '/terms'
+    | '/will-it-fit'
     | '/admin/ai-requests'
     | '/admin/feedback'
     | '/api/ai-access'
@@ -415,6 +425,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/style'
     | '/terms'
+    | '/will-it-fit'
     | '/admin/ai-requests'
     | '/admin/feedback'
     | '/api/ai-access'
@@ -455,6 +466,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/style'
     | '/terms'
+    | '/will-it-fit'
     | '/admin/ai-requests'
     | '/admin/feedback'
     | '/api/ai-access'
@@ -496,6 +508,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   StyleRoute: typeof StyleRoute
   TermsRoute: typeof TermsRoute
+  WillItFitRoute: typeof WillItFitRoute
   AdminAiRequestsRoute: typeof AdminAiRequestsRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
   ApiAiAccessRoute: typeof ApiAiAccessRoute
@@ -584,6 +597,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/will-it-fit': {
+      id: '/will-it-fit'
+      path: '/will-it-fit'
+      fullPath: '/will-it-fit'
+      preLoaderRoute: typeof WillItFitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/ai-requests': {
@@ -808,6 +828,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   StyleRoute: StyleRoute,
   TermsRoute: TermsRoute,
+  WillItFitRoute: WillItFitRoute,
   AdminAiRequestsRoute: AdminAiRequestsRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
   ApiAiAccessRoute: ApiAiAccessRoute,
