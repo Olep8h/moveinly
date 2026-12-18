@@ -24,6 +24,8 @@ export default defineConfig({
     reducedMotion:
       process.env.MEASURE_MOTION === 'reduce' ? 'reduce' : 'no-preference',
     locale: 'en-US',
+    // A visit of ours, not a guest's: the server leaves it out of the guest counts (`isOurCheck`).
+    extraHTTPHeaders: { 'x-moveinly-check': '1' },
   },
   projects: [
     {
