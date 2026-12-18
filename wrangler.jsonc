@@ -28,6 +28,7 @@
       "/cs/terms",
       "/cs/pudorys-bytu-online",
       "/cs/vejde-se-nabytek",
+      "/cs/navrh-interieru-online",
     ],
   },
   // The nightly retention job (src/server/retention.ts), 02:17 UTC.

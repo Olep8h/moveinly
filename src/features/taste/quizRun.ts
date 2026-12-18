@@ -76,6 +76,27 @@ export function startRun(random: () => number): QuizRunState {
   }
 }
 
+/**
+ * A run whose first round was answered on a guide page (`firstRound.ts`): it opens on the second
+ * round, the first shown in the order the page showed it, so "Back" finds it as it was.
+ */
+export function startRunAfterFirstRound(
+  random: () => number,
+  picks: readonly string[],
+): QuizRunState {
+  const run = startRun(random)
+  const [first] = ROUND_IDS
+  return {
+    ...run,
+    step: 1,
+    picks: { ...run.picks, [first]: [...picks] },
+    order: {
+      ...run.order,
+      [first]: photosOfRound(first).map((photo) => photo.id),
+    },
+  }
+}
+
 /** The rounds of two asked by the picks as they are now: the answered ones that hold, and the next one due. */
 function duelsOf(state: QuizRunState): { held: Duel[]; due: DuelPair | null } {
   const held: Duel[] = []

@@ -16,8 +16,12 @@ import { StyleSkeleton } from './StyleSkeleton'
  * The style quiz, open to everyone: the intro, a step, or the profile. Browser only (it reads the session).
  * `next` is where the person goes on to afterwards (already checked by `safeNextPath`).
  */
-export function StyleScreen(props: { next: string | null }) {
-  const screen = useStyleScreen()
+export function StyleScreen(props: {
+  next: string | null
+  /** The first round's picks made on a guide page: the quiz opens on the second round. */
+  firstRound?: string[] | null
+}) {
+  const screen = useStyleScreen(props.firstRound ?? null)
   const { view, quiz } = screen
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-6">

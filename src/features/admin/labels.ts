@@ -79,6 +79,7 @@ const DETAIL_LABELS: Partial<Record<string, () => string>> = {
   'by-hand': m.admin_detail_by_hand,
   'home-style': m.admin_detail_home_style,
   'home-account': m.admin_detail_home_account,
+  guide: m.admin_detail_guide,
   projects: m.admin_detail_projects,
   editor: m.admin_detail_editor,
   catalog: m.admin_detail_catalog,

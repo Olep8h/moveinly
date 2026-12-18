@@ -28,7 +28,7 @@ export type StyleView =
 type Step = 'auto' | 'intro' | 'round' | 'result'
 
 /** What the style page shows, and the actions behind its buttons. */
-export function useStyleScreen() {
+export function useStyleScreen(firstRound: readonly string[] | null = null) {
   const session = useQuery({
     queryKey: SESSION_QUERY_KEY,
     queryFn: fetchSession,
@@ -42,8 +42,9 @@ export function useStyleScreen() {
     user?.id ?? null,
     session.dataUpdatedAt,
   )
-  const quiz = useQuizRun()
-  const [step, setStep] = useState<Step>('auto')
+  const quiz = useQuizRun(firstRound)
+  // Come from a guide page with its first round answered: straight on to the second.
+  const [step, setStep] = useState<Step>(firstRound ? 'round' : 'auto')
   const { finished, send, correct, clear } = useTasteSaving(taste.save)
   /** The account an attempt (and its result) belongs to: set when it starts; null signed out. */
   const [owner, setOwner] = useState<string | null>(null)
@@ -92,6 +93,17 @@ export function useStyleScreen() {
       }
     return { kind: 'intro' }
   })()
+
+  // That attempt starts once it is known who takes it (as "Start" does), and counts its first round.
+  const isFirstRoundTaken = useRef(false)
+  useEffect(() => {
+    if (firstRound === null || session.isPending || isFirstRoundTaken.current)
+      return
+    isFirstRoundTaken.current = true
+    setOwner(user?.id ?? null)
+    noteStep('quiz_started', 'guide')
+    noteStep('quiz_round_done', GUEST_STEPS.quiz_round_done[0])
+  }, [firstRound, session.isPending, user?.id])
 
   // Leaving the rounds (the result, or another account): the keyboard goes to the page's heading,
   // not to the top of the document with the button that was pressed.

@@ -1,10 +1,10 @@
 # The second Czech page: `/cs/navrh-interieru-online` (a draft for the owner)
 
-2026-12-18. **A draft, not built.** Second in the owner's order (2026-12-17): the tool itself, free, online, the plan read from a picture.
+2026-12-18. **Built on `feat/seo-navrh-interieru`, on the preview for the owner's look; not published.** Second in the owner's order (2026-12-17): the tool itself, free, online, the plan read from a picture.
 The form is that of `/cs/pudorys-bytu-online` and `/cs/vejde-se-nabytek` (the owner, 2026-12-18): on top the point and a trial, the rest folded, the questions as an accordion.
 What both pages share is in `src/features/guides/`; this one would get `src/features/interiorDesignPage/` and the route `/interior-design-online`.
 
-**Open:** which trial stands on top (the owner chooses: A the first round of the style quiz, B a flat in 3D, C the size trial of the first page; recommended A).
+**Decided (owner, 2026-12-18):** trial A, the quiz's first round on the page; "Pokračovat" goes to `/cs/style?first=<id>,<id>` with the picks, no account. In place of B, further down, a still of our 3D view (WebP, lazy) captioned "Celý byt si pak projdete ve 3D". The quiz has nine rounds of photos, not eight: the card and the trial say so.
 
 ## Head
 
@@ -48,7 +48,7 @@ Six cards, each an icon, a title, one line and a fold "Jak to funguje".
 | Půdorys | Od nuly, podle plochy, nebo podle plánu od developera. | Místnosti, dveře a okna kreslíte v milimetrech. Plán od developera nahrajete jako obrázek a obkreslíte. Umíme ho i přečíst a místnosti nakreslit za vás (*beta, na žádost*). Podrobně v průvodci [Půdorys bytu online](/cs/pudorys-bytu-online). |
 | Nábytek ve skutečné velikosti | Hned vidíte, co se nevejde. | Pohovku, postel nebo kuchyňskou linku přetáhnete na plán a zadáte jejich rozměry. Když kus zasahuje do jiného, do stěny nebo blokuje dveře, plán ho označí. Kolik místa nechat kolem, najdete v průvodci [Vejde se nábytek](/cs/vejde-se-nabytek). |
 | Skutečné zboží | Odkaz z e-shopu, nebo výběr z katalogu. | Vložíte odkaz na produkt a moveinly načte název, cenu a rozměry, pokud je obchod uvádí. Katalog nábytku z českých a slovenských e-shopů ukáže jen kusy, které se na vybrané místo vejdou. |
-| Váš styl | Osm kol fotek, bez účtu. | V každém kole vyberete jeden nebo dva pokoje, které se vám líbí. Z odpovědí vznikne váš styl, barvy a materiály a katalog podle nich řadí zboží. |
+| Váš styl | Devět kol fotek, bez účtu. | V každém kole vyberete jeden nebo dva pokoje, které se vám líbí. Z odpovědí vznikne váš styl, barvy a materiály a katalog podle nich řadí zboží. |
 | Rozpočet | Kolik stojí každý pokoj. | Ceny vybraných kusů se sčítají po pokojích i za celý byt a koupené si odškrtáte v nákupním seznamu. Pokoji můžete dát rozpočet a nechat si navrhnout sestavu, která se do něj vejde. |
 | 3D a procházka | Byt shora i očima. | Plán se jedním kliknutím promění v model, který otočíte a přiblížíte. V procházce jdete bytem ve výšce očí a uvidíte, kudy se projde. |
 

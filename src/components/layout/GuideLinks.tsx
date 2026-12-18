@@ -6,6 +6,7 @@ import { getLocale } from '#/paraglide/runtime'
 const GUIDES = [
   { to: '/floor-plan-online', name: m.guide_floor_plan },
   { to: '/will-it-fit', name: m.guide_furniture_fit },
+  { to: '/interior-design-online', name: m.guide_interior_design },
 ] as const
 
 /** The home page's links to the guides its language has (Czech ones, since 2026-12-17). */
