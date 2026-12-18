@@ -22,7 +22,7 @@ export function WhatYouDesign() {
           title="Půdorys"
           line="Od nuly, podle plochy, nebo podle plánu od developera."
         >
-          Místnosti, dveře a&nbsp;okna kreslíte v&nbsp;milimetrech. Plán od
+          Místnosti, dveře a&nbsp;okna kreslíte v&nbsp;centimetrech. Plán od
           developera nahrajete jako obrázek a&nbsp;obkreslíte. Umíme ho
           i&nbsp;přečíst a&nbsp;místnosti nakreslit za vás. <BetaMark />{' '}
           Podrobně v&nbsp;průvodci{' '}

@@ -45,7 +45,7 @@ Six cards, each an icon, a title, one line and a fold "Jak to funguje".
 
 | Card | Line | Folded |
 |---|---|---|
-| Půdorys | Od nuly, podle plochy, nebo podle plánu od developera. | Místnosti, dveře a okna kreslíte v milimetrech. Plán od developera nahrajete jako obrázek a obkreslíte. Umíme ho i přečíst a místnosti nakreslit za vás (*beta, na žádost*). Podrobně v průvodci [Půdorys bytu online](/cs/pudorys-bytu-online). |
+| Půdorys | Od nuly, podle plochy, nebo podle plánu od developera. | Místnosti, dveře a okna kreslíte v centimetrech. Plán od developera nahrajete jako obrázek a obkreslíte. Umíme ho i přečíst a místnosti nakreslit za vás (*beta, na žádost*). Podrobně v průvodci [Půdorys bytu online](/cs/pudorys-bytu-online). |
 | Nábytek ve skutečné velikosti | Hned vidíte, co se nevejde. | Pohovku, postel nebo kuchyňskou linku přetáhnete na plán a zadáte jejich rozměry. Když kus zasahuje do jiného, do stěny nebo blokuje dveře, plán ho označí. Kolik místa nechat kolem, najdete v průvodci [Vejde se nábytek](/cs/vejde-se-nabytek). |
 | Skutečné zboží | Odkaz z e-shopu, nebo výběr z katalogu. | Vložíte odkaz na produkt a moveinly načte název, cenu a rozměry, pokud je obchod uvádí. Katalog nábytku z českých a slovenských e-shopů ukáže jen kusy, které se na vybrané místo vejdou. |
 | Váš styl | Devět kol fotek, bez účtu. | V každém kole vyberete jeden nebo dva pokoje, které se vám líbí. Z odpovědí vznikne váš styl, barvy a materiály a katalog podle nich řadí zboží. |
