@@ -111,6 +111,31 @@ test.describe('without scripts', () => {
   })
 })
 
+test('the typical sizes are general, open and lead to the catalogue', async ({
+  page,
+}) => {
+  await page.goto(ADDRESS)
+  const table = page.getByRole('table', { name: /^Běžné rozměry nábytku/ })
+  await expect(table).toBeVisible()
+  await expect(table.getByRole('row')).toHaveCount(12)
+  await expect(
+    table.getByRole('row', { name: /^Postel, matrace 160 × 200/ }),
+  ).toContainText(/165–180\scm\s*205–220\scm/)
+  const section = page.getByRole('region', { name: 'Orientační rozměry' })
+  await expect(
+    section.getByText(
+      /^Orientační hodnoty, konkrétní rozměry najdete u\sproduktu\./,
+    ),
+  ).toBeVisible()
+  await expect(
+    section.getByRole('link', { name: 'Prohlédnout katalog nábytku' }),
+  ).toHaveAttribute('href', '/cs/catalog')
+  // No price and no shop: the feeds serve the catalogue only (owner, 2026-12-21).
+  expect(await page.locator('main').textContent()).not.toMatch(
+    /Kč|€|e-shop\w*\.cz/,
+  )
+})
+
 test('the invitation leads to a new account and on to a new project', async ({
   page,
 }) => {
