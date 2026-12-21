@@ -1,7 +1,7 @@
 # The third Czech page: `/cs/vejde-se-nabytek` (on production since 2026-12-18, 10:20)
 
 **Third since 2026-12-17** (the owner, by the search volumes: "vejde se gauč / sedačka" 0 to 2). First `/cs/pudorys-bytu-online`, then `/cs/navrh-interieru-online`.
-The version without feeds goes out; the question to eHUB is sent, the answer is awaited.
+The version without feeds went out. **eHUB answered (2026-12-21): the feeds serve only the catalogue with partner links; aggregate numbers counted from them (sizes, prices) are not published.** So the table of real sizes never comes back; "Orientační rozměry" (general sizes, below) stands in its place.
 
 2026-12-18: the owner looked at the preview at 390 px and said yes; the distances table stays open. Merged into `dev` and released the same morning (version `6028a7da-a50a-488d-9e0f-a8308a561230`).
 
@@ -25,6 +25,7 @@ The version without feeds goes out; the question to eHUB is sent, the answer is 
 1. The heading, one sentence, and the sofa a person can move (step 4 of the home page, `SofaRoom`), without its demo and without an account.
 2. How much room to leave: the table **open**, it is the page's answer; under it, in small print, that these are recommendations, and the sources.
 3. How large a piece fits: one paragraph, the table by the room's size folded with its arithmetic. Worked out in `fitNumbers.ts`, tests hold the owner's checked table.
+3b. "Orientační rozměry" (2026-12-21, open): general sizes of a 2-seat, 3-seat and corner sofa, beds by the standard mattresses, dining tables for 4 and 6, a wardrobe, a TV stand; under it «Orientační hodnoty, konkrétní rozměry najdete u produktu.» and a link to `/cs/catalog`. Data in `typicalSizes.ts`; a test holds the page's own examples inside its ranges.
 4. Three examples, a card each: an icon, how large a room it needs, "Jak to vychází" folded.
 5. How to measure: five numbered steps, each with its how folded.
 6. The way through the door: two folds; that moveinly does not check it is never folded.
@@ -41,10 +42,9 @@ nábytkem, kolik místa kolem jídelního stolu, rozměry rohové sedačky do ma
 - Distances: [ON-INTERIER](https://www.on-interier.cz/jak-rozmistit-nabytek-rozmery/) and
   [Novinky.cz](https://www.novinky.cz/clanek/bydleni-jak-na-to-jak-chytre-zaridit-byt-podle-ergonomickych-pravidel-40241090), both read 2026-12-17.
   Sources differ by 10 to 20 cm, so the page calls them recommendations. The norm ČSN 73 4301 was not read, so it is not named.
-- Sizes: `catalogue_products` on the preview branch (its copy of 2026-12-02, read only), the three Czech shops, variants on sale: 1 339 sofas, 3 318
-  corner sofas, 2 507 double beds, 496 tables, 1 558 wardrobes, 882 TV stands. Width is the 25th to 75th percentile, depth the median.
-  **To be counted again on fresh data before publishing.**
-- A bed against its mattress: 3 156 beds with a known mattress, the middle half is 6 to 28 cm wider.
+- "Orientační rozměry" (2026-12-21): general numbers, not counted from any feed: the standard mattress sizes (90, 140, 160, 180 × 200 cm),
+  60 cm of a table's edge per person, wardrobe modules of 50 cm and a hanger's depth, and the usual ranges of sofas and TV stands. No shop, product or price is named.
+- The sizes once counted from the catalogue's feeds for a table of real sizes are no longer kept here: eHUB's answer of 2026-12-21 says they are not published.
 - Doors: sources disagree on how much an "80" door leaves free ([Hörmann](https://www.hormann.cz/tipy/detail/rozmery-zarubni-a-interierovych-dveri-tyto-miry-byste-meli-znat/),
   [ESTAV](https://www.estav.cz/cz/2844.doporucene-rozmery-dveri-a-smer-jejich-otevirani)), so the page says to measure.
 
@@ -81,7 +81,7 @@ No `FAQPage`: the questions stay on the page for people, but Google has not show
 ## Two versions (the owner, 2026-12-17)
 
 - **`without-feeds.html` goes out first**, once the search volumes are here. Nothing in it is counted from the feeds.
-- `index.html` has the table "Jak velký nábytek se opravdu prodává". It comes back after eHUB's written answer, counted again on fresh data.
+- `index.html` had the table "Jak velký nábytek se opravdu prodává", counted from the feeds. It is removed (2026-12-21): eHUB answered that the feeds serve only the catalogue, so the table never comes back.
 
 The feeds' numbers stood in more places than the table, so these changed too: the description (now 141 characters: "Jak změřit místo, kolik nechat na průchod a jak velký kus se k vám vejde. S tabulkami, příklady a pohovkou, kterou si na plánu sami posunete."; the markup takes the same),
 the first paragraphs, how much wider a bed is than its mattress, the usual depth of sofas. The sizes in the examples are now plainly examples.
@@ -106,6 +106,8 @@ Read 2026-12-17. Our reading, not legal advice.
 Not checked: the conditions of each shop's own programme inside eHUB. A shop may forbid more than the network does.
 
 If eHUB says no, the page keeps its distances and examples and loses the table of real sizes (or takes sizes measured by us, with the source named).
+
+**eHUB's answer (2026-12-21):** the feeds are for the catalogue with partner links only; summary numbers from them (sizes, prices) are not published in articles. The page took general sizes instead ("Orientační rozměry").
 
 ### The question to eHUB (a draft, for the owner to send)
 

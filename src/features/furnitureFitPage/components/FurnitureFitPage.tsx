@@ -10,6 +10,7 @@ import { LargestPieces } from './LargestPieces'
 import { Questions } from './Questions'
 import { ThroughTheDoor } from './ThroughTheDoor'
 import { TrySofa } from './TrySofa'
+import { TypicalSizes } from './TypicalSizes'
 import { WorkedExamples } from './WorkedExamples'
 
 /**
@@ -46,6 +47,7 @@ export function FurnitureFitPage() {
       </div>
       <Distances />
       <LargestPieces />
+      <TypicalSizes />
       <WorkedExamples />
       <HowToMeasure />
       <ThroughTheDoor />
